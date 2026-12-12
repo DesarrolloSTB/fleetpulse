@@ -14,8 +14,8 @@ export default defineConfig({
   server: {
     watch: { ignored: ["**/src-tauri/**"] },
     proxy: {
-      "/actuator": "http://localhost:8080",
-      "/api": "http://localhost:8080",
+      "/actuator": "http://localhost:8000",
+      "/api": "http://localhost:8000",
     },
   },
   // Keep the Rust errors of `tauri dev` visible in the terminal.

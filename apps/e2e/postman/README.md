@@ -20,11 +20,11 @@ Shared Postman collection (`v2.1`) and the **local** environment for testing the
 
 ## Authenticate
 
-QA/PROD use collection-level OAuth 2.0 **Authorization Code (With PKCE, S256)** via the public Keycloak client `fleetpulse-postman` (one-time manual setup). The local environment targets the local Keycloak on port **8180** and the API gateway on port **8080**.
+QA/PROD use collection-level OAuth 2.0 **Authorization Code (With PKCE, S256)** via the public Keycloak client `fleetpulse-postman` (one-time manual setup). The local environment targets the local Keycloak on port **8080** and the API gateway on port **8000**.
 
 ## Run with Newman (local)
 
-Ensure the local stack is running (Keycloak, API Gateway on `:8080`, GPS Gateway on `:8082`).
+Ensure the local stack is running (`docker compose -f infra/compose.yaml up -d`: Keycloak on `:8080`, API gateway on `:8000`).
 
 Run the **Public** folder:
 

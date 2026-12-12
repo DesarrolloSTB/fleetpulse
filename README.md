@@ -18,8 +18,9 @@ pnpm build          # build every workspace
 pnpm test           # run backend and web tests
 ```
 
-`pnpm dev` proxies `/actuator` and `/api` to the backend on `http://localhost:8080`, so run
-the backend first (Gradle wrapper) if you want the health check to show `UP`.
+`pnpm dev` proxies `/actuator` and `/api` to the api-gateway on `http://localhost:8000`, so
+start the stack first (`docker compose -f infra/compose.yaml up -d`) if you want the health
+check to show `UP`.
 
 ## Repo layout
 
