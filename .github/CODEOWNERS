@@ -1,4 +1,13 @@
-# Code owners for FleetPulse monorepo
+# Code owners for FleetPulse monorepo.
+# The last matching line wins, so the most specific paths go last.
+
+# Esteban - backend services and API contract
+/apps/backend/ @estebantkb
+/packages/api-contract/ @estebantkb
+
+# Daniel - frontend apps and shared UI
+/apps/web/ @DanlTm
+/packages/ui/ @DanlTm
 
 # Bruno - infra, CI/CD, docs, and Gradle build
 /infra/ @sampedro2002
@@ -8,13 +17,3 @@
 /apps/backend/gradle/ @sampedro2002
 /apps/backend/settings.gradle.kts @sampedro2002
 /apps/backend/build.gradle.kts @sampedro2002
-
-# Esteban - backend services and API contracts
-# TODO: add GitHub handle for Esteban
-# /apps/backend/ @esteban-handle
-# /packages/api-contract/ @esteban-handle
-
-# Daniel - frontend apps, shared UI, and system tests
-# TODO: add GitHub handle for Daniel
-# /apps/web @daniel-handle
-# /packages/ui @daniel-handle
