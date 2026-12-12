@@ -93,6 +93,11 @@ sourceSets.main {
     java.srcDir(layout.buildDirectory.dir("generated/openapi/src/main/java"))
 }
 
+tasks.named("openApiGenerate") {
+    // inputSpec names only openapi.yaml; the files it $refs must also trigger a new generation.
+    inputs.files(fileTree("$rootDir/../../packages/api-contract") { include("*.yaml", "paths/*.yaml") })
+}
+
 tasks.named("compileJava") {
     dependsOn("openApiGenerate")
 }
