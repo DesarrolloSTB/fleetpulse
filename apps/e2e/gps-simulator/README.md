@@ -5,16 +5,18 @@ FleetPulse OsmAnd ingestion endpoint (`/api/osmand`) via `POST`.
 
 ## Prerequisites
 
-- Node.js 24+ (see `.node-version` at repository root).
-- Local FleetPulse stack running (default `BASE_URL` is `http://localhost:8082`, the GPS Gateway),
-  with the target device IMEIs registered in PostgreSQL (`gps_device.imei`).
+- Node.js 22 (see `.nvmrc` at repository root).
+- Local FleetPulse stack running (default `BASE_URL` is `http://localhost:8000`, the API gateway,
+  which routes `/api/osmand` to the GPS gateway), with the target device IMEIs registered in
+  PostgreSQL (`gps_device.imei`).
   - Demo seed IMEIs from `infra/db/demo/vehicles.sql`: `000000000043001`, `000000000043002`,
-    `000000000043003`.
+    `000000000043003`. Load them into the local stack with
+    `POSTGRES_CONTAINER=fleetpulse-postgres-1 REDIS_CONTAINER=fleetpulse-redis-1 bash infra/db/demo/seed-vehicles.sh <keycloak-user-sub>`.
 
 ## Quick Start
 
 ```bash
-# Single route pass against local GPS Gateway (http://localhost:8082)
+# Single route pass through the local API gateway (http://localhost:8000)
 node apps/e2e/gps-simulator/simulate.mjs
 
 # Continuous loop for multiple vehicles

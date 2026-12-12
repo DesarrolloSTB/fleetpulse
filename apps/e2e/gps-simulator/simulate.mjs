@@ -4,10 +4,10 @@
  *
  * Replays a realistic route in Quito, Ecuador to the FleetPulse OsmAnd ingestion endpoint
  * (`/api/osmand`) via `POST`.
- * Zero external dependencies — requires Node 24+ (native fetch).
+ * Zero external dependencies — requires Node 22+ (native fetch).
  */
 
-const DEFAULT_BASE_URL = "http://localhost:8082";
+const DEFAULT_BASE_URL = "http://localhost:8000";
 const DEFAULT_IMEIS = ["000000000043001"];
 const DEFAULT_INTERVAL_MS = 2000;
 const REQUEST_TIMEOUT_MS = 10000;
