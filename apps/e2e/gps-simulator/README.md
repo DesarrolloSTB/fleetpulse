@@ -34,7 +34,7 @@ BASE_URL=https://qa.example.invalid node apps/e2e/gps-simulator/simulate.mjs --i
 
 ## Protocol & Rate-Limit Notes
 
-- `OsmdController` (`apps/backend/services/gps-gateway`) accepts `POST` (and `GET`) on `/api/osmand`
+- `OsmandController` (`apps/backend/services/gps-gateway`) accepts `POST` (and `GET`) on `/api/osmand`
   with query parameters `id` (IMEI), `lat`, `lon`, `timestamp` (Unix seconds), `speed` (knots),
   and `bearing` (degrees).
 - **SOS / engine-on:** SOS and engine-on (`ignition`) states cannot be simulated via OsmAnd until
