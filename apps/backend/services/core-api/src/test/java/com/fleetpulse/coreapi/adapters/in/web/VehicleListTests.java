@@ -58,7 +58,7 @@ class VehicleListTests {
                 "heading", "180", "last_seen", "2026-01-01T12:00:00Z"));
         when(hashes.entries(stateKey("A-002"))).thenReturn(Map.of());
 
-        mvc.perform(get(VehicleListController.PATH).header("Authorization", "Bearer test-token"))
+        mvc.perform(get("/api/v1/vehicles").header("Authorization", "Bearer test-token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].plate").value("A-001"))
@@ -75,8 +75,8 @@ class VehicleListTests {
     void rejectsMissingAndInvalidTokens() throws Exception {
         when(decoder.decode("invalid")).thenThrow(new BadJwtException("Invalid token"));
 
-        mvc.perform(get(VehicleListController.PATH)).andExpect(status().isUnauthorized());
-        mvc.perform(get(VehicleListController.PATH).header("Authorization", "Bearer invalid"))
+        mvc.perform(get("/api/v1/vehicles")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/vehicles").header("Authorization", "Bearer invalid"))
                 .andExpect(status().isUnauthorized());
         verifyNoInteractions(redis);
     }

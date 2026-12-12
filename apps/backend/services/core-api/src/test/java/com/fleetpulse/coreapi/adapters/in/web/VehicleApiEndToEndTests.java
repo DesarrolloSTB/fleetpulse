@@ -122,7 +122,7 @@ class VehicleApiEndToEndTests {
 
     @Test
     void requestWithoutTokenIsRejected() throws Exception {
-        mvc.perform(get(VehicleListController.PATH))
+        mvc.perform(get("/api/v1/vehicles"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }
@@ -142,6 +142,6 @@ class VehicleApiEndToEndTests {
     private ResultActions getVehiclesAs(String subject) throws Exception {
         when(decoder.decode("e2e-token")).thenReturn(Jwt.withTokenValue("e2e-token")
                 .header("alg", "RS256").subject(subject).build());
-        return mvc.perform(get(VehicleListController.PATH).header("Authorization", "Bearer e2e-token"));
+        return mvc.perform(get("/api/v1/vehicles").header("Authorization", "Bearer e2e-token"));
     }
 }

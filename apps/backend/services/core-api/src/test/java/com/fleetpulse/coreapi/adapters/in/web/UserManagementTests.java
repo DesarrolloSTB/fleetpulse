@@ -44,7 +44,7 @@ import tools.jackson.databind.json.JsonMapper;
 @AutoConfigureMockMvc
 @Testcontainers(disabledWithoutDocker = true)
 class UserManagementTests {
-    private static final String PATH = UserController.PATH;
+    private static final String PATH = "/api/v1/users";
     private static final String SECRET = UUID.randomUUID().toString();
     private static final JsonMapper JSON = new JsonMapper();
 
@@ -100,7 +100,7 @@ class UserManagementTests {
                 .andReturn().getResponse().getContentAsString();
         UUID id = UUID.fromString(JSON.readTree(created).get("id").asString());
         String subject = jdbc.sql("SELECT keycloak_id FROM user_profile WHERE id = ?").param(id).query(String.class).single();
-        mvc.perform(get(VehicleListController.PATH).with(as(subject, "DRIVER")))
+        mvc.perform(get("/api/v1/vehicles").with(as(subject, "DRIVER")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(fixtures.vehicleA2.toString()));
 
@@ -113,7 +113,7 @@ class UserManagementTests {
                         .content(body(updatedEmail, "DRIVER", true, fixtures.vehicleA1)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.email").value(updatedEmail))
                 .andExpect(jsonPath("$.canStopEngine").value(true));
-        mvc.perform(get(VehicleListController.PATH).with(as(subject, "DRIVER")))
+        mvc.perform(get("/api/v1/vehicles").with(as(subject, "DRIVER")))
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(fixtures.vehicleA1.toString()));
         mvc.perform(post(url + "/reset-password").with(admin())).andExpect(status().isOk())
@@ -128,7 +128,7 @@ class UserManagementTests {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.vehicleIds.length()").value(2));
         String owner = jdbc.sql("SELECT keycloak_id FROM user_profile WHERE email = ?")
                 .param(updatedEmail).query(String.class).single();
-        mvc.perform(get(VehicleListController.PATH).with(as(owner, "VEHICLE_OWNER")))
+        mvc.perform(get("/api/v1/vehicles").with(as(owner, "VEHICLE_OWNER")))
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].plate").value("A-001")).andExpect(jsonPath("$[1].plate").value("A-002"));
     }

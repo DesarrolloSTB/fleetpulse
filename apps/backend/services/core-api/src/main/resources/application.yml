@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: core-api
+  # Generated models carry no @JsonInclude: optional fields that are null stay out of the JSON.
+  jackson:
+    default-property-inclusion: non_null
   security:
     oauth2:
       resourceserver:

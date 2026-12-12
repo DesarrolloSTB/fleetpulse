@@ -74,7 +74,7 @@ class VehicleRegistrationTests {
                 .andExpect(jsonPath("$.driverId").value(fixtures.driverA.toString()))
                 .andExpect(jsonPath("$.device.installationStatus").value("PENDING"));
 
-        mvc.perform(get(VehicleListController.PATH).header("Authorization", "Bearer " + token("admin-a", "ACCOUNT_ADMIN")))
+        mvc.perform(get("/api/v1/vehicles").header("Authorization", "Bearer " + token("admin-a", "ACCOUNT_ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.plate == 'PBA-1234')].device.type").value("COBAN"));
     }
@@ -137,7 +137,7 @@ class VehicleRegistrationTests {
     }
 
     private ResultActions postAs(String subject, String role, String body) throws Exception {
-        return mvc.perform(post(VehicleListController.PATH)
+        return mvc.perform(post("/api/v1/vehicles")
                 .header("Authorization", "Bearer " + token(subject, role))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));

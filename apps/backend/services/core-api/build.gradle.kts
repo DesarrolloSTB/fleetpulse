@@ -79,9 +79,10 @@ openApiGenerate {
     configOptions.set(
         mapOf(
             "interfaceOnly" to "true",
-            "useSpringBoot3" to "true",
+            "useSpringBoot4" to "true",
+            "useJspecify" to "true",
+            "requestMappingMode" to "api_interface",
             "useTags" to "true",
-            "skipDefaultInterface" to "true",
             "openApiNullable" to "false",
             "documentationProvider" to "none",
         )
@@ -90,6 +91,11 @@ openApiGenerate {
 
 sourceSets.main {
     java.srcDir(layout.buildDirectory.dir("generated/openapi/src/main/java"))
+}
+
+tasks.named("openApiGenerate") {
+    // inputSpec names only openapi.yaml; the files it $refs must also trigger a new generation.
+    inputs.files(fileTree("$rootDir/../../packages/api-contract") { include("*.yaml", "paths/*.yaml") })
 }
 
 tasks.named("compileJava") {
