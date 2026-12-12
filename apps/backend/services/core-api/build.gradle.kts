@@ -79,9 +79,10 @@ openApiGenerate {
     configOptions.set(
         mapOf(
             "interfaceOnly" to "true",
-            "useSpringBoot3" to "true",
+            "useSpringBoot4" to "true",
+            "useJspecify" to "true",
+            "requestMappingMode" to "api_interface",
             "useTags" to "true",
-            "skipDefaultInterface" to "true",
             "openApiNullable" to "false",
             "documentationProvider" to "none",
         )
