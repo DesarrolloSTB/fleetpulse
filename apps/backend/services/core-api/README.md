@@ -91,8 +91,8 @@ to both public lists. Rules per endpoint with `@PreAuthorize` come with FTW-94.
 
 ## Run it locally
 
-The full walkthrough (start the containers, create a demo user, seed vehicles and call the
-list) is in the root [README](../../../../README.md#run-the-vehicle-list-locally). In short:
+The full walkthrough (start the stack, create a demo user, seed vehicles and open the list) is
+[Run locally](../../../../README.md#run-locally) in the root README. To run only core-api:
 
 ```bash
 docker compose -f infra/compose.yaml up -d postgres mongodb redis keycloak
@@ -156,7 +156,7 @@ The API gateway also answers CORS. It keeps one copy of each CORS header
 ```bash
 API=http://localhost:8083
 curl -i $API/api/v1/vehicles                         # 401 with {"code":"UNAUTHORIZED",...}
-curl -i $API/api/v1/vehicles -H "Authorization: Bearer $TOKEN"   # 200 (token from the root README)
+curl -i $API/api/v1/vehicles -H "Authorization: Bearer $TOKEN"   # 200 (token of the demo user)
 curl -i -X OPTIONS $API/api/v1/vehicles \
   -H "Origin: http://localhost:5173" -H "Access-Control-Request-Method: GET"   # 200 + Access-Control-Allow-Origin
 curl -i -X OPTIONS $API/api/v1/vehicles \

@@ -166,9 +166,8 @@ After the first build you can see the crate versions with
    - Valid post logout redirect URIs: `http://tauri.localhost/*`, `http://localhost:1420/*`
    - Web origins: `http://tauri.localhost`, `http://localhost:1420`
 
-5. **Demo user and vehicles**: create the user `demo` and load `infra/db/demo/vehicles.sql`
-   with that user id, as in the local vehicle-list walkthrough of FTW-46
-   (see the root `README.md`).
+5. **Demo user and vehicles**: create a user and load the demo vehicles as in steps 3 and 4
+   of [Run locally](../../README.md#run-locally).
 
 6. **Build variables pointing to the local stack** (terminal 3)
 
