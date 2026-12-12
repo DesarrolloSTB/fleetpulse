@@ -10,12 +10,12 @@ name: Infra CI
 
 on:
   push:
-    branches: [refactor]
+    branches: [dev]
     paths:
       - 'infra/terraform/**'
       - '.github/workflows/infra-ci.yml'
   pull_request:
-    branches: [refactor]
+    branches: [refactor, dev]
     paths:
       - 'infra/terraform/**'
       - '.github/workflows/infra-ci.yml'

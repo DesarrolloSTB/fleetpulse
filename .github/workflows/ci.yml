@@ -3,7 +3,7 @@
 # Single Turborepo job. Turborepo already knows how to build the JS workspaces
 # and the Gradle backend, so dev's path-filter `changes` job is dropped:
 # `--affected` runs only the affected workspaces on pull requests, and the
-# full suite runs on push to `refactor`.
+# full suite runs on push to `dev`.
 #
 # All actions are pinned to a full commit SHA (policy FTW-42). Never replace a
 # SHA with a floating tag.
@@ -12,7 +12,7 @@ name: CI
 
 on:
   push:
-    branches: [refactor]
+    branches: [dev]
   pull_request:
     branches: [refactor, dev, test, main]
     types: [opened, synchronize, reopened]
