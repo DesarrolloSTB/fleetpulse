@@ -11,7 +11,7 @@ FleetPulse OsmAnd ingestion endpoint (`/api/osmand`) via `POST`.
   PostgreSQL (`gps_device.imei`).
   - Demo seed IMEIs from `infra/db/demo/vehicles.sql`: `000000000043001`, `000000000043002`,
     `000000000043003`. Load them into the local stack with
-    `POSTGRES_CONTAINER=fleetpulse-postgres-1 REDIS_CONTAINER=fleetpulse-redis-1 bash infra/db/demo/seed-vehicles.sh <keycloak-user-sub>`.
+    `bash infra/db/demo/seed-vehicles.sh <keycloak-user-sub>`.
 
 ## Quick Start
 
