@@ -125,7 +125,7 @@ schemas:
     type: object
     required: [imei, type, ownership]
     properties:
-      imei: { type: string, maxLength: 20 }
+      imei: { type: string, minLength: 1, maxLength: 20 }
       type: { type: string, enum: [COBAN, PHONE, OSMAND] }
       ownership: { type: string, enum: [BOUGHT, RENTED, CUSTOMER] }
       installationStatus: { type: string, enum: [PENDING, INSTALLED], readOnly: true }
@@ -133,8 +133,8 @@ schemas:
     type: object
     required: [plate, model, device]
     properties:
-      plate: { type: string, maxLength: 20 }
-      model: { type: string, maxLength: 100 }
+      plate: { type: string, minLength: 1, maxLength: 20 }
+      model: { type: string, minLength: 1, maxLength: 100 }
       driverId: { type: string, format: uuid, nullable: true }
       ownerId: { type: string, format: uuid, nullable: true }
       device: { $ref: '#/schemas/GpsDevice' }
