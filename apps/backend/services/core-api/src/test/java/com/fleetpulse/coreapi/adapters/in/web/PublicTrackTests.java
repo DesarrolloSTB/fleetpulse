@@ -1,6 +1,7 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -99,5 +100,13 @@ class PublicTrackTests {
         mvc.perform(get("/api/public/track/{token}", "nope"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("LINK_NOT_FOUND"));
+    }
+
+    /** A contract operation without code yet answers 501 from the generated interface (FTW-158). */
+    @Test
+    void operationNotBuiltYetAnswersNotImplemented() throws Exception {
+        mvc.perform(get("/api/public/track/{token}/route", "vehicle-link"))
+                .andExpect(status().isNotImplemented())
+                .andExpect(content().string(""));
     }
 }
