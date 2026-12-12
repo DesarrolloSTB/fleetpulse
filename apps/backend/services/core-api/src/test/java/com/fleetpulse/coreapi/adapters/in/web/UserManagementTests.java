@@ -44,7 +44,7 @@ import tools.jackson.databind.json.JsonMapper;
 @AutoConfigureMockMvc
 @Testcontainers(disabledWithoutDocker = true)
 class UserManagementTests {
-    private static final String PATH = UserController.PATH;
+    private static final String PATH = "/api/v1/users";
     private static final String SECRET = UUID.randomUUID().toString();
     private static final JsonMapper JSON = new JsonMapper();
 
