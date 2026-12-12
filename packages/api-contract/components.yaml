@@ -93,8 +93,8 @@ schemas:
     type: object
     required: [name, email, role]
     properties:
-      name: { type: string, maxLength: 150 }
-      email: { type: string, format: email }
+      name: { type: string, minLength: 1, maxLength: 150 }
+      email: { type: string, format: email, minLength: 1, maxLength: 255 }
       role: { $ref: '#/schemas/Role' }
       canStopEngine:
         type: boolean
