@@ -19,16 +19,19 @@ final class VehicleMapper {
 
     static Vehicle toVehicle(VehicleWithLiveState item) {
         var vehicle = item.vehicle();
-        var live = item.live();
         return new Vehicle(vehicle.plate(), vehicle.model(), toDevice(vehicle.device()))
                 .id(vehicle.id())
                 .driverId(vehicle.driverId())
                 .ownerId(vehicle.ownerId())
-                .live(live == null ? null : new LiveState(BigDecimal.valueOf(live.lat()),
-                        BigDecimal.valueOf(live.lon()), live.recordedAt().atOffset(ZoneOffset.UTC))
-                        .speed(decimal(live.speed()))
-                        .heading(decimal(live.heading()))
-                        .online(live.online()));
+                .live(toLiveState(item.live()));
+    }
+
+    static @Nullable LiveState toLiveState(com.fleetpulse.coreapi.domain.vehicle.@Nullable LiveState live) {
+        return live == null ? null : new LiveState(BigDecimal.valueOf(live.lat()), BigDecimal.valueOf(live.lon()),
+                live.recordedAt().atOffset(ZoneOffset.UTC))
+                .speed(decimal(live.speed()))
+                .heading(decimal(live.heading()))
+                .online(live.online());
     }
 
     static NewVehicle toNewVehicle(VehicleInput input) {

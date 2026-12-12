@@ -60,7 +60,7 @@ class PublicTrackTests {
 
     @Test
     void validLinkIsPublicAndReturnsTheVehicle() throws Exception {
-        mvc.perform(get(PublicTrackController.PATH, "vehicle-link"))
+        mvc.perform(get("/api/public/track/{token}", "vehicle-link"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.kind").value("VEHICLE"))
                 .andExpect(jsonPath("$.plate").value("T-100"))
@@ -75,28 +75,28 @@ class PublicTrackTests {
 
     @Test
     void expiredLinkIsGone() throws Exception {
-        mvc.perform(get(PublicTrackController.PATH, "expired-link"))
+        mvc.perform(get("/api/public/track/{token}", "expired-link"))
                 .andExpect(status().isGone())
                 .andExpect(jsonPath("$.code").value("LINK_EXPIRED"));
     }
 
     @Test
     void linkOfAnEndedTripIsGone() throws Exception {
-        mvc.perform(get(PublicTrackController.PATH, "ended-trip-link"))
+        mvc.perform(get("/api/public/track/{token}", "ended-trip-link"))
                 .andExpect(status().isGone())
                 .andExpect(jsonPath("$.code").value("TRIP_ENDED"));
     }
 
     @Test
     void revokedLinkIsGone() throws Exception {
-        mvc.perform(get(PublicTrackController.PATH, "trip-link"))
+        mvc.perform(get("/api/public/track/{token}", "trip-link"))
                 .andExpect(status().isGone())
                 .andExpect(jsonPath("$.code").value("LINK_REVOKED"));
     }
 
     @Test
     void unknownLinkIsNotFound() throws Exception {
-        mvc.perform(get(PublicTrackController.PATH, "nope"))
+        mvc.perform(get("/api/public/track/{token}", "nope"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("LINK_NOT_FOUND"));
     }
