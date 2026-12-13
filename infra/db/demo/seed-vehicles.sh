@@ -6,18 +6,17 @@ if [[ $# -ne 1 || -z ${1//[[:space:]]/} ]]; then
     exit 2
 fi
 
-engine=${CONTAINER_ENGINE:-docker}
-postgres=${POSTGRES_CONTAINER:-fleetpulse-postgres}
-redis=${REDIS_CONTAINER:-fleetpulse-redis}
 seed_dir=$(dirname -- "${BASH_SOURCE[0]}")
+# Services by name, so it works whatever the engine calls the containers.
+compose() { "${CONTAINER_ENGINE:-docker}" compose -f "$seed_dir/../../compose.yaml" "$@"; }
 
-"$engine" exec -i "$postgres" sh -c '
+compose exec -T postgres sh -c '
     export PGPASSWORD="$POSTGRES_PASSWORD"
     exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v demo_subject="$1"
 ' seed "$1" < "$seed_dir/vehicles.sql"
 
 redis_hset() {
-    "$engine" exec "$redis" sh -c '
+    compose exec -T redis sh -c '
         if [ -n "${REDIS_PASSWORD:-}" ]; then export REDISCLI_AUTH="$REDIS_PASSWORD"; fi
         exec redis-cli -e HSET "$@"
     ' seed "$@"

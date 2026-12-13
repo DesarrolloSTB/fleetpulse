@@ -1,5 +1,5 @@
-# Local stack only (FTW-152). Image tags are pinned; bump them in a PR.
-# QA/PROD compose files stay on dev until the deploy sprint.
+# Local stack only (FTW-152); QA and PROD use compose.qa.yaml and compose.prod.yaml.
+# Image tags are pinned; bump them in a PR.
 name: fleetpulse
 
 x-service-build: &service-build
@@ -139,7 +139,6 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
 
-  # Single entry for the browser and the GPS simulator. Keycloak owns host port 8080.
   assistant:
     build:
       <<: *service-build
@@ -155,6 +154,7 @@ services:
       postgres: { condition: service_healthy }
       core-api: { condition: service_started }
 
+  # Single entry for the browser and the GPS simulator. Keycloak owns host port 8080.
   api-gateway:
     build:
       <<: *service-build
