@@ -155,34 +155,5 @@ Add the callback redirect URI once in the Keycloak Admin Console for **QA** and 
 
 ## 8. Local Full-Stack Run
 
-Every team member can start the backend infrastructure and frontend locally:
-
-1. **Create `infra/.env`:**
-   ```bash
-   cp infra/.env.example infra/.env
-   ```
-2. **Start the infrastructure for the vehicle-list flow:**
-   ```bash
-   docker compose --env-file infra/.env -f infra/compose.yaml up -d postgres mongodb redis keycloak
-   ```
-3. **Start Core API** on port 8083 using the [local vehicle-list walkthrough](../../README.md#run-the-vehicle-list-locally). In a separate terminal, start the gateway on port 8081 and point it at Core API. These commands use the default local infrastructure ports.
-   ```bash
-   SERVER_PORT=8081 CORE_API_URI=http://localhost:8083 \
-     KEYCLOAK_ISSUER_URI=http://localhost:8080/realms/fleetpulse \
-     ./gradlew :backend:services:api-gateway:bootRun
-   ```
-4. **Check the callback in an existing local realm.** In the local Keycloak Admin
-   Console, open `fleetpulse` → **Clients** → `fleetpulse-web` and add
-   `http://localhost:5173/app/callback` to **Valid redirect URIs** if it is missing.
-   Keycloak skips the import for an existing realm, so it may still have the
-   previous `/callback` URI.
-5. **Start Fleet web:**
-   ```bash
-   pnpm install
-   # The fleet app imports @fleetpulse/ui from its dist/ folder, which a fresh clone does not have.
-   pnpm --filter @fleetpulse/ui build
-   VITE_API_BASE_URL=http://localhost:8081/api VITE_KEYCLOAK_URL=http://localhost:8080 \
-     pnpm --filter @fleetpulse/fleet dev --strictPort --port 5173
-   ```
-   Open `http://localhost:5173/app/` and sign in with the demo user from the
-   vehicle-list walkthrough.
+Follow [Run locally](../../README.md#run-locally) in the root README: one Compose stack with the
+API gateway on `8000`, Keycloak on `8080`, and the fleet app on `http://localhost:5173/app/`.
