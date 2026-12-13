@@ -1,8 +1,10 @@
 # CI - FTW-154, FTW-163
 #
-# Jobs named as the required checks of dev, test and main:
+# Three jobs, named as the required checks of dev, test and main:
 #   - Frontend (pnpm / turbo): every workspace except the Gradle backend.
 #   - Backend (Gradle): the Gradle backend through its package scripts.
+#   - Quality analysis: tests with coverage, then SonarCloud and its quality gate
+#     (settings in sonar-project.properties).
 # On pull requests `--affected` runs only the changed workspaces and those that
 # depend on them; push to `dev` runs everything.
 #
@@ -65,3 +67,28 @@ jobs:
       - name: Build, check and test
         run: pnpm turbo run build lint test $AFFECTED --filter=@fleetpulse/backend
 
+  quality:
+    name: Quality analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0 # Full history so SonarCloud can compute blame and new code
+
+      - name: Set up the monorepo
+        uses: ./.github/actions/setup
+        with:
+          java: 'true'
+
+      # Compiled classes and JaCoCo XML for Java; Vitest lcov for TypeScript.
+      - name: Test with coverage
+        run: |
+          pnpm turbo run build test --filter=@fleetpulse/backend
+          pnpm turbo run test --filter=@fleetpulse/web --filter=@fleetpulse/customer \
+            --filter=@fleetpulse/landing --filter=@fleetpulse/ui -- --coverage
+
+      - name: Analyze with SonarCloud
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
