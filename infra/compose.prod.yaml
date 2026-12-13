@@ -384,7 +384,7 @@ services:
     expose:
       - "1337"
     volumes:
-      - cms-uploads:/opt/app/public/uploads
+      - cms-uploads:/app/public/uploads
     depends_on:
       postgres:
         condition: service_healthy
