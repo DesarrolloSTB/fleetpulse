@@ -81,6 +81,7 @@ module "environment" {
   redis_replicas      = var.redis_replicas
   dynamodb_pitr       = var.dynamodb_pitr
 
-  mongo_mode        = var.mongo_mode
-  atlas_mongodb_uri = var.atlas_mongodb_uri
+  mongo_mode          = var.mongo_mode
+  mongo_ebs_encrypted = true
+  atlas_mongodb_uri   = var.atlas_mongodb_uri
 }

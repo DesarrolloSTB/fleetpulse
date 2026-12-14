@@ -176,9 +176,15 @@ variable "mongo_instance_type" {
 }
 
 variable "mongo_volume_size" {
-  description = "GB of the encrypted EBS volume holding /data/mongo."
+  description = "GB of the EBS volume holding /data/mongo."
   type        = number
   default     = 10
+}
+
+variable "mongo_ebs_encrypted" {
+  description = "Encryption for both MongoDB disks. Changing this replaces the instance and data volume."
+  type        = bool
+  default     = false
 }
 
 variable "atlas_mongodb_uri" {

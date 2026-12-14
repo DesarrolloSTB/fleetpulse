@@ -6,7 +6,7 @@
 #   - one EC2 (Amazon Linux 2023) running mongo:8.0.38, the same image as the
 #     local compose, initialised with infra/db/mongo/10-init-mongo.js (collections,
 #     indexes, TTL) and 20-init-users.js (application user with readWrite);
-#   - data on a separate encrypted EBS volume, so the instance can be replaced
+#   - data on a separate EBS volume, so the instance can be replaced
 #     without losing the GPS history;
 #   - a fixed private IP, so MONGODB_URI never changes;
 #   - port 27017 reachable only from this environment's replicas (sg-mongo).
@@ -98,8 +98,7 @@ resource "aws_ebs_volume" "mongo" {
   availability_zone = data.aws_subnet.mongo.availability_zone
   size              = var.mongo_volume_size
   type              = "gp3"
-  # Learner Lab's voclabs role cannot use the aws/ebs KMS key; encrypted EBS launches fail with Client.InternalError.
-  encrypted = false
+  encrypted         = var.mongo_ebs_encrypted
 
   tags = { Name = "${local.name}-mongo-data" }
 }
@@ -130,8 +129,7 @@ resource "aws_instance" "mongo" {
   root_block_device {
     volume_size = 30
     volume_type = "gp3"
-    # Learner Lab's voclabs role cannot use the aws/ebs KMS key; encrypted EBS launches fail with Client.InternalError.
-    encrypted = false
+    encrypted   = var.mongo_ebs_encrypted
   }
 
   tags = { Name = "${local.name}-mongo", Environment = var.env, Role = "mongodb" }
