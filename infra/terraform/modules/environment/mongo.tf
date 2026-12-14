@@ -4,8 +4,8 @@
 # environment shares this single instance instead.
 #
 #   - one EC2 (Amazon Linux 2023) running mongo:8.0.38, the same image as the
-#     local compose, initialised with infra/db/mongo/init-mongo.js (collections,
-#     indexes, TTL) and init-users.js (application user with readWrite);
+#     local compose, initialised with infra/db/mongo/10-init-mongo.js (collections,
+#     indexes, TTL) and 20-init-users.js (application user with readWrite);
 #   - data on a separate encrypted EBS volume, so the instance can be replaced
 #     without losing the GPS history;
 #   - a fixed private IP, so MONGODB_URI never changes;

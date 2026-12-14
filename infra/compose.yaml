@@ -1,72 +1,61 @@
-# Image tags are pinned on purpose; bump them in a PR, never use floating tags.
-# Local development infrastructure (FTW-32 + FTW-5/6/7/28/96).
+# Local stack only (FTW-152); QA and PROD use compose.qa.yaml and compose.prod.yaml.
+# Image tags are pinned; bump them in a PR.
+name: fleetpulse
+
+x-service-build: &service-build
+  context: ..
+  dockerfile: apps/backend/Dockerfile
+
 services:
   postgres:
     image: docker.io/pgvector/pgvector:0.8.7-pg16
-    container_name: fleetpulse-postgres
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-fleetpulse}
-      POSTGRES_USER: ${POSTGRES_USER:-fleetpulse}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fleetpulse_dev_password}
+      POSTGRES_DB: fleetpulse
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./db/init-keycloak.sql:/docker-entrypoint-initdb.d/00-init-keycloak.sql:ro,z
       - ./db/postgres/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro,z
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fleetpulse} -d ${POSTGRES_DB:-fleetpulse}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d fleetpulse"]
       interval: 10s
-      timeout: 5s
       retries: 10
 
   mongodb:
     image: docker.io/library/mongo:8.0.38
-    container_name: fleetpulse-mongodb
     environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-fleetpulse}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-fleetpulse_dev_password}
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
       MONGO_INITDB_DATABASE: fleetpulse
-      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME:-fleetpulse}
-      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:-fleetpulse_dev_password}
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD}
     ports:
-      - "${MONGO_PORT:-27017}:27017"
+      - "27017:27017"
     volumes:
       - mongodb_data:/data/db
-      - ./db/mongo/init-mongo.js:/docker-entrypoint-initdb.d/10-init-mongo.js:ro,z
-      - ./db/mongo/init-users.js:/docker-entrypoint-initdb.d/20-init-users.js:ro,z
+      - ./db/mongo:/docker-entrypoint-initdb.d:ro,z
     healthcheck:
-      test: ["CMD-SHELL", "mongosh --quiet -u ${MONGO_INITDB_ROOT_USERNAME:-fleetpulse} -p ${MONGO_INITDB_ROOT_PASSWORD:-fleetpulse_dev_password} --authenticationDatabase admin --eval 'db.runCommand({ ping: 1 }).ok' | grep -q 1"]
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
       interval: 10s
-      timeout: 5s
       retries: 10
 
   redis:
     image: docker.io/library/redis:7.4.12-alpine
-    container_name: fleetpulse-redis
-    command:
-      - redis-server
-      - --appendonly
-      - "yes"
-      - --maxmemory
-      - 192mb
-      - --maxmemory-policy
-      - volatile-lru
-      - --notify-keyspace-events
-      - Ex
+    command: ["redis-server", "--appendonly", "yes", "--notify-keyspace-events", "Ex"]
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "6379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
-      timeout: 5s
       retries: 10
 
   dynamodb:
     image: amazon/dynamodb-local:2.6.1
-    container_name: fleetpulse-dynamodb
     command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "/home/dynamodblocal/data"]
     ports:
       - "${DYNAMODB_PORT:-8000}:8000"
@@ -80,7 +69,6 @@ services:
 
   dynamodb-init:
     image: amazon/aws-cli:2.22.35
-    container_name: fleetpulse-dynamodb-init
     restart: "no"
     depends_on:
       dynamodb:
@@ -97,41 +85,93 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.0.8
-    container_name: fleetpulse-keycloak
     command: start-dev --import-realm
     environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-change-me}
-      KEYCLOAK_BACKEND_SECRET: ${KEYCLOAK_BACKEND_SECRET:-change-me}
-      PUBLIC_HOSTNAME: ${PUBLIC_HOSTNAME:-localhost}
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
+      KEYCLOAK_BACKEND_SECRET: ${KEYCLOAK_BACKEND_SECRET}
+    ports:
+      - "8080:8080"
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro,z
-    ports:
-      - "${KEYCLOAK_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl: ask the management port with bash's /dev/tcp.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      retries: 30
 
-  # API Gateway (FTW-50). Single HTTP edge in front of core-api and assistant:
-  # validates the Keycloak JWT, applies the rate limit and adds the security
-  # headers. Build from source because there is no published image yet.
+  core-api:
+    build:
+      <<: *service-build
+      args: { SERVICE: core-api }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/fleetpulse
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_MONGODB_URI: mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@mongodb:27017/fleetpulse
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/fleetpulse
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/fleetpulse/protocol/openid-connect/certs
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080
+      KEYCLOAK_BACKEND_SECRET: ${KEYCLOAK_BACKEND_SECRET}
+    depends_on:
+      postgres: { condition: service_healthy }
+      mongodb: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+
+  gps-gateway:
+    build:
+      <<: *service-build
+      args: { SERVICE: gps-gateway }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/fleetpulse
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  assistant:
+    build:
+      <<: *service-build
+      args: { SERVICE: assistant }
+    environment:
+      KEYCLOAK_ISSUER_URI: http://localhost:8080/realms/fleetpulse
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/fleetpulse/protocol/openid-connect/certs
+      ASSISTANT_LLM_PROVIDER: "${ASSISTANT_LLM_PROVIDER:-none}"
+      ASSISTANT_LLM_BASE_URL: "${ASSISTANT_LLM_BASE_URL:-https://api.openai.com/v1}"
+      ASSISTANT_LLM_API_KEY: "${ASSISTANT_LLM_API_KEY:-}"
+      ASSISTANT_LLM_MODEL: "${ASSISTANT_LLM_MODEL:-gpt-4o-mini}"
+    depends_on:
+      postgres: { condition: service_healthy }
+      core-api: { condition: service_started }
+
+  # Single entry for the browser and the GPS simulator. Keycloak owns host port 8080.
   api-gateway:
     build:
-      context: ..
-      dockerfile: backend/services/api-gateway/Dockerfile
-    container_name: fleetpulse-api-gateway
+      <<: *service-build
+      args: { SERVICE: api-gateway }
     environment:
-      SERVER_PORT: 8080
-      CORE_API_URI: ${CORE_API_URI:-http://core-api:8081}
-      ASSISTANT_URI: ${ASSISTANT_URI:-http://assistant:8080}
-      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://keycloak:8080/realms/fleetpulse}
-      REDIS_HOST: ${REDIS_HOST:-redis}
-      REDIS_PORT: ${REDIS_PORT:-6379}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4321,http://localhost:5173}
+      CORE_API_URI: http://core-api:8081
+      GPS_GATEWAY_UPSTREAM: http://gps-gateway:8082
+      ASSISTANT_URI: http://assistant:8080
+      KEYCLOAK_ISSUER_URI: http://localhost:8080/realms/fleetpulse
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/fleetpulse/protocol/openid-connect/certs
+      REDIS_HOST: redis
     ports:
-      # Keycloak already publishes 8080 on the host; the gateway gets 8081
-      # locally. Inside the compose network both still listen on 8080.
-      - "${GATEWAY_PORT:-8081}:8080"
+      - "8000:8080"
     depends_on:
-      - redis
-      - keycloak
+      - core-api
+      - gps-gateway
+      - assistant
 
 volumes:
   postgres_data:

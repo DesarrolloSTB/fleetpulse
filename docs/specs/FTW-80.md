@@ -24,7 +24,7 @@ What exists today:
 
 - `infra/db/postgres/schema.sql`: `CREATE EXTENSION vector` and the table `knowledge_chunk`
   (`account_id`, `source`, `text`, `embedding VECTOR(1536)`).
-- `contracts/openapi`: `POST /assistant/search` (`SearchInput.query`, `limit` 1 to 20) and
+- `packages/api-contract`: `POST /assistant/search` (`SearchInput.query`, `limit` 1 to 20) and
   `POST /assistant/ask` (FTW-78).
 - The FTW-10 spike (`docs/spikes/ftw-10/rag`) split 3 documents into 9 chunks, stored them in
   pgvector and searched with cosine distance (`<=>`), in DEMO mode without a real embedding

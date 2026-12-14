@@ -15,7 +15,7 @@ Each environment (QA and PROD) needs its own content, so a change in QA never re
 
 ## Decision
 Astro with a headless CMS (Jamstack). The CMS is **Strapi 5**, self-hosted in a container:
-`backend/services/cms`, with its own `Dockerfile` (published by `deploy.yml` like the Java
+`apps/cms`, with its own `Dockerfile` (published by `deploy.yml` like the Java
 services) and its own PostgreSQL database `fleetpulse_cms` in each environment.
 
 Why Strapi and not Contentful:

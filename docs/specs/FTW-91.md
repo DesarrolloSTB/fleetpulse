@@ -12,7 +12,7 @@
 
 ## 1. Context
 
-FTW-89 packaged the fleet app (`frontend/apps/fleet`) with Tauri 2 for Windows and Android.
+FTW-89 packaged the fleet app (`apps/web`) with Tauri 2 for Windows and Android.
 The only builds so far were made by hand on a laptop and uploaded to the pre-release
 `fleet-v0.1.0-local`, which points to a local stack (`localhost`), so nobody else can use it.
 
@@ -56,9 +56,9 @@ on:
   push:
     branches: [test, main]
     paths:
-      - 'frontend/apps/fleet/**'
-      - 'frontend/packages/**'
-      - 'contracts/**'
+      - 'apps/web/**'
+      - 'packages/**'
+      - 'packages/api-contract/**'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'turbo.json'
@@ -97,13 +97,13 @@ The origins can be overridden with the repository variables `FLEET_ORIGIN_QA` an
    `gh release create "$TAG" --draft [--prerelease] --target "$GITHUB_SHA" --title ... --notes ...`.
 2. **`windows`** (windows-latest, needs prepare): checkout, pnpm, Node from `.node-version`,
    `pnpm install --frozen-lockfile`, `pnpm turbo run build --filter=@fleetpulse/fleet^...`
-   (builds `@fleetpulse/ui` and the contracts), writes `frontend/apps/fleet/.env.<mode>.local`,
+   (builds `@fleetpulse/ui` and the contracts), writes `apps/web/.env.<mode>.local`,
    patches the Tauri config (below), runs `pnpm --filter @fleetpulse/fleet exec tauri build --bundles nsis,msi`,
    renames the files and uploads them with `gh release upload "$TAG" --clobber`.
 3. **`android`** (ubuntu-latest, `environment: <env>`, needs prepare): same JS setup, JDK 21
    (`actions/setup-java`), `NDK_HOME=$ANDROID_NDK_LATEST_HOME`,
    `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`,
-   `.env` + config patch. The Tauri commands run with `working-directory: frontend/apps/fleet`
+   `.env` + config patch. The Tauri commands run with `working-directory: apps/web`
    (the root `package.json` has no `tauri` script): `pnpm tauri android init --ci`,
    `pnpm tauri android build --apk --ci --target aarch64 armv7 x86_64` (release, unsigned,
    output `src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk`),
@@ -112,8 +112,8 @@ The origins can be overridden with the repository variables `FLEET_ORIGIN_QA` an
    also as a workflow artifact (`actions/upload-artifact`, already pinned) for `publish`.
    The keystore is decoded to `$RUNNER_TEMP` and deleted in a final `if: always()` step.
 5. **Rust cache** in both build jobs: `actions/cache` (already pinned) on `~/.cargo/registry`,
-   `~/.cargo/git` and `frontend/apps/fleet/src-tauri/target`, key
-   `<os>-<job>-${{ hashFiles('frontend/apps/fleet/src-tauri/Cargo.toml') }}`.
+   `~/.cargo/git` and `apps/web/src-tauri/target`, key
+   `<os>-<job>-${{ hashFiles('apps/web/src-tauri/Cargo.toml') }}`.
 4. **`publish`** (ubuntu, `environment: <env>`, needs windows and android): smoke check of
    the target environment (`<origin>/app/` answers 200 and
    `<origin>/auth/realms/fleetpulse/.well-known/openid-configuration` answers 200), then
@@ -130,7 +130,7 @@ If `windows` or `android` fails, the release stays a draft and is never publishe
 
 ### Config patch (both build jobs)
 
-One inline `node -e` step edits `frontend/apps/fleet/src-tauri/tauri.conf.json` in the
+One inline `node -e` step edits `apps/web/src-tauri/tauri.conf.json` in the
 runner: it sets `version`, and for PROD merges `tauri.prod.conf.json` (`productName`,
 `identifier`, `build.beforeBuildCommand`, `bundle.windows.wix.upgradeCode`; a deep merge). Editing the file, instead of passing `--config`,
 keeps `tauri android init` and `tauri android build` on the same identifier.
@@ -166,17 +166,17 @@ secrets are absent. No keystore, password or JSON key is ever written inside the
 | Path | Change |
 | --- | --- |
 | `.github/workflows/release-apps.yml` | new |
-| `frontend/apps/fleet/src-tauri/tauri.conf.json` | `identifier` → `com.fleetpulse.fleet.qa`; fixed `bundle.windows.wix.upgradeCode` (new GUID for QA) |
-| `frontend/apps/fleet/src-tauri/tauri.prod.conf.json` | add `"identifier": "com.fleetpulse.fleet"` and its own `bundle.windows.wix.upgradeCode` (another GUID), so the Windows MSI of QA and PROD do not replace each other (both share `mainBinaryName`) |
-| `frontend/apps/fleet/.env.qa.example`, `.env.prod.example` | real domains |
-| `frontend/apps/fleet/README.md` (section 5), `docs/devops/tauri.md` (sections 5 and 6) | how the pipeline works, secrets, keystore, Firebase setup; `pnpm tauri android init` again after switching between QA and PROD locally |
+| `apps/web/src-tauri/tauri.conf.json` | `identifier` → `com.fleetpulse.fleet.qa`; fixed `bundle.windows.wix.upgradeCode` (new GUID for QA) |
+| `apps/web/src-tauri/tauri.prod.conf.json` | add `"identifier": "com.fleetpulse.fleet"` and its own `bundle.windows.wix.upgradeCode` (another GUID), so the Windows MSI of QA and PROD do not replace each other (both share `mainBinaryName`) |
+| `apps/web/.env.qa.example`, `.env.prod.example` | real domains |
+| `apps/web/README.md` (section 5), `docs/devops/tauri.md` (sections 5 and 6) | how the pipeline works, secrets, keystore, Firebase setup; `pnpm tauri android init` again after switching between QA and PROD locally |
 | `docs/specs/FTW-91.md` | this spec |
 
 ## 4. Acceptance criteria
 
 | # | Given | When | Then |
 | --- | --- | --- | --- |
-| 1 | The keystore secrets exist in environment `qa` | A PR from `dev` that changes `frontend/apps/fleet` is merged into `test` | A pre-release `fleet-qa-v0.1.<n>` appears with `-setup.exe`, `.msi` and a signed `.apk` |
+| 1 | The keystore secrets exist in environment `qa` | A PR from `dev` that changes `apps/web` is merged into `test` | A pre-release `fleet-qa-v0.1.<n>` appears with `-setup.exe`, `.msi` and a signed `.apk` |
 | 2 | The QA pre-release is installed on Windows and on Android | The user opens the app and taps *Sign in* | The Keycloak page of `qa.fleetpulse.systems` opens, *Register* creates an account and the app returns signed in |
 | 3 | An older QA APK is installed | The newer APK is installed | Android updates it in place (same signature, higher `versionCode`) |
 | 4 | Both QA and PROD builds | Both are installed on one phone or one Windows PC | They live side by side (different identifiers and WiX upgrade codes) |

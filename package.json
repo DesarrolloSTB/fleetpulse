@@ -1,24 +1,24 @@
 {
-  "name": "fleetpulse",
+  "name": "fleetpulse-refactor",
   "private": true,
-  "packageManager": "pnpm@12.23.0",
-  "engines": {
-    "node": "^24.0.0"
-  },
   "scripts": {
-    "dev": "turbo run dev",
     "build": "turbo run build",
-    "test": "turbo run test",
+    "dev": "turbo run dev",
     "lint": "turbo run lint",
-    "typecheck": "turbo run typecheck"
+    "test": "turbo run test",
+    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "check-types": "turbo run check-types",
+    "security:zap": "node scripts/zap-baseline.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@eslint/js": "^9.21.0",
-    "eslint": "^9.21.0",
-    "globals": "^15.15.0",
-    "turbo": "^2.5.0",
-    "typescript-eslint": "^8.25.0"
+    "prettier": "3.9.6",
+    "turbo": "^2.11.14",
+    "typescript": "7.0.2"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22"
   }
 }

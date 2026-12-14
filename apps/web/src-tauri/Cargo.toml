@@ -1,0 +1,21 @@
+[package]
+name = "fleetpulse-fleet"
+version = "0.1.0"
+description = "FleetPulse fleet app (apps/web) packaged with Tauri 2 for desktop and Android (FTW-89)"
+authors = ["FleetPulse team"]
+edition = "2021"
+rust-version = "1.85"
+
+[lib]
+# The "_lib" suffix avoids a name clash with the binary on Windows (Tauri template).
+name = "fleetpulse_fleet_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+# Exact versions used in the FTW-89 test (Cargo.lock is not committed, see apps/web/README.md).
+tauri-build = { version = "=2.8.0", features = [] }
+
+[dependencies]
+tauri = { version = "=2.13.0", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

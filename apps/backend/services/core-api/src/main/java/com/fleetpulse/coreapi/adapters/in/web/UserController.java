@@ -1,0 +1,102 @@
+package com.fleetpulse.coreapi.adapters.in.web;
+
+import com.fleetpulse.coreapi.adapters.in.web.api.AccountApi;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.TemporaryPassword;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.User;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.UserInput;
+import com.fleetpulse.coreapi.application.usecase.ManageUsersUseCase;
+import com.fleetpulse.coreapi.application.usecase.UserManagementRejected;
+import com.fleetpulse.coreapi.domain.user.ManagedUser;
+import java.security.Principal;
+import java.util.List;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Users of the account (FTW-117): drivers and vehicle owners; the subscription answers 501. */
+@RestController
+class UserController implements AccountApi {
+
+    private static final Logger log = LoggerFactory.getLogger(UserController.class);
+
+    private final ManageUsersUseCase users;
+
+    UserController(ManageUsersUseCase users) {
+        this.users = users;
+    }
+
+    @Override
+    public ResponseEntity<User> createUser(UserInput userInput) {
+        String admin = CurrentUser.subject();
+        var created = users.create(admin, UserMapper.toNewUser(userInput));
+        log.info("User created admin={} user={} role={}", admin, created.user().id(), created.user().role());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(UserMapper.toUser(created.user(), created.temporaryPassword()));
+    }
+
+    @Override
+    public ResponseEntity<List<User>> listUsers() {
+        return ResponseEntity.ok(users.list(CurrentUser.subject()).stream()
+                .map(user -> UserMapper.toUser(user, null))
+                .toList());
+    }
+
+    @Override
+    public ResponseEntity<User> getUser(UUID userId) {
+        return ResponseEntity.ok(UserMapper.toUser(users.get(CurrentUser.subject(), userId), null));
+    }
+
+    @Override
+    public ResponseEntity<User> updateUser(UUID userId, UserInput userInput) {
+        String admin = CurrentUser.subject();
+        ManagedUser updated = users.update(admin, userId, UserMapper.toNewUser(userInput));
+        log.info("User updated admin={} user={} role={}", admin, userId, updated.role());
+        return ResponseEntity.ok(UserMapper.toUser(updated, null));
+    }
+
+    @Override
+    public ResponseEntity<TemporaryPassword> resetUserPassword(UUID userId) {
+        String admin = CurrentUser.subject();
+        var result = users.resetPassword(admin, userId);
+        log.info("Password reset admin={} user={} role={}", admin, userId, result.user().role());
+        return ResponseEntity.ok(new TemporaryPassword(result.temporaryPassword()));
+    }
+
+    @Override
+    public ResponseEntity<Void> deleteUser(UUID userId) {
+        String admin = CurrentUser.subject();
+        ManagedUser deleted = users.delete(admin, userId);
+        log.info("User deleted admin={} user={} role={}", admin, userId, deleted.role());
+        return ResponseEntity.noContent().build();
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ErrorResponse> roleNotAllowed(UserMapper.RoleNotAllowed rejection) {
+        return error(HttpStatus.BAD_REQUEST, "ROLE_NOT_ALLOWED", "Only DRIVER and VEHICLE_OWNER users can be created");
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ErrorResponse> rejected(UserManagementRejected rejection, Principal admin) {
+        log.info("User operation rejected admin={} reason={}", admin.getName(), rejection.reason());
+        String code = rejection.reason().name();
+        return switch (rejection.reason()) {
+            case NO_ACCOUNT -> error(HttpStatus.FORBIDDEN, code, "Your user has no account");
+            case PLAN_NOT_ALLOWED -> error(HttpStatus.FORBIDDEN, code, "The Personal plan has no other users");
+            case ENGINE_PERMISSION_NOT_ALLOWED -> error(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                    "Only a driver can get the engine stop permission");
+            case UNKNOWN_VEHICLE -> error(HttpStatus.BAD_REQUEST, code, "A vehicle is not in this account");
+            case USER_NOT_FOUND -> error(HttpStatus.NOT_FOUND, code, "User not found");
+            case ROLE_NOT_ALLOWED -> error(HttpStatus.BAD_REQUEST, code, "The user role cannot change");
+            case USER_IN_USE -> error(HttpStatus.CONFLICT, code, "User is referenced by account history");
+            case EMAIL_TAKEN -> error(HttpStatus.CONFLICT, code, "The email is already used");
+        };
+    }
+
+    private static ResponseEntity<ErrorResponse> error(HttpStatus status, String code, String message) {
+        return ResponseEntity.status(status).body(new ErrorResponse(code, message));
+    }
+}

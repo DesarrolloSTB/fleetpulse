@@ -14,7 +14,7 @@
 
 FTW-61 added the live map (Leaflet + STOMP) to the fleet app. FTW-73 added the customer link
 endpoint `GET /api/public/track/{token}` in core-api, with no login. The customer app
-(`frontend/apps/customer`) was a placeholder.
+(`apps/customer`) was a placeholder.
 
 Depends on: FTW-60, FTW-61, FTW-73.
 

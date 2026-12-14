@@ -1,0 +1,34 @@
+# Per-Dockerfile ignore for apps/web/Dockerfile (overrides root .dockerignore).
+# Keeps only root workspace files, packages/, and apps/web/.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!turbo.json
+!packages
+packages/*
+!packages/ui
+!packages/ui/**
+!packages/api-contract
+!packages/api-contract/**
+!packages/typescript-config
+!packages/typescript-config/**
+!apps
+apps/*
+!apps/web
+!apps/web/**
+
+node_modules
+**/node_modules
+.turbo
+**/.turbo
+dist
+# Tauri project and its Rust build output (FTW-89): not part of the web image.
+apps/web/src-tauri
+**/dist
+.git
+.env
+.env.*
+apps/backend
+spikes
+docs

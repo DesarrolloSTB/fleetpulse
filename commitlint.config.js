@@ -1,4 +1,4 @@
-// Commitlint configuration - FTW-33
+// Commitlint configuration - FTW-138 (ported from dev)
 //
 // Two header shapes are accepted, because the team already used both in the
 // history (see `git log origin/dev`):

@@ -1,0 +1,25 @@
+# Per-Dockerfile ignore for apps/cms/Dockerfile (overrides root .dockerignore).
+# Keeps the root pnpm workspace files (lockfile) and apps/cms/.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!turbo.json
+!apps
+apps/*
+!apps/cms
+!apps/cms/**
+
+node_modules
+**/node_modules
+.turbo
+**/.turbo
+**/build
+**/.strapi
+**/.tmp
+**/.cache
+.env
+.env.*
+!**/.env.example
+apps/cms/public/uploads/*
+!apps/cms/public/uploads/.gitkeep

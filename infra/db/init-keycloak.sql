@@ -1,3 +1,3 @@
--- Se ejecuta una sola vez, cuando PostgreSQL crea su carpeta de datos.
--- Keycloak guarda usuarios, credenciales y sesiones en una base aparte.
+-- Runs once, when PostgreSQL creates its data folder.
+-- Keycloak keeps users, credentials and sessions in a database of its own.
 CREATE DATABASE keycloak;

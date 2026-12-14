@@ -3,7 +3,7 @@
 # Rendered by Terraform (templatefile): env=${env}, branch=${git_branch}.
 #
 # 1. Waits for the data EBS volume, formats it once (XFS) and mounts it on /data.
-# 2. Downloads infra/db/mongo/init-mongo.js and init-users.js from the branch
+# 2. Downloads infra/db/mongo/10-init-mongo.js and 20-init-users.js from the branch
 #    (falls back to `test` while the branch does not have them yet).
 # 3. Runs mongo:8.0.38 with the data directory on the volume. The init scripts
 #    only run when the data directory is empty, i.e. on the very first boot.
@@ -34,13 +34,10 @@ grep -q "$UUID" /etc/fstab || echo "UUID=$UUID /data xfs defaults,nofail 0 2" >>
 mountpoint -q /data || mount /data
 mkdir -p /data/mongo /opt/mongo-init
 
-for f in init-mongo.js init-users.js; do
+for f in 10-init-mongo.js 20-init-users.js; do
   curl -fsSL "${repo_raw}/${git_branch}/infra/db/mongo/$f" -o "/opt/mongo-init/$f" \
     || curl -fsSL "${repo_raw}/test/infra/db/mongo/$f" -o "/opt/mongo-init/$f"
 done
-# Execution order inside docker-entrypoint-initdb.d is alphabetical.
-mv /opt/mongo-init/init-mongo.js /opt/mongo-init/10-init-mongo.js
-mv /opt/mongo-init/init-users.js /opt/mongo-init/20-init-users.js
 
 ssm() {
   aws ssm get-parameter --region "${region}" --name "/fleetpulse/${env}/mongo/$1" \

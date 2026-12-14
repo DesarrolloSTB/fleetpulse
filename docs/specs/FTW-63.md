@@ -25,7 +25,7 @@ container logs.
 
 ## 3. Contract
 
-**Backend.** `build-logic/.../fleetpulse.spring-service.gradle.kts` adds
+**Backend.** `backend/build-logic/.../fleetpulse.spring-service.gradle.kts` adds
 `io.sentry:sentry-spring-boot-4-starter` (version `sentry` in `gradle/libs.versions.toml`) to
 every service that applies the convention, so a new service gets it without a build change. The
 SDK reads, through Spring relaxed binding:

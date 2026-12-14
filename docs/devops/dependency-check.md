@@ -18,7 +18,7 @@ nvdApiKey=<key>
 org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=512m
 ```
 
-- `nvdApiKey` is read by `build.gradle.kts` as a fallback after the `NVD_API_KEY` environment variable (CI uses `NVD_API_KEY`).
+- `nvdApiKey` is read by `apps/backend/build.gradle.kts` as a fallback after the `NVD_API_KEY` environment variable (CI uses `NVD_API_KEY`).
 - `org.gradle.jvmargs` is optional; setting it here avoids passing `-Dorg.gradle.jvmargs=-Xmx4g` on every command. The NVD updater loads 2000-CVE pages in memory and can hit `OutOfMemoryError` with Gradle's default 512 MiB heap.
 
 **Security rules:**
@@ -28,25 +28,29 @@ org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=512m
 
 ## 3. Run the scans
 
-From the repository root (PowerShell):
+From `apps/backend` (PowerShell):
 
 ```powershell
 # All backend services (omit -Dorg.gradle.jvmargs if set in gradle.properties)
 .\gradlew dependencyCheckAnalyze --no-daemon "-Dorg.gradle.jvmargs=-Xmx4g"
 
 # Quick check for a single service
-.\gradlew :backend:services:core-api:dependencyCheckAnalyze --no-daemon
+.\gradlew :services:core-api:dependencyCheckAnalyze --no-daemon
+```
 
+From the repository root (PowerShell):
+
+```powershell
 # Frontend dependencies
 pnpm audit --audit-level=high
 ```
 
-- The first `dependencyCheckAnalyze` run takes **5–10 minutes** to download the NVD database into `build/dependency-check-data/`.
+- The first `dependencyCheckAnalyze` run takes **5–10 minutes** to download the NVD database into `apps/backend/build/dependency-check-data/`.
 - Subsequent runs take **1–2 minutes**, and `nvd.validForHours = 24` skips the NVD download when the local data is less than 24 hours old.
-- `.\gradlew clean` does **not** delete `build/dependency-check-data/` (the root project applies no `base` plugin), so your local NVD cache survives cleans.
+- `.\gradlew clean` does **not** delete `apps/backend/build/dependency-check-data/` (the root project applies no `base` plugin), so your local NVD cache survives cleans.
 
 ## 4. Reports and suppressions
 
-- HTML and SARIF reports are written to `backend/services/<service>/build/reports/dependency-check/`.
-- `failBuildOnCVSS = 9.0f` in `build.gradle.kts`: only critical advisories (CVSS >= 9) fail the task.
-- Documented false positives go in `gradle/dependency-check-suppressions.xml`.
+- HTML and SARIF reports are written to `apps/backend/services/<service>/build/reports/dependency-check/`.
+- `failBuildOnCVSS = 9.0f` in `apps/backend/build.gradle.kts`: only critical advisories (CVSS >= 9) fail the task.
+- Documented false positives go in `apps/backend/gradle/dependency-check-suppressions.xml`.

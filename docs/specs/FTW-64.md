@@ -26,7 +26,7 @@ Depends on: `docs/definition-of-done.md`, `docs/specs/FTW-60.md`, Confluence 4.7
 - **Course requirement:** #14 / #21: Provide repeatable QA verification tooling and acceptance documentation before production promotion.
 - **Product requirement:** Prepare acceptance criteria and simulation tooling for US-05 / US-06 live tracking.
 - **In scope:**
-  - Zero-dependency Node.js OsmAnd GPS simulator (`tests/gps-simulator/simulate.mjs` + `README.md`) replaying a Quito, Ecuador route for one or more IMEIs via `POST /api/osmand` with configurable `BASE_URL` (default `http://localhost:8081`), interval, speeding mode, and no-signal mode.
+  - Zero-dependency Node.js OsmAnd GPS simulator (`apps/e2e/gps-simulator/simulate.mjs` + `README.md`) replaying a Quito, Ecuador route for one or more IMEIs via `POST /api/osmand` with configurable `BASE_URL` (default `http://localhost:8081`), interval, speeding mode, and no-signal mode.
   - QA acceptance record and QA -> PROD gate checklist (`docs/qa/FTW-64-live-tracking-acceptance.md`).
 - **Out of scope:**
   - Executing the live QA test session or making the final go/no-go decision (owned by the Product Owner).
@@ -36,7 +36,7 @@ Depends on: `docs/definition-of-done.md`, `docs/specs/FTW-60.md`, Confluence 4.7
 ## 3. Contract
 
 - **Infrastructure or tooling:**
-  - `tests/gps-simulator/simulate.mjs`: CLI script sending `POST` requests (10s timeout) to `${BASE_URL}/api/osmand` with query parameters `id`, `lat`, `lon`, `timestamp`, `speed` (in knots), and `bearing`. Exits with code `1` if any request fails or if CLI arguments are invalid.
+  - `apps/e2e/gps-simulator/simulate.mjs`: CLI script sending `POST` requests (10s timeout) to `${BASE_URL}/api/osmand` with query parameters `id`, `lat`, `lon`, `timestamp`, `speed` (in knots), and `bearing`. Exits with code `1` if any request fails or if CLI arguments are invalid.
   - Environment variables:
     - `BASE_URL` (default `http://localhost:8081`; never hard-code QA/PROD URLs)
     - `IMEIS` (comma-separated IMEIs; default `000000000043001`)
@@ -57,8 +57,8 @@ Depends on: `docs/definition-of-done.md`, `docs/specs/FTW-60.md`, Confluence 4.7
 
 | Level | What is tested | Tool | Where it runs |
 | --- | --- | --- | --- |
-| Dry-run | CLI flags, validation errors, URL encoding, modes (`normal`, `speeding`, `no-signal`) | `node tests/gps-simulator/simulate.mjs --dry-run` | Local |
-| Manual | Full end-to-end live tracking in QA | `tests/gps-simulator/simulate.mjs` + `docs/qa/FTW-64-live-tracking-acceptance.md` | QA environment (Product Owner) |
+| Dry-run | CLI flags, validation errors, URL encoding, modes (`normal`, `speeding`, `no-signal`) | `node apps/e2e/gps-simulator/simulate.mjs --dry-run` | Local |
+| Manual | Full end-to-end live tracking in QA | `apps/e2e/gps-simulator/simulate.mjs` + `docs/qa/FTW-64-live-tracking-acceptance.md` | QA environment (Product Owner) |
 
 ## 6. Observability (ODD)
 
@@ -66,7 +66,7 @@ Not applicable (QA tooling and acceptance documentation only; no runtime service
 
 ## 7. QA and production impact
 
-- **Validation in QA:** The Product Owner runs `tests/gps-simulator/simulate.mjs` against the QA `BASE_URL` and records pass/fail results in `docs/qa/FTW-64-live-tracking-acceptance.md`.
+- **Validation in QA:** The Product Owner runs `apps/e2e/gps-simulator/simulate.mjs` against the QA `BASE_URL` and records pass/fail results in `docs/qa/FTW-64-live-tracking-acceptance.md`.
 - **Promotion to production:** `test` -> `main` weekly PR proceeds only after the QA -> PROD gate checklist is signed off.
 - **Configuration per environment:** None; `BASE_URL` and `IMEIS` are passed at runtime.
 - **Rollback:** Revert the PR; no runtime services or database schemas are affected.
@@ -75,7 +75,7 @@ Not applicable (QA tooling and acceptance documentation only; no runtime service
 
 - `gps-gateway` currently uses `LogPositionPublisher` (logs only, does not publish to Redis/MongoDB until `FTW-59` is merged).
 - `OsmandController` does not yet support SOS or engine-on (`ignition`) parameters; those states cannot be simulated until backend support is added.
-- `frontend/apps/fleet` and `frontend/apps/customer` do not yet have the live map / customer tracking views merged on `origin/dev`.
+- `apps/web` and `apps/customer` do not yet have the live map / customer tracking views merged on `origin/dev`.
 
 ## 9. Links
 

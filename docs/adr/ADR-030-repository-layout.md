@@ -1,6 +1,6 @@
 # ADR-030: Repository layout (frontend, backend, contracts, infra, tests, docs)
 
-- **Status:** Proposed
+- **Status:** Superseded by [ADR-031](ADR-031-repository-layout-refactor.md): the refactor (FTW-137) kept the Turborepo `apps/` and `packages/` layout instead
 - **Date:** 2026-12-04
 - **Jira:** FTW-129
 
@@ -75,8 +75,8 @@ fleetpulse/
 | Old | New |
 | --- | --- |
 | `apps/<app>` | `frontend/apps/<app>` |
-| `packages/ui` | `frontend/packages/ui` |
-| `packages/contracts/*` | `contracts/openapi/*` |
+| `packages/ui` | `packages/ui` |
+| `packages/contracts/*` | `packages/api-contract/*` |
 | `backend/<service>` | `backend/services/<service>` |
 | Gradle project `:backend:<service>` | `:backend:services:<service>` |
 | `automation/n8n` | `infra/automation/n8n` |

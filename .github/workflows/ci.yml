@@ -1,32 +1,24 @@
-# CI & SonarCloud Quality Gate - FTW-42 / FTW-131
+# CI - FTW-154, FTW-163
 #
-# Single unified workflow so frontend tests (Vitest + lcov coverage) and backend
-# builds/tests (Gradle + JaCoCo XML) run at most once per pull request or main push:
-#   - Runs on every pull_request to `dev`, `test` and `main`, and on `push` to `main`
-#     only (SonarQube Cloud Free Plan restricts branch analysis to `main` while
-#     allowing PR analysis on all target branches, and skipping post-merge pushes
-#     on `dev`/`test` avoids redundant GitHub Actions runs).
-#   1. changes   - detects whether frontend, backend or SonarCloud inputs changed
-#                  (skips docs-only changes and skips SonarCloud on draft PRs).
-#   2. frontend  - lints, typechecks, builds and runs Vitest with lcov coverage,
-#                  then uploads the lcov reports as a short-lived artifact.
-#   3. backend   - builds, runs JUnit 5 tests and generates JaCoCo XML reports,
-#                  then uploads compiled classes and reports as a short-lived artifact.
-#   4. sonarqube - ("Quality analysis") reuses the artifacts from frontend/backend
-#                  and uploads the combined Java + TypeScript scan to SonarCloud
-#                  without re-running tests or repackaging Spring Boot jars.
+# Three jobs, named as the required checks of dev, test and main:
+#   - Frontend (pnpm / turbo): every workspace except the Gradle backend.
+#   - Backend (Gradle): the Gradle backend through its package scripts.
+#   - Quality analysis: tests with coverage, then SonarCloud and its quality gate
+#     (settings in sonar-project.properties).
+# On pull requests `--affected` runs only the changed workspaces and those that
+# depend on them; push to `dev` runs everything.
 #
-# All actions are pinned to a full commit SHA. Dependabot keeps them fresh;
-# never replace a SHA with a floating tag.
+# All actions are pinned to a full commit SHA (policy FTW-42). Never replace a
+# SHA with a floating tag.
 
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [dev]
   pull_request:
-    branches: [dev, test, main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [refactor, dev, test, main]
+    types: [opened, synchronize, reopened]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -35,75 +27,13 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+  AFFECTED: ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+
 jobs:
-  changes:
-    name: Detect changed areas
-    runs-on: ubuntu-latest
-    outputs:
-      frontend: ${{ steps.filter.outputs.frontend }}
-      backend: ${{ steps.filter.outputs.backend }}
-      sonar: ${{ steps.filter.outputs.sonar }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          fetch-depth: 0
-
-      - name: Check changed paths
-        id: filter
-        shell: bash
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            FILES=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
-          elif [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
-            FILES=$(git diff --name-only "${{ github.event.before }}...${{ github.sha }}")
-          else
-            echo "frontend=true" >> "$GITHUB_OUTPUT"
-            echo "backend=true" >> "$GITHUB_OUTPUT"
-            echo "sonar=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          FRONTEND_REGEX='^(frontend/|contracts/|pnpm-lock\.yaml|pnpm-workspace\.yaml|package\.json|turbo\.json|\.node-version|eslint\.config\.|\.github/workflows/ci\.yml)'
-          BACKEND_REGEX='^(backend/|contracts/|build-logic/|gradle/|settings\.gradle\.kts|build\.gradle\.kts|gradlew|gradlew\.bat|VERSION|\.github/workflows/ci\.yml)'
-
-          HAS_FRONTEND=false
-          HAS_BACKEND=false
-          if echo "$FILES" | grep -qE "$FRONTEND_REGEX"; then
-            HAS_FRONTEND=true
-          fi
-          if echo "$FILES" | grep -qE "$BACKEND_REGEX"; then
-            HAS_BACKEND=true
-          fi
-
-          if [ "$HAS_FRONTEND" = true ] || [ "$HAS_BACKEND" = true ]; then
-            SONAR=true
-          else
-            SONAR=false
-          fi
-
-          # On pushes to `main`, run both language suites whenever code or CI
-          # config changed so the SonarCloud main-branch baseline keeps full
-          # Java + TypeScript coverage.
-          if [ "${{ github.event_name }}" = "push" ] && [ "$SONAR" = true ]; then
-            HAS_FRONTEND=true
-            HAS_BACKEND=true
-          fi
-
-          # Save runner minutes while a pull request is still a draft; marking it
-          # ready for review triggers `ready_for_review` and runs the gate.
-          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ github.event.pull_request.draft }}" = "true" ]; then
-            SONAR=false
-          fi
-
-          echo "frontend=$HAS_FRONTEND" >> "$GITHUB_OUTPUT"
-          echo "backend=$HAS_BACKEND" >> "$GITHUB_OUTPUT"
-          echo "sonar=$SONAR" >> "$GITHUB_OUTPUT"
-
   frontend:
     name: Frontend (pnpm / turbo)
-    needs: changes
-    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -111,134 +41,34 @@ jobs:
         with:
           fetch-depth: 0
 
-      # pnpm must be installed before setup-node so it can hash the lockfile.
-      - name: Set up pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        # Version comes from "packageManager" in package.json.
+      - name: Set up the monorepo
+        uses: ./.github/actions/setup
 
-      - name: Set up Node.js
-        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with:
-          node-version-file: .node-version
-          cache: pnpm
+      - name: Install Playwright Chromium
+        run: pnpm --filter @fleetpulse/e2e exec playwright install --with-deps chromium
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Cache Turborepo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .turbo/cache
-          key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json', '**/package.json') }}
-          restore-keys: |
-            turbo-${{ runner.os }}-
-
-      - name: Lint, typecheck and build
-        env:
-          TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            pnpm turbo run lint typecheck build --affected
-          else
-            pnpm turbo run lint typecheck build
-          fi
-
-      # Runs Vitest once with v8 lcov coverage across the frontend packages
-      # (unaffected packages hit .turbo/cache and restore coverage/lcov.info).
-      - name: Test with coverage
-        run: pnpm turbo run test -- --coverage
-
-      # FTW-70: login, vehicle list and live map in Chromium, with Keycloak, API and STOMP mocked.
-      - name: E2E tests (Playwright)
-        run: |
-          pnpm --filter @fleetpulse/fleet exec playwright install --with-deps chromium
-          pnpm --filter @fleetpulse/fleet e2e
-
-      - name: Upload Playwright report
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-report
-          path: frontend/apps/fleet/playwright-report
-          retention-days: 7
-
-      - name: Pack frontend coverage reports
-        if: needs.changes.outputs.sonar == 'true'
-        run: |
-          find frontend -path '*/coverage/lcov.info' | sort \
-            | tar -czf frontend-coverage.tgz --files-from=-
-
-      - name: Upload frontend coverage
-        if: needs.changes.outputs.sonar == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: frontend-coverage
-          path: frontend-coverage.tgz
-          retention-days: 1
+      - name: Lint, typecheck, build and test
+        run: pnpm turbo run build lint check-types test $AFFECTED --filter='!@fleetpulse/backend'
 
   backend:
     name: Backend (Gradle)
-    needs: changes
-    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
-          distribution: temurin
-          java-version: '21'
-          cache: gradle
+          fetch-depth: 0
 
-      - name: Cache Gradle wrapper and dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Set up the monorepo
+        uses: ./.github/actions/setup
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: |
-            gradle-${{ runner.os }}-
+          java: 'true'
 
-      - name: Build, test and generate JaCoCo reports
-        run: ./gradlew build jacocoTestReport --no-daemon --stacktrace
+      - name: Build, check and test
+        run: pnpm turbo run build lint test $AFFECTED --filter=@fleetpulse/backend
 
-      # FTW-55: HTML coverage report for reviewers (Actions run > Artifacts). Uploaded even when
-      # the build fails, so a coverage drop under 70 % can be inspected.
-      - name: Upload JaCoCo coverage report
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: jacoco-report
-          path: backend/services/*/build/reports/jacoco/test/
-          if-no-files-found: ignore
-          retention-days: 14
-
-      - name: Pack backend classes and test reports
-        if: needs.changes.outputs.sonar == 'true'
-        run: |
-          find backend/services backend/libs -maxdepth 3 -type d \( -name classes -o -name generated -o -name reports \) -path '*/build/*' | sort \
-            | tar -czf backend-sonar.tgz --files-from=-
-
-      - name: Upload backend Sonar inputs
-        if: needs.changes.outputs.sonar == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: backend-sonar
-          path: backend-sonar.tgz
-          retention-days: 1
-
-  sonarqube:
+  quality:
     name: Quality analysis
-    needs: [changes, frontend, backend]
-    if: |
-      always() &&
-      !cancelled() &&
-      needs.changes.outputs.sonar == 'true' &&
-      (needs.frontend.result == 'success' || needs.frontend.result == 'skipped') &&
-      (needs.backend.result == 'success' || needs.backend.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -246,65 +76,19 @@ jobs:
         with:
           fetch-depth: 0 # Full history so SonarCloud can compute blame and new code
 
-      - name: Download frontend coverage
-        if: needs.frontend.result == 'success'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Set up the monorepo
+        uses: ./.github/actions/setup
         with:
-          name: frontend-coverage
+          java: 'true'
 
-      - name: Unpack frontend coverage
-        if: needs.frontend.result == 'success'
-        run: tar -xzf frontend-coverage.tgz && rm -f frontend-coverage.tgz
-
-      - name: Download backend Sonar inputs
-        if: needs.backend.result == 'success'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: backend-sonar
-
-      - name: Unpack backend Sonar inputs
-        if: needs.backend.result == 'success'
-        run: tar -xzf backend-sonar.tgz && rm -f backend-sonar.tgz
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: gradle
-
-      - name: Cache Gradle wrapper and dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: |
-            gradle-${{ runner.os }}-
-
-      - name: Validate SonarQube secrets
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      # Compiled classes and JaCoCo XML for Java; Vitest lcov for TypeScript.
+      - name: Test with coverage
         run: |
-          if [ -z "$SONAR_TOKEN" ]; then
-            echo "::error::SONAR_TOKEN secret is not set."
-            exit 1
-          fi
+          pnpm turbo run build test --filter=@fleetpulse/backend
+          pnpm turbo run test --filter=@fleetpulse/web --filter=@fleetpulse/customer \
+            --filter=@fleetpulse/landing --filter=@fleetpulse/ui -- --coverage
 
       - name: Analyze with SonarCloud
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL || 'https://sonarcloud.io' }}
-          BACKEND_READY: ${{ needs.backend.result == 'success' }}
-        run: |
-          if [ "$BACKEND_READY" = "true" ]; then
-            GRADLE_TASKS="sonar"
-          else
-            # Frontend-only PR: compile Java bytecode required by SonarJava without running JUnit or bootJar.
-            GRADLE_TASKS="testClasses sonar"
-          fi
-          ./gradlew $GRADLE_TASKS --no-daemon --stacktrace \
-            -Dsonar.projectKey="${{ vars.SONAR_PROJECT_KEY || 'sampedro2002_fleetpulse' }}" \
-            -Dsonar.organization="${{ vars.SONAR_ORGANIZATION || 'sampedro2002' }}" \
-            -Dsonar.qualitygate.wait=true

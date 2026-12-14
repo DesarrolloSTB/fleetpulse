@@ -31,19 +31,21 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-57.md`](FTW-57.md) | Hexagonal structure of the backend and ArchUnit rules |
 | [`FTW-58.md`](FTW-58.md) | Strapi CMS content models for the landing page (QA and PROD separate) |
 | [`FTW-61.md`](FTW-61.md) | Operator live map in the fleet app with WebSocket (STOMP) updates |
-| [`FTW-62.md`](FTW-62.md) | Owner/driver live map and customer tracking link view (polling every 5 s) |
+| [`FTW-62.md`](FTW-62.md) | Owner/driver screen and customer view with live updates |
 | [`FTW-63.md`](FTW-63.md) | Sentry in the Spring services and the fleet app, alerts per environment |
-| [`FTW-70.md`](FTW-70.md) | Frontend unit tests (Vitest, 80 % gate) and E2E tests (Playwright) |
+| [`FTW-70.md`](FTW-70.md) | Frontend unit tests with Vitest and Testing Library, and E2E tests with Playwright |
 | [`FTW-73.md`](FTW-73.md) | Expiration and revocation of the customer tracking link (410 Gone) |
 | [`FTW-78.md`](FTW-78.md) | Fleet assistant with Spring AI (POST /assistant/ask, OpenAI-compatible model) |
 | [`FTW-89.md`](FTW-89.md) | apps/fleet packaged with Tauri for desktop and Android (QA and PROD) |
-| [`FTW-101.md`](FTW-101.md) | Dependency-Check, pnpm audit, ZAP baseline and security headers |
+| [`FTW-91.md`](FTW-91.md) | Tauri build pipeline (Windows and Android) per environment |
+| [`FTW-101.md`](FTW-101.md) | Dependency-Check, pnpm audit, local ZAP baseline and security headers |
 | [`FTW-121.md`](FTW-121.md) | Site24x7 uptime checks per environment, with gateway health through Caddy |
-| [`FTW-125.md`](FTW-125.md) | Docker image tags per environment, pinned deploys and rollback |
-| [`FTW-126.md`](FTW-126.md) | Every QA image published, rebuilt on shared build changes, customer-page profile |
+| [`FTW-125.md`](FTW-125.md) | Docker image versioning |
+| [`FTW-126.md`](FTW-126.md) | Publish every QA image to Docker Hub and enable QA web profile |
 | [`FTW-130.md`](FTW-130.md) | OsmAnd / Traccar Client positions received in gps-gateway |
 | [`FTW-131.md`](FTW-131.md) | SonarCloud quality gate on pull requests to dev, with frontend coverage |
-| [`FTW-132.md`](FTW-132.md) | Promote dev to QA: the automatic path through fleetpulse-alb and the replica |
+| [`FTW-132.md`](FTW-132.md) | Promote dev to QA |
+| [`FTW-134.md`](FTW-134.md) | Shared NVD cache for Dependency-Check |
 | [`FTW-135.md`](FTW-135.md) | Fleet app shell, Live map and Vehicles screens from the Figma operator app |
 
 ## How to use it

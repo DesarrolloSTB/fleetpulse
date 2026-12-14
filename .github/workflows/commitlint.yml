@@ -1,11 +1,11 @@
-# Commitlint - FTW-33
+# Commitlint - FTW-138
 #
-# Separate workflow on purpose: ci.yml belongs to FTW-42 and is edited there.
-# Lint commit messages using commitlint.config.js. For same-repository dev-to-test
-# promotions, lint the PR title because the commits have already landed in dev.
+# Lint commit messages using commitlint.config.js. For refactor/dev/test/main
+# pull requests it lints the commit range; for dev-to-test QA promotions it
+# lints the PR title because the commits have already landed in dev.
 #
-# fetch-depth: 0 is required so `--from <base.sha> --to <head.sha>` can see the
-# whole range; with the default shallow clone commitlint cannot resolve it.
+# fetch-depth: 0 is required so the commit range can be resolved; with the
+# default shallow clone commitlint cannot see it.
 #
 # All actions are pinned to a full commit SHA, same policy as FTW-42. Never
 # replace a SHA with a floating tag.
@@ -14,7 +14,7 @@ name: Commitlint
 
 on:
   pull_request:
-    branches: [dev, test, main]
+    branches: [refactor, dev, test, main]
     types: [opened, synchronize, reopened, edited]
 
 concurrency:
@@ -42,7 +42,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
-          node-version-file: .node-version
+          node-version-file: .nvmrc
           cache: pnpm
 
       - name: Install dependencies
@@ -50,7 +50,7 @@ jobs:
 
       - name: Lint commit messages or QA promotion title
         env:
-          QA_PROMOTION: ${{ github.base_ref == 'test' && github.head_ref == 'dev' && github.event.pull_request.head.repo.full_name == github.repository }}
+          QA_PROMOTION: ${{ ((github.base_ref == 'test' && github.head_ref == 'dev') || (github.base_ref == 'dev' && github.head_ref == 'refactor')) && github.event.pull_request.head.repo.full_name == github.repository }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           if [ "$QA_PROMOTION" = true ]; then
@@ -62,3 +62,30 @@ jobs:
             --from "${{ github.event.pull_request.base.sha }}" \
             --to "${{ github.event.pull_request.head.sha }}" \
             --verbose
+
+      - name: Check commit size (<=400 lines)
+        if: ${{ !(((github.base_ref == 'test' && github.head_ref == 'dev') || (github.base_ref == 'dev' && github.head_ref == 'refactor')) && github.event.pull_request.head.repo.full_name == github.repository) }}
+        # Sum added+deleted lines per non-merge commit in the PR range.
+        # Excludes lockfiles, generated code, the Gradle wrapper, docs, and
+        # CMS seed data (same intent as the repo's 400-line commit rule).
+        run: |
+          base="${{ github.event.pull_request.base.sha }}"
+          head="${{ github.event.pull_request.head.sha }}"
+          over=0
+          for sha in $(git rev-list --no-merges "$base..$head"); do
+            subject="$(git log -1 --format=%s "$sha")"
+            total=0
+            while IFS=$'\t' read -r added deleted path; do
+              [ "$path" = "-" ] && continue
+              case "$path" in
+                *pnpm-lock.yaml|*uv.lock|*Cargo.lock|*package-lock.json|*/generated/*|*gradle/wrapper*|docs/*|*/data/seed.json) continue ;;
+              esac
+              case "$added" in ''|-|*[!0-9]*) ;; *) total=$((total + added)) ;; esac
+              case "$deleted" in ''|-|*[!0-9]*) ;; *) total=$((total + deleted)) ;; esac
+            done < <(git show --numstat --format= "$sha")
+            if [ "$total" -gt 400 ]; then
+              echo "$sha $subject: $total lines (max 400)"
+              over=1
+            fi
+          done
+          [ "$over" -eq 0 ]

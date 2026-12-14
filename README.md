@@ -1,232 +1,109 @@
 # FleetPulse
 
-## About
-
 FleetPulse is a multi-tenant fleet telemetry, route management and AI-assisted logistics platform.
 Companies and vehicle owners see their vehicles live on a map, plan trips, receive alerts and SOS,
-stop the engine safely from the app, and share a tracking link or QR code with their customers.
-This monorepo holds the Spring Boot backend services, the React and Astro frontend apps, shared
-packages, the local infrastructure and the test suites. The full documentation is in the Confluence
-space **FleetPulseWeb**.
+and share a tracking link with their customers. This monorepo holds the Spring Boot services, the
+React and Astro apps, the OpenAPI contract, the local infrastructure and the test suites. The full
+documentation is in the Confluence space **FleetPulseWeb**.
 
 ## Requirements
 
-Install these tools before you clone the repository. Check each one with its command.
+| Tool | Version | Check |
+| --- | --- | --- |
+| Node.js | 22 (pinned in `.nvmrc`) | `node -v` |
+| pnpm | 11 (pinned by `packageManager`; enable it with `corepack enable`) | `pnpm -v` |
+| Java | JDK 21 (the wrapper `apps/backend/gradlew` downloads Gradle) | `java -version` |
+| Docker Compose v2 or Podman | `docker compose` or `podman compose` | `docker compose version` |
 
-| Tool | Version | Check command | Notes |
-| --- | --- | --- | --- |
-| Git | 2.40 or newer | `git --version` | |
-| Node.js | 24 LTS (24.22.3, pinned in `.node-version`) | `node -v` | |
-| pnpm | 12.23.0 (pinned by `packageManager` in `package.json`) | `pnpm -v` | Enable it with `corepack enable`. Use pnpm only; never run `npm install` at the root |
-| Java | JDK 21 | `java -version` | Gradle is not installed: the wrapper `./gradlew` downloads Gradle 8.14.8 |
-| Docker with Compose | Docker 24 or newer, Compose v2 | `docker compose version` | Podman also works: `podman compose version`. PostgreSQL, MongoDB, Redis and Keycloak run in containers, not on the PC |
-
-Only for the desktop and Android builds with Tauri (later sprints): Rust with the MSVC toolchain on
-Windows (`rustc --version`), Build Tools for Visual Studio 2022 with *Desktop development with C++*,
-and WebView2. See Confluence *4.9 Frontend architecture* and *11.3 Frontend spike*.
-
-## Project structure
+## Layout
 
 | Path | Description |
 | --- | --- |
-| `backend/services/core-api` | Core domain API (Java 21, Spring Boot 4.1.3) |
-| `backend/services/gps-gateway` | GPS telemetry ingestion gateway (Java 21, Spring Boot 4.1.3) |
-| `backend/services/api-gateway` | Edge API gateway (Java 21, Spring Boot 4.1.3) |
-| `backend/services/assistant` | AI assistant service (Java 21, Spring Boot 4.1.3) |
-| `frontend/apps/fleet` | Fleet app for the account admin, vehicle owner and driver (React 18, Vite, TypeScript; Tauri for desktop and Android later) |
-| `frontend/apps/customer` | Customer tracking page (React 18, Vite, TypeScript) |
-| `frontend/apps/landing` | Public landing site (Astro) |
-| `frontend/apps/wasm` | Rust-to-WebAssembly route math module (placeholder) |
-| `frontend/packages/ui` | Shared UI component library (`@fleetpulse/ui`) |
-| `contracts/openapi` | Shared REST API contracts (`openapi.yaml`, `components.yaml`, `paths/`) |
-| `infra/automation/n8n` | n8n workflow automation definitions |
-| `infra` | Local Docker Compose stack (PostgreSQL 16 + pgvector, MongoDB, Redis, Keycloak 26) |
-| `tests/e2e` | End-to-end test suite (Playwright) |
-| `tests/load` | Load and performance tests (k6) |
-| `tests/postman` | Shared Postman collection and environments ([README](tests/postman/README.md)) |
-| `docs` | Architecture decisions (`adr/`), SDD feature specifications (`specs/`), archived spikes (`spikes/`), DevOps notes, sprint notes and the [Definition of Done](docs/definition-of-done.md) |
-
-Root files: `package.json`, `pnpm-workspace.yaml` and `turbo.json` (JavaScript workspaces and
-Turborepo), `settings.gradle.kts`, `build.gradle.kts` and `gradlew` / `gradlew.bat` (backend
-build), `.node-version` (Node.js version), `.dockerignore`
-(keeps Docker build contexts minimal so backend Dockerfiles only send Gradle and `backend/`), and
-`.github/` (PR template and code owners). Per-image overrides like
-`frontend/apps/fleet/Dockerfile.dockerignore` restrict frontend image contexts to only the
-required workspace files.
+| `apps/backend` | Gradle build: `services/core-api`, `gps-gateway`, `api-gateway`, `assistant` and `libs/web-security` (Java 21, Spring Boot 4) |
+| `apps/web` | Fleet app (React 19, Vite; Tauri for desktop and Android) |
+| `apps/customer` | Customer tracking page (React, Vite) |
+| `apps/landing` | Public landing site (Astro) |
+| `apps/cms` | Headless CMS for the landing texts (Strapi) |
+| `apps/e2e` | Playwright tests, Postman collection and the GPS simulator |
+| `packages/api-contract` | OpenAPI contract and its generated TypeScript types; core-api generates its Java interfaces from it |
+| `packages/ui` | Shared UI components (`@fleetpulse/ui`) |
+| `packages/eslint-config`, `packages/typescript-config` | Shared lint and TypeScript settings |
+| `infra` | Local Compose stack, QA and PROD compose files, Keycloak realm, database schema, Terraform |
+| `docs` | ADRs, feature specs, DevOps guides and the [Definition of Done](docs/definition-of-done.md) |
 
 ## Run locally
 
-1. Clone the repository and enter the folder:
-   ```bash
-   git clone https://github.com/sampedro2002/fleetpulse.git
-   cd fleetpulse
-   ```
-2. Copy the example environment file (it only has local placeholders; never commit `infra/.env`):
+1. Create the local environment file (it only has local placeholders; never commit `infra/.env`):
    ```bash
    cp infra/.env.example infra/.env
    ```
-   On Windows PowerShell: `Copy-Item infra/.env.example infra/.env`
-3. Start the local infrastructure:
+2. Start the stack. The first run builds the four backend images, so it takes a few minutes:
    ```bash
-   docker compose -f infra/compose.yaml up -d
+   docker compose -f infra/compose.yaml up -d --build
    ```
-4. Install the JavaScript dependencies and build every workspace:
+   With Podman use `podman compose` here and below.
+3. Create a user: open the [Keycloak admin console](http://localhost:8080/admin/) (user `admin`,
+   password from `KEYCLOAK_ADMIN_PASSWORD`), select the realm `fleetpulse`, add an enabled user
+   with an email and a permanent password, and copy its **ID** (the token `sub`).
+4. Load the demo vehicles for that user (add `CONTAINER_ENGINE=podman` with Podman):
+   ```bash
+   bash infra/db/demo/seed-vehicles.sh <user-id>
+   ```
+5. Start the fleet app. Turborepo builds `@fleetpulse/ui` and the contract types first:
    ```bash
    pnpm install
-   pnpm turbo run build
+   cp apps/web/.env.example apps/web/.env.local
+   pnpm turbo run dev --filter @fleetpulse/web
    ```
-5. Build the backend (on Windows use `.\gradlew` instead of `./gradlew`):
-   ```bash
-   ./gradlew build
-   ```
-6. Start the app you are working on:
-   ```bash
-   pnpm --filter @fleetpulse/fleet dev      # fleet app
-   pnpm --filter @fleetpulse/customer dev   # customer page
-   pnpm --filter @fleetpulse/landing dev    # landing page
-   # See "Run the vehicle list locally" for the core API.
-   ```
+6. Open http://localhost:5173/app/ and sign in. The list shows `DEMO-001` online (for 30 seconds
+   after the seed; run it again to refresh), `DEMO-002` offline and `DEMO-003` without a position.
 
-Frontend-only mode: steps 3 and 5 are not needed to work on the screens; run step 4 and the `dev`
-command of the app.
+Stop with `docker compose -f infra/compose.yaml down` (add `-v` to delete the local data). The
+other apps have their own guides: [landing](apps/landing/README.md), [cms](apps/cms/README.md),
+[desktop and Android](apps/web/README.md).
 
 ### Local ports
 
 | Port | Service |
 | --- | --- |
-| 5173 | Fleet app (Vite). A second Vite app takes the next free port, usually 5174 |
-| 4321 | Landing page (Astro) |
-| 8080 | Keycloak (admin console at http://localhost:8080) |
-| 8081 | API Gateway |
-| 8083 | Core API when started with the vehicle-list commands below |
-| 5432 | PostgreSQL 16 + pgvector |
-| 27017 | MongoDB |
-| 6379 | Redis |
+| 5173 | Fleet app (Vite, under `/app/`) |
+| 5174 | Customer page (Vite) |
+| 4321 | Landing (Astro) |
+| 1337 | CMS (Strapi) |
+| 8000 | API gateway: the only entry to the backend (`/api/**`, `/ws/**`, `/api/osmand`) |
+| 8080 | Keycloak |
+| 5432, 27017, 6379 | PostgreSQL, MongoDB, Redis |
 
-Stop the infrastructure with `docker compose -f infra/compose.yaml down` (add `-v` to delete the
-local data).
-
-### Run the vehicle list locally
-
-This walkthrough checks Core API directly with a Keycloak token and `curl`.
-
-1. From the repository root, start PostgreSQL, MongoDB, Redis and Keycloak.
-   Use the defaults in `infra/.env.example` for this walkthrough.
-
-   ```bash
-   docker compose -f infra/compose.yaml up -d postgres mongodb redis keycloak
-   ```
-
-   With Podman, replace `docker compose` with `podman-compose` and run the seed command
-   below with `CONTAINER_ENGINE=podman`. The Compose mounts use `z` to let containers
-   read their initialization files on SELinux systems.
-
-2. Start Core API in a separate terminal. Adjust these settings if you changed the local
-   ports or passwords. Core API listens on port 8083 in this walkthrough.
-
-   ```bash
-   export SPRING_PROFILES_ACTIVE=local SERVER_ADDRESS=127.0.0.1 SERVER_PORT=8083
-   export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/fleetpulse
-   export SPRING_DATASOURCE_USERNAME=fleetpulse SPRING_DATASOURCE_PASSWORD=fleetpulse_dev_password
-   export SPRING_MONGODB_URI=mongodb://fleetpulse:fleetpulse_dev_password@localhost:27017/fleetpulse
-   export SPRING_DATA_REDIS_HOST=localhost
-   export KEYCLOAK_ISSUER_URI=http://localhost:8080/realms/fleetpulse
-   ./gradlew :backend:services:core-api:bootRun
-   ```
-
-   Run `curl -fsS http://localhost:8083/actuator/health` from another terminal.
-   Expect `UP` for `db`, `mongo` and `redis`.
-
-3. Open the [local Keycloak admin console](http://localhost:8080/admin/) and select the
-   `fleetpulse` realm. Create an enabled demo user with a first name, last name and email.
-   Set a permanent password and leave the required actions empty.
-   Create an OpenID Connect client called `fleetpulse-local-cli`
-   with **Client authentication** off, **Standard flow** off and **Direct access grants** on.
-   Use this test client only in local Keycloak. The web and native apps use their own clients.
-
-4. Get a token, read its user ID (`sub`), and load the demo vehicles. These commands use
-   Bash and `jq`.
-
-   ```bash
-   ISSUER=http://localhost:8080/realms/fleetpulse
-   read -r -p 'Demo username: ' DEMO_USER
-   read -r -s -p 'Demo password: ' DEMO_PASSWORD
-   printf '\n'
-
-   TOKEN=$(curl -fsS "$ISSUER/protocol/openid-connect/token" \
-     --data grant_type=password --data client_id=fleetpulse-local-cli --data scope=openid \
-     --data-urlencode "username=$DEMO_USER" --data-urlencode "password=$DEMO_PASSWORD" |
-     jq -er '.access_token')
-   unset DEMO_PASSWORD
-
-   DEMO_SUB=$(curl -fsS "$ISSUER/protocol/openid-connect/userinfo" \
-     -H "Authorization: Bearer $TOKEN" | jq -er '.sub')
-   bash infra/db/demo/seed-vehicles.sh "$DEMO_SUB"
-
-   curl -fsS http://localhost:8083/api/v1/vehicles -H "Authorization: Bearer $TOKEN" | jq .
-   unset TOKEN
-   ```
-
-   Expect `DEMO-001` online for 30 seconds after seeding, `DEMO-002` offline, and
-   `DEMO-003` without a `live` field. Refresh the demo position by rerunning the seed.
-   A request without a token returns HTTP 401.
+core-api (8081), gps-gateway (8082) and assistant run only inside the Compose network.
 
 ## Tests
 
 ```bash
-pnpm turbo run test   # frontend (Vitest; today the scripts are placeholders)
-pnpm turbo run lint   # TypeScript checks
-./gradlew test        # backend unit and integration tests (JUnit 5)
-./gradlew check       # backend tests and checks, as in CI
+pnpm turbo run build lint check-types test --filter @fleetpulse/web   # one app
+cd apps/backend && ./gradlew :services:core-api:test                   # one service
 ```
 
-End-to-end tests go in `tests/e2e` (Playwright), load tests in `tests/load` (k6), and API smoke tests in `tests/postman` ([Postman workspace guide](tests/postman/README.md)). The test
-levels, the five demo cases and the story to test matrix are in Confluence *8.1 QA test plan and
-acceptance matrix*.
+The backend integration tests use Testcontainers and need Docker or Podman running. The test
+levels are in Confluence *8.1 QA test plan*.
 
 ## Contributing
 
-These rules come from Confluence *6.1 Delivery pipeline* (FTW-9) and the
-[Definition of Done](docs/definition-of-done.md).
+- Branch from `dev` with the Jira key: `feature/FTW-<n>-<short-name>` (or `fix/`, `docs/`, ...).
+- Conventional Commits with the key in the scope: `feat(FTW-42): add telemetry endpoint`. The
+  **Commit messages** check rejects a commit without `FTW-<n>`.
+- Open the PR to `dev` with the template; it merges with one approval and green CI. `test` (QA)
+  and `main` (PROD) only receive PRs from `dev` and `test`.
+- Every PR meets the [Definition of Done](docs/definition-of-done.md).
 
-1. **Branches:** create your branch from `dev` with the Jira key: `feature/FTW-<n>-<short-name>`.
-   ```bash
-   git switch dev
-   git pull
-   git switch -c feature/FTW-31-english-docs
-   ```
-2. **Commits:** Conventional Commits that reference the Jira key. Both shapes are accepted:
-   `feat(FTW-42): add telemetry endpoint` (key in the scope) or
-   `feat(api): FTW-16 add vehicles contract` (key at the start of the subject).
-   Allowed types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`, `perf`,
-   `style`, `revert`.
-   The **Commitlint** CI check rejects any pull request with a commit message without `FTW-<n>`.
-   No Git hook is installed; if you previously had Husky enabled locally, run once:
-   ```bash
-   git config --unset core.hooksPath
-   rm -rf .husky
-   ```
-   To check a message locally before pushing:
-   ```bash
-   pnpm exec commitlint --edit .git/COMMIT_EDITMSG
-   ```
-   GitHub merge commits (`Merge pull request ...`) are ignored by CI.
-3. **Jira key:** write it in capitals with a hyphen (`FTW-31`, not `ftw-31` or `FTW31`) in the
-   branch, the commits and the PR title. Only then do they appear in the Jira task.
-4. **Pull requests:** open the PR to `dev`, fill the PR template and ask for a review. A PR is merged
-   with **1 approval and green CI** (build, lint, unit and integration tests).
-5. **Protected branches:** nobody pushes directly to `dev`, `test` or `main`. Changes reach `test`
-   (QA) with a PR from `dev`, and `main` (production) with **one weekly PR** from `test`, approved
-   by Thursday 18:00.
-6. **Definition of Done:** every PR meets [docs/definition-of-done.md](docs/definition-of-done.md):
-   peer review, green CI, Jira key, documentation updated and no secrets in the diff.
+## Why `api-contract` stays on TypeScript 5.9
 
-The container registry is Docker Hub (ADR-022).
+`openapi-typescript` generates the contract types with TypeScript's JavaScript API, which
+TypeScript 7 dropped, so `packages/api-contract` pins TypeScript `^5.9`. The rest of the repo uses
+TypeScript 7.
 
 ## Documentation
 
-- Confluence space: **FleetPulseWeb** (requirements, UX/UI, architecture, QA, DevOps, training)
 - Architecture decisions: [docs/adr](docs/adr/README.md)
-- Delivery pipeline: [docs/devops/6.1-pipeline.md](docs/devops/6.1-pipeline.md)
-- Infrastructure: [docs/devops/6.2-infrastructure.md](docs/devops/6.2-infrastructure.md)
-- [Definition of Done](docs/definition-of-done.md)
+- Repository layout: [ADR-030](docs/adr/ADR-030-repository-layout.md)
+- Delivery and deploy: [docs/devops](docs/devops)
+- Confluence space **FleetPulseWeb**

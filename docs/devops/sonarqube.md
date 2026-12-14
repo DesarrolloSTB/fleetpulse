@@ -7,9 +7,9 @@ blocks the merge into `dev`, `test` and `main`.
 Both languages are analyzed in the same scan without duplicating test runs:
 
 - **Java** (Spring services and shared libraries): sources are discovered by the Gradle plugin; compiled classes and
-  JaCoCo XML reports (`build-logic`, `fleetpulse.java-conventions`) are reused from the `Backend (Gradle)` job.
-- **TypeScript** (`frontend/apps/fleet`, `frontend/apps/customer`, `frontend/apps/landing`,
-  `frontend/packages/ui`): sources and tests are configured on the root `build.gradle.kts`, and Vitest `lcov` reports
+  JaCoCo XML reports (`apps/backend/build-logic`, `fleetpulse.java-conventions`) are reused from the `Backend (Gradle)` job.
+- **TypeScript** (`apps/web`, `apps/customer`, `apps/landing`,
+  `packages/ui`): sources and tests are configured on the root `build.gradle.kts`, and Vitest `lcov` reports
   are reused from the `Frontend (pnpm / turbo)` job.
 
 ## Trigger and Artifact-Reuse Behavior
@@ -110,7 +110,7 @@ The job validates `SONAR_TOKEN` before running Gradle and fails fast if it is em
 | Setting | File |
 | --- | --- |
 | Triggers, path filters, artifact reuse, Quality Gate wait | `.github/workflows/ci.yml` (`sonarqube` job) |
-| Java sources and JaCoCo XML reports | `build-logic/src/main/kotlin/fleetpulse.java-conventions.gradle.kts` |
+| Java sources and JaCoCo XML reports | `apps/backend/build-logic/src/main/kotlin/fleetpulse.java-conventions.gradle.kts` |
 | Frontend sources, tests, exclusions and lcov paths | `build.gradle.kts` (root, `sonar { properties { ... } }`) |
 | Frontend coverage reporters and `coverage/` directory | `vite.config.ts` / `vitest.config.ts` of each frontend package |
 | SonarQube plugin and scanner versions | `gradle/libs.versions.toml` |

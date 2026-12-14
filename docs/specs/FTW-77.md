@@ -23,7 +23,7 @@ What exists today:
 
 - `infra/db/postgres/schema.sql`: `account.plan`, `account.status` (`ACTIVE`, `GRACE`,
   `READ_ONLY`, `CANCELED`), `account.grace_until` and the `payment` table.
-- `contracts/openapi`: `POST /v1/signup` (returns `checkoutUrl`), `GET` and
+- `packages/api-contract`: `POST /v1/signup` (returns `checkoutUrl`), `GET` and
   `PUT /v1/account/subscription`, and `POST /v1/webhooks/payments`.
 - No payment code yet in `core-api`.
 
@@ -64,7 +64,7 @@ Depends on: ADR-007, ADR-016 (hexagonal core-api), FTW-43 (core-api), FTW-57, Co
 | Output adapter | `StripePaymentGateway` | Calls the Stripe API with the Stripe Java SDK |
 | Input adapter | `PaymentWebhookController` | Receives the webhook, checks the signature, maps the event |
 
-**API (source of truth: `contracts/openapi/openapi.yaml`):**
+**API (source of truth: `packages/api-contract/openapi.yaml`):**
 
 | Endpoint | Who | Result |
 | --- | --- | --- |

@@ -1,0 +1,132 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const rootDir = resolve(import.meta.dirname, '..');
+const envFile = resolve(rootDir, '.env.zap');
+
+function loadEnvFile(filePath) {
+  if (!existsSync(filePath)) {
+    return;
+  }
+  const content = readFileSync(filePath, 'utf8');
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) {
+      continue;
+    }
+    const eqIndex = line.indexOf('=');
+    if (eqIndex === -1) {
+      continue;
+    }
+    const key = line.slice(0, eqIndex).trim();
+    let value = line.slice(eqIndex + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    if (!(key in process.env)) {
+      process.env[key] = value;
+    }
+  }
+}
+
+async function resolveBearerToken() {
+  if (process.env.ZAP_AUTH_BEARER_TOKEN) {
+    return process.env.ZAP_AUTH_BEARER_TOKEN;
+  }
+  const tokenUrl = process.env.ZAP_KEYCLOAK_TOKEN_URL;
+  const clientId = process.env.ZAP_KEYCLOAK_CLIENT_ID;
+  const username = process.env.ZAP_KEYCLOAK_USERNAME;
+  const password = process.env.ZAP_KEYCLOAK_PASSWORD;
+
+  if (!tokenUrl || !clientId || !username || !password) {
+    return null;
+  }
+
+  const body = new URLSearchParams({
+    grant_type: 'password',
+    client_id: clientId,
+    username,
+    password,
+  });
+
+  const response = await fetch(tokenUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Keycloak token request failed (${response.status} ${response.statusText})`);
+  }
+
+  const data = await response.json();
+  if (!data.access_token) {
+    throw new Error('Keycloak token response did not include access_token');
+  }
+  return data.access_token;
+}
+
+loadEnvFile(envFile);
+
+const targetUrl = process.env.ZAP_TARGET_URL;
+if (!targetUrl) {
+  console.error(
+    'ZAP_TARGET_URL is not set. Copy .env.zap.example to .env.zap and configure ZAP_TARGET_URL.',
+  );
+  process.exit(1);
+}
+
+const zapDir = resolve(rootDir, '.zap');
+const reportsDir = resolve(zapDir, 'reports');
+mkdirSync(reportsDir, { recursive: true });
+
+const token = await resolveBearerToken();
+
+const zapArgs = [
+  'zap-baseline.py',
+  '-t',
+  targetUrl,
+  '-c',
+  'rules.tsv',
+  '-r',
+  'reports/zap-report.html',
+  '-J',
+  'reports/zap-report.json',
+];
+
+if (token) {
+  const replacerConfig = [
+    '-config replacer.full_list(0).description=auth',
+    '-config replacer.full_list(0).enabled=true',
+    '-config replacer.full_list(0).matchtype=REQ_HEADER',
+    '-config replacer.full_list(0).matchstr=Authorization',
+    '-config replacer.full_list(0).regex=false',
+    `-config replacer.full_list(0).replacement=Bearer\\ ${token}`,
+  ].join(' ');
+  zapArgs.push('-z', replacerConfig);
+}
+
+if (process.env.ZAP_EXTRA_ARGS) {
+  zapArgs.push(...process.env.ZAP_EXTRA_ARGS.split(/\s+/).filter(Boolean));
+}
+
+const dockerArgs = [
+  'run',
+  '--rm',
+  '-v',
+  `${zapDir}:/zap/wrk:rw`,
+  'ghcr.io/zaproxy/zaproxy:stable',
+  ...zapArgs,
+];
+
+console.log(`Running OWASP ZAP baseline against ${targetUrl}...`);
+const result = spawnSync('docker', dockerArgs, { stdio: 'inherit' });
+if (result.error) {
+  console.error(`Failed to run docker: ${result.error.message}`);
+  process.exit(1);
+}
+process.exit(result.status ?? 1);

@@ -1,14 +1,14 @@
 # Desktop and Android app with Tauri (FTW-89)
 
-`frontend/apps/fleet` (login and vehicle list, FTW-46) is packaged with Tauri 2 for Windows and
+`apps/web` (login and vehicle list, FTW-46) is packaged with Tauri 2 for Windows and
 Android (ADR-023). Spec: [`docs/specs/FTW-89.md`](../specs/FTW-89.md).
 
 There are two variants. Both use the Keycloak public client `fleetpulse-app`.
 
 | Variant | App name | Build variables | Desktop | Android |
 | --- | --- | --- | --- | --- |
-| QA | FleetPulse Fleet QA | `frontend/apps/fleet/.env.qa.local` | `pnpm desktop:qa` | `pnpm android:qa` |
-| PROD | FleetPulse Fleet | `frontend/apps/fleet/.env.prod.local` | `pnpm desktop:prod` | `pnpm android:prod` |
+| QA | FleetPulse Fleet QA | `apps/web/.env.qa.local` | `pnpm desktop:qa` | `pnpm android:qa` |
+| PROD | FleetPulse Fleet | `apps/web/.env.prod.local` | `pnpm desktop:prod` | `pnpm android:prod` |
 
 QA uses identifier `com.fleetpulse.fleet.qa` and PROD uses `com.fleetpulse.fleet` (with separate Windows WiX upgrade codes), so both variants can be installed side by side.
 
@@ -38,17 +38,17 @@ Full list: https://v2.tauri.app/start/prerequisites/
 
 ## 1.1 Rust lock file (`Cargo.lock`)
 
-`frontend/apps/fleet/src-tauri/Cargo.lock` is **not** committed in FTW-89 (it is in
+`apps/web/src-tauri/Cargo.lock` is **not** committed in FTW-89 (it is in
 `src-tauri/.gitignore`) to keep the PR small. `cargo` makes it on the first build.
 `Cargo.toml` pins `tauri = "=2.13.0"` and `tauri-build = "=2.8.0"`; the inner crates can get
 newer compatible versions. The exact versions of the FTW-89 test are listed in
-[`frontend/apps/fleet/README.md`](../../frontend/apps/fleet/README.md) (section 4). `Cargo.lock` will be
+[`apps/web/README.md`](../../apps/web/README.md) (section 4). `Cargo.lock` will be
 committed again with the pipeline of FTW-91.
 
 ## 2. Build variables
 
 ```powershell
-cd frontend/apps/fleet
+cd apps/web
 Copy-Item .env.qa.example .env.qa.local
 Copy-Item .env.prod.example .env.prod.local
 ```
@@ -60,34 +60,34 @@ Replace `fleetpulse.example.com` with the real domain. The `*.local` files are i
 ```powershell
 pnpm install
 pnpm --filter @fleetpulse/ui build
-cd frontend/apps/fleet
+cd apps/web
 pnpm desktop:dev      # window with hot reload against QA (http://localhost:1420)
 pnpm desktop:qa       # installer of QA
 pnpm desktop:prod     # installer of PROD
 ```
 
-The installers are in `frontend/apps/fleet/src-tauri/target/release/bundle/msi/` and `.../nsis/`.
+The installers are in `apps/web/src-tauri/target/release/bundle/msi/` and `.../nsis/`.
 The first build compiles about 400 Rust crates and takes several minutes.
 
 ## 4. Android
 
-The Android project `frontend/apps/fleet/src-tauri/gen/android/` is **not** committed (it is in
+The Android project `apps/web/src-tauri/gen/android/` is **not** committed (it is in
 `src-tauri/.gitignore`). Each developer generates it once, for their own Android SDK:
 
 ```powershell
-cd frontend/apps/fleet
+cd apps/web
 pnpm tauri android init
 ```
 
 ```powershell
-cd frontend/apps/fleet
+cd apps/web
 pnpm android:qa           # APK of QA
 pnpm android:prod         # APK of PROD
 ```
 
 For this sprint the scripts make a **debug** APK: it installs on any phone or emulator
 without a signing key (`adb install -r <file>.apk`, or copy it to the phone). It is in
-`frontend/apps/fleet/src-tauri/gen/android/app/build/outputs/apk/universal/debug/`.
+`apps/web/src-tauri/gen/android/app/build/outputs/apk/universal/debug/`.
 A signed release APK (section 5) comes with the pipeline of FTW-91.
 
 ## 4.1 Switching between QA and PROD locally on Android
