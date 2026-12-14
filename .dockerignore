@@ -1,5 +1,16 @@
+# Build context of apps/backend/Dockerfile, the only Dockerfile without its own
+# Dockerfile.dockerignore: keep just what Gradle needs to build the jars.
+*
+!packages
+packages/*
+!packages/api-contract
+!apps
+apps/*
+!apps/backend
 **/node_modules
 **/build
 **/.gradle
 **/.kotlin
+**/.turbo
 **/.env
+**/.env.*

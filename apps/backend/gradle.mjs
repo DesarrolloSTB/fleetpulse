@@ -1,4 +1,4 @@
-// Cross-platform launcher for the Gradle Wrapper in ./backend.
+// Cross-platform launcher for the Gradle Wrapper next to this file (apps/backend).
 // Turborepo runs package scripts through the OS shell, so Windows needs gradlew.bat
 // while Linux/macOS (CI) needs ./gradlew.
 import { spawnSync } from "node:child_process";

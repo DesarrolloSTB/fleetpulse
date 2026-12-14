@@ -1,77 +1,77 @@
 # Jenkins Multibranch + MCP Setup Guide
 
-Guía paso a paso para replicar el pipeline local de **Jenkins Multibranch** (`http://localhost:8080`) y la integración con **Antigravity MCP** en este repositorio.
+Step-by-step guide to reproduce the local **Jenkins Multibranch** pipeline (`http://localhost:8080`) and the **Antigravity MCP** integration for this repository.
 
 ---
 
-## 1. Requisitos previos
+## 1. Prerequisites
 
-- **Docker** instalado y corriendo (Jenkins ejecuta los builds dentro de contenedores usando el socket de Docker del host).
-- **Jenkins** corriendo en `http://localhost:8080` con los plugins:
-  - *Pipeline* y *Pipeline: Multibranch*
+- **Docker** installed and running (Jenkins runs the builds inside containers through the host Docker socket).
+- **Jenkins** running on `http://localhost:8080` with these plugins:
+  - *Pipeline* and *Pipeline: Multibranch*
   - *Docker Pipeline*
   - *GitHub Branch Source*
-  - *MCP Server* (para conectar Antigravity por MCP)
-- **Nota sobre el puerto `8080`:** los servicios backend (`api-gateway`, `gps-gateway`, `assistant`) también usan el puerto `8080` dentro de contenedores. Los tests unitarios y Playwright mockeado no chocan, pero si levantas `infra/compose.yaml` en la misma máquina, evita exponer el puerto `8080` al host mientras Jenkins lo esté usando.
+  - *MCP Server* (to connect Antigravity through MCP)
+- **Note on port `8080`:** the backend services (`api-gateway`, `gps-gateway`, `assistant`) also use port `8080` inside their containers. Unit tests and mocked Playwright do not clash, but if you start `infra/compose.yaml` on the same machine, do not publish port `8080` to the host while Jenkins uses it.
 
 ---
 
-## 2. Qué hace el `Jenkinsfile` del repositorio
+## 2. What the repository `Jenkinsfile` does
 
-El archivo [Jenkinsfile](../../Jenkinsfile) en la raíz del proyecto replica las validaciones de CI para cualquier rama que lo incluya:
+The [Jenkinsfile](../../Jenkinsfile) at the project root runs the CI checks for every branch that contains it:
 
-1. **Agente Docker:** usa `mcr.microsoft.com/playwright:v1.65.2-noble` con `args '-u root'`.
-2. **Setup Toolchain:** instala `openjdk-21-jdk-headless` (si falta) y `pnpm@11.25.0` vía `npm install -g pnpm@11.25.0` (`corepack` no viene incluido en esa imagen).
-3. **Install Dependencies:** ejecuta `pnpm install --frozen-lockfile` y `pnpm --filter @fleetpulse/e2e exec playwright install chromium`.
-4. **Build, Lint, Typecheck & Test:** ejecuta:
+1. **Docker agent:** uses `mcr.microsoft.com/playwright:v1.65.2-noble` with `args '-u root'`.
+2. **Setup Toolchain:** installs `openjdk-21-jdk-headless` (if missing) and `pnpm@11.25.0` with `npm install -g pnpm@11.25.0` (`corepack` is not included in that image).
+3. **Install Dependencies:** runs `pnpm install --frozen-lockfile` and `pnpm --filter @fleetpulse/e2e exec playwright install chromium`.
+4. **Build, Lint, Typecheck & Test:** runs:
    ```bash
    pnpm turbo run build lint check-types test --env-mode=loose --concurrency=2
    ```
-   - `--env-mode=loose` conserva `PLAYWRIGHT_BROWSERS_PATH` de la imagen Docker dentro de Turborepo.
-   - `--concurrency=2` evita picos de memoria en `esbuild` al construir `@fleetpulse/cms` junto con el resto del monorepo.
-5. **SonarQube:** ejecuta `npx -y @sonar/scan` usando la credencial `sonar_token` y los reportes JaCoCo XML del backend (`-Dsonar.qualitygate.wait=true`). Si la credencial `sonar_token` aún no existe en Jenkins, la etapa se salta sin fallar el build.
-6. **Post Actions:** archiva los reportes en `apps/e2e/playwright-report/**` y `apps/backend/**/build/reports/**`.
+   - `--env-mode=loose` keeps the `PLAYWRIGHT_BROWSERS_PATH` of the Docker image inside Turborepo.
+   - `--concurrency=2` avoids memory peaks in `esbuild` when `@fleetpulse/cms` builds together with the rest of the monorepo.
+5. **SonarQube:** runs `npx -y @sonar/scan` with the `sonar_token` credential and the backend JaCoCo XML reports (`-Dsonar.qualitygate.wait=true`). If the `sonar_token` credential does not exist in Jenkins yet, the stage is skipped without failing the build.
+6. **Post Actions:** archives the reports in `apps/e2e/playwright-report/**` and `apps/backend/**/build/reports/**`.
 
 ---
 
-## 3. Credenciales en Jenkins
+## 3. Jenkins credentials
 
-En `http://localhost:8080/manage/credentials` (Store *System* → *Global credentials*):
+In `http://localhost:8080/manage/credentials` (store *System* → *Global credentials*):
 
-| ID | Tipo | Uso |
+| ID | Type | Use |
 | --- | --- | --- |
-| `github-token` | *Username with password* (usuario de GitHub + Personal Access Token) | Clonar el repositorio y notificar el estado del build a GitHub |
-| `sonar_token` | *Secret text* (token de SonarCloud o SonarQube) | Autenticar `npx @sonar/scan` en la etapa `SonarQube` |
+| `github-token` | *Username with password* (GitHub user + Personal Access Token) | Clone the repository and report the build status to GitHub |
+| `sonar_token` | *Secret text* (SonarCloud or SonarQube token) | Authenticate `npx @sonar/scan` in the `SonarQube` stage |
 
-> **Opcional (SonarQube local):** si usas un servidor SonarQube local en Docker en lugar de SonarCloud (`https://sonarcloud.io`), agrega la variable de entorno global `SONAR_HOST_URL` (ej. `http://host.docker.internal:9000`) en **Manage Jenkins → System → Global properties → Environment variables**.
-> Además, recuerda que el Free Plan de SonarCloud restringe análisis por `push` a la rama `main` (en otras ramas devuelve `403` y solo analiza Pull Requests).
+> **Optional (local SonarQube):** if you use a local SonarQube server in Docker instead of SonarCloud (`https://sonarcloud.io`), add the global environment variable `SONAR_HOST_URL` (for example `http://host.docker.internal:9000`) in **Manage Jenkins → System → Global properties → Environment variables**.
+> Also remember that the SonarCloud Free Plan only allows `push` analysis on the `main` branch (other branches get `403` and only Pull Requests are analyzed).
 
 ---
 
-## 4. Crear el Multibranch Pipeline en Jenkins
+## 4. Create the Multibranch Pipeline in Jenkins
 
-1. En `http://localhost:8080`, haz clic en **Nueva tarea (New Item)** en el menú izquierdo *(no uses "Nueva vista")*.
-2. Nombre: `fleetpulse-multibranch` → selecciona **Multibranch Pipeline** → **OK**.
-3. En **Branch Sources → Add source → GitHub**:
-   - **Credentials:** selecciona `github-token`.
-   - **Repository HTTPS URL:** pega la URL completa del repo (ej. `https://github.com/sampedro2002/fleetpulse.git`). *Si se deja vacía, Jenkins lanzará `Repository URL must not be empty` al guardar.*
-4. En **Build Configuration**:
+1. On `http://localhost:8080`, click **New Item** in the left menu *(not "New View")*.
+2. Name: `fleetpulse-multibranch` → select **Multibranch Pipeline** → **OK**.
+3. In **Branch Sources → Add source → GitHub**:
+   - **Credentials:** select `github-token`.
+   - **Repository HTTPS URL:** paste the full repository URL (for example `https://github.com/sampedro2002/fleetpulse.git`). *If it is empty, Jenkins shows `Repository URL must not be empty` on save.*
+4. In **Build Configuration**:
    - **Mode:** `by Jenkinsfile`
    - **Script Path:** `Jenkinsfile`
-5. En **Scan Multibranch Pipeline Triggers**:
-   - Marca **Periodically if not otherwise run** y elige `1 minute` o `5 minutes` (al correr en `localhost:8080`, GitHub no puede enviar webhooks sin un túnel).
-6. Haz clic en **Save**. Jenkins escaneará automáticamente todas las ramas que contengan `Jenkinsfile`.
+5. In **Scan Multibranch Pipeline Triggers**:
+   - Check **Periodically if not otherwise run** and choose `1 minute` or `5 minutes` (on `localhost:8080`, GitHub cannot send webhooks without a tunnel).
+6. Click **Save**. Jenkins scans every branch that contains a `Jenkinsfile`.
 
 ---
 
-## 5. Conectar Antigravity a Jenkins por MCP
+## 5. Connect Antigravity to Jenkins through MCP
 
-1. En Jenkins, entra a tu perfil de usuario (arriba a la derecha) → **Security** → **Add new Token**, genera un API Token y cópialo.
-2. En PowerShell, genera el valor Base64 de `TU_USUARIO:TU_API_TOKEN`:
+1. In Jenkins, open your user profile (top right) → **Security** → **Add new Token**, generate an API token and copy it.
+2. In PowerShell, build the Base64 value of `YOUR_USER:YOUR_API_TOKEN`:
    ```powershell
-   [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("TU_USUARIO:TU_API_TOKEN"))
+   [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("YOUR_USER:YOUR_API_TOKEN"))
    ```
-3. Agrega el servidor `jenkins` en `C:\Users\<TU_USUARIO>\.gemini\config\mcp_config.json` usando `mcp-remote` (necesario para enviar el header `Authorization`):
+3. Add the `jenkins` server to `C:\Users\<YOUR_USER>\.gemini\config\mcp_config.json` with `mcp-remote` (needed to send the `Authorization` header):
    ```json
    {
      "mcpServers": {
@@ -85,22 +85,22 @@ En `http://localhost:8080/manage/credentials` (Store *System* → *Global creden
            "Authorization: Basic ${AUTH_TOKEN}"
          ],
          "env": {
-           "AUTH_TOKEN": "<PEGA_AQUI_EL_BASE64>"
+           "AUTH_TOKEN": "<PASTE_THE_BASE64_HERE>"
          }
        }
      }
    }
    ```
-4. Abre una **nueva sesión/conversación** en Antigravity para que cargue las herramientas MCP de `jenkins`.
+4. Open a **new session or conversation** in Antigravity so it loads the `jenkins` MCP tools.
 
 ---
 
-## 6. Flujo diario con múltiples ramas
+## 6. Daily flow with several branches
 
-1. Crea tu rama desde `refactor`:
+1. Create your branch from `refactor`:
    ```powershell
-   git checkout -b feature/FTW-xxx-mi-cambio origin/refactor
+   git checkout -b feature/FTW-xxx-my-change origin/refactor
    ```
-2. Haz commits siguiendo Conventional Commits (`<type>(FTW-<n>): ...`) y sube tu rama con `git push -u origin feature/FTW-xxx-mi-cambio`.
-3. Jenkins detectará la rama automáticamente en `fleetpulse-multibranch` y ejecutará el pipeline completo en un workspace aislado.
-4. Una vez en verde en Jenkins (y GitHub Actions), abre el Pull Request hacia `refactor`.
+2. Commit with Conventional Commits (`<type>(FTW-<n>): ...`) and push your branch with `git push -u origin feature/FTW-xxx-my-change`.
+3. Jenkins finds the branch in `fleetpulse-multibranch` and runs the full pipeline in an isolated workspace.
+4. Once Jenkins (and GitHub Actions) is green, open the Pull Request to `refactor`.
