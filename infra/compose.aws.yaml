@@ -104,8 +104,9 @@ services:
   cms:
     environment:
       DATABASE_HOST: "${DB_HOST:?Define DB_HOST}"
-      # RDS forces TLS (FTW-58).
+      # RDS forces TLS (FTW-58); the CA bundle ships in the CMS image (FTW-169).
       DATABASE_SSL: "true"
+      DATABASE_SSL_CA: /etc/ssl/rds-global-bundle.pem
     # Uploads stay on each replica; keep images in the seed or move uploads to S3 later.
     depends_on: !reset {}
 

@@ -30,6 +30,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 
 COPY --from=build --chown=node:node /prod ./
+# Public RDS CA bundle: lets the CMS verify TLS to RDS (DATABASE_SSL_CA, FTW-169).
+ADD --chmod=444 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /etc/ssl/rds-global-bundle.pem
 
 USER node
 EXPOSE 1337
