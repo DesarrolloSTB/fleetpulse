@@ -4,9 +4,9 @@
 #   - Frontend (pnpm / turbo): every workspace except the Gradle backend.
 #   - Backend (Gradle): the Gradle backend through its package scripts.
 #   - Quality analysis: tests with coverage, then SonarCloud and its quality gate
-#     (settings in sonar-project.properties).
+#     (settings in sonar-project.properties). Pull requests only.
 # On pull requests `--affected` runs only the changed workspaces and those that
-# depend on them; push to `dev` runs everything.
+# depend on them; push to `dev` runs the frontend and backend jobs in full.
 #
 # All actions are pinned to a full commit SHA (policy FTW-42). Never replace a
 # SHA with a floating tag.
@@ -69,6 +69,9 @@ jobs:
 
   quality:
     name: Quality analysis
+    # The SonarCloud free plan only accepts pull requests and its main branch,
+    # so a push to dev would fail at the quality gate (FTW-168).
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
