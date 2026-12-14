@@ -1,8 +1,9 @@
 # Commitlint - FTW-138
 #
-# Lint commit messages using commitlint.config.js. For refactor/dev/test/main
-# pull requests it lints the commit range; for dev-to-test QA promotions it
-# lints the PR title because the commits have already landed in dev.
+# Lint commit messages using commitlint.config.js. For feature-to-dev/refactor
+# pull requests it lints the commit range; for branch promotions (refactor->dev,
+# dev->test, test->main) it lints the PR title because the commits have already
+# landed in the source branch.
 #
 # fetch-depth: 0 is required so the commit range can be resolved; with the
 # default shallow clone commitlint cannot see it.
@@ -50,7 +51,7 @@ jobs:
 
       - name: Lint commit messages or QA promotion title
         env:
-          QA_PROMOTION: ${{ ((github.base_ref == 'test' && github.head_ref == 'dev') || (github.base_ref == 'dev' && github.head_ref == 'refactor')) && github.event.pull_request.head.repo.full_name == github.repository }}
+          QA_PROMOTION: ${{ ((github.base_ref == 'main' && github.head_ref == 'test') || (github.base_ref == 'test' && github.head_ref == 'dev') || (github.base_ref == 'dev' && github.head_ref == 'refactor')) && github.event.pull_request.head.repo.full_name == github.repository }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           if [ "$QA_PROMOTION" = true ]; then
@@ -64,7 +65,7 @@ jobs:
             --verbose
 
       - name: Check commit size (<=400 lines)
-        if: ${{ !(((github.base_ref == 'test' && github.head_ref == 'dev') || (github.base_ref == 'dev' && github.head_ref == 'refactor')) && github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ !(((github.base_ref == 'main' && github.head_ref == 'test') || (github.base_ref == 'test' && github.head_ref == 'dev') || (github.base_ref == 'dev' && github.head_ref == 'refactor')) && github.event.pull_request.head.repo.full_name == github.repository) }}
         # Sum added+deleted lines per non-merge commit in the PR range.
         # Excludes lockfiles, generated code, the Gradle wrapper, docs, and
         # CMS seed data (same intent as the repo's 400-line commit rule).
