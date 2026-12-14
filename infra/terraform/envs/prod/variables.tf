@@ -52,8 +52,9 @@ variable "images" {
 
 variable "extra_env" {
   type = map(string)
-  # COMPOSE_PROFILES = "web" is enabled by FTW-133 after the -prod images exist.
-  default = {}
+  default = {
+    COMPOSE_PROFILES = "web"
+  }
 }
 
 variable "db_instance_class" {

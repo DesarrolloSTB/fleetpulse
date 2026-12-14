@@ -88,7 +88,7 @@ variable "asg_health_check_type" {
 variable "repo_url" {
   description = "Public Git repository the replicas clone (compose files, Caddyfile, realm, schema)."
   type        = string
-  default     = "https://github.com/sampedro2002/fleetpulse.git"
+  default     = "https://github.com/DesarrolloSTB/fleetpulse.git"
 }
 
 variable "git_branch" {
