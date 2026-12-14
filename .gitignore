@@ -22,3 +22,6 @@ test-results/
 /package-lock.json
 /yarn.lock
 .claude/
+/infra/terraform/backend.hcl
+/infra/terraform/**/terraform.tfvars
+.terraform/

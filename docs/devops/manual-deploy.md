@@ -14,8 +14,9 @@ This runbook covers the manual Docker Hub build, QA deployment, PROD promotion (
    podman login docker.io
    ```
    Use your own Docker ID and paste your personal access token at the password prompt. Your Docker ID needs push access to `bnsampedro/fleetpulsebackend` and `bnsampedro/fleetpulsefrontend`. If you use Docker locally, use `docker login --username YOUR_DOCKER_ID`.
-2. **SSH access** to the QA and PROD EC2 instances (`ssh -i ~/.ssh/<key>.pem ec2-user@<host>`).
-3. **Host environment file** at `~/fleetpulse/infra/.env` on each EC2 instance (created from `infra/.env.example` with real environment values, `chmod 600 ~/fleetpulse/infra/.env`).
+2. **AWS access** to inspect the ALB targets and the replicas through Systems Manager.
+3. **Environment settings** come from Parameter Store under `/fleetpulse/<env>/env/`.
+   Each replica regenerates `/opt/fleetpulse/.env` at every sync.
 
 ---
 
@@ -95,37 +96,35 @@ Replace `<host>` with the QA (or PROD) hostname:
 
 ---
 
-## 5. Promote QA to PROD (Re-tag, No Rebuild)
+## 5. Promote QA to PROD
 
-A merge to `main` does this through `deploy.yml`. By hand, once QA validation passes,
-re-tag each QA image without rebuilding, so PROD gets the same digest. Bump `VERSION`
-first: a release tag is never overwritten.
-
-```bash
-VERSION=$(cat VERSION)
-for image in fleetpulsefrontend:fleet-app fleetpulsebackend:core-api fleetpulsebackend:api-gateway; do
-  docker buildx imagetools create -t "docker.io/bnsampedro/$image-prod" \
-    -t "docker.io/bnsampedro/$image-$VERSION" "docker.io/bnsampedro/$image-qa"
-done
-```
-
-Connect to the PROD host, use the reviewed Compose configuration for the release, and
-update its `.env` with the `<service>-<VERSION>` tags.
-Run the equivalent pull, up and ps commands with `infra/compose.prod.yaml`.
-Run step 4 against the PROD hostname and record the tags and digests.
+1. Validate QA with step 4 and check the CMS container through Session Manager.
+   `docker ps --filter name=cms` should show a healthy container after the latest sync.
+   Record the digest of each reviewed QA image. If another QA deployment moves a tag
+   during review, verify that image again before promotion.
+2. Review the QA and PROD Terraform plans against their own state and replica counts.
+   Inspect the resource changes, especially the MongoDB instance and volumes.
+   Apply the reviewed plans. PROD needs the CMS settings and `COMPOSE_PROFILES=web`
+   in SSM. Updating the launch template affects future instances. Check that the
+   running PROD replicas have the updated sync script for the Keycloak realm and CMS
+   database. Roll out the reviewed template to outdated application replicas before release.
+3. After the engineer approves the `test` → `main` PR, merge it and check the Deploy
+   workflow. It promotes the QA images to the PROD and release tags on Docker Hub.
+   Compare their digests with those recorded in step 1.
+4. The sync timer fetches `main` and pulls the PROD images every five minutes.
+   Check that the targets in `fleetpulse-prod-app` become healthy, run step 4 of
+   this guide against `fleetpulse.systems`, and check the Site24x7 PROD monitors.
 
 ---
 
 ## 6. Roll Back
 
-In QA, revert the merge on `test`, or set the previous `<service>-<sha>` tag in SSM; the replica applies it on its next sync. In PROD, set the previous `<service>-<VERSION>` tags in `~/fleetpulse/infra/.env`, then pull and recreate the affected services:
-
-```bash
-docker compose --env-file infra/.env -f infra/compose.prod.yaml pull fleet-app core-api api-gateway
-docker compose --env-file infra/.env -f infra/compose.prod.yaml up -d fleet-app core-api api-gateway
-```
-
-Repeat the validation in step 4 against the affected hostname.
+For an image rollback, set the affected image references under
+`/fleetpulse/<env>/env/` in Parameter Store to the previous verified SHA or release
+tags. Each replica picks them up at its next sync. Record the overrides and reconcile
+them with Terraform before the next apply. If the release also changed Compose or the
+application configuration, revert the corresponding changes through the branch's PR flow.
+Repeat the validation in section 4 and record the deployed digests.
 
 ### Deployed-Tags Log
 
