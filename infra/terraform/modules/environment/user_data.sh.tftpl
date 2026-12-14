@@ -104,6 +104,8 @@ json.loads(raw)
 with open(sys.argv[2], "w", encoding="utf-8") as fh:
     fh.write(raw)
 PY
+# Keycloak runs as uid 1000 in its container: without this it cannot read the file (FTW-169).
+chown 1000:1000 /opt/fleetpulse/keycloak/realm-fleetpulse.json
 chmod 600 /opt/fleetpulse/keycloak/realm-fleetpulse.json
 
 COMPOSE="docker compose --env-file $ENV_FILE -f $REPO/infra/compose.$FP_ENV.yaml -f $REPO/infra/compose.aws.yaml"
