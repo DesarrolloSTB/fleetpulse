@@ -14,20 +14,21 @@ used.
   Playwright, Postman and simulator tests, and the deploy workflows. The two placeholders
   without code (`frontend/apps/wasm`, `tests/load`) are now `docs/wasm.md` and
   `docs/load-testing.md`.
-- PR #136 is approved but blocked: the rules of `dev`, `test` and `main` still require the old
-  check names.
+- The rules of `dev`, `test` and `main` require four checks; the workflows produce all of them
+  again (FTW-163), so the rules do not change.
 
-| Required today | Produced by the new workflows |
+| Required check | Produced by |
 | --- | --- |
-| `Frontend (pnpm / turbo)`, `Backend (Gradle)` | `CI` (one job for both, `ci.yml`) |
-| `Commit messages` | `Commit messages` (`commitlint.yml`) |
-| `Quality analysis` | nothing: the SonarCloud job is off (`# shortcut:` in `ci.yml`) |
+| `Frontend (pnpm / turbo)` | `ci.yml`: every workspace except the Gradle backend |
+| `Backend (Gradle)` | `ci.yml`: the Gradle backend |
+| `Commit messages` | `commitlint.yml` |
+| `Quality analysis` | `ci.yml`: SonarCloud and its quality gate (`sonar-project.properties`) |
 
 ## 2. Steps
 
-1. The repository admin sets the required checks of `dev`, `test` and `main` to `CI` and
-   `Commit messages`. Nobody bypasses the rules meanwhile.
-2. Merge the open PRs into `refactor` (each one with its approval and green checks).
+1. Merge the open PRs into `refactor` (each one with its approval and green checks), FTW-163
+   first, so PR #136 reports the four required checks. Nobody bypasses the rules.
+2. If the quality gate fails on PR #136, fix what SonarCloud reports in a PR into `refactor`.
 3. Re-run the checks of PR #136 and re-approve it on the final code; then merge it with a merge
    commit (no squash), so every Jira key stays in the history.
 4. New branches start from `dev`; `refactor` is kept read-only for reference.
@@ -39,7 +40,6 @@ Every `shortcut:` marker names its limit and what lifts it:
 
 | File | Limit | Lifted by |
 | --- | --- | --- |
-| `.github/workflows/ci.yml` | SonarCloud, coverage and JaCoCo upload are off | re-enable them and add `Quality analysis` back to the required checks |
 | `.github/workflows/release-apps.yml` | QA patch number is the run number | bump MINOR in `VERSION` after 999 runs |
 | `apps/backend/build-logic/.../fleetpulse.java-conventions.gradle.kts` | fixed version | read `VERSION` again with the release workflows |
 | `apps/backend/services/core-api/build.gradle.kts` | Mongo has only the health check | route history (Sprint 4) |
