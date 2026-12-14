@@ -88,7 +88,7 @@ variable "asg_health_check_type" {
 variable "repo_url" {
   description = "Public Git repository the replicas clone (compose files, Caddyfile, realm, schema)."
   type        = string
-  default     = "https://github.com/sampedro2002/fleetpulse.git"
+  default     = "https://github.com/DesarrolloSTB/fleetpulse.git"
 }
 
 variable "git_branch" {
@@ -176,9 +176,15 @@ variable "mongo_instance_type" {
 }
 
 variable "mongo_volume_size" {
-  description = "GB of the encrypted EBS volume holding /data/mongo."
+  description = "GB of the EBS volume holding /data/mongo."
   type        = number
   default     = 10
+}
+
+variable "mongo_ebs_encrypted" {
+  description = "Encryption for both MongoDB disks. Changing this replaces the instance and data volume."
+  type        = bool
+  default     = false
 }
 
 variable "atlas_mongodb_uri" {
