@@ -1,16 +1,4 @@
-# Enforce LF by default so Linux containers and scripts never receive CRLF
 * text=auto eol=lf
 
-# Windows batch scripts require CRLF
 *.bat text eol=crlf
-*.cmd text eol=crlf
-
-# Binary assets
-*.png binary
-*.jpg binary
-*.jpeg binary
-*.gif binary
-*.webp binary
-*.ico binary
-*.icns binary
 *.jar binary

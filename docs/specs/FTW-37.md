@@ -19,7 +19,7 @@ to be covered. Before this task the controls were spread over several pages (7.1
 risk, its control and how it is proved.
 
 Depends on: FTW-8 (Confluence 7.1 Keycloak, roles and permission matrix).
-Next task: FTW-101 (ZAP, Dependency-Check and security headers scan), which produces the evidence.
+Next task: FTW-101 (Dependency-Check, pnpm audit, local ZAP and security headers).
 
 ## 2. Requirement
 
@@ -57,7 +57,7 @@ Documentation and tooling only.
 | --- | --- | --- | --- |
 | Manual | Every file path in section 3 of `docs/security/owasp-top-10.md` exists on `dev` | Review of the PR | PR to `dev` |
 | Manual | Every Jira key in the matrix exists in project FTW | Jira search | Before the review |
-| Security scan | The evidence of A02, A03, A05, A06 and A10 | OWASP ZAP, Dependency-Check, `pnpm audit`, Trivy | QA environment (FTW-101) |
+| Security scan | The evidence of A02, A03, A05, A06 and A10 | OWASP ZAP, Dependency-Check, `pnpm audit`, Trivy | Local validation and CI (FTW-101) |
 
 Test case IDs from 8.1 covered by this task: none directly (A04 refers to TC-US12 and TC-US13).
 

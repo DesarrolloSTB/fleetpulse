@@ -1,0 +1,152 @@
+openapi: 3.0.3
+info:
+  title: FleetPulse API
+  version: 0.1.0
+  description: |-
+    REST contract of FleetPulse (FTW-16, Confluence 4.6). Every call enters through the API
+    gateway (ADR-015). Protected paths use `/api/v1`; the public tracking and OsmAnd paths and
+    the assistant keep the gateway routes without `/v1`.
+    Errors always use the `Error` format (`code`, `message`, `details`).
+    `x-roles` lists the Keycloak roles allowed to call each operation.
+  license:
+    name: Proprietary
+    url: https://github.com/sampedro2002/fleetpulse
+servers:
+  - url: /api
+    description: API gateway
+security:
+  - bearerAuth: []
+tags:
+  - name: Public
+    description: Plans, sign up, payment webhook and customer tracking links (no JWT)
+  - name: Devices
+    description: Position ingestion from trackers
+  - name: Vehicles
+    description: Vehicles, live state, history, share links, SOS and alerts
+  - name: Account
+    description: Subscription and users of the account
+  - name: Trips
+    description: Trips, saved routes and customers
+  - name: Assistant
+    description: AI assistant and semantic search (Business plan)
+  - name: system
+    description: Operational endpoints
+
+paths:
+  # Operational: service health (used by fleet-service and apps/web)
+  /actuator/health:
+    get:
+      operationId: getHealth
+      summary: Service health check
+      tags: [system]
+      security: []
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+  # Public: plans, sign up, payment webhook and customer tracking links
+  /v1/plans:
+    $ref: paths/public.yaml#/plans
+  /v1/signup:
+    $ref: paths/public.yaml#/signup
+  /v1/webhooks/payments:
+    $ref: paths/public.yaml#/paymentWebhook
+  /public/track/{token}:
+    $ref: paths/public.yaml#/track
+  /public/track/{token}/positions:
+    $ref: paths/public.yaml#/trackPositions
+  /public/track/{token}/route:
+    $ref: paths/public.yaml#/trackRoute
+
+  # Devices: position ingestion
+  /v1/tracker/{imei}/positions:
+    $ref: paths/devices.yaml#/trackerPositions
+  /osmand:
+    $ref: paths/devices.yaml#/osmand
+
+  # Vehicles: CRUD, live state, history, share links, SOS
+  /v1/vehicles:
+    $ref: paths/vehicles.yaml#/vehicles
+  /v1/vehicles/{vehicleId}:
+    $ref: paths/vehicles.yaml#/vehicle
+  /v1/vehicles/{vehicleId}/live:
+    $ref: paths/vehicles.yaml#/live
+  /v1/vehicles/{vehicleId}/history:
+    $ref: paths/vehicles.yaml#/history
+  /v1/vehicles/{vehicleId}/share-links:
+    $ref: paths/vehicles.yaml#/shareLinks
+  /v1/vehicles/{vehicleId}/share-links/{linkId}:
+    $ref: paths/vehicles.yaml#/shareLink
+  /v1/vehicles/{vehicleId}/sos:
+    $ref: paths/vehicles.yaml#/sos
+  /v1/sos/{alertId}/attend:
+    $ref: paths/vehicles.yaml#/sosAttend
+  /v1/alerts:
+    $ref: paths/vehicles.yaml#/alerts
+
+  # Account: subscription and users
+  /v1/account/subscription:
+    $ref: paths/account.yaml#/subscription
+  /v1/users:
+    $ref: paths/account.yaml#/users
+  /v1/users/{userId}:
+    $ref: paths/account.yaml#/user
+  /v1/users/{userId}/reset-password:
+    $ref: paths/account.yaml#/resetPassword
+
+  # Trips, saved routes and customers
+  /v1/trips:
+    $ref: paths/trips.yaml#/trips
+  /v1/trips/{tripId}:
+    $ref: paths/trips.yaml#/trip
+  /v1/trips/{tripId}/end:
+    $ref: paths/trips.yaml#/tripEnd
+  /v1/trips/{tripId}/share:
+    $ref: paths/trips.yaml#/tripShare
+  /v1/routes:
+    $ref: paths/trips.yaml#/routes
+  /v1/routes/{routeId}:
+    $ref: paths/trips.yaml#/route
+  /v1/routes/calculate:
+    $ref: paths/trips.yaml#/routeCalculate
+  /v1/customers:
+    $ref: paths/trips.yaml#/customers
+  /v1/customers/{customerId}:
+    $ref: paths/trips.yaml#/customer
+
+  # Assistant service (gateway route /assistant/**)
+  /assistant/ask:
+    $ref: paths/assistant.yaml#/ask
+  /assistant/search:
+    $ref: paths/assistant.yaml#/search
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Keycloak access token (realm fleetpulse).
+    trackerToken:
+      type: apiKey
+      in: header
+      name: X-Tracker-Token
+      description: Scoped and revocable token bound to one IMEI (Android tracker).
+    paymentSignature:
+      type: apiKey
+      in: header
+      name: X-Signature
+      description: HMAC signature of the request body sent by the payment gateway.
+
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: UP

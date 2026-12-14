@@ -12,7 +12,7 @@
 
 ## 1. Context
 
-The fleet app (`frontend/apps/fleet`) had the Keycloak login and the vehicle list (FTW-46), but
+The fleet app (`apps/web`) had the Keycloak login and the vehicle list (FTW-46), but
 no map. FTW-60 added the STOMP endpoint `/ws` in core-api and FTW-65 added the map states
 (`VehicleMapState`, `MapLegend`) in `@fleetpulse/ui`. This task joins both in the operator
 screen.

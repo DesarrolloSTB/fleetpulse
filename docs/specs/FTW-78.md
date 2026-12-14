@@ -21,9 +21,9 @@ runtime** for live fleet data, read-only and limited to the account of the user.
 
 What exists today:
 
-- `backend/services/assistant`: an empty Spring Boot service (`com.fleetpulse.assistant`).
+- `apps/backend/services/assistant`: an empty Spring Boot service (`com.fleetpulse.assistant`).
 - The gateway routes `/assistant/**` to it.
-- `contracts/openapi`: `POST /assistant/ask` (`AskInput.question`, max 500 characters;
+- `packages/api-contract`: `POST /assistant/ask` (`AskInput.question`, max 500 characters;
   `AskResult.answer`).
 - The FTW-10 spike (`docs/spikes/ftw-10/mcp`) proved one read-only MCP tool,
   `get_vehicle_status`, in Python.

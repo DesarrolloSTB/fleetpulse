@@ -42,7 +42,7 @@ it must stay that way.
   described in the root README (check that it exists). It stores the token in the collection
   variable `accessToken`. It is meant for newman runs.
 
-### Files (`tests/postman/`)
+### Files (`apps/e2e/postman/`)
 
 - `fleetpulse.postman_collection.json` (format v2.1):
   - Collection variables: `realm=fleetpulse` and `postmanClientId=fleetpulse-postman`.
@@ -93,7 +93,7 @@ it must stay that way.
 | 3 | The QA environment | A member clicks Get New Access Token and runs **Vehicles** | 200 |
 | 4 | The repo | The secret scan below runs | No match |
 
-Secret scan: `rg -i '"(password|accessToken|client_secret)"[^}]*"value": *"[^"]' tests/postman`.
+Secret scan: `rg -i '"(password|accessToken|client_secret)"[^}]*"value": *"[^"]' apps/e2e/postman`.
 
 ## 5. Test plan
 

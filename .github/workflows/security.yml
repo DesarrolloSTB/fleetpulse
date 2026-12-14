@@ -1,41 +1,33 @@
-# Security scans - FTW-101 (OWASP A03, A05, A06)
+# Security scans - FTW-154 (OWASP A06)
 #
-# Kept out of ci.yml on purpose: none of these jobs is a required check yet, so
-# the required CI checks (Frontend, Backend, Quality analysis) never wait for them.
+# Kept out of ci.yml on purpose: this job is not a required check yet, so the
+# required CI check never waits for it.
 #
 # Triggers:
-#   - pull_request to `dev`, `test` and `main` (docs-only diffs are skipped)
-#   - workflow_dispatch: run the scans and the ZAP baseline on demand
-#   - workflow_run of `Deploy` on `test`: every successful QA deploy gets a ZAP
-#     baseline against the QA host (repository variable `QA_BASE_URL`)
+#   - pull_request to `refactor`, `dev`, `test` and `main` (docs-only diffs are skipped)
+#   - workflow_dispatch: run the scans on demand
 #
 # Jobs:
 #   1. pnpm-audit       - `pnpm audit --audit-level=high`, report only for now
 #                         (continue-on-error): the JSON is uploaded, the table
 #                         stays in the job log.
-#   2. zap-baseline     - zaproxy/action-baseline against QA, non-blocking,
-#                         with .zap/rules.tsv for false positives.
 #
-# All actions are pinned to a full commit SHA with the version in a comment, as
-# in ci.yml. Dependabot keeps them fresh; never replace a SHA with a tag.
+# OWASP ZAP baseline is run locally only via `pnpm security:zap` using `.zap/rules.tsv`.
+#
+# All actions are pinned to a full commit SHA, same policy as ci.yml. Never
+# replace a SHA with a floating tag.
 
 name: Security
 
 on:
   pull_request:
-    branches: [dev, test, main]
+    branches: [refactor, dev, test, main]
     paths-ignore:
       - 'docs/**'
       - '**.md'
   workflow_dispatch:
-  workflow_run:
-    workflows: [Deploy]
-    types: [completed]
-    branches: [test]
 
 concurrency:
-  # workflow_run runs on the default branch ref: keep it out of the PR/dispatch group
-  # so a manual run never cancels the ZAP scan of a QA deploy (or the reverse).
   group: security-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
@@ -45,7 +37,6 @@ permissions:
 jobs:
   pnpm-audit:
     name: pnpm audit
-    if: github.event_name != 'workflow_run'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -55,15 +46,17 @@ jobs:
       # pnpm must be installed before setup-node so it can hash the lockfile.
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        # Version comes from "packageManager" in package.json.
 
       - name: Set up Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
-          node-version-file: .node-version
+          node-version-file: .nvmrc
           cache: pnpm
 
-      # Report only for now: a high advisory is printed and uploaded but does not
-      # block the pull request. Remove `continue-on-error` once the backlog is 0.
+      # Report only for now: a high advisory is printed and uploaded but does
+      # not block the pull request. Remove `continue-on-error` once the
+      # backlog is 0.
       - name: Audit high and critical advisories
         continue-on-error: true
         run: |
@@ -78,47 +71,3 @@ jobs:
           path: pnpm-audit.json
           if-no-files-found: ignore
           retention-days: 7
-
-  zap-baseline:
-    name: ZAP baseline (QA)
-    if: |
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'workflow_run' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch == 'test')
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      # QA_BASE_URL is a repository variable (Settings > Secrets and variables >
-      # Actions > Variables), not a secret: it is a public URL.
-      - name: Check QA_BASE_URL
-        id: qa
-        env:
-          QA_BASE_URL: ${{ vars.QA_BASE_URL }}
-        run: |
-          if [ -z "$QA_BASE_URL" ]; then
-            echo "::warning::QA_BASE_URL repository variable is not set; skipping the ZAP baseline."
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-            echo "target=$QA_BASE_URL" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Checkout
-        if: steps.qa.outputs.run == 'true'
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          # On workflow_run, scan the exact commit that reached QA.
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-
-      # Non-blocking (`fail_action: false`) until the QA baseline is clean; the
-      # HTML/JSON reports are uploaded by the action as an artifact.
-      - name: ZAP Baseline scan
-        if: steps.qa.outputs.run == 'true'
-        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
-        with:
-          target: ${{ steps.qa.outputs.target }}
-          rules_file_name: '.zap/rules.tsv'
-          fail_action: false
-          allow_issue_writing: false
-          artifact_name: zap-baseline-report

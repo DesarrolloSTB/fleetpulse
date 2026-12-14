@@ -15,7 +15,7 @@
 The `Frontend (pnpm / turbo)` job of `ci.yml` already runs `vitest --coverage` (FTW-131), but
 there was no minimum. `apps/fleet` had 57 % line coverage: `App`, `LoginView`, `useSession`,
 `useVehicleList` and `loadConfig` had no tests. `apps/landing` had 79.9 % and `packages/ui`
-94 %. There were no E2E tests (`tests/e2e/` had a README only).
+94 %. There were no E2E tests (`apps/e2e/` had a README only).
 
 ## 2. Requirement
 

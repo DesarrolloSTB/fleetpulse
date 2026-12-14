@@ -1,7 +1,7 @@
 # Release Tauri Apps (Windows & Android) - FTW-91
 #
 # Builds installable Windows (.exe, .msi) and signed Android (.apk) variants of
-# frontend/apps/fleet and publishes them to a GitHub Release:
+# apps/web and publishes them to a GitHub Release:
 #   - push to `test` -> QA pre-release (`fleet-qa-v<MAJOR>.<MINOR>.<run_number>`)
 #   - push to `main` -> PROD release (`fleet-v<VERSION>`)
 #
@@ -13,9 +13,8 @@ on:
   push:
     branches: [test, main]
     paths:
-      - 'frontend/apps/fleet/**'
-      - 'frontend/packages/**'
-      - 'contracts/**'
+      - 'apps/web/**'
+      - 'packages/**'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'turbo.json'
@@ -136,7 +135,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
-          node-version-file: .node-version
+          node-version-file: .nvmrc
           cache: pnpm
 
       - name: Cache Rust dependencies and target
@@ -145,8 +144,8 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            frontend/apps/fleet/src-tauri/target
-          key: ${{ runner.os }}-windows-${{ hashFiles('frontend/apps/fleet/src-tauri/Cargo.toml') }}
+            apps/web/src-tauri/target
+          key: ${{ runner.os }}-windows-${{ hashFiles('apps/web/src-tauri/Cargo.toml') }}
           restore-keys: |
             ${{ runner.os }}-windows-
 
@@ -156,7 +155,7 @@ jobs:
 
       - name: Build workspace dependencies
         shell: bash
-        run: pnpm turbo run build --filter=@fleetpulse/fleet^...
+        run: pnpm turbo run build --filter=@fleetpulse/web^...
 
       - name: Write build environment file
         shell: bash
@@ -165,7 +164,7 @@ jobs:
           ORIGIN: ${{ needs.prepare.outputs.origin }}
           SENTRY_DSN: ${{ vars.FLEET_SENTRY_DSN }}
         run: |
-          cat > "frontend/apps/fleet/.env.${ENV_NAME}.local" <<EOF
+          cat > "apps/web/.env.${ENV_NAME}.local" <<EOF
           VITE_API_BASE_URL=${ORIGIN}/api
           VITE_KEYCLOAK_URL=${ORIGIN}/auth
           VITE_KEYCLOAK_REALM=fleetpulse
@@ -182,8 +181,8 @@ jobs:
         run: |
           node -e '
             const fs = require("fs");
-            const path = "frontend/apps/fleet/src-tauri/tauri.conf.json";
-            const prodPath = "frontend/apps/fleet/src-tauri/tauri.prod.conf.json";
+            const path = "apps/web/src-tauri/tauri.conf.json";
+            const prodPath = "apps/web/src-tauri/tauri.prod.conf.json";
             const merge = (t, s) => {
               for (const [k, v] of Object.entries(s)) {
                 if (v && typeof v === "object" && !Array.isArray(v) && typeof t[k] === "object" && t[k] !== null) {
@@ -205,7 +204,7 @@ jobs:
 
       - name: Build Windows installers
         shell: bash
-        run: pnpm --filter @fleetpulse/fleet exec tauri build --bundles nsis,msi
+        run: pnpm --filter @fleetpulse/web exec tauri build --bundles nsis,msi
 
       - name: Upload Windows installers to release
         shell: bash
@@ -215,8 +214,8 @@ jobs:
           ENV_NAME: ${{ needs.prepare.outputs.env }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          nsis_src=$(find frontend/apps/fleet/src-tauri/target/release/bundle/nsis -maxdepth 1 -name '*-setup.exe' | head -n1)
-          msi_src=$(find frontend/apps/fleet/src-tauri/target/release/bundle/msi -maxdepth 1 -name '*.msi' | head -n1)
+          nsis_src=$(find apps/web/src-tauri/target/release/bundle/nsis -maxdepth 1 -name '*-setup.exe' | head -n1)
+          msi_src=$(find apps/web/src-tauri/target/release/bundle/msi -maxdepth 1 -name '*.msi' | head -n1)
           if [ -z "$nsis_src" ] || [ -z "$msi_src" ]; then
             echo "::error::Expected NSIS and MSI installers were not produced."
             exit 1
@@ -260,7 +259,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
-          node-version-file: .node-version
+          node-version-file: .nvmrc
           cache: pnpm
 
       - name: Set up JDK 21
@@ -278,8 +277,8 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            frontend/apps/fleet/src-tauri/target
-          key: ${{ runner.os }}-android-${{ hashFiles('frontend/apps/fleet/src-tauri/Cargo.toml') }}
+            apps/web/src-tauri/target
+          key: ${{ runner.os }}-android-${{ hashFiles('apps/web/src-tauri/Cargo.toml') }}
           restore-keys: |
             ${{ runner.os }}-android-
 
@@ -287,7 +286,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build workspace dependencies
-        run: pnpm turbo run build --filter=@fleetpulse/fleet^...
+        run: pnpm turbo run build --filter=@fleetpulse/web^...
 
       - name: Write build environment file
         env:
@@ -295,7 +294,7 @@ jobs:
           ORIGIN: ${{ needs.prepare.outputs.origin }}
           SENTRY_DSN: ${{ vars.FLEET_SENTRY_DSN }}
         run: |
-          cat > "frontend/apps/fleet/.env.${ENV_NAME}.local" <<EOF
+          cat > "apps/web/.env.${ENV_NAME}.local" <<EOF
           VITE_API_BASE_URL=${ORIGIN}/api
           VITE_KEYCLOAK_URL=${ORIGIN}/auth
           VITE_KEYCLOAK_REALM=fleetpulse
@@ -311,8 +310,8 @@ jobs:
         run: |
           node -e '
             const fs = require("fs");
-            const path = "frontend/apps/fleet/src-tauri/tauri.conf.json";
-            const prodPath = "frontend/apps/fleet/src-tauri/tauri.prod.conf.json";
+            const path = "apps/web/src-tauri/tauri.conf.json";
+            const prodPath = "apps/web/src-tauri/tauri.prod.conf.json";
             const merge = (t, s) => {
               for (const [k, v] of Object.entries(s)) {
                 if (v && typeof v === "object" && !Array.isArray(v) && typeof t[k] === "object" && t[k] !== null) {
@@ -333,7 +332,7 @@ jobs:
           '
 
       - name: Initialize and build Android APK
-        working-directory: frontend/apps/fleet
+        working-directory: apps/web
         run: |
           export NDK_HOME="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-$(find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)}}"
           if [ -z "$NDK_HOME" ] || [ ! -d "$NDK_HOME" ]; then
@@ -353,7 +352,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          unsigned_apk="frontend/apps/fleet/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk"
+          unsigned_apk="apps/web/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk"
           if [ ! -f "$unsigned_apk" ]; then
             echo "::error::Unsigned APK not found at $unsigned_apk."
             exit 1

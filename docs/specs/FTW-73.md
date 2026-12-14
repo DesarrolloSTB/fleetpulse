@@ -26,7 +26,7 @@ forwards `/api/public/track/**` without a JWT, and core-api's `SecurityConfig` l
 
 ## 3. Contract
 
-`contracts/openapi/paths/public.yaml#/track`, unchanged.
+`packages/api-contract/paths/public.yaml#/track`, unchanged.
 
 | Status | When | Body |
 | --- | --- | --- |

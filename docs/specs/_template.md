@@ -33,7 +33,7 @@ and ADRs it depends on (for example 4.1, 4.9, ADR-016).
 Write the contract before the code. Use the part that applies and delete the rest.
 
 - **API (REST or GraphQL):** endpoint or query, request, response and errors. The source of
-  truth is `contracts/openapi/openapi.yaml` (Confluence 4.6) or the GraphQL schema (4.8).
+  truth is `packages/api-contract/openapi.yaml` (Confluence 4.6) or the GraphQL schema (4.8).
 - **Event (WebSocket, webhook, n8n):** channel or URL, payload, who sends it and who receives
   it (Confluence 4.7 and 4.8).
 - **UI:** screen or component, Figma link (Confluence 3.x) and the states it shows.

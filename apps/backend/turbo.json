@@ -1,0 +1,18 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": ["$TURBO_DEFAULT$", "!**/build/**", "!.gradle/**", "../../packages/api-contract/openapi.yaml"],
+      "outputs": ["services/*/build/libs/**", "libs/*/build/libs/**"]
+    },
+    "lint": {
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
+    },
+    "test": {
+      "dependsOn": ["$TURBO_EXTENDS$", "lint"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/build/**", "!.gradle/**", "../../packages/api-contract/openapi.yaml"],
+      "outputs": ["services/*/build/test-results/**", "libs/*/build/test-results/**", "services/*/build/reports/**", "libs/*/build/reports/**"]
+    }
+  }
+}

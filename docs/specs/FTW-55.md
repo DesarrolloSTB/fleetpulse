@@ -52,7 +52,7 @@ Infrastructure and tooling only. No production code changes.
 
 | File | Change |
 | --- | --- |
-| `backend/services/core-api/build.gradle.kts` | Testcontainers 2.x test dependencies (versions from the Spring Boot BOM); passes `infra/db/postgres/schema.sql` to the tests; `jacocoTestCoverageVerification` (≥ 70 % lines in `domain` and `application`) wired into `check` |
+| `apps/backend/services/core-api/build.gradle.kts` | Testcontainers 2.x test dependencies (versions from the Spring Boot BOM); passes `infra/db/postgres/schema.sql` to the tests; `jacocoTestCoverageVerification` (≥ 70 % lines in `domain` and `application`) wired into `check` |
 | `src/test/.../support/FleetPulseContainers.java` | PostgreSQL (`pgvector/pgvector:0.8.7-pg16` + real schema), MongoDB (`mongo:8.0.38`) and Redis (`redis:7.4.12-alpine`): the same images as `infra/compose.yaml` |
 | `src/test/.../support/VehicleFixtures.java` | Two accounts, four profiles and four vehicles that satisfy every constraint of the real schema |
 | `src/test/.../support/RedisFixtures.java` | Clears Redis and writes `vehicle:<id>:state` hashes like the GPS ingestion does |
@@ -68,7 +68,7 @@ Commands:
 ```powershell
 $env:JAVA_HOME = "<path to JDK 21>"
 .\gradlew :backend:services:core-api:check :backend:services:core-api:jacocoTestReport
-# report: backend/services/core-api/build/reports/jacoco/test/html/index.html
+# report: apps/backend/services/core-api/build/reports/jacoco/test/html/index.html
 ```
 
 The container tests use `@Testcontainers(disabledWithoutDocker = true)`: on a machine without

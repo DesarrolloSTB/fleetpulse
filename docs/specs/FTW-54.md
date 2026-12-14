@@ -1,4 +1,4 @@
-# FTW-54: Shared design system in frontend/packages/ui
+# FTW-54: Shared design system in packages/ui
 
 | Field | Value |
 | --- | --- |
@@ -14,11 +14,11 @@
 
 FleetPulse has three frontends: the fleet app and the customer page (React) and the public
 landing page (Astro). ADR-014 says they share one design library, `@fleetpulse/ui` in
-`frontend/packages/ui`.
+`packages/ui`.
 
 Today that package only has a `Button` with no styles. The Figma tokens (colors, fonts,
 radius, shadows) exist only inside the landing, in
-`frontend/apps/landing/src/styles/global.css` (FTW-19, FTW-45). The fleet and customer apps
+`apps/landing/src/styles/global.css` (FTW-19, FTW-45). The fleet and customer apps
 have no styles at all. So the same values would have to be copied into every app, which
 breaks DRY (ADR-029).
 
@@ -32,9 +32,9 @@ Confluence 3. UX/UI.
 - **Product requirement:** NFR-05: a status is never shown by color alone; it also has an
   icon and a text.
 - **In scope:**
-  - The Figma tokens as CSS variables in `frontend/packages/ui/src/tokens.css`, moved from
+  - The Figma tokens as CSS variables in `packages/ui/src/tokens.css`, moved from
     the landing with the same names, so nothing changes visually.
-  - Base component styles in `frontend/packages/ui/src/components.css`, using only tokens.
+  - Base component styles in `packages/ui/src/components.css`, using only tokens.
   - Components: `Button` (primary and secondary), `StatusBadge` and `Card`.
   - A showcase page with every component (`pnpm --filter @fleetpulse/ui showcase`).
   - The fleet app, the customer page and the landing use the shared styles. The fleet
@@ -67,7 +67,7 @@ Confluence 3. UX/UI.
 
 The icon is decorative (`aria-hidden`); the text is what screen readers read.
 
-**Infrastructure:** `frontend/apps/landing/Dockerfile` also copies `frontend/packages/ui`
+**Infrastructure:** `apps/landing/Dockerfile` also copies `packages/ui`
 (and its `Dockerfile.dockerignore` lets it in), because the landing build now reads the
 tokens from there.
 

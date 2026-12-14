@@ -169,7 +169,7 @@ terraform apply
    Terraform creates one MongoDB instance per environment (`mongo:8.0.38` on
    a fixed private IP, `10.20.0.10` QA / `10.20.0.11` PROD, data on a separate
    encrypted EBS volume, port 27017 open only to that environment's replicas),
-   runs `infra/db/mongo/init-mongo.js` and `init-users.js` on first boot, and
+   runs `infra/db/mongo/10-init-mongo.js` and `20-init-users.js` on first boot, and
    writes `MONGODB_URI` (application user) to SSM. It is a single instance,
    not a replica set. To use MongoDB Atlas instead, set in `terraform.tfvars`:
 

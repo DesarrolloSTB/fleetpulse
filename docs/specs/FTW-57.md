@@ -14,7 +14,7 @@
 
 ADR-016 chose Hexagonal architecture (ports and adapters) for the backend, and ADR-029 says
 that ArchUnit rules check it. FTW-129 (Bruno, PR #51) already moved `core-api` to
-`backend/services/core-api` and split it into layers:
+`apps/backend/services/core-api` and split it into layers:
 
 | Layer | Package (`com.fleetpulse.coreapi.…`) | Today |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ Infrastructure and tooling only. No API, event or UI change.
 | File | Change |
 | --- | --- |
 | `gradle/libs.versions.toml` | `archunit = "1.5.1"` and library `archunit-junit5` |
-| `backend/services/core-api/build.gradle.kts` | `testImplementation(libs.archunit.junit5)` |
+| `apps/backend/services/core-api/build.gradle.kts` | `testImplementation(libs.archunit.junit5)` |
 | `core-api/src/test/.../architecture/HexagonalRules.java` | The six rules |
 | `core-api/src/test/.../architecture/HexagonalArchitectureTest.java` | Runs the rules on `com.fleetpulse.coreapi` (production classes only) |
 | `core-api/src/test/.../architecture/HexagonalRulesCatchViolationsTest.java` + `fixture/` | Proves the rules fail on broken classes |

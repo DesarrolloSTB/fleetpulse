@@ -1,0 +1,120 @@
+# =============================================================================
+# API Gateway (Spring Cloud Gateway, reactive)
+#
+# Single API edge: validates the Keycloak JWT, applies per-route rate limiting,
+# routes to core-api / gps-gateway and adds security headers + X-Request-Id.
+#
+# Prefix note: in Spring Cloud Gateway 5.x every property lives under
+# `spring.cloud.gateway.server.webflux.*`, never under `spring.cloud.gateway.*`.
+# =============================================================================
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/fleetpulse}
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 30s
+
+          globalcors:
+            add-to-simple-url-handler-mapping: true
+            cors-configurations:
+              '[/**]':
+                allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4321,http://localhost:5173}
+                allowed-methods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+                allowed-headers: '*'
+                allow-credentials: true
+                max-age: 3600
+
+          default-filters:
+            - name: RequestRateLimiter
+              args:
+                status-code: TOO_MANY_REQUESTS
+                deny-empty-key: true
+            # core-api also answers CORS; keep one copy of each CORS header.
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Expose-Headers Vary, RETAIN_UNIQUE
+
+          # Order matters: public routes with their own limit come before /api/**.
+          routes:
+            - id: track
+              uri: ${CORE_API_URI:http://localhost:8081}
+              predicates:
+                - Path=/api/public/track/**
+            - id: track-root
+              uri: ${CORE_API_URI:http://localhost:8081}
+              predicates:
+                - Path=/api/public/track
+            - id: osmand
+              uri: ${GPS_GATEWAY_UPSTREAM:http://localhost:8082}
+              predicates:
+                - Path=/api/osmand
+            - id: osmand-sub
+              uri: ${GPS_GATEWAY_UPSTREAM:http://localhost:8082}
+              predicates:
+                - Path=/api/osmand/**
+            - id: api
+              uri: ${CORE_API_URI:http://localhost:8081}
+              predicates:
+                - Path=/api/**
+            - id: ws
+              uri: ${CORE_API_URI:http://localhost:8081}
+              predicates:
+                - Path=/ws/**
+            - id: assistant
+              uri: ${ASSISTANT_URI:http://assistant:8080}
+              predicates:
+                - Path=/assistant/**
+
+fleetpulse:
+  gateway:
+    security:
+      public-paths:
+        - /actuator/health
+        - /actuator/info
+        - /healthz
+        - /api/public/**
+        - /api/osmand
+        - /api/osmand/**
+        - /api/positions
+        # Browsers cannot send Authorization in WebSocket handshakes;
+        # core-api checks the Keycloak token on the STOMP CONNECT frame instead.
+        - /ws
+        - /ws/**
+  ratelimit:
+    window-seconds: 60
+    default-rate: 20
+    routes:
+      track: 5
+      track-root: 5
+      osmand: 60
+      osmand-sub: 60
+      api: 60
+      ws: 60
+      assistant: 30
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never

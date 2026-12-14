@@ -5,10 +5,11 @@
 # required reviewers to `prod` and scope the secrets per environment.
 #
 # Two jobs:
-#   1. discover     - lists every image that ships a Dockerfile: backend
-#                     services (`backend/services/*/Dockerfile`, published to
-#                     <user>/fleetpulsebackend) and front-end apps
-#                     (`frontend/apps/*/Dockerfile`, published to
+#   1. discover     - lists every image to publish: backend Spring services
+#                     (`apps/backend/services/*`, built via `apps/backend/Dockerfile` with
+#                     `SERVICE=<svc>`, published to <user>/fleetpulsebackend),
+#                     `apps/cms/Dockerfile` (published to <user>/fleetpulsebackend),
+#                     and front-end apps (`apps/*/Dockerfile`, published to
 #                     <user>/fleetpulsefrontend).
 #   2. build-images - on `test` (QA), builds and pushes changed images once,
 #                     tagged with `<svc>-v<run_number>`, `<svc>-<sha>` and
@@ -80,22 +81,27 @@ jobs:
         run: |
           entries=""
           add_entry() {
-            entry="{\"name\":\"$1\",\"dockerfile\":\"$2\",\"repo\":\"$3\"}"
+            entry="{\"name\":\"$1\",\"dockerfile\":\"$2\",\"repo\":\"$3\",\"build_args\":\"$4\",\"dir\":\"$5\"}"
             entries="${entries:+$entries,}$entry"
           }
-          for dockerfile in backend/services/*/Dockerfile; do
-            [ -f "$dockerfile" ] || continue
-            add_entry "$(basename "$(dirname "$dockerfile")")" "$dockerfile" fleetpulsebackend
+          for svc_dir in apps/backend/services/*; do
+            [ -f "$svc_dir/build.gradle.kts" ] || continue
+            svc=$(basename "$svc_dir")
+            add_entry "$svc" "apps/backend/Dockerfile" fleetpulsebackend "SERVICE=$svc" "$svc_dir"
           done
-          for dockerfile in frontend/apps/*/Dockerfile; do
+          for dockerfile in apps/*/Dockerfile; do
             [ -f "$dockerfile" ] || continue
-            # Front-end apps publish as <dir>-app: frontend/apps/fleet becomes
-            # fleet-app-qa / fleet-app-prod, the tags FLEET_APP_IMAGE in
-            # infra/terraform/envs/*/variables.tf expects.
-            add_entry "$(basename "$(dirname "$dockerfile")")-app" "$dockerfile" fleetpulsefrontend
+            app_dir=$(dirname "$dockerfile")
+            app=$(basename "$app_dir")
+            case "$app" in
+              backend) continue ;;
+              cms) add_entry "cms" "$dockerfile" fleetpulsebackend "" "$app_dir" ;;
+              web) add_entry "fleet-app" "$dockerfile" fleetpulsefrontend "" "$app_dir" ;;
+              *)   add_entry "${app}-app" "$dockerfile" fleetpulsefrontend "" "$app_dir" ;;
+            esac
           done
           if [ -z "$entries" ]; then
-            echo "::error::No backend/services/*/Dockerfile or frontend/apps/*/Dockerfile found; nothing to publish."
+            echo "::error::No apps/backend/services/*/build.gradle.kts or apps/*/Dockerfile found; nothing to publish."
             exit 1
           fi
           services="[${entries}]"
@@ -140,6 +146,7 @@ jobs:
           QA_TAG: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service.repo }}:${{ matrix.service.name }}-qa
           PROD_TAG: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service.repo }}:${{ matrix.service.name }}-prod
           DOCKERFILE: ${{ matrix.service.dockerfile }}
+          SVC_DIR: ${{ matrix.service.dir }}
           BEFORE: ${{ github.event.before }}
           SHA: ${{ github.sha }}
         run: |
@@ -172,10 +179,9 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          svc_dir=$(dirname "$DOCKERFILE")
-          case "$svc_dir" in
-            frontend/*) watch_paths=("frontend" "contracts" "package.json" "pnpm-lock.yaml" "pnpm-workspace.yaml" "turbo.json" ".github/workflows/deploy.yml") ;;
-            *)          watch_paths=("$svc_dir" "backend/libs" "contracts" "build-logic" "gradle" "settings.gradle.kts" "build.gradle.kts" ".github/workflows/deploy.yml") ;;
+          case "$SVC_DIR" in
+            apps/backend/*) watch_paths=("$SVC_DIR" "apps/backend/libs" "packages/api-contract" "apps/backend/build-logic" "apps/backend/gradle" "apps/backend/settings.gradle.kts" "apps/backend/build.gradle.kts" "apps/backend/Dockerfile" ".github/workflows/deploy.yml") ;;
+            apps/*)         watch_paths=("$SVC_DIR" "packages" "package.json" "pnpm-lock.yaml" "pnpm-workspace.yaml" "turbo.json" ".github/workflows/deploy.yml") ;;
           esac
           if git diff --quiet "$BEFORE" "$SHA" -- "${watch_paths[@]}"; then
             echo "No changes in ${watch_paths[*]}; skipping build so running container stays untouched."
@@ -206,6 +212,7 @@ jobs:
         with:
           context: .
           file: ${{ matrix.service.dockerfile }}
+          build-args: ${{ matrix.service.build_args }}
           push: true
           labels: |
             org.opencontainers.image.version=${{ needs.discover.outputs.version }}

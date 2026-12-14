@@ -11,7 +11,7 @@ Workflows (all actions pinned to a full commit SHA):
 | `.github/workflows/ci.yml` | every PR to `dev`, `test`, `main` and every push to `main` | `Frontend (pnpm / turbo)` (lint, typecheck, build, Vitest `lcov` coverage) and `Backend (Gradle)` (`./gradlew build jacocoTestReport`) in parallel, followed by `Quality analysis` (SonarCloud scan reusing those artifacts; see [sonarqube.md](sonarqube.md)) |
 | `.github/workflows/commitlint.yml` | every PR to `dev`, `test`, `main` | validates Conventional Commits + Jira key (`Commit messages`) |
 | `.github/workflows/deploy.yml` | push to `test` (QA) and push to `main` (production) | discover every `Dockerfile` (backend services and front-end apps) → build/push images to Docker Hub. Publishing the moving tags **is** the deploy: the replicas' `fleetpulse-sync` timer pulls the branch and the images (no SSH) |
-| `.github/workflows/security.yml` | push to `dev`/`test`, PRs to `dev`, `test`, `main` (docs-only diffs skipped), weekly schedule, manual dispatch and a successful `Deploy` on `test` | `Dependency-Check` (post-merge/schedule/manual, HTML + SARIF to code scanning), `pnpm audit` (PRs + post-merge, report only) and `ZAP baseline (QA)` (non-blocking). Not a required check yet (FTW-101) |
+| `.github/workflows/security.yml` | PRs to `refactor`, `dev`, `test`, `main` (docs-only diffs skipped) and manual dispatch | `pnpm audit` (report only). Not a required check yet (FTW-101) |
 
 ## 1. Secrets to create
 
@@ -33,12 +33,6 @@ the [AWS deploy runbook](aws-deploy-runbook.md) for access and troubleshooting.
 
 ### Security scans (FTW-101)
 
-Repo → Settings → Secrets and variables → Actions → **Variables** tab:
-
-| Variable | Value | Used by |
-| --- | --- | --- |
-| `QA_BASE_URL` | Public QA URL, for example `https://qa.example.com` | `security.yml` (`ZAP baseline (QA)`) |
-
 `security.yml` does not block a merge: none of its jobs is in the required
 status checks of the rulesets.
 
@@ -46,13 +40,11 @@ status checks of the rulesets.
 | --- | --- | --- |
 | `Dependency-Check` | Post-merge (`dev`/`test`), weekly, manual — only on CVSS >= 9 (`failBuildOnCVSS` in `build.gradle.kts`); PRs run locally | Gradle log, `dependency-check-reports` artifact and **Security → Code scanning** (SARIF) |
 | `pnpm audit` | No (`continue-on-error`, report only) | Job log and the `pnpm-audit` artifact (`pnpm-audit.json`) |
-| `ZAP baseline (QA)` | No (`fail_action: false`) | `zap-baseline-report` artifact (HTML + JSON) |
 
-The ZAP baseline runs on demand (`workflow_dispatch`) and after a successful
-`Deploy` on `test`. It needs the workflow file on the default branch, so the
-`Deploy` trigger starts working after the merge. False positives are tuned in
-`.zap/rules.tsv` (rule id, `IGNORE`/`WARN`/`FAIL`, reason); the thresholds and
-how to read the reports are in [`docs/specs/FTW-101.md`](../specs/FTW-101.md).
+The OWASP ZAP baseline scan is local-only (not run in CI): copy `.env.zap.example`
+to `.env.zap`, configure `ZAP_TARGET_URL` (and optional credentials), and run
+`pnpm security:zap` (uses `.zap/rules.tsv` and writes reports to `.zap/reports/`).
+See [`docs/specs/FTW-101.md`](../specs/FTW-101.md) for rule format and thresholds.
 
 #### Run the scans locally before a PR
 
@@ -61,6 +53,7 @@ See [docs/devops/dependency-check.md](dependency-check.md) for the full local se
 ```powershell
 .\gradlew dependencyCheckAnalyze --no-daemon "-Dorg.gradle.jvmargs=-Xmx4g"
 pnpm audit --audit-level=high
+pnpm security:zap
 ```
 
 ## 2. Environments to create
@@ -96,8 +89,8 @@ Branch model (6.1): every feature branch is cut from `dev`
 
 `deploy.yml` builds one image per **Dockerfile found in the repo**:
 
-- `backend/services/*/Dockerfile` → `<DOCKERHUB_USERNAME>/fleetpulsebackend`
-- `frontend/apps/*/Dockerfile` → `<DOCKERHUB_USERNAME>/fleetpulsefrontend`
+- `apps/backend/services/*` (via `apps/backend/Dockerfile`, `SERVICE=<service>`) → `<DOCKERHUB_USERNAME>/fleetpulsebackend`
+- `apps/*/Dockerfile` → `<DOCKERHUB_USERNAME>/fleetpulsefrontend`
 
 ```
 <DOCKERHUB_USERNAME>/fleetpulsebackend:<service>-<full commit sha>
@@ -109,26 +102,26 @@ Branch model (6.1): every feature branch is cut from `dev`
 The list is discovered at runtime, so adding a Dockerfile is enough to publish a
 new image — no workflow edit. The tag prefix is the directory name for backend
 services (`core-api`, `gps-gateway`, ...) and `<dir>-app` for front-end apps, so
-`frontend/apps/fleet` is published as `fleet-app`, the tag `FLEET_APP_IMAGE`
+`apps/web` is published as `fleet-app`, the tag `FLEET_APP_IMAGE`
 uses in `infra/terraform/envs/*/variables.tf`.
 
 Backend Dockerfiles live next to each service:
 
 | Service | File | Port (4.2) |
 | --- | --- | --- |
-| `core-api` | `backend/services/core-api/Dockerfile` | 8081 |
-| `gps-gateway` | `backend/services/gps-gateway/Dockerfile` | 8080, TCP 5001 |
-| `api-gateway` | `backend/services/api-gateway/Dockerfile` | 8080 |
-| `assistant` | `backend/services/assistant/Dockerfile` | 8080 |
+| `core-api` | `apps/backend/Dockerfile` (`SERVICE=core-api`) | 8081 |
+| `gps-gateway` | `apps/backend/Dockerfile` (`SERVICE=gps-gateway`) | 8080, TCP 5001 |
+| `api-gateway` | `apps/backend/Dockerfile` (`SERVICE=api-gateway`) | 8080 |
+| `assistant` | `apps/backend/Dockerfile` (`SERVICE=assistant`) | 8080 |
 
 All four are multi-stage (Temurin 21 JDK → Temurin 21 JRE), copy only the
 `*-SNAPSHOT.jar` (so the `-plain.jar` never lands in the image) and run as the
 unprivileged `fleetpulse` user. `.dockerignore` keeps `node_modules`,
 `**/build/` and `.git` out of the build context.
 
-Front-end apps are published too: `frontend/apps/*/Dockerfile` goes to
+Front-end apps are published too: `apps/*/Dockerfile` goes to
 `<DOCKERHUB_USERNAME>/fleetpulsefrontend` with the `<dir>-app` prefix, so
-`frontend/apps/fleet` produces `fleet-app-qa` / `fleet-app-prod`. The image is
+`apps/web` produces `fleet-app-qa` / `fleet-app-prod`. The image is
 configured at runtime through the `PUBLIC_*` environment variables of the
 compose service, so the same image runs in both environments.
 

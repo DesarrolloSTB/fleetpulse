@@ -1,0 +1,72 @@
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderHook, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ApiError } from "../../services/apiClient";
+import { fetchVehicles } from "../../services/vehicleService";
+import { useVehicleList } from "./useVehicleList";
+
+vi.mock("../../services/vehicleService", () => ({ fetchVehicles: vi.fn() }));
+const fetchMock = vi.mocked(fetchVehicles);
+
+let activeClient: QueryClient | undefined;
+let unmountHook: (() => void) | undefined;
+
+function renderList(token: string | null = "t") {
+  const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 0, gcTime: 0 } } });
+  activeClient = client;
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  const rendered = renderHook(() => useVehicleList(token), { wrapper });
+  unmountHook = rendered.unmount;
+  return rendered.result;
+}
+
+describe("useVehicleList", () => {
+  // Unmount the hook, cancel/clear the QueryClient, and flush react-query's
+  // batched notify (setTimeout) while jsdom is still alive.
+  afterEach(async () => {
+    unmountHook?.();
+    unmountHook = undefined;
+    if (activeClient) {
+      await activeClient.cancelQueries();
+      activeClient.clear();
+      activeClient = undefined;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+  it("stays loading and does not fetch without a token", () => {
+    fetchMock.mockClear();
+    expect(renderList(null).current.state).toBe("loading");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns the rows when the API answers", async () => {
+    fetchMock.mockResolvedValue([{ id: "1", plate: "PBA-1234", model: "Hilux", device: { imei: "1", type: "COBAN", ownership: "BOUGHT" } }]);
+    const result = renderList();
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    expect(result.current.rows[0]!.plate).toBe("PBA-1234");
+  });
+
+  it("is empty when the API returns no vehicles", async () => {
+    fetchMock.mockResolvedValue([]);
+    const result = renderList();
+    await waitFor(() => expect(result.current.state).toBe("empty"));
+  });
+
+  it("is unauthorized on a 401 and does not retry it", async () => {
+    fetchMock.mockReset().mockRejectedValue(new ApiError(401));
+    const result = renderList();
+    await waitFor(() => expect(result.current.state).toBe("unauthorized"));
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("is error on other failures and can retry", async () => {
+    fetchMock.mockReset().mockRejectedValue(new ApiError(500));
+    const result = renderList();
+    await waitFor(() => expect(result.current.state).toBe("error"));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    result.current.retry();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
+  });
+});

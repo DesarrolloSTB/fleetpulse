@@ -25,7 +25,7 @@ What exists today:
   Strapi (port 1337, PostgreSQL) under the `web` profile, but there is no CMS project and no
   image. The service points to the same database as the business data (`fleetpulse`).
 - `docs/devops/terraform.md` marks the CMS as TODO (FTW-48).
-- `frontend/apps/landing` is a placeholder.
+- `apps/landing` is a placeholder.
 
 This task closes ADR-006 with **Strapi 5**, defines the content types, ships the CMS as a
 service with its own Dockerfile, and keeps one separate CMS per environment. After FTW-45 is
@@ -40,7 +40,7 @@ ADR-030 repository layout (FTW-129), FTW-48 AWS replicas. Blocks: FTW-45.
   as PaaS. #22 Astro: the Astro landing reads its content from it.
 - **Product requirement:** none.
 - **In scope:**
-  - Strapi 5 project in `backend/services/cms` (Node service, outside the pnpm workspace and
+  - Strapi 5 project in `apps/cms` (Node service, outside the pnpm workspace and
     outside Gradle; `deploy.yml` finds it because it has a `Dockerfile`).
   - Content types for every CMS block of 3.1 and every visible text of the Figma web landing, plus FAQ and blog (Jira) and legal pages.
   - First content (seed) with the texts of the Figma mockup.
@@ -98,8 +98,8 @@ Only `blog-post` uses draft and publish; the other types are live when saved.
 
 | Path | Change |
 | --- | --- |
-| `backend/services/cms/` | New Strapi 5 project (`package.json`, `config/`, `src/api/*`, `src/components/*`, `src/index.js`, `data/seed.json`, `.env.example`, `README.md`) |
-| `backend/services/cms/Dockerfile` | New. Build context is the repository root, like the Java services |
+| `apps/cms/` | New Strapi 5 project (`package.json`, `config/`, `src/api/*`, `src/components/*`, `src/index.js`, `data/seed.json`, `.env.example`, `README.md`) |
+| `apps/cms/Dockerfile` | New. Build context is the repository root, like the Java services |
 | `infra/db/init-cms.sql` | New: `CREATE DATABASE fleetpulse_cms` for new PostgreSQL volumes |
 | `infra/compose.qa.yaml`, `infra/compose.prod.yaml` | `cms` uses `fleetpulse_cms`, Strapi secrets and an uploads volume |
 | `infra/compose.aws.yaml` | `cms` on the AWS replicas connects to RDS with TLS (`DATABASE_SSL`) |
@@ -119,7 +119,7 @@ PROD), `DATABASE_*`, `APP_KEYS`, `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `TRANSFER
 | 2 | The CMS is running | A visitor calls `GET /api/plans` without a token | 200 with the three plans |
 | 3 | The CMS is running | A visitor calls `POST /api/plans` without a token | 403 (the public role can only read) |
 | 4 | Two CMS instances (QA and PROD) | The hero title is changed in QA | The PROD hero title does not change (Jira criterion 1) |
-| 5 | The `cms` image | `docker build -f backend/services/cms/Dockerfile .` | The image builds and the container answers `/_health` with 204 |
+| 5 | The `cms` image | `docker build -f apps/cms/Dockerfile .` | The image builds and the container answers `/_health` with 204 |
 | 6 | FTW-45 is deployed in QA and PROD | The PO reviews the landing with the checklist | The acceptance record is published in Confluence (Jira criterion 2) |
 
 ## 5. Test plan

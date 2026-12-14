@@ -15,8 +15,8 @@
 FleetPulse needs a public website, separate from the React app, that presents the product,
 shows the plans and sends people to the app or to the Android APK. The design is the Figma file
 *Landing – Web 1440* and its mobile version (FTW-19, Confluence 3.1 Landing page). The texts
-live in the Strapi 5 CMS of FTW-58 (`backend/services/cms`, 12 content types, ADR-006).
-Before this task `frontend/apps/landing` was a placeholder page.
+live in the Strapi 5 CMS of FTW-58 (`apps/cms`, 12 content types, ADR-006).
+Before this task `apps/landing` was a placeholder page.
 
 Caddy already sends every request that is not `/api`, `/ws`, `/app` or `/auth` to
 `landing:4321`, and `infra/compose.qa.yaml` / `compose.prod.yaml` already have a `landing`
@@ -30,7 +30,7 @@ Depends on: FTW-19 (Figma), FTW-26 / FTW-58 (CMS and content models), ADR-006, C
 - **Course requirement:** #6 and #22: a public landing page built with Astro whose content
   comes from a headless CMS.
 - **In scope:**
-  - Astro 5 project in `frontend/apps/landing` with **server output** (`@astrojs/node`,
+  - Astro 5 project in `apps/landing` with **server output** (`@astrojs/node`,
     standalone). Each visit reads the CMS, with an in-memory cache of `CMS_CACHE_SECONDS`
     (default 60 s). So an editor's change is live in at most one minute, **without a new deploy**
     (Jira definition of done).
@@ -84,7 +84,7 @@ Depends on: FTW-19 (Figma), FTW-26 / FTW-58 (CMS and content models), ADR-006, C
 | `APP_URL` | empty | Local only: CMS links to `/app/...` go to this URL (for example `http://localhost:5173/app/`). Empty in QA and PROD |
 | `APK_URL` | GitHub Releases | Used only when the CMS has no APK link |
 
-- **Image:** `frontend/apps/landing/Dockerfile` (Node 24 alpine, non-root, health check).
+- **Image:** `apps/landing/Dockerfile` (Node 24 alpine, non-root, health check).
   `deploy.yml` finds it automatically and pushes `fleetpulsefrontend:landing-app-<env>`.
 
 ## 4. Acceptance criteria
@@ -104,7 +104,7 @@ Depends on: FTW-19 (Figma), FTW-26 / FTW-58 (CMS and content models), ADR-006, C
 
 | Level | What is tested | Tool | Where it runs |
 | --- | --- | --- | --- |
-| Unit | CMS client (config, token, cache, stale on error, errors), content loader (all 10 calls, partial failure, legal page), prices, links (`APP_URL` set and empty), blocks to HTML (escaping) | Vitest (23 tests, fake Strapi built from `backend/services/cms/data/seed.json`) | CI on every PR |
+| Unit | CMS client (config, token, cache, stale on error, errors), content loader (all 10 calls, partial failure, legal page), prices, links (`APP_URL` set and empty), blocks to HTML (escaping) | Vitest (23 tests, fake Strapi built from `apps/cms/data/seed.json`) | CI on every PR |
 | Build | `astro sync` + `tsc --noEmit`, `astro build` | pnpm / turbo | CI on every PR |
 | Manual | Criteria 1-7 on the PC with Strapi on :1337 | Browser, Docker | Local |
 | Manual | Criterion 8 and PO checklist (FTW-58) | Browser | QA and PROD |

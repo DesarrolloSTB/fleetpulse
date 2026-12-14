@@ -1,0 +1,7 @@
+# 8082 is the port the API gateway expects (GPS_GATEWAY_UPSTREAM in infra/compose.yaml).
+server:
+  port: ${SERVER_PORT:8082}
+
+spring:
+  application:
+    name: gps-gateway

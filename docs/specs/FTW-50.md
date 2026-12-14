@@ -59,7 +59,7 @@ The criteria of the Jira task, written as Given / When / Then. Checked on 2026-1
 | --- | --- | --- | --- |
 | Integration | Routing, 401, 429, `X-Request-Id`, security headers (10 tests) | JUnit 5, WebTestClient, HTTP stub of the JDK, mocked `ReactiveJwtDecoder`, in-memory rate limit store | CI on every PR (`./gradlew build`) |
 | Integration with Redis | The real Redis counter | Testcontainers | **Pending:** not used because Docker was not available to the author; proposal for FTW-55 |
-| Security scan | Headers and TLS | OWASP ZAP | QA environment (FTW-101) |
+| Security scan | Headers and TLS | OWASP ZAP | Local validation (`pnpm security:zap`, FTW-101) |
 
 Result reported by the author: `./gradlew :backend:services:api-gateway:test` → 10 tests, 0 failures.
 
