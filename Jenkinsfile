@@ -54,14 +54,14 @@ pipeline {
             withCredentials([string(credentialsId: 'sonar_token', variable: 'SONAR_TOKEN')]) {
               sh '''
                 SONAR_URL="${SONAR_HOST_URL:-https://sonarcloud.io}"
+                PR_ARGS=""
+                if [ -n "${CHANGE_ID:-}" ] && [ -n "${CHANGE_TARGET:-}" ]; then
+                  git fetch --no-tags --depth=1 origin "${CHANGE_TARGET}:${CHANGE_TARGET}" || true
+                  PR_ARGS="-Dsonar.pullrequest.key=${CHANGE_ID} -Dsonar.pullrequest.branch=${CHANGE_BRANCH} -Dsonar.pullrequest.base=${CHANGE_TARGET}"
+                fi
                 npx -y @sonar/scan \
-                  -Dsonar.projectKey=sampedro2002_fleetpulse \
-                  -Dsonar.organization=sampedro2002 \
                   -Dsonar.host.url="$SONAR_URL" \
-                  -Dsonar.sources=apps,packages \
-                  -Dsonar.exclusions="**/node_modules/**,**/dist/**,**/build/**,**/*.test.*,**/*.spec.*" \
-                  -Dsonar.coverage.jacoco.xmlReportPaths="apps/backend/services/*/build/reports/jacoco/test/jacocoTestReport.xml,apps/backend/libs/*/build/reports/jacoco/test/jacocoTestReport.xml" \
-                  -Dsonar.qualitygate.wait=true
+                  $PR_ARGS
               '''
             }
           } catch (Exception e) {

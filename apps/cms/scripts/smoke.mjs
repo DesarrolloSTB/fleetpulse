@@ -51,9 +51,13 @@ const write = await fetch(`${baseUrl}/api/plans`, {
 });
 check(write.status === 403, `POST /api/plans without login is denied with 403 (got ${write.status})`);
 
+function sanitizeLogValue(value) {
+  return String(value ?? '').replace(/[\r\n\u0000-\u001f\u007f]/g, ' ');
+}
+
 if (otherUrl) {
-  const a = (await getJson(`${baseUrl}/api/hero`)).body?.data?.title;
-  const b = (await getJson(`${otherUrl}/api/hero`)).body?.data?.title;
+  const a = sanitizeLogValue((await getJson(`${baseUrl}/api/hero`)).body?.data?.title);
+  const b = sanitizeLogValue((await getJson(`${otherUrl}/api/hero`)).body?.data?.title);
   console.log(`\nHero title in ${baseUrl}: "${a}"`);
   console.log(`Hero title in ${otherUrl}: "${b}"`);
   console.log(a === b ? 'Same title: change it in one admin panel and run again.' : 'Different titles: the two CMS are separate.');
