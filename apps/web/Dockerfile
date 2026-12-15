@@ -29,4 +29,6 @@ ENV PUBLIC_API_URL="" \
 COPY --from=build /workspace/apps/web/dist /usr/share/nginx/html/app
 COPY apps/web/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 
+USER nginx
+
 EXPOSE 4173
