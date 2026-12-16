@@ -21,6 +21,7 @@ final class UserMapper {
         return new User(user.name(), user.email(), Role.fromValue(user.role().name()))
                 .id(user.id())
                 .canStopEngine(user.canStopEngine())
+                .canShareLinks(user.canShareLinks())
                 .vehicleIds(user.vehicleIds())
                 .temporaryPassword(temporaryPassword);
     }
@@ -29,8 +30,9 @@ final class UserMapper {
         String role = input.getRole().getValue();
         ManagedRole managedRole = ManagedRole.from(role).orElseThrow(() -> new RoleNotAllowed(role));
         List<UUID> vehicleIds = input.getVehicleIds() == null ? List.of() : input.getVehicleIds();
+        boolean canShareLinks = input.getCanShareLinks() == null || Boolean.TRUE.equals(input.getCanShareLinks());
         return new NewUser(input.getName(), input.getEmail(), managedRole,
-                Boolean.TRUE.equals(input.getCanStopEngine()), vehicleIds);
+                Boolean.TRUE.equals(input.getCanStopEngine()), canShareLinks, vehicleIds);
     }
 
     /** A role the admin may not give, such as ACCOUNT_ADMIN. */

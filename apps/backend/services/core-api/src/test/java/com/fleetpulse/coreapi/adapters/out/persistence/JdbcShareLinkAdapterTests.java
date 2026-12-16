@@ -79,4 +79,28 @@ public class JdbcShareLinkAdapterTests {
     void unknownTokenIsEmpty() {
         assertThat(adapter.findByToken("nope")).isEmpty();
     }
+
+    @Test
+    void savesListsActiveAndRevokesVehicleLinks() {
+        Instant now = EXPIRES.minusSeconds(60);
+        Instant future = EXPIRES.plusSeconds(3600);
+        var saved = adapter.save(VEHICLE, "new-token", future);
+
+        assertThat(saved.token()).isEqualTo("new-token");
+        assertThat(saved.kind()).isEqualTo("VEHICLE");
+        assertThat(saved.vehicleId()).isEqualTo(VEHICLE);
+        assertThat(saved.revoked()).isFalse();
+
+        assertThat(adapter.listActiveByVehicle(VEHICLE, now))
+                .extracting(com.fleetpulse.coreapi.domain.tracking.VehicleShareLink::token)
+                .containsExactly("new-token", "vehicle-link");
+
+        assertThat(adapter.revoke(VEHICLE, saved.id())).isTrue();
+        assertThat(adapter.revoke(VEHICLE, saved.id())).isFalse();
+        assertThat(adapter.findByToken("new-token")).get()
+                .extracting(ShareLink::revoked).isEqualTo(true);
+        assertThat(adapter.listActiveByVehicle(VEHICLE, now))
+                .extracting(com.fleetpulse.coreapi.domain.tracking.VehicleShareLink::token)
+                .containsExactly("vehicle-link");
+    }
 }

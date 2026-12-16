@@ -101,6 +101,10 @@ schemas:
         type: boolean
         default: false
         description: Driver may request an engine stop without approval (US-04 #2). Only for DRIVER.
+      canShareLinks:
+        type: boolean
+        default: true
+        description: Driver or vehicle owner may create and revoke share links for their vehicles.
       vehicleIds:
         type: array
         items: { type: string, format: uuid }
