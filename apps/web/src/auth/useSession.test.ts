@@ -16,7 +16,7 @@ const session = () => renderHook(() => useSession()).result.current;
 
 describe("useSession", () => {
   it("is signed out without a user", () => {
-    expect(session()).toMatchObject({ status: "signedOut", userName: null, accessToken: null, error: null });
+    expect(session()).toMatchObject({ status: "signedOut", userName: null, accessToken: null, isAdmin: false, error: null });
   });
 
   it("is loading while react-oidc-context loads", () => {
@@ -35,6 +35,14 @@ describe("useSession", () => {
     auth.isAuthenticated = true;
     auth.user = { access_token: "t", profile: { preferred_username: "ana" } };
     expect(session()).toMatchObject({ status: "signedIn", userName: "ana", accessToken: "t" });
+  });
+
+  it("is admin only when the token has the ACCOUNT_ADMIN realm role", () => {
+    const token = (roles: string[]) => `h.${btoa(JSON.stringify({ realm_access: { roles } }))}.s`;
+    auth.user = { access_token: token(["ACCOUNT_ADMIN"]), profile: {} };
+    expect(session().isAdmin).toBe(true);
+    auth.user = { access_token: token(["DRIVER"]), profile: {} };
+    expect(session().isAdmin).toBe(false);
   });
 
   it("calls the Keycloak redirects", () => {
