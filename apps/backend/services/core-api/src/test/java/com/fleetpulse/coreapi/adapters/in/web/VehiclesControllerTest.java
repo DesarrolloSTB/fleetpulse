@@ -28,7 +28,7 @@ class VehiclesControllerTest {
             subject -> List.of(new VehicleSummary(UUID.randomUUID(), "A-001", "Hilux", null, null,
                     new GpsDeviceInfo("111", "PHONE", "BOUGHT", "INSTALLED"))),
             (id, now) -> Optional.empty(),
-            Clock.systemUTC()), null);
+            Clock.systemUTC()), null, null);
 
     @AfterEach
     void clearSecurityContext() {
