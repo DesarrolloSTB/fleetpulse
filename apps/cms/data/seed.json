@@ -217,12 +217,6 @@
       },
       {
         "order": 5,
-        "icon": "lock",
-        "title": "Remote commands",
-        "description": "Stop the engine and lock the doors, with safety checks."
-      },
-      {
-        "order": 6,
         "icon": "sparkles",
         "title": "AI assistant",
         "description": "Ask questions about your fleet and get a daily report."
@@ -315,7 +309,7 @@
         "ctaLabel": "Choose plan",
         "features": [
           {
-            "text": "Up to 50 vehicles"
+            "text": "Up to 25 vehicles"
           },
           {
             "text": "Account admin, vehicle owners and drivers"
@@ -341,7 +335,7 @@
         "ctaLabel": "Choose plan",
         "features": [
           {
-            "text": "No vehicle limit"
+            "text": "Up to 100 vehicles"
           },
           {
             "text": "Everything in Fleet"
@@ -365,7 +359,7 @@
         "price": 0,
         "billing": "free",
         "personalOnly": true,
-        "description": "Personal plan only. The Android app sends the location. It cannot stop the engine or lock the doors."
+        "description": "Personal plan only. The Android app sends the location."
       },
       {
         "order": 2,
@@ -373,7 +367,7 @@
         "price": 79,
         "billing": "once",
         "personalOnly": false,
-        "description": "Coban GPS103 with relay, installation and setup. You provide the SIM card."
+        "description": "WanWay GS10G with installation and setup. You provide the SIM card."
       },
       {
         "order": 3,
@@ -388,7 +382,7 @@
       {
         "order": 1,
         "question": "Can I use my phone instead of a GPS device?",
-        "answer": "Yes, in the Personal plan. The phone sends its location, but it cannot stop the engine."
+        "answer": "Yes, in the Personal plan. The phone sends its location."
       },
       {
         "order": 2,

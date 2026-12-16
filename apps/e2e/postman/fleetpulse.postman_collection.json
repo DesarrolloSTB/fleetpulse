@@ -147,6 +147,40 @@
           }
         },
         {
+          "name": "List Plans",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Returns PERSONAL, FLEET and BUSINESS plans\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.be.an(\"array\").with.lengthOf(3);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/v1/plans",
+              "host": [
+                "{{apiBaseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "plans"
+              ]
+            }
+          }
+        },
+        {
           "name": "Vehicles (Unauthorized)",
           "event": [
             {
@@ -172,6 +206,80 @@
               "path": [
                 "v1",
                 "vehicles"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Vehicle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}",
+              "host": [
+                "{{apiBaseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                "{{vehicleId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Account",
+      "item": [
+        {
+          "name": "Get Me",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Returns userId, role, plan, accountStatus and canShareLinks\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"userId\");",
+                  "    pm.expect(json).to.have.property(\"role\");",
+                  "    pm.expect(json).to.have.property(\"plan\");",
+                  "    pm.expect(json).to.have.property(\"accountStatus\");",
+                  "    pm.expect(json).to.have.property(\"canShareLinks\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/v1/me",
+              "host": [
+                "{{apiBaseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "me"
               ]
             }
           }
@@ -216,6 +324,80 @@
               "path": [
                 "v1",
                 "vehicles"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Vehicle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}",
+              "host": [
+                "{{apiBaseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "vehicles",
+                "{{vehicleId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Account",
+      "item": [
+        {
+          "name": "Get Me",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Returns userId, role, plan, accountStatus and canShareLinks\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"userId\");",
+                  "    pm.expect(json).to.have.property(\"role\");",
+                  "    pm.expect(json).to.have.property(\"plan\");",
+                  "    pm.expect(json).to.have.property(\"accountStatus\");",
+                  "    pm.expect(json).to.have.property(\"canShareLinks\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{apiBaseUrl}}/v1/me",
+              "host": [
+                "{{apiBaseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "me"
               ]
             }
           }

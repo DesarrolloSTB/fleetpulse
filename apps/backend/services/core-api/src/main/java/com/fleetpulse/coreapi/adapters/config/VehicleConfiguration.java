@@ -5,10 +5,12 @@ import com.fleetpulse.coreapi.application.port.out.ChannelAccessPort;
 import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.UserDirectoryPort;
+import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
 import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
 import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
 import com.fleetpulse.coreapi.application.usecase.AuthorizeChannelSubscriptionUseCase;
 import com.fleetpulse.coreapi.application.usecase.CheckWriteAccessUseCase;
+import com.fleetpulse.coreapi.application.usecase.GetMeUseCase;
 import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageUsersUseCase;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
@@ -47,5 +49,10 @@ class VehicleConfiguration {
     ManageUsersUseCase manageUsersUseCase(AccountPort accounts, IdentityProviderPort identity,
                                           UserDirectoryPort directory) {
         return new ManageUsersUseCase(accounts, identity, directory);
+    }
+
+    @Bean
+    GetMeUseCase getMeUseCase(UserProfilePort profiles) {
+        return new GetMeUseCase(profiles);
     }
 }

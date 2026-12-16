@@ -90,6 +90,7 @@ fleetpulse:
         - /actuator/health
         - /actuator/info
         - /healthz
+        - /api/v1/plans
         - /api/public/**
         - /api/osmand
         - /api/osmand/**

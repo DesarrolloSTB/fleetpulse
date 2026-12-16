@@ -1,3 +1,18 @@
+me:
+  get:
+    tags: [Account]
+    operationId: getMe
+    summary: Current authenticated user profile, role, plan and permissions
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    responses:
+      '200':
+        description: Current user profile
+        content:
+          application/json:
+            schema: { $ref: '../components.yaml#/schemas/Me' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
 subscription:
   get:
     tags: [Account]
