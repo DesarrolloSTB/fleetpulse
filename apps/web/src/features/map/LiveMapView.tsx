@@ -1,5 +1,6 @@
 import "leaflet/dist/leaflet.css";
-import { CircleMarker, MapContainer, TileLayer, Tooltip } from "react-leaflet";
+import { useEffect } from "react";
+import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
 import { MapLegend, VehicleMapState } from "@fleetpulse/ui";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 
@@ -10,11 +11,24 @@ type PlacedRow = VehicleRow & { position: [number, number] };
 export interface LiveMapViewProps {
   rows: VehicleRow[];
   connected: boolean;
+  /** The vehicle whose panel is open, if any. */
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
+}
+
+/** Moves the map to the selected vehicle (FTW-178). */
+function CenterOn({ position }: { position: [number, number] | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (position !== null) map.setView(position);
+  }, [map, position]);
+  return null;
 }
 
 // View: one marker per vehicle that has reported; its state is shown with icon and text (FTW-65, NFR-05).
-export function LiveMapView({ rows, connected }: LiveMapViewProps) {
+export function LiveMapView({ rows, connected, selectedId = null, onSelect }: LiveMapViewProps) {
   const placed = rows.filter((row): row is PlacedRow => row.position !== null);
+  const selected = placed.find((row) => row.id === selectedId) ?? null;
   return (
     <section className="fp-map" aria-label="Live map">
       <p className={connected ? "fp-map__status fp-map__status--live" : "fp-map__status"} role="status">{connected ? "Live" : "Reconnecting… positions refresh every 15 s"}</p>
@@ -23,12 +37,24 @@ export function LiveMapView({ rows, connected }: LiveMapViewProps) {
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+        <CenterOn position={selected?.position ?? null} />
         {placed.map((row) => {
           const state = row.status === "online" ? "normal" : "no-signal";
           return (
-            <CircleMarker key={row.id} center={row.position} radius={8} className={`fp-marker fp-marker--${state}`}>
-              <Tooltip permanent direction="top" offset={[0, -10]} className="fp-marker__label">
-                <VehicleMapState state={state} label={row.plate} />
+            <CircleMarker
+              key={row.id}
+              center={row.position}
+              radius={8}
+              className={`fp-marker fp-marker--${state}`}
+              eventHandlers={{ click: () => onSelect?.(row.id) }}
+            >
+              {/* Hover card of the marker: plate, state, speed and last update (FTW-178). */}
+              <Tooltip direction="top" offset={[0, -10]} className="fp-marker__label">
+                <span className="fp-marker__card">
+                  <VehicleMapState state={state} label={row.plate} />
+                  <span>{row.speed}</span>
+                  <span>{row.lastPosition}</span>
+                </span>
               </Tooltip>
             </CircleMarker>
           );

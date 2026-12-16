@@ -10,12 +10,15 @@ export interface VehicleListViewProps {
   rows: VehicleRow[];
   onRetry: () => void;
   onSignIn: () => void;
+  /** Cards only: the vehicle whose panel is open, and what to do when a card is picked. */
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
 }
 
 const COLUMNS = ["Plate", "Model", "Device type", "Status", "Speed", "Last position"];
 
 // View: only draws the state it receives from useVehicleList.
-export function VehicleListView({ variant, state, rows, onRetry, onSignIn }: VehicleListViewProps) {
+export function VehicleListView({ variant, state, rows, onRetry, onSignIn, selectedId = null, onSelect }: VehicleListViewProps) {
   if (state === "loading") {
     // Skeleton rows instead of a spinner, as in the Figma loading state.
     return (
@@ -67,17 +70,25 @@ export function VehicleListView({ variant, state, rows, onRetry, onSignIn }: Veh
     return (
       <ul className="fp-vehicle-cards">
         {rows.map((row) => (
-          <li key={row.id} className="fp-vehicle-card">
-            <span className="fp-vehicle-card__line">
-              <strong>{row.plate}</strong>
-              <StatusBadge status={row.status} />
-            </span>
-            <span className="fp-vehicle-card__line fp-vehicle-card__meta">
-              <span>
-                {row.model} · {row.speed}
+          <li key={row.id}>
+            {/* A button, so the keyboard selects the vehicle the same way as a click (FTW-178). */}
+            <button
+              type="button"
+              className="fp-vehicle-card"
+              aria-pressed={row.id === selectedId}
+              onClick={() => onSelect?.(row.id)}
+            >
+              <span className="fp-vehicle-card__line">
+                <strong>{row.plate}</strong>
+                <StatusBadge status={row.status} />
               </span>
-              <span>{row.lastPosition}</span>
-            </span>
+              <span className="fp-vehicle-card__line fp-vehicle-card__meta">
+                <span>
+                  {row.model} · {row.speed}
+                </span>
+                <span>{row.lastPosition}</span>
+              </span>
+            </button>
           </li>
         ))}
       </ul>
