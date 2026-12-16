@@ -310,9 +310,12 @@ const rows = [
       justify-self: center;
     }
   }
+  /* Phones: the same picture, scaled down under the buttons (Figma "Landing – Mobile 390"). */
   @media (max-width: 719px) {
     .visual {
-      display: none;
+      width: 620px;
+      max-width: none;
+      zoom: 0.55;
     }
   }
 </style>
