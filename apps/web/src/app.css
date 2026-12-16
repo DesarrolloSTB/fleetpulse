@@ -290,53 +290,6 @@ body {
   color: var(--color-text-muted);
 }
 
-/* Sign in: the card of the Figma login screen over the dark brand background. */
-.fp-login {
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  padding: 16px;
-  box-sizing: border-box;
-  background: radial-gradient(circle at 50% 0%, var(--color-brand-primary), var(--color-bg-inverse) 70%);
-}
-
-.fp-login__card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: min(100%, 400px);
-  box-sizing: border-box;
-  padding: 40px;
-  border-radius: var(--radius-card);
-  background: var(--color-surface-card);
-  box-shadow: var(--shadow-raised);
-  color: var(--color-text-secondary);
-  line-height: 1.5rem;
-}
-
-.fp-login__card .fp-brand {
-  padding: 0;
-  color: var(--color-text-primary);
-}
-
-.fp-login__card p {
-  margin: 0;
-}
-
-.fp-login__title {
-  margin: 8px 0 0;
-  color: var(--color-text-primary);
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-}
-
-.fp-login__error {
-  padding: 12px 14px;
-  border-radius: var(--radius-button);
-  background: var(--color-status-danger-bg);
-  color: var(--color-map-sos);
-}
-
 /* The map fills the rest of the screen; status and legend float on top of it (z-index above Leaflet panes). */
 .fp-map {
   position: relative;
