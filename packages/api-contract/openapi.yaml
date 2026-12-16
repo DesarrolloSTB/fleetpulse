@@ -89,6 +89,8 @@ paths:
     $ref: paths/vehicles.yaml#/alerts
 
   # Account: subscription and users
+  /v1/me:
+    $ref: paths/account.yaml#/me
   /v1/account/subscription:
     $ref: paths/account.yaml#/subscription
   /v1/users:

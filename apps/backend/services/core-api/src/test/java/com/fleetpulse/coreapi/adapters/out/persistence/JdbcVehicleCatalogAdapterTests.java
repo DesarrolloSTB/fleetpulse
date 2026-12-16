@@ -71,6 +71,19 @@ public class JdbcVehicleCatalogAdapterTests {
         assertThat(adapter.findVisibleTo("unknown")).isEmpty();
     }
 
+    @Test
+    void findVisibleByIdReturnsOnlyWhenVisibleToCaller() {
+        VehicleSummary a001 = adapter.findVisibleTo("admin-a").stream()
+                .filter(v -> "A-001".equals(v.plate())).findFirst().orElseThrow();
+        VehicleSummary a002 = adapter.findVisibleTo("admin-a").stream()
+                .filter(v -> "A-002".equals(v.plate())).findFirst().orElseThrow();
+
+        assertThat(adapter.findVisibleById("admin-a", a002.id())).contains(a002);
+        assertThat(adapter.findVisibleById("driver-a", a001.id())).contains(a001);
+        assertThat(adapter.findVisibleById("driver-a", a002.id())).isEmpty();
+        assertThat(adapter.findVisibleById("driver-a", UUID.randomUUID())).isEmpty();
+    }
+
     private static void insertProfile(JdbcClient jdbc, UUID id, String subject, String role) {
         jdbc.sql("INSERT INTO user_profile VALUES (?, 1, ?, ?)")
                 .param(id).param(subject).param(role).update();

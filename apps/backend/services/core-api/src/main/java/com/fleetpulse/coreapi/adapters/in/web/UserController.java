@@ -1,12 +1,18 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.AccountApi;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.AccountStatus;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.Me;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.PlanCode;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.Role;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TemporaryPassword;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.User;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.UserInput;
+import com.fleetpulse.coreapi.application.usecase.GetMeUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageUsersUseCase;
 import com.fleetpulse.coreapi.application.usecase.UserManagementRejected;
 import com.fleetpulse.coreapi.domain.user.ManagedUser;
+import com.fleetpulse.coreapi.domain.user.UserProfile;
 import java.security.Principal;
 import java.util.List;
 import java.util.UUID;
@@ -24,9 +30,24 @@ class UserController implements AccountApi {
     private static final Logger log = LoggerFactory.getLogger(UserController.class);
 
     private final ManageUsersUseCase users;
+    private final GetMeUseCase getMe;
 
-    UserController(ManageUsersUseCase users) {
+    UserController(ManageUsersUseCase users, GetMeUseCase getMe) {
         this.users = users;
+        this.getMe = getMe;
+    }
+
+    @Override
+    public ResponseEntity<Me> getMe() {
+        UserProfile profile = getMe.execute(CurrentUser.subject())
+                .orElseThrow(UserNotFoundException::new);
+        return ResponseEntity.ok(new Me(
+                profile.userId(),
+                profile.name(),
+                Role.fromValue(profile.role()),
+                PlanCode.fromValue(profile.plan().name()),
+                AccountStatus.fromValue(profile.accountStatus().name()),
+                profile.canShareLinks()));
     }
 
     @Override
@@ -96,7 +117,15 @@ class UserController implements AccountApi {
         };
     }
 
+    @ExceptionHandler(UserNotFoundException.class)
+    ResponseEntity<ErrorResponse> userNotFound() {
+        return error(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "User not found");
+    }
+
     private static ResponseEntity<ErrorResponse> error(HttpStatus status, String code, String message) {
         return ResponseEntity.status(status).body(new ErrorResponse(code, message));
+    }
+
+    private static final class UserNotFoundException extends RuntimeException {
     }
 }

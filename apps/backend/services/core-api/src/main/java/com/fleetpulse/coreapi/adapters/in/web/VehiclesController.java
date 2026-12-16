@@ -9,6 +9,7 @@ import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleWithLiveState;
 import java.security.Principal;
 import java.util.List;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -38,6 +39,14 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    public ResponseEntity<Vehicle> getVehicle(UUID vehicleId) {
+        return listVisibleVehicles.findById(CurrentUser.subject(), vehicleId)
+                .map(VehicleMapper::toVehicle)
+                .map(ResponseEntity::ok)
+                .orElseThrow(VehicleNotFoundException::new);
+    }
+
+    @Override
     public ResponseEntity<Vehicle> createVehicle(VehicleInput vehicleInput) {
         String subject = CurrentUser.subject();
         var saved = registerVehicle.register(subject, VehicleMapper.toNewVehicle(vehicleInput));
@@ -62,9 +71,18 @@ class VehiclesController implements VehiclesApi {
         };
     }
 
+    @ExceptionHandler(VehicleNotFoundException.class)
+    ResponseEntity<ErrorResponse> vehicleNotFound() {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorResponse("VEHICLE_NOT_FOUND", "Vehicle not found"));
+    }
+
     private static ResponseEntity<ErrorResponse> error(HttpStatus status, VehicleRegistrationRejected rejection,
                                                        String message) {
         return ResponseEntity.status(status)
                 .body(new ErrorResponse(rejection.reason().name(), message, rejection.details()));
+    }
+
+    private static final class VehicleNotFoundException extends RuntimeException {
     }
 }

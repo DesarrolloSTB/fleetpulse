@@ -35,6 +35,7 @@ class SecurityConfig {
      */
     static final String[] PUBLIC_PATHS = {
         "/actuator/health", "/actuator/health/**",
+        "/api/v1/plans",
         "/api/public/**", "/api/osmand", "/api/osmand/**", "/api/positions",
         "/ws", "/ws/**"
     };
