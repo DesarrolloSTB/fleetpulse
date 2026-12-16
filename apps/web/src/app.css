@@ -195,11 +195,73 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
   padding: 12px 14px;
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-card);
   background: var(--color-surface-card);
+  color: inherit;
+  font: inherit;
   font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fp-vehicle-card:hover {
+  border-color: var(--color-brand-primary);
+}
+
+.fp-vehicle-card[aria-pressed="true"] {
+  border-color: var(--color-brand-primary);
+  box-shadow: inset 0 0 0 1px var(--color-brand-primary);
+}
+
+/* Plate search and signal filter above the card list (FTW-178). */
+.fp-livemap__filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.fp-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.fp-segmented {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-button);
+  background: var(--color-bg-subtle);
+}
+
+.fp-segmented__item {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.fp-segmented__item[aria-pressed="true"] {
+  border-color: var(--color-border-default);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font-weight: 600;
 }
 
 .fp-vehicle-card__line {
@@ -216,6 +278,100 @@ body {
 
 .fp-vehicle-card__meta span:last-child {
   color: var(--color-text-muted);
+}
+
+/* Summary of the selected vehicle, beside the map (Figma "Web · 5 Vehicle detail – Summary"). */
+.fp-vehicle-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 320px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 16px;
+  border-left: 1px solid var(--color-border-default);
+  background: var(--color-bg-page);
+}
+
+.fp-vehicle-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fp-vehicle-panel__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+}
+
+.fp-vehicle-panel__close {
+  margin-left: auto;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fp-vehicle-panel__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.fp-vehicle-panel__facts dt {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fp-vehicle-panel__facts dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+}
+
+.fp-vehicle-panel__menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fp-vehicle-panel__menu li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fp-vehicle-panel__action {
+  padding: 8px 14px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.fp-vehicle-panel__action:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.fp-vehicle-panel__soon {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
 }
 
 /* Empty, error and expired session: a centered card, as the Figma empty state. */
@@ -365,6 +521,16 @@ body {
 
 .fp-marker__label .fp-map-state {
   box-shadow: var(--shadow-card);
+}
+
+/* Hover card of a marker: plate and state, then speed and last update (FTW-178). */
+.fp-marker__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
 }
 
 /* Liquid glass, only for what floats over the map: strong blur with saturation, a light sheen
@@ -540,6 +706,13 @@ body {
     width: auto;
     overflow: visible;
     border-right: 0;
+  }
+
+  .fp-vehicle-panel {
+    width: auto;
+    overflow: visible;
+    border-top: 1px solid var(--color-border-default);
+    border-left: 0;
   }
 
   .fp-content {

@@ -6,7 +6,7 @@ const auth = vi.hoisted(() => ({
   isLoading: false,
   isAuthenticated: false,
   error: undefined as Error | undefined,
-  user: undefined as { access_token: string; profile: Record<string, string> } | undefined,
+  user: undefined as { access_token: string; profile: Record<string, unknown> } | undefined,
   signinRedirect: vi.fn(async () => undefined),
   signoutRedirect: vi.fn(async () => undefined),
 }));
@@ -17,7 +17,7 @@ const session = () => renderHook(() => useSession()).result.current;
 
 describe("useSession", () => {
   it("is signed out without a user and asks for the Keycloak redirect", () => {
-    expect(session()).toMatchObject({ status: "signedOut", userName: null, accessToken: null, isAdmin: false, error: null });
+    expect(session()).toMatchObject({ status: "signedOut", userName: null, accessToken: null, isAdmin: false, role: null, error: null });
     expect(useAutoSignin).toHaveBeenCalled();
   });
 
@@ -45,6 +45,18 @@ describe("useSession", () => {
     expect(session().isAdmin).toBe(true);
     auth.user = { access_token: token(["DRIVER"]), profile: {} };
     expect(session().isAdmin).toBe(false);
+  });
+
+  it("reads the role of the user from the token", () => {
+    auth.isAuthenticated = true;
+    auth.user = { access_token: "t", profile: { preferred_username: "ana", realm_access: { roles: ["DRIVER"] } } };
+    expect(session().role).toBe("DRIVER");
+
+    auth.user = { access_token: "t", profile: { preferred_username: "ana", realm_access: { roles: ["offline_access", "VEHICLE_OWNER"] } } };
+    expect(session().role).toBe("VEHICLE_OWNER");
+
+    auth.user = { access_token: "t", profile: { preferred_username: "ana" } };
+    expect(session().role).toBeNull();
   });
 
   it("calls the Keycloak redirects", () => {
