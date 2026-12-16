@@ -61,7 +61,6 @@ async function mockBackend(page: Page) {
 test.beforeEach(async ({ page }) => {
   await mockBackend(page);
   await page.goto("./");
-  await page.getByRole("button", { name: "Sign in" }).click();
 });
 
 test("login with Keycloak shows the user", async ({ page }) => {

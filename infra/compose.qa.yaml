@@ -132,6 +132,7 @@ services:
       TZ: "${TZ:-America/Guayaquil}"
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro
+      - ./keycloak/themes/fleetpulse:/opt/keycloak/themes/fleetpulse:ro
     expose:
       - "8080"
       - "9000"

@@ -99,6 +99,7 @@ services:
       - "8080:8080"
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro,z
+      - ./keycloak/themes/fleetpulse:/opt/keycloak/themes/fleetpulse:ro,z
     depends_on:
       postgres:
         condition: service_healthy

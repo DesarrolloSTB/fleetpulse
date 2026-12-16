@@ -28,17 +28,18 @@ vi.mock("./features/vehicles/useVehicleList", () => ({
 describe("App", () => {
   afterEach(cleanup);
 
-  it("shows a loading message while the session loads", () => {
-    current = { ...session, status: "loading" };
+  it.each(["loading", "signedOut"] as const)("shows only Signing in… when %s, no login card", (status) => {
+    current = { ...session, status };
     render(<App />);
-    expect(screen.getByRole("status").textContent).toBe("Loading…");
+    expect(screen.getByRole("status").textContent).toBe("Signing in…");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("shows the login view with the error and signs in", () => {
+  it("shows the Keycloak error and tries again", () => {
     current = { ...session, status: "error", error: "network" };
     render(<App />);
     expect(screen.getByRole("alert").textContent).toBe("Sign in failed: network");
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(session.signIn).toHaveBeenCalledOnce();
   });
 

@@ -10,13 +10,15 @@ const auth = vi.hoisted(() => ({
   signinRedirect: vi.fn(async () => undefined),
   signoutRedirect: vi.fn(async () => undefined),
 }));
-vi.mock("react-oidc-context", () => ({ useAuth: () => auth }));
+const useAutoSignin = vi.hoisted(() => vi.fn());
+vi.mock("react-oidc-context", () => ({ useAuth: () => auth, useAutoSignin }));
 
 const session = () => renderHook(() => useSession()).result.current;
 
 describe("useSession", () => {
-  it("is signed out without a user", () => {
+  it("is signed out without a user and asks for the Keycloak redirect", () => {
     expect(session()).toMatchObject({ status: "signedOut", userName: null, accessToken: null, isAdmin: false, role: null, error: null });
+    expect(useAutoSignin).toHaveBeenCalled();
   });
 
   it("is loading while react-oidc-context loads", () => {

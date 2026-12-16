@@ -3,6 +3,49 @@
   --container: 1200px;
 }
 
+/* Dark mode (Figma "Dark mode" page, soft palette Dark column). The header button saves the choice. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-brand-primary: #56709b;
+  --color-brand-primary-soft: #263040;
+  --color-brand-primary-tint: #2e3a4d;
+  --color-text-brand: #9fb0cc;
+  --color-text-primary: #d6dbe1;
+  --color-text-secondary: #a9b1bc;
+  --color-text-muted: #8a939f;
+  --color-text-on-inverse: #d6dbe1;
+  --color-text-on-inverse-muted: #959da8;
+  --color-bg-page: #1a1f26;
+  --color-bg-subtle: #1e242c;
+  --color-bg-inverse: #15191f;
+  --color-bg-inverse-raised: #20262f;
+  --color-surface-card: #232a33;
+  --color-border-default: #2f3640;
+  --color-border-strong: #3d4550;
+  --color-border-brand: #6e84a8;
+  --color-border-inverse: #2a3039;
+  --color-accent-live: #62a09d;
+  --color-status-success: #6c9e84;
+  --color-status-success-text: #8dbba2;
+  --color-status-success-bg: #1f2b25;
+  --color-status-danger: #b87c78;
+  --color-status-danger-bg: #322424;
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+/* The hero product pictures (toast and phone) stay light, as in the Figma dark page. */
+:root[data-theme="dark"] .toast,
+:root[data-theme="dark"] .phone__screen {
+  --color-text-primary: #1e2633;
+  --color-text-muted: #626d7c;
+  --color-text-brand: #3b62ad;
+  --color-border-default: #e2e6ec;
+  --color-brand-primary: #3b62ad;
+  --color-status-danger: #c65a54;
+  --color-status-danger-bg: #faedec;
+  --color-status-success: #3c9468;
+}
+
 *,
 *::before,
 *::after {
@@ -143,7 +186,7 @@ img {
 
 .btn--white {
   background: #ffffff;
-  color: var(--color-text-brand);
+  color: #3b62ad;
 }
 
 .btn:focus-visible,

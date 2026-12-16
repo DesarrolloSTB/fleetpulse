@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Button } from "@fleetpulse/ui";
-import { LoginView } from "./auth/LoginView";
 import { useSession, type Role } from "./auth/useSession";
 import { AppShell, TopBar, type Page } from "./shell/AppShell";
 import { LiveMapPage } from "./features/map/LiveMapPage";
@@ -78,15 +77,25 @@ export function App() {
   const session = useSession();
   const [page, setPage] = useState<Page>("map");
 
-  if (session.status === "loading") {
+  if (session.status === "error") {
     return (
-      <p className="fp-splash" role="status">
-        Loading…
-      </p>
+      <main className="fp-splash">
+        <div>
+          <p role="alert">Sign in failed: {session.error}</p>
+          <Button type="button" onClick={session.signIn}>
+            Try again
+          </Button>
+        </div>
+      </main>
     );
   }
+  // The login page is Keycloak's (FTW-136); the app only waits for the redirect.
   if (session.status !== "signedIn" || session.accessToken === null) {
-    return <LoginView onSignIn={session.signIn} error={session.error} />;
+    return (
+      <p className="fp-splash" role="status">
+        Signing in…
+      </p>
+    );
   }
 
   return (

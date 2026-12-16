@@ -1,4 +1,4 @@
-import { useAuth } from "react-oidc-context";
+import { useAuth, useAutoSignin } from "react-oidc-context";
 import type { components } from "@fleetpulse/api-contract";
 
 // View model of the session: hides react-oidc-context from the views.
@@ -22,6 +22,8 @@ const ROLES: readonly Role[] = ["ACCOUNT_ADMIN", "VEHICLE_OWNER", "DRIVER"];
 
 export function useSession(): Session {
   const auth = useAuth();
+  // No session: go straight to the Keycloak login page, so the user clicks "Sign in" only once (FTW-136).
+  useAutoSignin();
   const profile = auth.user?.profile;
   const accessToken = auth.user?.access_token;
   const roles = realmRoles(accessToken, profile);
