@@ -81,9 +81,30 @@ class VehicleListTests {
         verifyNoInteractions(redis);
     }
 
+    @Test
+    void returnsSingleVisibleVehicleAnd404WhenNotVisible() throws Exception {
+        when(decoder.decode("driver-token")).thenReturn(Jwt.withTokenValue("driver-token")
+                .header("alg", "RS256").subject("driver-a").build());
+        when(redis.<String, String>opsForHash()).thenReturn(hashes);
+        UUID a001 = vehicleId("A-001");
+        UUID a002 = vehicleId("A-002");
+        when(hashes.entries("vehicle:" + a001 + ":state")).thenReturn(Map.of());
+
+        mvc.perform(get("/api/v1/vehicles/" + a001).header("Authorization", "Bearer driver-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plate").value("A-001"));
+
+        mvc.perform(get("/api/v1/vehicles/" + a002).header("Authorization", "Bearer driver-token"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("VEHICLE_NOT_FOUND"));
+    }
+
     private String stateKey(String plate) {
-        UUID id = jdbc.sql("SELECT id FROM vehicle WHERE plate = :plate")
+        return "vehicle:" + vehicleId(plate) + ":state";
+    }
+
+    private UUID vehicleId(String plate) {
+        return jdbc.sql("SELECT id FROM vehicle WHERE plate = :plate")
                 .param("plate", plate).query(UUID.class).single();
-        return "vehicle:" + id + ":state";
     }
 }

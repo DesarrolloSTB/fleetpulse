@@ -1,12 +1,16 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.PublicApi;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.Plan;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.PlanCode;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.PublicTrack;
 import com.fleetpulse.coreapi.application.usecase.ResolvePublicTrackUseCase;
 import com.fleetpulse.coreapi.application.usecase.ResolvePublicTrackUseCase.LinkGoneException;
 import com.fleetpulse.coreapi.application.usecase.ResolvePublicTrackUseCase.LinkNotFoundException;
 import com.fleetpulse.coreapi.domain.tracking.ShareLink;
 import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.List;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +29,18 @@ class PublicTrackController implements PublicApi {
 
     PublicTrackController(ResolvePublicTrackUseCase resolvePublicTrack) {
         this.resolvePublicTrack = resolvePublicTrack;
+    }
+
+    @Override
+    public ResponseEntity<List<Plan>> listPlans() {
+        List<Plan> plans = Arrays.stream(com.fleetpulse.coreapi.domain.account.Plan.values())
+                .map(plan -> new Plan()
+                        .code(PlanCode.fromValue(plan.name()))
+                        .monthlyPrice(plan.monthlyPrice())
+                        .maxVehicles(plan.maxVehicles().getAsInt())
+                        .historyDays(Plan.HistoryDaysEnum.fromValue(plan.historyDays())))
+                .toList();
+        return ResponseEntity.ok(plans);
     }
 
     /** {@code no-store}: the body is a live location, so no shared cache may keep or replay it. */

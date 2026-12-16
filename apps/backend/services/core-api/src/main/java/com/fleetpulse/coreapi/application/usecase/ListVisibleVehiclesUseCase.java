@@ -6,6 +6,8 @@ import com.fleetpulse.coreapi.domain.vehicle.VehicleWithLiveState;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 public class ListVisibleVehiclesUseCase {
     private final VehicleCatalogPort vehicleCatalog;
@@ -28,5 +30,13 @@ public class ListVisibleVehiclesUseCase {
                         vehicle,
                         liveStatePort.findLiveState(vehicle.id(), now).orElse(null)))
                 .toList();
+    }
+
+    public Optional<VehicleWithLiveState> findById(String subject, UUID vehicleId) {
+        Instant now = Instant.now(clock);
+        return vehicleCatalog.findVisibleById(subject, vehicleId)
+                .map(vehicle -> new VehicleWithLiveState(
+                        vehicle,
+                        liveStatePort.findLiveState(vehicle.id(), now).orElse(null)));
     }
 }
