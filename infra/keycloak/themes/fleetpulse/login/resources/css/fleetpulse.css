@@ -1,0 +1,241 @@
+/* FleetPulse login (FTW-136): Figma "Web · 1 Login – Keycloak" card over keycloak.v2.
+   Colors are the @fleetpulse/ui tokens (packages/ui/src/tokens.css) and the Dark column of the soft palette. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Sora:wght@600&display=swap");
+
+:root {
+  --fp-brand: #3b62ad;
+  --fp-brand-hover: #30528f;
+  --fp-link: #3b62ad;
+  --fp-card: #ffffff;
+  --fp-subtle: #f0f3f7;
+  --fp-text: #1e2633;
+  --fp-text-2: #4a5464;
+  --fp-border: #c9d0d9;
+  --fp-danger: #c65a54;
+  --fp-danger-bg: #faedec;
+  --fp-danger-text: #a3443f;
+}
+
+html.pf-v5-theme-dark {
+  --fp-brand: #56709b;
+  --fp-brand-hover: #6e84a8;
+  --fp-link: #9fb0cc;
+  --fp-card: #232a33;
+  --fp-subtle: #1e242c;
+  --fp-text: #d6dbe1;
+  --fp-text-2: #a9b1bc;
+  --fp-border: #3d4550;
+  --fp-danger: #b87c78;
+  --fp-danger-bg: #322424;
+  --fp-danger-text: #d49a96;
+}
+
+.login-pf body {
+  background: linear-gradient(143deg, #1a1f26, #1e232a 60%, #172866);
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+/* The whole container is the card: logo (header) + form (main). */
+.pf-v5-c-login__container {
+  grid-template-columns: 100%;
+  grid-template-areas: "header" "main";
+  gap: 0;
+  box-sizing: border-box;
+  width: min(460px, 100% - 32px);
+  margin: auto;
+  padding: 36px 40px 32px;
+  border-radius: 24px;
+  background: var(--fp-card);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.pf-v5-c-login__header,
+.pf-v5-c-login__main,
+.pf-v5-c-login__main-header,
+.pf-v5-c-login__main-body,
+.pf-v5-c-login__main-footer {
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+#kc-header-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 0;
+  color: var(--fp-text) !important;
+  font: 600 20px "Sora", sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+#kc-header-wrapper::before {
+  content: "";
+  width: 30px;
+  height: 30px;
+  background: url("../img/logo.svg") center / contain no-repeat;
+}
+
+.pf-v5-c-login__main-header {
+  display: block;
+  margin-bottom: 18px;
+}
+
+#kc-page-title {
+  margin: 0;
+  color: var(--fp-text);
+  font: 600 24px "Sora", sans-serif;
+}
+
+/* Intro text first, then the error, then the form (Figma order). */
+.pf-v5-c-login__main-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+#fp-intro {
+  order: -1;
+  margin: 0;
+  color: var(--fp-text-2);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.pf-v5-c-form__label-text {
+  color: var(--fp-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Inputs: one rounded border, also around the password and its eye button. */
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after,
+.pf-v5-c-button.pf-m-control::after,
+.pf-v5-c-form-control__utilities {
+  display: none;
+}
+
+.pf-v5-c-form-control > input {
+  padding: 12px 14px;
+  outline: none;
+  color: var(--fp-text);
+  font-size: 16px;
+}
+
+.pf-v5-c-form__group > .pf-v5-c-form-control,
+.pf-v5-c-input-group {
+  border: 1px solid var(--fp-border);
+  border-radius: 10px;
+  background: var(--fp-card);
+}
+
+.pf-v5-c-form-control,
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  border: 0;
+  background: none;
+}
+
+.pf-v5-c-form__group > .pf-v5-c-form-control:focus-within,
+.pf-v5-c-input-group:focus-within {
+  border-color: var(--fp-brand);
+}
+
+/* Wrong credentials: both fields red, like the Figma error card. */
+.pf-v5-c-form__group > .pf-m-error.pf-m-error,
+.pf-v5-c-login__main-body:has(.pf-m-danger) .pf-v5-c-input-group.pf-v5-c-input-group {
+  border-color: var(--fp-danger);
+}
+
+/* "Forgot password?" on the right of "Keep me signed in", in one row (Figma). */
+#kc-form-login {
+  position: relative;
+}
+
+#kc-form-login .pf-v5-c-input-group + .pf-v5-c-form__helper-text {
+  position: absolute;
+  right: 0;
+  bottom: 76px;
+}
+
+/* The error is shown once, in the alert on top (Figma), not again under the field. */
+#input-error-username,
+#input-error-password {
+  display: none;
+}
+
+.pf-v5-c-alert.pf-m-danger {
+  margin: 0;
+  border: 1px solid var(--fp-danger);
+  border-radius: 10px;
+  background: var(--fp-danger-bg);
+  box-shadow: none;
+  color: var(--fp-danger-text);
+}
+
+.pf-v5-c-alert.pf-m-danger .kc-feedback-text {
+  color: var(--fp-danger-text);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.pf-v5-c-check__label {
+  color: var(--fp-text);
+  font-size: 14px;
+}
+
+.pf-v5-c-login a,
+.pf-v5-c-button.pf-m-link {
+  color: var(--fp-link);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pf-v5-c-button.pf-m-primary {
+  border-radius: 10px;
+  padding: 14px 24px;
+  background: var(--fp-brand);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.pf-v5-c-button.pf-m-primary:hover {
+  background: var(--fp-brand-hover);
+}
+
+#kc-info {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--fp-subtle);
+  color: var(--fp-text-2);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+#fp-new-here {
+  margin: 0;
+  padding-left: 26px;
+  background: url("../img/users.svg") left 2px / 16px no-repeat;
+}
+
+/* Light/dark button at the top right (theme-toggle.js). */
+#fp-theme-toggle {
+  position: fixed;
+  top: 16px;
+  right: 24px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f3f5f8;
+  cursor: pointer;
+}
