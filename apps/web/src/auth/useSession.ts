@@ -1,4 +1,4 @@
-import { useAuth } from "react-oidc-context";
+import { useAuth, useAutoSignin } from "react-oidc-context";
 
 // View model of the session: hides react-oidc-context from the views.
 export type SessionStatus = "loading" | "signedOut" | "signedIn" | "error";
@@ -14,6 +14,8 @@ export interface Session {
 
 export function useSession(): Session {
   const auth = useAuth();
+  // No session: go straight to the Keycloak login page, so the user clicks "Sign in" only once (FTW-136).
+  useAutoSignin();
   const profile = auth.user?.profile;
 
   let status: SessionStatus = "signedOut";
