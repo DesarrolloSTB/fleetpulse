@@ -7,6 +7,7 @@ const session: Session = {
   status: "signedOut",
   userName: null,
   accessToken: null,
+  isAdmin: false,
   error: null,
   signIn: vi.fn(),
   signOut: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock("./auth/useSession", () => ({ useSession: () => current }));
 // jsdom cannot draw Leaflet: the map is tested in LiveMapView.test.tsx.
 vi.mock("./features/map/LiveMapView", () => ({ LiveMapView: () => null }));
 vi.mock("./features/map/useLivePositions", () => ({ useLivePositions: () => false }));
+vi.mock("./features/vehicles/AddVehicleForm", () => ({ AddVehicleForm: () => <form aria-label="Add vehicle" /> }));
 vi.mock("./features/vehicles/useVehicleList", () => ({
   useVehicleList: () => ({ state: "empty", rows: [], retry: vi.fn() }),
 }));
@@ -54,5 +56,19 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Vehicles" }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Vehicles");
     expect(screen.getByRole("button", { name: "Vehicles" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("shows Add vehicle only to the account admin and opens the form", () => {
+    current = { ...session, status: "signedIn", userName: "Luis", accessToken: "t" };
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Vehicles" }));
+    expect(screen.queryByRole("button", { name: "Add vehicle" })).toBeNull();
+    cleanup();
+
+    current = { ...current, isAdmin: true };
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Vehicles" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add vehicle" }));
+    expect(screen.getByRole("form", { name: "Add vehicle" })).toBeTruthy();
   });
 });
