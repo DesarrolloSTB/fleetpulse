@@ -12,6 +12,8 @@ export interface PositionMessage {
   lng: number;
   speed?: number;
   online?: boolean;
+  /** Engine on/off (FTW-172). Absent when the device does not report it. */
+  ignition?: boolean;
 }
 
 export const POLL_MILLIS = 15_000;
@@ -23,7 +25,15 @@ function applyPosition(vehicles: Vehicle[] | undefined, message: PositionMessage
       ? vehicle
       : {
           ...vehicle,
-          live: { lat: message.lat, lon: message.lng, speed: message.speed, online: message.online ?? true, recordedAt: message.time },
+          live: {
+            lat: message.lat,
+            lon: message.lng,
+            speed: message.speed,
+            online: message.online ?? true,
+            recordedAt: message.time,
+            // A device that does not report the engine must not erase the state already known.
+            ignition: message.ignition ?? vehicle.live?.ignition,
+          },
         },
   );
 }

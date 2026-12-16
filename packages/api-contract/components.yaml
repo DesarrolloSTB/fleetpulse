@@ -171,6 +171,9 @@ schemas:
       - type: object
         properties:
           online: { type: boolean }
+          ignition:
+            type: boolean
+            description: Engine on or off as reported by the device (FTW-172). Absent when the device does not report it.
       - $ref: '#/schemas/Position'
   ShareLinkInput:
     type: object
