@@ -19,6 +19,7 @@ vi.mock("./auth/useSession", () => ({ useSession: () => current }));
 vi.mock("./features/map/LiveMapView", () => ({ LiveMapView: () => null }));
 vi.mock("./features/map/useLivePositions", () => ({ useLivePositions: () => false }));
 vi.mock("./features/vehicles/AddVehicleForm", () => ({ AddVehicleForm: () => <form aria-label="Add vehicle" /> }));
+vi.mock("./features/users/UsersPage", () => ({ UsersPage: () => <h1>Users</h1> }));
 vi.mock("./features/vehicles/useVehicleList", () => ({
   useVehicleList: () => ({ state: "empty", rows: [], retry: vi.fn() }),
 }));
@@ -70,5 +71,17 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Vehicles" }));
     fireEvent.click(screen.getByRole("button", { name: "Add vehicle" }));
     expect(screen.getByRole("form", { name: "Add vehicle" })).toBeTruthy();
+  });
+
+  it("shows the Users menu only to the account admin", () => {
+    current = { ...session, status: "signedIn", userName: "Luis", accessToken: "t" };
+    render(<App />);
+    expect(screen.queryByRole("button", { name: "Users" })).toBeNull();
+    cleanup();
+
+    current = { ...current, isAdmin: true };
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Users" }));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Users");
   });
 });

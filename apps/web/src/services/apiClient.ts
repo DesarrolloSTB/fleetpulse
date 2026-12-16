@@ -33,12 +33,16 @@ export function apiPost<T>(path: string, accessToken: string, body: unknown): Pr
   return request<T>("POST", path, accessToken, body);
 }
 
+export function apiPut<T>(path: string, accessToken: string, body: unknown): Promise<T> {
+  return request<T>("PUT", path, accessToken, body);
+}
+
 async function request<T>(method: string, path: string, accessToken: string, body?: unknown): Promise<T> {
   const url = `${baseUrl}${path}`;
   const headers: Record<string, string> = { Accept: "application/json", Authorization: `Bearer ${accessToken}` };
   const init: RequestInit = { headers };
+  if (method !== "GET") init.method = method;
   if (body !== undefined) {
-    init.method = method;
     headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(body);
   }

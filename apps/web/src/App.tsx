@@ -5,6 +5,7 @@ import { useSession } from "./auth/useSession";
 import { AppShell, TopBar, type Page } from "./shell/AppShell";
 import { LiveMapView } from "./features/map/LiveMapView";
 import { useLivePositions } from "./features/map/useLivePositions";
+import { UsersPage } from "./features/users/UsersPage";
 import { AddVehicleForm } from "./features/vehicles/AddVehicleForm";
 import { VehicleListView } from "./features/vehicles/VehicleListView";
 import { useVehicleList } from "./features/vehicles/useVehicleList";
@@ -87,8 +88,18 @@ export function App() {
   }
 
   return (
-    <AppShell page={page} onNavigate={setPage} userName={session.userName} onSignOut={session.signOut}>
-      <VehiclesPage page={page} accessToken={session.accessToken} isAdmin={session.isAdmin} onSignIn={session.signIn} />
+    <AppShell
+      page={page}
+      onNavigate={setPage}
+      userName={session.userName}
+      isAdmin={session.isAdmin}
+      onSignOut={session.signOut}
+    >
+      {page === "users" && session.isAdmin ? (
+        <UsersPage accessToken={session.accessToken} />
+      ) : (
+        <VehiclesPage page={page} accessToken={session.accessToken} isAdmin={session.isAdmin} onSignIn={session.signIn} />
+      )}
     </AppShell>
   );
 }

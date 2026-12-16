@@ -682,3 +682,21 @@ body {
   justify-content: flex-end;
   margin-top: auto;
 }
+
+/* Users panel (Figma screens 15 and 15c, FTW-177). */
+.fp-panel p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.fp-panel small {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.fp-password {
+  padding: 10px 12px;
+  font-size: 1.125rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-button);
+}
