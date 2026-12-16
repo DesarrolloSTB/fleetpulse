@@ -43,4 +43,12 @@ describe("toVehicleRow", () => {
     expect(row.lastPosition).toBe("—");
     expect(row.speed).toBe("0 km/h");
   });
+
+  it("maps the engine state, and leaves it empty when the device does not report it", () => {
+    const live = { online: true, lat: 0, lon: 0, recordedAt: "2026-12-10T10:00:00Z" };
+    expect(toVehicleRow({ ...base, live: { ...live, ignition: true } }).ignition).toBe(true);
+    expect(toVehicleRow({ ...base, live: { ...live, ignition: false } }).ignition).toBe(false);
+    expect(toVehicleRow({ ...base, live }).ignition).toBeNull();
+    expect(toVehicleRow(base).ignition).toBeNull();
+  });
 });

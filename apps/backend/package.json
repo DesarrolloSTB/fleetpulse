@@ -3,9 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "build": "node ./gradle.mjs build -x test",
+    "build": "node ./gradle.mjs assemble",
     "test": "node ./gradle.mjs test jacocoTestReport jacocoTestCoverageVerification",
-    "lint": "node ./gradle.mjs check -x test",
+    "lint": "node ./gradle.mjs check -x test -x jacocoTestCoverageVerification",
     "dev": "node ./gradle.mjs :services:core-api:bootRun"
   },
   "devDependencies": {

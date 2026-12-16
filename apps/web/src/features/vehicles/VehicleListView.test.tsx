@@ -12,14 +12,17 @@ const row: VehicleRow = {
   speed: "43 km/h",
   lastPosition: "12/2/26, 10:30 AM",
   position: [-2.19, -79.88],
+  ignition: null,
 };
 
 type Props = Parameters<typeof VehicleListView>[0];
 
-function renderView(state: Props["state"], rows: VehicleRow[] = [], variant: Props["variant"] = "table") {
+function renderView(state: Props["state"], rows: VehicleRow[] = [], variant: Props["variant"] = "table", selection: Pick<Props, "selectedId" | "onSelect"> = {}) {
   const onRetry = vi.fn();
   const onSignIn = vi.fn();
-  render(<VehicleListView variant={variant} state={state} rows={rows} onRetry={onRetry} onSignIn={onSignIn} />);
+  render(
+    <VehicleListView variant={variant} state={state} rows={rows} onRetry={onRetry} onSignIn={onSignIn} {...selection} />,
+  );
   return { onRetry, onSignIn };
 }
 
@@ -67,5 +70,21 @@ describe("VehicleListView", () => {
     renderView("ready", [row], "cards");
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getByRole("listitem").textContent).toBe("PBA-1234●OnlineToyota Hilux · 43 km/h12/2/26, 10:30 AM");
+  });
+
+  it("makes each card a button that selects its vehicle", () => {
+    const onSelect = vi.fn();
+    renderView("ready", [row], "cards", { selectedId: null, onSelect });
+
+    const card = screen.getByRole("button", { name: /PBA-1234/ });
+    expect(card.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(card);
+
+    expect(onSelect).toHaveBeenCalledWith("1");
+  });
+
+  it("marks the selected card", () => {
+    renderView("ready", [row], "cards", { selectedId: "1" });
+    expect(screen.getByRole("button", { name: /PBA-1234/ }).getAttribute("aria-pressed")).toBe("true");
   });
 });

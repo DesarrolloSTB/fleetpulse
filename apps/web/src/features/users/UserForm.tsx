@@ -73,6 +73,7 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
       name: String(form.get("name")).trim(),
       email: String(form.get("email")).trim(),
       role,
+      canShareLinks: user?.canShareLinks ?? false,
       vehicleIds: form.getAll("vehicleIds").map(String).filter(Boolean),
     });
   }
