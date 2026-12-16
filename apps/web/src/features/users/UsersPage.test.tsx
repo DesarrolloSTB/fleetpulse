@@ -21,8 +21,8 @@ vi.mock("../vehicles/useVehicleList", () => ({
   }),
 }));
 
-const luis: User = { id: "u1", name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", canStopEngine: false, vehicleIds: ["v1"] };
-const andres: User = { id: "u2", name: "Andrés Paz", email: "andres@gmail.com", role: "VEHICLE_OWNER", canStopEngine: false, vehicleIds: ["v1", "v2"] };
+const luis: User = { id: "u1", name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", canStopEngine: false, canShareLinks: false, vehicleIds: ["v1"] };
+const andres: User = { id: "u2", name: "Andrés Paz", email: "andres@gmail.com", role: "VEHICLE_OWNER", canStopEngine: false, canShareLinks: false, vehicleIds: ["v1", "v2"] };
 
 function renderPage(users: Promise<User[]>) {
   vi.mocked(fetchUsers).mockReturnValue(users);
@@ -68,7 +68,7 @@ describe("UsersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create user" }));
 
     expect((await screen.findByText("Tq7-mX4p")).tagName).toBe("CODE");
-    expect(createUser).toHaveBeenCalledWith("t", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", vehicleIds: ["v1"] });
+    expect(createUser).toHaveBeenCalledWith("t", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", canShareLinks: false, vehicleIds: ["v1"] });
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.queryByText("Tq7-mX4p")).toBeNull();
   });
@@ -82,7 +82,7 @@ describe("UsersPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(screen.queryByRole("form", { name: "Edit user" })).toBeNull());
-    expect(updateUser).toHaveBeenCalledWith("t", "u1", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", vehicleIds: ["v1"] });
+    expect(updateUser).toHaveBeenCalledWith("t", "u1", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", canShareLinks: false, vehicleIds: ["v1"] });
 
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
@@ -99,6 +99,6 @@ describe("UsersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create user" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe("This email is already used.");
-    expect(createUser).toHaveBeenCalledWith("t", { name: "Ana", email: "ana@fleet.ec", role: "VEHICLE_OWNER", vehicleIds: [] });
+    expect(createUser).toHaveBeenCalledWith("t", { name: "Ana", email: "ana@fleet.ec", role: "VEHICLE_OWNER", canShareLinks: false, vehicleIds: [] });
   });
 });
