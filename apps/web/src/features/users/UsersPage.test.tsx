@@ -21,8 +21,8 @@ vi.mock("../vehicles/useVehicleList", () => ({
   }),
 }));
 
-const luis: User = { id: "u1", name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", canStopEngine: false, vehicleIds: ["v1"] };
-const andres: User = { id: "u2", name: "Andrés Paz", email: "andres@gmail.com", role: "VEHICLE_OWNER", canStopEngine: false, vehicleIds: ["v1", "v2"] };
+const luis: User = { id: "u1", name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", canStopEngine: false, canShareLinks: false, vehicleIds: ["v1"] };
+const andres: User = { id: "u2", name: "Andrés Paz", email: "andres@gmail.com", role: "VEHICLE_OWNER", canStopEngine: false, canShareLinks: false, vehicleIds: ["v1", "v2"] };
 
 function renderPage(users: Promise<User[]>) {
   vi.mocked(fetchUsers).mockReturnValue(users);
