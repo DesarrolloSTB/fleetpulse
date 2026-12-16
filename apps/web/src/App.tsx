@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Button } from "@fleetpulse/ui";
 import { LoginView } from "./auth/LoginView";
-import { useSession } from "./auth/useSession";
+import { useSession, type Role } from "./auth/useSession";
 import { AppShell, TopBar, type Page } from "./shell/AppShell";
-import { LiveMapView } from "./features/map/LiveMapView";
+import { LiveMapPage } from "./features/map/LiveMapPage";
 import { useLivePositions } from "./features/map/useLivePositions";
 import { UsersPage } from "./features/users/UsersPage";
 import { AddVehicleForm } from "./features/vehicles/AddVehicleForm";
@@ -14,11 +14,12 @@ interface VehiclesPageProps {
   page: Page;
   accessToken: string;
   isAdmin: boolean;
+  role: Role | null;
   onSignIn: () => void;
 }
 
 // Figma operator app screens 4 (Live map) and 11 (Vehicles), both fed by the same hooks.
-function VehiclesPage({ page, accessToken, isAdmin, onSignIn }: VehiclesPageProps) {
+function VehiclesPage({ page, accessToken, isAdmin, role, onSignIn }: VehiclesPageProps) {
   const [adding, setAdding] = useState(false);
   const vehicles = useVehicleList(accessToken);
   const connected = useLivePositions(accessToken, vehicles.rows.map((row) => row.id));
@@ -26,7 +27,7 @@ function VehiclesPage({ page, accessToken, isAdmin, onSignIn }: VehiclesPageProp
   const online = vehicles.rows.filter((row) => row.status === "online").length;
   const list = (
     <VehicleListView
-      variant={page === "map" ? "cards" : "table"}
+      variant="table"
       state={vehicles.state}
       rows={vehicles.rows}
       onRetry={vehicles.retry}
@@ -61,13 +62,14 @@ function VehiclesPage({ page, accessToken, isAdmin, onSignIn }: VehiclesPageProp
           <strong>{online}</strong> online
         </span>
       </TopBar>
-      <div className="fp-livemap">
-        <aside className="fp-livemap__list" aria-label="Vehicle list">
-          <h2 className="fp-livemap__heading">Vehicles ({total})</h2>
-          {list}
-        </aside>
-        <LiveMapView rows={vehicles.rows} connected={connected} />
-      </div>
+      <LiveMapPage
+        state={vehicles.state}
+        rows={vehicles.rows}
+        connected={connected}
+        role={role}
+        onRetry={vehicles.retry}
+        onSignIn={onSignIn}
+      />
     </>
   );
 }
@@ -98,7 +100,13 @@ export function App() {
       {page === "users" && session.isAdmin ? (
         <UsersPage accessToken={session.accessToken} />
       ) : (
-        <VehiclesPage page={page} accessToken={session.accessToken} isAdmin={session.isAdmin} onSignIn={session.signIn} />
+        <VehiclesPage
+          page={page}
+          accessToken={session.accessToken}
+          isAdmin={session.isAdmin}
+          role={session.role}
+          onSignIn={session.signIn}
+        />
       )}
     </AppShell>
   );

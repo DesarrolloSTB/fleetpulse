@@ -8,6 +8,7 @@ const session: Session = {
   userName: null,
   accessToken: null,
   isAdmin: false,
+  role: null,
   error: null,
   signIn: vi.fn(),
   signOut: vi.fn(),
