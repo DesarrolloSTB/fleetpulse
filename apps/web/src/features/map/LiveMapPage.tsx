@@ -14,6 +14,12 @@ const FILTERS: readonly { id: SignalFilter; label: string }[] = [
   { id: "no-signal", label: "No signal" },
 ];
 
+/** "No signal" is every vehicle that is not online, including the ones that never reported. */
+function matchesSignal(row: VehicleRow, filter: SignalFilter): boolean {
+  if (filter === "all") return true;
+  return filter === "online" ? row.status === "online" : row.status !== "online";
+}
+
 export interface LiveMapPageProps {
   state: VehicleListState;
   rows: VehicleRow[];
@@ -42,9 +48,7 @@ export function LiveMapPage({ state, rows, connected, role, onRetry, onSignIn }:
   const visible = useMemo(() => {
     const text = query.trim().toLowerCase();
     return rows.filter(
-      (row) =>
-        (text === "" || row.plate.toLowerCase().includes(text)) &&
-        (filter === "all" || (filter === "online") === (row.status === "online")),
+      (row) => (text === "" || row.plate.toLowerCase().includes(text)) && matchesSignal(row, filter),
     );
   }, [rows, query, filter]);
 
