@@ -1,20 +1,24 @@
 import { useState } from "react";
+import { Button } from "@fleetpulse/ui";
 import { LoginView } from "./auth/LoginView";
 import { useSession } from "./auth/useSession";
 import { AppShell, TopBar, type Page } from "./shell/AppShell";
 import { LiveMapView } from "./features/map/LiveMapView";
 import { useLivePositions } from "./features/map/useLivePositions";
+import { AddVehicleForm } from "./features/vehicles/AddVehicleForm";
 import { VehicleListView } from "./features/vehicles/VehicleListView";
 import { useVehicleList } from "./features/vehicles/useVehicleList";
 
 interface VehiclesPageProps {
   page: Page;
   accessToken: string;
+  isAdmin: boolean;
   onSignIn: () => void;
 }
 
 // Figma operator app screens 4 (Live map) and 11 (Vehicles), both fed by the same hooks.
-function VehiclesPage({ page, accessToken, onSignIn }: VehiclesPageProps) {
+function VehiclesPage({ page, accessToken, isAdmin, onSignIn }: VehiclesPageProps) {
+  const [adding, setAdding] = useState(false);
   const vehicles = useVehicleList(accessToken);
   const connected = useLivePositions(accessToken, vehicles.rows.map((row) => row.id));
   const total = vehicles.rows.length;
@@ -34,8 +38,15 @@ function VehiclesPage({ page, accessToken, onSignIn }: VehiclesPageProps) {
       <>
         <TopBar title="Vehicles">
           <span className="fp-topbar__count">{total} vehicles</span>
+          {/* Only the account admin can add vehicles (FTW-175); the API checks it again. */}
+          {isAdmin && (
+            <Button type="button" onClick={() => setAdding(true)}>
+              Add vehicle
+            </Button>
+          )}
         </TopBar>
         <div className="fp-content">{list}</div>
+        {adding && <AddVehicleForm accessToken={accessToken} onClose={() => setAdding(false)} />}
       </>
     );
   }
@@ -77,7 +88,7 @@ export function App() {
 
   return (
     <AppShell page={page} onNavigate={setPage} userName={session.userName} onSignOut={session.signOut}>
-      <VehiclesPage page={page} accessToken={session.accessToken} onSignIn={session.signIn} />
+      <VehiclesPage page={page} accessToken={session.accessToken} isAdmin={session.isAdmin} onSignIn={session.signIn} />
     </AppShell>
   );
 }

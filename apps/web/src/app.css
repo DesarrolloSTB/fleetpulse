@@ -627,3 +627,58 @@ body {
     color: var(--color-text-muted);
   }
 }
+
+/* Add vehicle side panel (Figma screen 11b, FTW-175). */
+.fp-panel {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(420px, calc(100vw - 48px));
+  padding: 24px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.fp-panel__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.fp-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.fp-panel input,
+.fp-panel select {
+  padding: 10px 12px;
+  font: inherit;
+  font-weight: 400;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-button);
+}
+
+.fp-panel__error {
+  margin: 0;
+  color: var(--color-status-danger);
+  font-size: 0.875rem;
+}
+
+.fp-panel__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: auto;
+}

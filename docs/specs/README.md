@@ -47,6 +47,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-132.md`](FTW-132.md) | Promote dev to QA |
 | [`FTW-134.md`](FTW-134.md) | Shared NVD cache for Dependency-Check |
 | [`FTW-135.md`](FTW-135.md) | Fleet app shell, Live map and Vehicles screens from the Figma operator app |
+| [`FTW-175.md`](FTW-175.md) | Add vehicle form for the account admin (web) |
 
 ## How to use it
 
