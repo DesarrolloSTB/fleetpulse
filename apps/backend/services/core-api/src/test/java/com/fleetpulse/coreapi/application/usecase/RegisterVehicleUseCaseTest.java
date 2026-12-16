@@ -49,6 +49,30 @@ class RegisterVehicleUseCaseTest {
     }
 
     @Test
+    void fleetAccountCannotAddA26thVehicle() {
+        registry.count = 25;
+
+        assertThatThrownBy(() -> useCase(Plan.FLEET).register("admin", vehicle("PBA-1", "111", "COBAN", null)))
+                .isInstanceOfSatisfying(VehicleRegistrationRejected.class, rejection -> {
+                    assertThat(rejection.reason()).isEqualTo(Reason.PLAN_LIMIT_REACHED);
+                    assertThat(rejection.details()).containsEntry("maxVehicles", 25);
+                });
+        assertThat(registry.saved).isEmpty();
+    }
+
+    @Test
+    void businessAccountCannotAddA101stVehicle() {
+        registry.count = 100;
+
+        assertThatThrownBy(() -> useCase(Plan.BUSINESS).register("admin", vehicle("PBA-1", "111", "COBAN", null)))
+                .isInstanceOfSatisfying(VehicleRegistrationRejected.class, rejection -> {
+                    assertThat(rejection.reason()).isEqualTo(Reason.PLAN_LIMIT_REACHED);
+                    assertThat(rejection.details()).containsEntry("maxVehicles", 100);
+                });
+        assertThat(registry.saved).isEmpty();
+    }
+
+    @Test
     void fleetAccountNeedsACoban() {
         assertRejected(Plan.FLEET, vehicle("PBA-1", "111", "PHONE", null), Reason.DEVICE_NOT_ALLOWED);
     }
