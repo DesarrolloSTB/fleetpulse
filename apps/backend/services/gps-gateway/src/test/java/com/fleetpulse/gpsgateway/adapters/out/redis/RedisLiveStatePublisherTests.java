@@ -3,6 +3,7 @@ package com.fleetpulse.gpsgateway.adapters.out.redis;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
+import com.fleetpulse.gpsgateway.domain.device.Plan;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -32,7 +33,8 @@ class RedisLiveStatePublisherTests {
             new GenericContainer<>("redis:7.4.12-alpine").withExposedPorts(6379);
     private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.SECONDS);
 
-    private final DeviceIdentity device = new DeviceIdentity(UUID.randomUUID(), UUID.randomUUID());
+    private final DeviceIdentity device =
+            new DeviceIdentity(UUID.randomUUID(), UUID.randomUUID(), Plan.PERSONAL, "GT06");
     private final BlockingQueue<String> messages = new LinkedBlockingQueue<>();
     private final RedisMessageListenerContainer listener = new RedisMessageListenerContainer();
     private LettuceConnectionFactory connection;

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
+import com.fleetpulse.gpsgateway.domain.device.Plan;
 import com.fleetpulse.gpsgateway.domain.position.InvalidPositionException;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.time.Clock;
@@ -17,16 +18,23 @@ import org.junit.jupiter.api.Test;
 
 class IngestOsmandPositionUseCaseTest {
     private static final Instant NOW = Instant.parse("2026-12-10T12:00:00Z");
-    private static final DeviceIdentity DEVICE = new DeviceIdentity(UUID.randomUUID(), UUID.randomUUID());
+    private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
+    private static final DeviceIdentity DEVICE =
+            new DeviceIdentity(UUID.randomUUID(), UUID.randomUUID(), Plan.PERSONAL, "PHONE");
 
     private final List<Position> published = new ArrayList<>();
+    private final List<String> lookups = new ArrayList<>();
     private final IngestOsmandPositionUseCase useCase = new IngestOsmandPositionUseCase(
-            imei -> "111".equals(imei) ? Optional.of(DEVICE) : Optional.empty(),
-            (device, position) -> {
-                assertThat(device).isEqualTo(DEVICE);
-                published.add(position);
-            },
-            Clock.fixed(NOW, ZoneOffset.UTC));
+            new IngestTrackerDataUseCase(
+                    imei -> {
+                        lookups.add(imei);
+                        return "111".equals(imei) ? Optional.of(DEVICE) : Optional.empty();
+                    },
+                    (device, position) -> published.add(position),
+                    (device, ignition) -> { },
+                    (device, position, expiresAt) -> { },
+                    CLOCK),
+            CLOCK);
 
     @Test
     void publishesAPositionOfAKnownDevice() {
@@ -43,14 +51,8 @@ class IngestOsmandPositionUseCaseTest {
 
     @Test
     void anInvalidPositionNeverReachesTheDeviceLookup() {
-        IngestOsmandPositionUseCase strict = new IngestOsmandPositionUseCase(
-                imei -> {
-                    throw new AssertionError("invalid data must be rejected before the database lookup");
-                },
-                (device, position) -> published.add(position),
-                Clock.fixed(NOW, ZoneOffset.UTC));
-
-        assertThatThrownBy(() -> strict.execute("111", 91, 0, NOW.getEpochSecond(), null, null))
+        assertThatThrownBy(() -> useCase.execute("111", 91, 0, NOW.getEpochSecond(), null, null))
                 .isInstanceOf(InvalidPositionException.class);
+        assertThat(lookups).isEmpty();
     }
 }
