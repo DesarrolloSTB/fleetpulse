@@ -17,8 +17,13 @@ CREATE TABLE IF NOT EXISTS account (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(150) NOT NULL,
     plan VARCHAR(20) NOT NULL CHECK (plan IN ('PERSONAL', 'FLEET', 'BUSINESS')),
-    status VARCHAR(20) NOT NULL CHECK (status IN ('ACTIVE', 'GRACE', 'READ_ONLY', 'CANCELED')),
-    grace_until TIMESTAMPTZ
+    status VARCHAR(20) NOT NULL CHECK (status IN ('PENDING_PAYMENT', 'ACTIVE', 'GRACE', 'READ_ONLY', 'CANCELED')),
+    grace_until TIMESTAMPTZ,
+    gps_vehicles INT NOT NULL DEFAULT 0,
+    phone_vehicles INT NOT NULL DEFAULT 0,
+    contact_phone VARCHAR(30),
+    city VARCHAR(100),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- 2. User profiles linked to Keycloak via keycloak_id (sub)

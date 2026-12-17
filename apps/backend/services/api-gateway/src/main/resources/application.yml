@@ -59,6 +59,10 @@ spring:
 
           # Order matters: public routes with their own limit come before /api/**.
           routes:
+            - id: signup
+              uri: ${CORE_API_URI:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/signup
             - id: track
               uri: ${CORE_API_URI:http://localhost:8081}
               predicates:
@@ -96,6 +100,7 @@ fleetpulse:
         - /actuator/info
         - /healthz
         - /api/v1/plans
+        - /api/v1/signup
         - /api/public/**
         - /api/osmand
         - /api/osmand/**
@@ -108,6 +113,7 @@ fleetpulse:
     window-seconds: 60
     default-rate: 20
     routes:
+      signup: 5
       track: 5
       track-root: 5
       osmand: 60

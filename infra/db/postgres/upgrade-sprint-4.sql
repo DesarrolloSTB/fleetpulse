@@ -33,4 +33,14 @@ ALTER TABLE vehicle ADD CONSTRAINT vehicle_account_id_plate_key UNIQUE (account_
 ALTER TABLE gps_device ALTER COLUMN imei DROP NOT NULL;
 ALTER TABLE gps_device DROP COLUMN IF EXISTS ownership;
 
+-- FTW-184: PENDING_PAYMENT account status and signup vehicle/contact fields.
+ALTER TABLE account DROP CONSTRAINT IF EXISTS account_status_check;
+ALTER TABLE account ADD CONSTRAINT account_status_check
+    CHECK (status IN ('PENDING_PAYMENT', 'ACTIVE', 'GRACE', 'READ_ONLY', 'CANCELED'));
+ALTER TABLE account ADD COLUMN IF NOT EXISTS gps_vehicles INT NOT NULL DEFAULT 0;
+ALTER TABLE account ADD COLUMN IF NOT EXISTS phone_vehicles INT NOT NULL DEFAULT 0;
+ALTER TABLE account ADD COLUMN IF NOT EXISTS contact_phone VARCHAR(30);
+ALTER TABLE account ADD COLUMN IF NOT EXISTS city VARCHAR(100);
+ALTER TABLE account ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
 COMMIT;
