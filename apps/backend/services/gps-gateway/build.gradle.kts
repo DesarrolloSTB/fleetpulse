@@ -15,3 +15,8 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testRuntimeOnly("com.h2database:h2")
 }
+
+tasks.test {
+    // Any free port: the tests start more than one Spring context.
+    environment("GPS_TCP_PORT", "0")
+}
