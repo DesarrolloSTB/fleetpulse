@@ -5,3 +5,8 @@ server:
 spring:
   application:
     name: gps-gateway
+
+# TCP port of the GS10G trackers (GT06 protocol), the one tested in FTW-190.
+gps:
+  tcp:
+    port: ${GPS_TCP_PORT:5023}

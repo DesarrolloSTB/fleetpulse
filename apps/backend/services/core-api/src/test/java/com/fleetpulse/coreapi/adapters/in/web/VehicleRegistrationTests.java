@@ -65,8 +65,8 @@ class VehicleRegistrationTests {
     }
 
     @Test
-    void adminRegistersACobanVehicleAndSeesItInTheList() throws Exception {
-        String body = vehicle("PBA-1234", "350000000000099", "COBAN", fixtures.driverA.toString());
+    void adminRegistersAGt06VehicleAndSeesItInTheList() throws Exception {
+        String body = vehicle("PBA-1234", "350000000000099", "GT06", fixtures.driverA.toString());
 
         postAs("admin-a", "ACCOUNT_ADMIN", body)
                 .andExpect(status().isCreated())
@@ -76,7 +76,7 @@ class VehicleRegistrationTests {
 
         mvc.perform(get("/api/v1/vehicles").header("Authorization", "Bearer " + token("admin-a", "ACCOUNT_ADMIN")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.plate == 'PBA-1234')].device.type").value("COBAN"));
+                .andExpect(jsonPath("$[?(@.plate == 'PBA-1234')].device.type").value("GT06"));
     }
 
     @Test
@@ -91,10 +91,10 @@ class VehicleRegistrationTests {
 
     @Test
     void takenPlateOrImeiGets409() throws Exception {
-        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("B-001", "350000000000099", "COBAN", null))
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("B-001", "350000000000099", "GT06", null))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("PLATE_TAKEN"));
-        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "350000000000003", "COBAN", null))
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "350000000000003", "GT06", null))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("IMEI_TAKEN"));
     }
@@ -107,15 +107,21 @@ class VehicleRegistrationTests {
     }
 
     @Test
+    void unknownDeviceTypeGets400() throws Exception {
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "350000000000099", "COBAN", null))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void driverOfAnotherAccountGets400() throws Exception {
-        postAs("admin-b", "ACCOUNT_ADMIN", vehicle("PBA-1234", "350000000000099", "COBAN", fixtures.driverA.toString()))
+        postAs("admin-b", "ACCOUNT_ADMIN", vehicle("PBA-1234", "350000000000099", "GT06", fixtures.driverA.toString()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("UNKNOWN_USER"));
     }
 
     @Test
     void missingPlateGets400() throws Exception {
-        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("", "350000000000099", "COBAN", null))
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("", "350000000000099", "GT06", null))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
@@ -124,14 +130,14 @@ class VehicleRegistrationTests {
     void readOnlyAccountGets403() throws Exception {
         jdbc.sql("UPDATE account SET status = 'READ_ONLY' WHERE id = ?").param(fixtures.accountA).update();
 
-        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "350000000000099", "COBAN", null))
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "350000000000099", "GT06", null))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("ACCOUNT_READ_ONLY"));
     }
 
     @Test
     void driverCannotRegisterVehicles() throws Exception {
-        postAs("driver-a", "DRIVER", vehicle("PBA-1234", "350000000000099", "COBAN", null))
+        postAs("driver-a", "DRIVER", vehicle("PBA-1234", "350000000000099", "GT06", null))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }

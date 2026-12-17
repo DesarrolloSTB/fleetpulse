@@ -13,6 +13,8 @@ export interface VehicleRow {
   lastPosition: string;
   /** [lat, lon] for the map, null when the device never reported. */
   position: [number, number] | null;
+  /** Engine on (true) or off (false) from live.ignition; null when the device does not report it. */
+  ignition: boolean | null;
 }
 
 const NO_VALUE = "—";
@@ -35,5 +37,6 @@ export function toVehicleRow(vehicle: Vehicle, locale?: string): VehicleRow {
     speed: live?.speed == null ? NO_VALUE : `${Math.round(live.speed)} km/h`,
     lastPosition: live === null ? "Never reported" : formatTime(live.recordedAt, locale),
     position: live === null ? null : [live.lat, live.lon],
+    ignition: live?.ignition ?? null,
   };
 }

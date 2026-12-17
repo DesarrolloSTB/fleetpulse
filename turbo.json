@@ -9,7 +9,7 @@
       "outputs": ["dist/**", "src/generated/**", "build/**"]
     },
     "test": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "build"],
       "inputs": ["$TURBO_DEFAULT$", "!*.md", "!**/*.md"],
       "outputs": ["coverage/**", "build/reports/**"]
     },

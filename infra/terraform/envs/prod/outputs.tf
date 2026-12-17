@@ -6,6 +6,10 @@ output "asg_name" {
   value = module.environment.asg_name
 }
 
+output "gps_public_ip" {
+  value = module.environment.gps_public_ip
+}
+
 output "rds_address" {
   value = module.environment.rds_address
 }

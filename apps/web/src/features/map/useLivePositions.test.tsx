@@ -30,7 +30,7 @@ const vehicle: Vehicle = {
   plate: "PBA-1234",
   model: "Toyota Hilux",
   device: { imei: "359710045678901", type: "OSMAND", ownership: "BOUGHT" },
-  live: { lat: 0, lon: 0, online: false, recordedAt: "2026-12-10T10:00:00Z" },
+  live: { lat: 0, lon: 0, online: false, recordedAt: "2026-12-10T10:00:00Z", ignition: true },
 };
 
 function setup() {
@@ -65,7 +65,19 @@ describe("useLivePositions", () => {
       speed: 40,
       online: true,
       recordedAt: "2026-12-10T10:05:00Z",
+      // The message has no ignition: the engine state the vehicle already had is kept.
+      ignition: true,
     });
+  });
+
+  it("takes the engine state of the message when it arrives", () => {
+    const { queryClient, hook } = setup();
+
+    const message = { vehicleId: ID, time: "2026-12-10T10:05:00Z", lat: 0, lng: 0, ignition: false };
+    act(() => stomp.listeners.get(`/topic/vehicle.${ID}.position`)!({ body: JSON.stringify(message) }));
+
+    expect(hook.result.current).toBe(true);
+    expect(queryClient.getQueryData<Vehicle[]>(["vehicles"])?.[0]?.live?.ignition).toBe(false);
   });
 
   it("polls the vehicle list while the socket is down", () => {

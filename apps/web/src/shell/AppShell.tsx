@@ -2,25 +2,29 @@ import type { ReactNode } from "react";
 import logo from "../assets/logo.svg";
 import mapIcon from "../assets/map.svg";
 import truckIcon from "../assets/truck.svg";
+import usersIcon from "../assets/users.svg";
 
-export type Page = "map" | "vehicles";
+export type Page = "map" | "vehicles" | "users";
 
 // Only the sections that already exist; the others of the Figma menu come with their tasks.
 const PAGES = [
   { id: "map", label: "Live map", icon: mapIcon },
   { id: "vehicles", label: "Vehicles", icon: truckIcon },
+  { id: "users", label: "Users", icon: usersIcon },
 ] as const;
 
 export interface AppShellProps {
   page: Page;
   onNavigate: (page: Page) => void;
   userName: string | null;
+  /** Users is only for the account admin (FTW-177); the API checks it again. */
+  isAdmin: boolean;
   onSignOut: () => void;
   children: ReactNode;
 }
 
 // View: side menu of the Figma operator app (FTW-135); on phones it becomes a bottom bar.
-export function AppShell({ page, onNavigate, userName, onSignOut, children }: AppShellProps) {
+export function AppShell({ page, onNavigate, userName, isAdmin, onSignOut, children }: AppShellProps) {
   const initials = (userName ?? "")
     .split(" ")
     .map((word) => word.charAt(0))
@@ -32,7 +36,7 @@ export function AppShell({ page, onNavigate, userName, onSignOut, children }: Ap
       <nav className="fp-sidebar" aria-label="Main">
         <Brand />
         <ul className="fp-sidebar__nav">
-          {PAGES.map(({ id, label, icon }) => (
+          {PAGES.filter(({ id }) => isAdmin || id !== "users").map(({ id, label, icon }) => (
             <li key={id}>
               <button
                 type="button"

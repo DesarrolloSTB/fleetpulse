@@ -9,8 +9,9 @@
 #   MongoDB                       - Atlas M0, outside AWS (URI in SSM, see ssm.tf)
 
 # -----------------------------------------------------------------------------
-# Security groups: sg-ec2-<env> (from the ALB only) and sg-data-<env> (from
-# sg-ec2-<env> only). QA replicas can never reach PROD data and vice versa.
+# Security groups: sg-ec2-<env> (HTTP from the ALB only, GPS from the internet)
+# and sg-data-<env> (from sg-ec2-<env> only). QA replicas can never reach PROD
+# data and vice versa.
 # -----------------------------------------------------------------------------
 
 resource "aws_security_group" "ec2" {
@@ -32,6 +33,16 @@ resource "aws_vpc_security_group_ingress_rule" "ec2_http_from_alb" {
   from_port                    = 80
   to_port                      = 80
   ip_protocol                  = "tcp"
+}
+
+# The trackers use mobile networks without a fixed range. gps-gateway closes an unknown IMEI.
+resource "aws_vpc_security_group_ingress_rule" "ec2_gps" {
+  security_group_id = aws_security_group.ec2.id
+  description       = "GS10G trackers (GT06 over TCP)"
+  cidr_ipv4         = "0.0.0.0/0"
+  from_port         = 5023
+  to_port           = 5023
+  ip_protocol       = "tcp"
 }
 
 resource "aws_vpc_security_group_egress_rule" "ec2_all" {

@@ -11,7 +11,7 @@
 # Rules:
 #   /auth/realms/* and /auth/resources/* -> Keycloak (OIDC login)
 #   /auth/*                              -> 404 (/auth/admin console is NOT exposed)
-#   /api/* and /ws/*                     -> API Gateway (includes SSE/WebSocket)
+#   /api/*, /ws and /ws/*                -> API Gateway (includes SSE/WebSocket)
 #   /actuator/health                     -> API Gateway status only (uptime check, FTW-121)
 #   /app/*                               -> Fleet web app (React SPA)
 #   fallback                             -> Landing (Astro)
@@ -46,7 +46,7 @@
 	}
 
 	# SSE y WebSocket: no almacenar en buffer la respuesta.
-	@stream path /ws/* /api/ws/* /api/stream/* /api/events/*
+	@stream path /ws /ws/* /api/ws/* /api/stream/* /api/events/*
 	handle @stream {
 		reverse_proxy {$GATEWAY_UPSTREAM} {
 			flush_interval -1

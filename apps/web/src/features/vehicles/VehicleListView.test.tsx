@@ -7,19 +7,22 @@ const row: VehicleRow = {
   id: "1",
   plate: "PBA-1234",
   model: "Toyota Hilux",
-  deviceType: "COBAN",
+  deviceType: "GT06",
   status: "online",
   speed: "43 km/h",
   lastPosition: "12/2/26, 10:30 AM",
   position: [-2.19, -79.88],
+  ignition: null,
 };
 
 type Props = Parameters<typeof VehicleListView>[0];
 
-function renderView(state: Props["state"], rows: VehicleRow[] = [], variant: Props["variant"] = "table") {
+function renderView(state: Props["state"], rows: VehicleRow[] = [], variant: Props["variant"] = "table", selection: Pick<Props, "selectedId" | "onSelect"> = {}) {
   const onRetry = vi.fn();
   const onSignIn = vi.fn();
-  render(<VehicleListView variant={variant} state={state} rows={rows} onRetry={onRetry} onSignIn={onSignIn} />);
+  render(
+    <VehicleListView variant={variant} state={state} rows={rows} onRetry={onRetry} onSignIn={onSignIn} {...selection} />,
+  );
   return { onRetry, onSignIn };
 }
 
@@ -60,12 +63,28 @@ describe("VehicleListView", () => {
       "Last position",
     ]);
     const cells = screen.getAllByRole("cell").map((td) => td.textContent);
-    expect(cells).toEqual(["PBA-1234", "Toyota Hilux", "COBAN", "●Online", "43 km/h", "12/2/26, 10:30 AM"]);
+    expect(cells).toEqual(["PBA-1234", "Toyota Hilux", "GT06", "●Online", "43 km/h", "12/2/26, 10:30 AM"]);
   });
 
   it("shows one card per vehicle for the live map panel", () => {
     renderView("ready", [row], "cards");
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getByRole("listitem").textContent).toBe("PBA-1234●OnlineToyota Hilux · 43 km/h12/2/26, 10:30 AM");
+  });
+
+  it("makes each card a button that selects its vehicle", () => {
+    const onSelect = vi.fn();
+    renderView("ready", [row], "cards", { selectedId: null, onSelect });
+
+    const card = screen.getByRole("button", { name: /PBA-1234/ });
+    expect(card.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(card);
+
+    expect(onSelect).toHaveBeenCalledWith("1");
+  });
+
+  it("marks the selected card", () => {
+    renderView("ready", [row], "cards", { selectedId: "1" });
+    expect(screen.getByRole("button", { name: /PBA-1234/ }).getAttribute("aria-pressed")).toBe("true");
   });
 });

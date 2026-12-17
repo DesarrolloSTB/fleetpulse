@@ -1,14 +1,22 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.VehiclesApi;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLink;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLinkInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
 import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
+import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase;
+import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase.ShareLinkRejected;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected;
+import com.fleetpulse.coreapi.domain.tracking.VehicleShareLink;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleWithLiveState;
+import java.net.URI;
 import java.security.Principal;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -24,10 +32,15 @@ class VehiclesController implements VehiclesApi {
 
     private final ListVisibleVehiclesUseCase listVisibleVehicles;
     private final RegisterVehicleUseCase registerVehicle;
+    private final ManageVehicleShareLinksUseCase shareLinks;
 
-    VehiclesController(ListVisibleVehiclesUseCase listVisibleVehicles, RegisterVehicleUseCase registerVehicle) {
+    VehiclesController(
+            ListVisibleVehiclesUseCase listVisibleVehicles,
+            RegisterVehicleUseCase registerVehicle,
+            ManageVehicleShareLinksUseCase shareLinks) {
         this.listVisibleVehicles = listVisibleVehicles;
         this.registerVehicle = registerVehicle;
+        this.shareLinks = shareLinks;
     }
 
     @Override
@@ -35,6 +48,14 @@ class VehiclesController implements VehiclesApi {
         return ResponseEntity.ok(listVisibleVehicles.execute(CurrentUser.subject()).stream()
                 .map(VehicleMapper::toVehicle)
                 .toList());
+    }
+
+    @Override
+    public ResponseEntity<Vehicle> getVehicle(UUID vehicleId) {
+        return listVisibleVehicles.findById(CurrentUser.subject(), vehicleId)
+                .map(VehicleMapper::toVehicle)
+                .map(ResponseEntity::ok)
+                .orElseThrow(VehicleNotFoundException::new);
     }
 
     @Override
@@ -52,7 +73,7 @@ class VehiclesController implements VehiclesApi {
         return switch (rejection.reason()) {
             case NO_ACCOUNT -> error(HttpStatus.FORBIDDEN, rejection, "Your user has no account");
             case DEVICE_NOT_ALLOWED -> error(HttpStatus.BAD_REQUEST, rejection,
-                    "Fleet and Business plans need a Coban GPS device");
+                    "Fleet and Business plans need a GT06 GPS device");
             case UNKNOWN_USER -> error(HttpStatus.BAD_REQUEST, rejection,
                     "The driver or owner is not a user of this account");
             case PLAN_LIMIT_REACHED -> error(HttpStatus.PAYMENT_REQUIRED, rejection,
@@ -62,9 +83,68 @@ class VehiclesController implements VehiclesApi {
         };
     }
 
+    @Override
+    public ResponseEntity<List<ShareLink>> listVehicleShareLinks(UUID vehicleId) {
+        List<ShareLink> links = shareLinks.list(CurrentUser.subject(), vehicleId).stream()
+                .map(VehiclesController::toShareLink)
+                .toList();
+        return ResponseEntity.ok(links);
+    }
+
+    @Override
+    public ResponseEntity<ShareLink> createVehicleShareLink(UUID vehicleId, ShareLinkInput shareLinkInput) {
+        String subject = CurrentUser.subject();
+        VehicleShareLink created = shareLinks.create(subject, vehicleId, shareLinkInput.getExpiresAt().toInstant());
+        log.info("Share link created user={} vehicle={} link={}", subject, vehicleId, created.id());
+        return ResponseEntity.status(HttpStatus.CREATED).body(toShareLink(created));
+    }
+
+    @Override
+    public ResponseEntity<Void> revokeVehicleShareLink(UUID vehicleId, UUID linkId) {
+        String subject = CurrentUser.subject();
+        shareLinks.revoke(subject, vehicleId, linkId);
+        log.info("Share link revoked user={} vehicle={} link={}", subject, vehicleId, linkId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @ExceptionHandler(ShareLinkRejected.class)
+    ResponseEntity<ErrorResponse> shareLinkRejected(ShareLinkRejected rejection) {
+        String code = rejection.reason().name();
+        return switch (rejection.reason()) {
+            case NO_ACCOUNT, SHARE_LINKS_NOT_ALLOWED, ACCOUNT_READ_ONLY ->
+                ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(new ErrorResponse(code, "You are not allowed to manage share links"));
+            case VEHICLE_NOT_FOUND, LINK_NOT_FOUND ->
+                ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(new ErrorResponse(code, "Resource not found"));
+            case INVALID_EXPIRY ->
+                ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(new ErrorResponse(code, "expiresAt must be in the future"));
+        };
+    }
+
+    private static ShareLink toShareLink(VehicleShareLink link) {
+        return new ShareLink()
+                .id(link.id())
+                .token(link.token())
+                .kind(ShareLink.KindEnum.fromValue(link.kind()))
+                .url(URI.create("/track/" + link.token()))
+                .expiresAt(link.expiresAt().atOffset(ZoneOffset.UTC))
+                .revoked(link.revoked());
+    }
+
+    @ExceptionHandler(VehicleNotFoundException.class)
+    ResponseEntity<ErrorResponse> vehicleNotFound() {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorResponse("VEHICLE_NOT_FOUND", "Vehicle not found"));
+    }
+
     private static ResponseEntity<ErrorResponse> error(HttpStatus status, VehicleRegistrationRejected rejection,
                                                        String message) {
         return ResponseEntity.status(status)
                 .body(new ErrorResponse(rejection.reason().name(), message, rejection.details()));
+    }
+
+    private static final class VehicleNotFoundException extends RuntimeException {
     }
 }

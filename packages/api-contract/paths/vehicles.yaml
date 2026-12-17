@@ -110,20 +110,21 @@ shareLinks:
     tags: [Vehicles]
     operationId: listVehicleShareLinks
     summary: Share links of a vehicle
-    x-roles: [ACCOUNT_ADMIN]
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     responses:
       '200':
         description: Links
         content:
           application/json:
             schema: { type: array, items: { $ref: '../components.yaml#/schemas/ShareLink' } }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
   post:
     tags: [Vehicles]
     operationId: createVehicleShareLink
     summary: Create a vehicle link with expiry
-    x-roles: [ACCOUNT_ADMIN]
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     requestBody:
       required: true
       content: { application/json: { schema: { $ref: '../components.yaml#/schemas/ShareLinkInput' } } }
@@ -132,6 +133,7 @@ shareLinks:
         description: Created
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/ShareLink' } } }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
 
@@ -143,9 +145,10 @@ shareLink:
     tags: [Vehicles]
     operationId: revokeVehicleShareLink
     summary: Revoke a link
-    x-roles: [ACCOUNT_ADMIN]
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
 

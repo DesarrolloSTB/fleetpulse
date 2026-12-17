@@ -34,11 +34,16 @@ public class RedisLiveStateAdapter implements LiveStatePort {
                 Double.parseDouble(hash.get("lng")),
                 optionalNumber(hash.get("speed")),
                 optionalNumber(hash.get("heading")),
+                optionalBoolean(hash.get("ignition")),
                 recordedAt,
                 online));
     }
 
     private static Double optionalNumber(String value) {
         return value == null ? null : Double.valueOf(value);
+    }
+
+    private static Boolean optionalBoolean(String value) {
+        return value == null ? null : Boolean.valueOf(value);
     }
 }

@@ -1,0 +1,70 @@
+package com.fleetpulse.gpsgateway.adapters.in.tcp;
+
+import static com.fleetpulse.gpsgateway.adapters.in.tcp.Gt06Packets.ALARM;
+import static com.fleetpulse.gpsgateway.adapters.in.tcp.Gt06Packets.ENGINE_OFF;
+import static com.fleetpulse.gpsgateway.adapters.in.tcp.Gt06Packets.ENGINE_ON;
+import static com.fleetpulse.gpsgateway.adapters.in.tcp.Gt06Packets.ENGINE_ON_ACK;
+import static com.fleetpulse.gpsgateway.adapters.in.tcp.Gt06Packets.LOGIN;
+import static com.fleetpulse.gpsgateway.adapters.in.tcp.Gt06Packets.LOGIN_ACK;
+import static com.fleetpulse.gpsgateway.adapters.in.tcp.Gt06Packets.read;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.io.IOException;
+import java.net.ProtocolException;
+import java.util.HexFormat;
+import org.junit.jupiter.api.Test;
+
+class Gt06FrameTest {
+
+    @Test
+    void readsTheImeiOfALogin() throws IOException {
+        Gt06Frame login = read(LOGIN).orElseThrow();
+
+        assertThat(login.type()).isEqualTo(Gt06Frame.LOGIN);
+        assertThat(login.serial()).isEqualTo(1);
+        assertThat(login.imei()).isEqualTo("350000000000099");
+    }
+
+    @Test
+    void theAckRepeatsTheTypeAndTheSerial() throws IOException {
+        assertThat(read(LOGIN).orElseThrow().ack()).isEqualTo(HexFormat.of().parseHex(LOGIN_ACK));
+        assertThat(read(ENGINE_ON).orElseThrow().ack()).isEqualTo(HexFormat.of().parseHex(ENGINE_ON_ACK));
+    }
+
+    @Test
+    void readsALongPacket() throws IOException {
+        Gt06Frame frame = read("79790006940a0002005c0d0a").orElseThrow();
+
+        assertThat(frame.type()).isEqualTo(0x94);
+        assertThat(frame.content().capacity()).isEqualTo(1);
+        assertThat(frame.serial()).isEqualTo(2);
+    }
+
+    @Test
+    void aPacketWithAWrongCrcIsEmpty() throws IOException {
+        assertThat(read(LOGIN.replace("d6f0", "d6f1"))).isEmpty();
+    }
+
+    @Test
+    void dataThatIsNotGt06IsRejected() {
+        assertThatThrownBy(() -> read("474554202f20")).isInstanceOf(ProtocolException.class);
+        assertThatThrownBy(() -> read("787804010001")).isInstanceOf(ProtocolException.class);
+        assertThatThrownBy(() -> read(LOGIN.replace("0d0a", "0000"))).isInstanceOf(ProtocolException.class);
+    }
+
+    @Test
+    void aLoginWithoutImeiIsRejected() throws IOException {
+        Gt06Frame frame = read(LOGIN_ACK).orElseThrow();
+
+        assertThatThrownBy(frame::imei).isInstanceOf(ProtocolException.class);
+    }
+
+    @Test
+    void theStatusAndTheAlarmTellIfTheEngineIsOn() throws IOException {
+        assertThat(read(ENGINE_ON).orElseThrow().ignition()).isTrue();
+        assertThat(read(ENGINE_OFF).orElseThrow().ignition()).isFalse();
+        assertThat(read(ALARM).orElseThrow().ignition()).isTrue();
+        assertThatThrownBy(read(LOGIN_ACK).orElseThrow()::ignition).isInstanceOf(ProtocolException.class);
+    }
+}

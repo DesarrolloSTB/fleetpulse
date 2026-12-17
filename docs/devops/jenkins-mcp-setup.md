@@ -7,6 +7,7 @@ Step-by-step guide to reproduce the local **Jenkins Multibranch** pipeline (`htt
 ## 1. Prerequisites
 
 - **Docker** installed and running (Jenkins runs the builds inside containers through the host Docker socket).
+  - **Docker socket permissions:** the `jenkins` user inside the container must be able to use the host Docker socket (`/var/run/docker.sock`, typically `root:root` `660`). Run the container with `--group-add 0`, or run `docker exec -u root jk usermod -aG root jenkins` and `docker restart jk`.
 - **Jenkins** running on `http://localhost:8080` with these plugins:
   - *Pipeline* and *Pipeline: Multibranch*
   - *Docker Pipeline*

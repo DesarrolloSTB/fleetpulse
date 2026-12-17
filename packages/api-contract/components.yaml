@@ -75,11 +75,12 @@ schemas:
       accountId: { type: string, format: uuid }
       status: { type: string, enum: [PAID, FAILED] }
       amount: { type: number }
+  AccountStatus: { type: string, enum: [ACTIVE, GRACE, READ_ONLY, CANCELED] }
   Subscription:
     type: object
     properties:
       plan: { $ref: '#/schemas/PlanCode' }
-      status: { type: string, enum: [ACTIVE, GRACE, READ_ONLY, CANCELED] }
+      status: { $ref: '#/schemas/AccountStatus' }
       graceUntil: { type: string, format: date-time, nullable: true }
       maxVehicles: { type: integer }
       historyDays: { type: integer }
@@ -100,6 +101,10 @@ schemas:
         type: boolean
         default: false
         description: Driver may request an engine stop without approval (US-04 #2). Only for DRIVER.
+      canShareLinks:
+        type: boolean
+        default: true
+        description: Driver or vehicle owner may create and revoke share links for their vehicles.
       vehicleIds:
         type: array
         items: { type: string, format: uuid }
@@ -119,6 +124,16 @@ schemas:
     required: [temporaryPassword]
     properties:
       temporaryPassword: { type: string }
+  Me:
+    type: object
+    required: [userId, name, role, plan, accountStatus, canShareLinks]
+    properties:
+      userId: { type: string, format: uuid }
+      name: { type: string }
+      role: { $ref: '#/schemas/Role' }
+      plan: { $ref: '#/schemas/PlanCode' }
+      accountStatus: { $ref: '#/schemas/AccountStatus' }
+      canShareLinks: { type: boolean }
 
   # Vehicles and positions
   GpsDevice:
@@ -126,7 +141,7 @@ schemas:
     required: [imei, type, ownership]
     properties:
       imei: { type: string, minLength: 1, maxLength: 20 }
-      type: { type: string, enum: [COBAN, PHONE, OSMAND] }
+      type: { type: string, enum: [GT06, PHONE, OSMAND] }
       ownership: { type: string, enum: [BOUGHT, RENTED, CUSTOMER] }
       installationStatus: { type: string, enum: [PENDING, INSTALLED], readOnly: true }
   VehicleInput:
@@ -160,6 +175,9 @@ schemas:
       - type: object
         properties:
           online: { type: boolean }
+          ignition:
+            type: boolean
+            description: Engine on or off as reported by the device (FTW-172). Absent when the device does not report it.
       - $ref: '#/schemas/Position'
   ShareLinkInput:
     type: object

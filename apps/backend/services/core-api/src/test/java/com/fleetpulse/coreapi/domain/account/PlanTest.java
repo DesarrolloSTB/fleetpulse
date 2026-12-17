@@ -14,15 +14,15 @@ class PlanTest {
     }
 
     @Test
-    void fleetAllowsFiftyVehicles() {
-        assertThat(Plan.FLEET.allowsAnotherVehicle(49)).isTrue();
-        assertThat(Plan.FLEET.allowsAnotherVehicle(50)).isFalse();
+    void fleetAllowsTwentyFiveVehicles() {
+        assertThat(Plan.FLEET.allowsAnotherVehicle(24)).isTrue();
+        assertThat(Plan.FLEET.allowsAnotherVehicle(25)).isFalse();
     }
 
     @Test
-    void businessHasNoVehicleLimit() {
-        assertThat(Plan.BUSINESS.maxVehicles()).isEmpty();
-        assertThat(Plan.BUSINESS.allowsAnotherVehicle(10_000)).isTrue();
+    void businessAllowsOneHundredVehicles() {
+        assertThat(Plan.BUSINESS.allowsAnotherVehicle(99)).isTrue();
+        assertThat(Plan.BUSINESS.allowsAnotherVehicle(100)).isFalse();
     }
 
     @Test
@@ -33,10 +33,10 @@ class PlanTest {
     }
 
     @Test
-    void fleetAndBusinessNeedACobanAsMainDevice() {
+    void fleetAndBusinessNeedAGt06AsMainDevice() {
         assertThat(Plan.PERSONAL.acceptsMainDevice("PHONE")).isTrue();
         assertThat(Plan.FLEET.acceptsMainDevice("PHONE")).isFalse();
         assertThat(Plan.BUSINESS.acceptsMainDevice("OSMAND")).isFalse();
-        assertThat(Plan.FLEET.acceptsMainDevice("COBAN")).isTrue();
+        assertThat(Plan.FLEET.acceptsMainDevice("GT06")).isTrue();
     }
 }

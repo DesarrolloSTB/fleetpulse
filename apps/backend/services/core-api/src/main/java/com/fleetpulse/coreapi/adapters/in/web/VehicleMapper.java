@@ -31,6 +31,7 @@ final class VehicleMapper {
                 live.recordedAt().atOffset(ZoneOffset.UTC))
                 .speed(decimal(live.speed()))
                 .heading(decimal(live.heading()))
+                .ignition(live.ignition())
                 .online(live.online());
     }
 

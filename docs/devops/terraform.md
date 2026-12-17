@@ -16,6 +16,8 @@ browser ──HTTPS──> ALB (ACM *.fleetpulse.systems, us-east-1)
                     ├─ host fleetpulse.systems           -> tg PROD -> ASG PROD (1-3 EC2, one per AZ)
                     ├─ host www.fleetpulse.systems       -> 301 to fleetpulse.systems
                     └─ anything else                     -> 404
+GS10G ──TCP 5023──> gps.fleetpulse.systems (DNS only) ──> Elastic IP of the environment ──> gps-gateway
+
 each EC2 replica: Caddy :80 -> Keycloak, api-gateway, core-api, gps-gateway,
                   assistant, n8n, fleet-app (infra/compose.<env>.yaml + compose.aws.yaml)
 shared state per environment:
@@ -53,13 +55,13 @@ the login flow.
 
 Gateway endpoints for S3 and DynamoDB keep that traffic inside AWS. There is
 **no NAT gateway** (about 33 USD a month): the replicas sit in public subnets
-with a public IP for egress only, and their security group accepts port 80
-from the ALB security group and nothing else.
+with a public IP, and their security group accepts port 80 from the ALB
+security group and port 5023 from the GPS trackers, and nothing else.
 
 | Security group | Inbound |
 | --- | --- |
 | `fleetpulse-alb` | 80, 443 from `0.0.0.0/0` |
-| `fleetpulse-<env>-ec2` | 80 from `fleetpulse-alb` only |
+| `fleetpulse-<env>-ec2` | 80 from `fleetpulse-alb` only; 5023 (GS10G, raw TCP) from `0.0.0.0/0` |
 | `fleetpulse-<env>-data` | 5432 and 6379 from `fleetpulse-<env>-ec2` only |
 
 QA replicas cannot reach PROD data and vice versa.
@@ -76,7 +78,8 @@ There are no AWS credentials in CI. Every replica runs
 3. logs in to Docker Hub with `/fleetpulse/<env>/dockerhub/{USERNAME,TOKEN}` only when a token is set (the repositories are public);
 4. on first run, creates the `keycloak` database and applies
    `infra/db/postgres/schema.sql` on RDS (idempotent);
-5. `docker compose pull` and `up -d` with `compose.<env>.yaml` + `compose.aws.yaml`.
+5. `docker compose pull` and `up -d` with `compose.<env>.yaml` + `compose.aws.yaml`;
+6. takes the Elastic IP of the GPS trackers when no other replica has it.
 
 So a merge to `test` builds the `<svc>-qa` images (`deploy.yml`) and the QA
 replicas pick them up within 5 minutes; merging `test` into `main` does the
@@ -155,15 +158,15 @@ terraform apply
 
 ### 4.3 Manual steps after `apply`
 
-1. **DNS at Name.com** (the domain's DNS stays there; ACM was validated with
-   a CNAME there). Point the records at `terraform output alb_dns_name` of
-   `envs/shared`:
+1. **DNS at Cloudflare.** `<alb_dns_name>` is `terraform output alb_dns_name` of
+   `envs/shared` and `<gps_public_ip>` is `terraform output gps_public_ip` of `envs/qa`:
 
-   | Host | Type | Value |
-   | --- | --- | --- |
-   | `@` | ANAME (ALIAS) | `<alb_dns_name>` |
-   | `www` | CNAME | `<alb_dns_name>` |
-   | `qa` | CNAME | `<alb_dns_name>` |
+   | Host | Type | Value | Proxy |
+   | --- | --- | --- | --- |
+   | `@` | CNAME | `<alb_dns_name>` | Proxied |
+   | `www` | CNAME | `<alb_dns_name>` | Proxied |
+   | `qa` | CNAME | `<alb_dns_name>` | Proxied |
+   | `gps` | A | `<gps_public_ip>` | DNS only: the proxy does not carry raw TCP |
 
 2. **MongoDB.** With the default `mongo_mode = "ec2"` nothing is manual:
    Terraform creates one MongoDB instance per environment (`mongo:8.0.38` on

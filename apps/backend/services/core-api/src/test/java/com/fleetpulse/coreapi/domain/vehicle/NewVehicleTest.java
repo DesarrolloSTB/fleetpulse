@@ -14,6 +14,6 @@ class NewVehicleTest {
     }
 
     private static NewVehicle withOwnership(String ownership) {
-        return new NewVehicle("PBA-1234", "Hino", null, null, "350000000000009", "COBAN", ownership);
+        return new NewVehicle("PBA-1234", "Hino", null, null, "350000000000009", "GT06", ownership);
     }
 }

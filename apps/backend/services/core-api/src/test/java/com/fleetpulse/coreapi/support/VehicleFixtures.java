@@ -46,7 +46,7 @@ public final class VehicleFixtures {
         f.vehicle(f.vehicleA3, f.accountA, "A-003", "Without GPS", f.driverA, f.ownerA);
         f.vehicle(f.vehicleB1, f.accountB, "B-001", "NPR", null, null);
         f.device(f.vehicleA1, "350000000000001", "PHONE", "BOUGHT", "INSTALLED");
-        f.device(f.vehicleA2, "350000000000002", "COBAN", "RENTED", "PENDING");
+        f.device(f.vehicleA2, "350000000000002", "GT06", "RENTED", "PENDING");
         f.device(f.vehicleB1, "350000000000003", "OSMAND", "CUSTOMER", "INSTALLED");
         return f;
     }
