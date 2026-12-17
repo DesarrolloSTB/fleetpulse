@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@fleetpulse/ui";
 import { useSession } from "./auth/useSession";
 import type { Me } from "./model/user";
+import type { Vehicle } from "./model/vehicle";
 import { fetchMe } from "./services/userService";
 import bellIcon from "./assets/bell.svg";
 import { AppShell, TopBar, menuFor, type Page } from "./shell/AppShell";
@@ -33,7 +34,7 @@ const PLANS: Record<Me["plan"], string> = { PERSONAL: "Personal", FLEET: "Fleet"
 
 // Figma operator app screens 4 (Live map) and 11 (Vehicles), both fed by the same hooks.
 function VehiclesPage({ page, title, accessToken, me, onSignIn }: VehiclesPageProps) {
-  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Vehicle | "new" | null>(null);
   const [query, setQuery] = useState("");
   const vehicles = useVehicleList(accessToken);
   const connected = useLivePositions(accessToken, vehicles.rows.map((row) => row.id));
@@ -47,6 +48,7 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn }: VehiclesPagePr
       rows={vehicles.rows}
       onRetry={vehicles.retry}
       onSignIn={onSignIn}
+      onEdit={isAdmin ? (id) => setEditing(vehicles.data.find((vehicle) => vehicle.id === id) ?? null) : undefined}
     />
   );
 
@@ -68,15 +70,23 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn }: VehiclesPagePr
       <>
         <TopBar title={title}>
           <span className="fp-topbar__count">{total} vehicles</span>
-          {/* Only the account admin can add vehicles (FTW-175); the API checks it again. */}
+          {/* Only the account admin can add and edit vehicles (FTW-175, FTW-193); the API checks it again. */}
           {isAdmin && (
-            <Button type="button" onClick={() => setAdding(true)}>
+            <Button type="button" onClick={() => setEditing("new")}>
               Add vehicle
             </Button>
           )}
         </TopBar>
         <div className="fp-content">{list}</div>
-        {adding && <AddVehicleForm accessToken={accessToken} onClose={() => setAdding(false)} />}
+        {editing && (
+          <AddVehicleForm
+            // A new key resets the form when another vehicle is opened.
+            key={editing === "new" ? "new" : editing.id}
+            accessToken={accessToken}
+            vehicle={editing === "new" ? undefined : editing}
+            onClose={() => setEditing(null)}
+          />
+        )}
       </>
     );
   }
