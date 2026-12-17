@@ -51,6 +51,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-170.md`](FTW-170.md) | GT06 device type and TCP login of the GS10G tracker |
 | [`FTW-175.md`](FTW-175.md) | Add vehicle form for the account admin (web) |
 | [`FTW-177.md`](FTW-177.md) | Users screen for the account admin (web) |
+| [`FTW-190.md`](FTW-190.md) | Spike: GT06 packets of the WanWay GS10G tracker |
 
 ## How to use it
 
