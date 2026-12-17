@@ -6,6 +6,7 @@ import { ErrorBoundary } from "@sentry/react";
 import "@fleetpulse/ui/styles.css";
 import "./app.css";
 import { App } from "./App";
+import { PLANS_URL, SignupPage, planFrom } from "./features/signup/SignupPage";
 import { oidcConfig } from "./auth/oidcConfig";
 import { loadConfig } from "./config/runtimeConfig";
 import { initSentry } from "./observability/sentry";
@@ -18,16 +19,28 @@ async function start() {
   initSentry(config);
 
   const queryClient = new QueryClient();
+  // The sign-up page is public: it is not wrapped by the Keycloak auto sign-in (FTW-185).
+  const signup = window.location.pathname.endsWith("/signup");
+  const plan = planFrom(window.location.search);
+  if (signup && plan === null) {
+    // There is no sign-up without a plan: back to the plans of the landing.
+    window.location.replace(PLANS_URL);
+    return;
+  }
 
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       {/* Reports render errors to Sentry; a no-op when Sentry is off. */}
       <ErrorBoundary fallback={<p role="alert">Something went wrong. Reload the page to try again.</p>}>
-        <AuthProvider {...oidcConfig(config, window.location.origin, import.meta.env.BASE_URL)}>
-          <QueryClientProvider client={queryClient}>
-            <App />
-          </QueryClientProvider>
-        </AuthProvider>
+        <QueryClientProvider client={queryClient}>
+          {signup && plan ? (
+            <SignupPage plan={plan} />
+          ) : (
+            <AuthProvider {...oidcConfig(config, window.location.origin, import.meta.env.BASE_URL)}>
+              <App />
+            </AuthProvider>
+          )}
+        </QueryClientProvider>
       </ErrorBoundary>
     </StrictMode>,
   );
