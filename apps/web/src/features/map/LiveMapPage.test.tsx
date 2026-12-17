@@ -29,7 +29,7 @@ const row = (id: string, plate: string, status: VehicleRow["status"]): VehicleRo
   ignition: null,
 });
 
-const rows = [row("1", "PBA-1234", "online"), row("2", "PBB-5678", "offline"), row("3", "PCC-90", "no-data")];
+const rows = [row("1", "PBA-1234", "online"), row("2", "PBB-5678", "offline"), row("3", "PCC-90", "no-data"), row("4", "PDD-12", "parked")];
 
 function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
   render(
@@ -89,6 +89,9 @@ describe("LiveMapPage", () => {
 
     fireEvent.change(filter, { target: { value: "no-signal" } });
     expect(plates()).toEqual(["PBB-5678", "PCC-90"]);
+
+    fireEvent.change(filter, { target: { value: "parked" } });
+    expect(plates()).toEqual(["PDD-12"]);
   });
 
   it("hides History and Statistics from a driver", () => {

@@ -19,6 +19,9 @@ export interface VehicleRow {
 
 const NO_VALUE = "—";
 
+/** core-api decides the status (FTW-195); the web only picks the badge. */
+const BADGES = { ONLINE: "online", PARKED: "parked", NO_SIGNAL: "offline" } as const;
+
 function formatTime(iso: string, locale?: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return NO_VALUE;
@@ -33,7 +36,7 @@ export function toVehicleRow(vehicle: Vehicle, locale?: string): VehicleRow {
     plate: vehicle.plate,
     model: vehicle.model,
     deviceType: vehicle.device.type,
-    status: live === null ? "no-data" : live.online ? "online" : "offline",
+    status: live === null ? "no-data" : BADGES[live.status ?? "NO_SIGNAL"],
     speed: live?.speed == null ? NO_VALUE : `${Math.round(live.speed)} km/h`,
     lastPosition: live === null ? "Never reported" : formatTime(live.recordedAt, locale),
     position: live === null ? null : [live.lat, live.lon],
