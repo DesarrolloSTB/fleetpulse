@@ -47,7 +47,7 @@
         "placeholder": "How do you track your fleet today?"
       },
       "formSubmitLabel": "Send message",
-      "footerText": "GPS fleet tracking for freight companies: live map, alerts, customer links and remote commands.",
+      "footerText": "GPS fleet tracking for freight companies: live map, alerts, customer links.",
       "footerColumns": [
         {
           "title": "Product",
