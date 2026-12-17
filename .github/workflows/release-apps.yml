@@ -1,9 +1,11 @@
 # Release Tauri Apps (Windows & Android) - FTW-91
 #
-# Builds installable Windows (.exe, .msi) and signed Android (.apk) variants of
-# apps/web and publishes them to a GitHub Release:
-#   - push to `test` -> QA pre-release (`fleet-qa-v<MAJOR>.<MINOR>.<run_number>`)
-#   - push to `main` -> PROD release (`fleet-v<VERSION>`)
+#   - push to `test` -> builds Windows (.exe, .msi) and signed Android (.apk)
+#                       variants of apps/web and publishes a QA pre-release
+#                       (`fleet-qa-v<MAJOR>.<MINOR>.<run_number>`).
+#   - push to `main` -> creates/publishes only the PROD GitHub Release & tag
+#                       (`fleet-v<VERSION>`) without building binaries in CI;
+#                       installers/APKs are compiled and uploaded manually.
 #
 # All actions are pinned to a full commit SHA matching ci.yml / deploy.yml.
 
@@ -13,6 +15,7 @@ on:
   push:
     branches: [test, main]
     paths:
+      - 'VERSION'
       - 'apps/web/**'
       - 'packages/**'
       - 'pnpm-lock.yaml'
@@ -106,11 +109,16 @@ jobs:
           elif [ "$existing" = "true" ]; then
             echo "Reusing existing draft release $TAG."
           else
+            if [ "$ENV_NAME" = "prod" ]; then
+              notes="Release ${VERSION} from commit ${GITHUB_SHA:0:7} (manual desktop/mobile build upload)."
+            else
+              notes="Automated $ENV_NAME build from commit ${GITHUB_SHA:0:7}."
+            fi
             flags=(
               --draft
               --target "$GITHUB_SHA"
               --title "$PRODUCT_NAME $VERSION"
-              --notes "Automated $ENV_NAME build from commit ${GITHUB_SHA:0:7}."
+              --notes "$notes"
             )
             if [ "$PRERELEASE" = "true" ]; then
               flags+=(--prerelease)
@@ -122,6 +130,7 @@ jobs:
   windows:
     name: Build Windows installers
     needs: prepare
+    if: needs.prepare.outputs.env == 'qa'
     runs-on: windows-latest
     permissions:
       contents: write
@@ -230,6 +239,7 @@ jobs:
   android:
     name: Build signed Android APK
     needs: prepare
+    if: needs.prepare.outputs.env == 'qa'
     runs-on: ubuntu-latest
     environment: ${{ needs.prepare.outputs.env }}
     permissions:
@@ -400,6 +410,7 @@ jobs:
   publish:
     name: Publish release
     needs: [prepare, windows, android]
+    if: ${{ !failure() && !cancelled() && needs.prepare.result == 'success' }}
     runs-on: ubuntu-latest
     environment: ${{ needs.prepare.outputs.env }}
     permissions:
@@ -409,6 +420,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
     steps:
       - name: Smoke check target environment
+        if: needs.prepare.outputs.env == 'qa'
         env:
           ORIGIN: ${{ needs.prepare.outputs.origin }}
         run: |
