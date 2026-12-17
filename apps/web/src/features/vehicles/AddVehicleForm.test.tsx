@@ -20,7 +20,6 @@ function fillAndSend() {
   fireEvent.change(screen.getByLabelText("Plate"), { target: { value: " PBA-5678 " } });
   fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Hino 500" } });
   fireEvent.change(screen.getByLabelText("IMEI of the GPS device"), { target: { value: "864512043218876" } });
-  fireEvent.change(screen.getByLabelText("GPS origin"), { target: { value: "RENTED" } });
   fireEvent.click(screen.getByRole("button", { name: "Add vehicle" }));
   return { onClose, invalidate };
 }
@@ -32,14 +31,14 @@ describe("AddVehicleForm", () => {
   });
 
   it("sends the vehicle, refreshes the list and closes", async () => {
-    createMock.mockResolvedValue({ plate: "PBA-5678", model: "Hino 500", device: { imei: "1", type: "GT06", ownership: "RENTED" } });
+    createMock.mockResolvedValue({ plate: "PBA-5678", model: "Hino 500", device: { imei: "1", type: "GT06", ownership: "BOUGHT" } });
     const { onClose, invalidate } = fillAndSend();
 
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(createMock).toHaveBeenCalledWith("t", {
       plate: "PBA-5678",
       model: "Hino 500",
-      device: { imei: "864512043218876", type: "GT06", ownership: "RENTED" },
+      device: { imei: "864512043218876", type: "GT06", ownership: "BOUGHT" },
     });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["vehicles"] });
   });
@@ -56,5 +55,27 @@ describe("AddVehicleForm", () => {
 
     expect((await screen.findByRole("alert")).textContent).toBe(message);
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  // FTW-193: the phone can be the GPS in every plan, so the form is the same for all plans.
+  it("offers the WanWay GS10G and the phone as GPS", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AddVehicleForm accessToken="t" onClose={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    const select = screen.getByLabelText("GPS device");
+    expect(Array.from(select.querySelectorAll("option"), (option) => option.textContent)).toEqual(["WanWay GS10G", "Phone"]);
+  });
+
+  it("shows the GPS origin as bought from FleetPulse, but not for a phone", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AddVehicleForm accessToken="t" onClose={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByLabelText<HTMLInputElement>("GPS origin").value).toBe("Bought from FleetPulse");
+    fireEvent.change(screen.getByLabelText("GPS device"), { target: { value: "PHONE" } });
+    expect(screen.queryByLabelText("GPS origin")).toBeNull();
   });
 });
