@@ -1,20 +1,21 @@
 package com.fleetpulse.gpsgateway.adapters.in.tcp;
 
+import static com.fleetpulse.gpsgateway.adapters.in.tcp.Gt06Packets.ALARM;
+import static com.fleetpulse.gpsgateway.adapters.in.tcp.Gt06Packets.ENGINE_OFF;
+import static com.fleetpulse.gpsgateway.adapters.in.tcp.Gt06Packets.ENGINE_ON;
+import static com.fleetpulse.gpsgateway.adapters.in.tcp.Gt06Packets.ENGINE_ON_ACK;
+import static com.fleetpulse.gpsgateway.adapters.in.tcp.Gt06Packets.LOGIN;
+import static com.fleetpulse.gpsgateway.adapters.in.tcp.Gt06Packets.LOGIN_ACK;
+import static com.fleetpulse.gpsgateway.adapters.in.tcp.Gt06Packets.read;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.io.ByteArrayInputStream;
-import java.io.DataInputStream;
 import java.io.IOException;
 import java.net.ProtocolException;
 import java.util.HexFormat;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** The packets are the examples of docs/specs/FTW-190.md, with an invented IMEI. */
 class Gt06FrameTest {
-    static final String LOGIN = "78780d0103500000000000990001d6f00d0a";
-    static final String LOGIN_ACK = "787805010001d9dc0d0a";
 
     @Test
     void readsTheImeiOfALogin() throws IOException {
@@ -28,8 +29,7 @@ class Gt06FrameTest {
     @Test
     void theAckRepeatsTheTypeAndTheSerial() throws IOException {
         assertThat(read(LOGIN).orElseThrow().ack()).isEqualTo(HexFormat.of().parseHex(LOGIN_ACK));
-        assertThat(read("78780a1306060411020004c5de0d0a").orElseThrow().ack())
-                .isEqualTo(HexFormat.of().parseHex("787805130004be5c0d0a"));
+        assertThat(read(ENGINE_ON).orElseThrow().ack()).isEqualTo(HexFormat.of().parseHex(ENGINE_ON_ACK));
     }
 
     @Test
@@ -60,7 +60,11 @@ class Gt06FrameTest {
         assertThatThrownBy(frame::imei).isInstanceOf(ProtocolException.class);
     }
 
-    private static Optional<Gt06Frame> read(String hex) throws IOException {
-        return Gt06Frame.read(new DataInputStream(new ByteArrayInputStream(HexFormat.of().parseHex(hex))));
+    @Test
+    void theStatusAndTheAlarmTellIfTheEngineIsOn() throws IOException {
+        assertThat(read(ENGINE_ON).orElseThrow().ignition()).isTrue();
+        assertThat(read(ENGINE_OFF).orElseThrow().ignition()).isFalse();
+        assertThat(read(ALARM).orElseThrow().ignition()).isTrue();
+        assertThatThrownBy(read(LOGIN_ACK).orElseThrow()::ignition).isInstanceOf(ProtocolException.class);
     }
 }
