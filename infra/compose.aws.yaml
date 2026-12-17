@@ -1,0 +1,116 @@
+# =============================================================================
+# FleetPulse - AWS replica override (FTW-48)
+#
+# Layered on top of compose.qa.yaml or compose.prod.yaml on the EC2 replicas
+# that sit behind the shared ALB (infra/terraform/modules/environment):
+#
+#   docker compose --env-file /opt/fleetpulse/.env \
+#     -f infra/compose.<env>.yaml -f infra/compose.aws.yaml up -d
+#
+# What changes compared to the single-host setup:
+#   - postgres, mongodb and redis do not run: every replica shares RDS,
+#     MongoDB Atlas and ElastiCache, so the replicas stay stateless.
+#   - Caddy serves plain HTTP on :80; the ALB ends TLS with the ACM certificate.
+#   - Keycloak uses a local cache; user sessions persist in PostgreSQL and the
+#     ALB keeps a browser on one replica during the login flow (stickiness).
+#   - RDS PostgreSQL 16 forces TLS, hence sslmode=require.
+#
+# Every value comes from the .env built from SSM /fleetpulse/<env>/env/*.
+# Requires Docker Compose 2.24+ (!override / !reset).
+# =============================================================================
+
+x-redis: &redis
+  SPRING_DATA_REDIS_HOST: "${REDIS_HOST:?Define REDIS_HOST}"
+  SPRING_DATA_REDIS_PORT: "6379"
+  SPRING_DATA_REDIS_PASSWORD: "${REDIS_PASSWORD:?Define REDIS_PASSWORD}"
+  # ElastiCache has encryption in transit enabled.
+  SPRING_DATA_REDIS_SSL_ENABLED: "true"
+
+x-datasource: &datasource
+  SPRING_DATASOURCE_URL: "jdbc:postgresql://${DB_HOST:?Define DB_HOST}:5432/${POSTGRES_DB:-fleetpulse}?sslmode=require"
+  SPRING_DATASOURCE_USERNAME: "${POSTGRES_USER:?Define POSTGRES_USER}"
+  SPRING_DATASOURCE_PASSWORD: "${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}"
+
+services:
+  postgres:
+    profiles: ["local-data"]
+
+  mongodb:
+    profiles: ["local-data"]
+
+  redis:
+    profiles: ["local-data"]
+
+  keycloak:
+    environment:
+      KC_DB_URL: "jdbc:postgresql://${DB_HOST:?Define DB_HOST}:5432/keycloak?sslmode=require"
+      KC_CACHE: local
+    # Rendered by fleetpulse-sync with PUBLIC_HOSTNAME and KEYCLOAK_BACKEND_SECRET expanded
+    # (Keycloak 26 --import-realm does not expand ${env.*} placeholders on its own).
+    volumes: !override
+      - /opt/fleetpulse/keycloak:/opt/keycloak/data/import:ro
+    depends_on: !reset {}
+
+  core-api:
+    environment: !override
+      <<: [*datasource, *redis]
+      SPRING_PROFILES_ACTIVE: "${APP_ENV:?Define APP_ENV}"
+      SPRING_MONGODB_URI: "${MONGODB_URI:?Define MONGODB_URI}"
+      SPRING_MONGODB_DATABASE: fleetpulse
+      KEYCLOAK_ISSUER_URI: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME}/auth/realms/fleetpulse"
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/auth/realms/fleetpulse/protocol/openid-connect/certs
+      CORS_ALLOWED_ORIGINS: "https://${PUBLIC_HOSTNAME},http://tauri.localhost,tauri://localhost,http://localhost:1420"
+      KEYCLOAK_BACKEND_SECRET: "${KEYCLOAK_BACKEND_SECRET:?Define KEYCLOAK_BACKEND_SECRET}"
+      N8N_WEBHOOK_URL: http://n8n:5678/webhook
+      AWS_REGION: "${AWS_REGION:-us-east-1}"
+      DYNAMODB_ENDPOINT: ""
+      DYNAMODB_AUDIT_TABLE: "${DYNAMODB_AUDIT_TABLE:?Define DYNAMODB_AUDIT_TABLE}"
+      SQS_VECTOR_SYNC_URL: "${SQS_VECTOR_SYNC_URL:-}"
+      PUBLIC_BASE_URL: "https://${PUBLIC_HOSTNAME}"
+      SENTRY_DSN: "${SENTRY_DSN:-}"
+      SENTRY_ENVIRONMENT: "${APP_ENV}"
+      TZ: "${TZ:-America/Guayaquil}"
+    depends_on: !override
+      keycloak:
+        condition: service_healthy
+
+  gps-gateway:
+    environment: !override
+      <<: [*datasource, *redis]
+      SPRING_PROFILES_ACTIVE: "${APP_ENV:?Define APP_ENV}"
+      SPRING_DATA_MONGODB_URI: "${MONGODB_URI:?Define MONGODB_URI}"
+      SPRING_DATA_MONGODB_DATABASE: fleetpulse
+      RETENTION_DAYS_OVERRIDE: "${RETENTION_DAYS_OVERRIDE:-}"
+      COBAN_PORT: "5001"
+      TZ: "${TZ:-America/Guayaquil}"
+    depends_on: !reset {}
+
+  api-gateway:
+    environment:
+      <<: *redis
+    depends_on: !override
+      core-api:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  assistant:
+    environment:
+      <<: *datasource
+    depends_on: !override
+      core-api:
+        condition: service_healthy
+
+  cms:
+    environment:
+      DATABASE_HOST: "${DB_HOST:?Define DB_HOST}"
+      # RDS forces TLS (FTW-58); the CA bundle ships in the CMS image (FTW-169).
+      DATABASE_SSL: "true"
+      DATABASE_SSL_CA: /etc/ssl/rds-global-bundle.pem
+    # Uploads stay on each replica; keep images in the seed or move uploads to S3 later.
+    depends_on: !reset {}
+
+  caddy:
+    # TLS ends at the ALB: only plain HTTP, reachable from the ALB only (sg-ec2).
+    ports: !override
+      - "80:80"

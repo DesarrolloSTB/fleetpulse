@@ -1,0 +1,18 @@
+{
+  "collectionName": "components_shared_form_fields",
+  "info": {
+    "displayName": "Form field",
+    "icon": "pencil",
+    "description": "Label and placeholder of one field of the contact form"
+  },
+  "options": {},
+  "attributes": {
+    "label": {
+      "type": "string",
+      "required": true
+    },
+    "placeholder": {
+      "type": "string"
+    }
+  }
+}

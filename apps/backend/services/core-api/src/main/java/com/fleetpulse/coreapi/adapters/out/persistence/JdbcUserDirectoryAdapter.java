@@ -1,0 +1,151 @@
+package com.fleetpulse.coreapi.adapters.out.persistence;
+
+import com.fleetpulse.coreapi.application.port.out.UserDirectoryPort;
+import com.fleetpulse.coreapi.application.usecase.UserManagementRejected;
+import com.fleetpulse.coreapi.domain.user.ManagedRole;
+import com.fleetpulse.coreapi.domain.user.ManagedUser;
+import com.fleetpulse.coreapi.domain.user.NewUser;
+import com.fleetpulse.coreapi.domain.user.UserIdentity;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+@Repository
+public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
+    private final JdbcClient jdbc;
+
+    public JdbcUserDirectoryAdapter(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    private static final String USERS = """
+            SELECT p.id, p.keycloak_id, p.name, p.email, p.role, p.can_stop_engine,
+                   ARRAY(SELECT v.id FROM vehicle v WHERE v.account_id = p.account_id
+                         AND ((p.role = 'DRIVER' AND v.driver_id = p.id)
+                           OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id))
+                         ORDER BY v.id) AS vehicles
+            FROM user_profile p
+            WHERE p.account_id = :account AND p.role IN ('DRIVER', 'VEHICLE_OWNER')
+            """;
+
+    private UserIdentity entry(ResultSet row, int index) throws SQLException {
+        UUID[] vehicles = (UUID[]) row.getArray("vehicles").getArray();
+        ManagedUser user = new ManagedUser(row.getObject("id", UUID.class), row.getString("name"),
+                row.getString("email"), ManagedRole.valueOf(row.getString("role")),
+                row.getBoolean("can_stop_engine"), Arrays.asList(vehicles));
+        return new UserIdentity(user, row.getString("keycloak_id"));
+    }
+
+    @Override
+    public List<ManagedUser> list(UUID accountId) {
+        return jdbc.sql(USERS + " ORDER BY p.name, p.id").param("account", accountId)
+                .query(this::entry).list().stream().map(UserIdentity::user).toList();
+    }
+
+    @Override
+    public Optional<UserIdentity> find(UUID accountId, UUID userId) {
+        return jdbc.sql(USERS + " AND p.id = :id").param("account", accountId).param("id", userId)
+                .query(this::entry).optional();
+    }
+
+    @Override
+    @Transactional
+    public <T> T withLockedUser(UUID accountId, UUID userId, Function<UserIdentity, T> mutation) {
+        UserIdentity user = jdbc.sql(USERS + " AND p.id = :id FOR UPDATE OF p")
+                .param("account", accountId).param("id", userId).query(this::entry).optional()
+                .orElseThrow(() -> new UserManagementRejected(UserManagementRejected.Reason.USER_NOT_FOUND));
+        return mutation.apply(user);
+    }
+
+    @Override
+    public ManagedUser update(UUID accountId, UUID userId, NewUser user) {
+        try {
+            jdbc.sql("""
+                    UPDATE user_profile SET name = :name, email = :email, can_stop_engine = :permission
+                    WHERE id = :id AND account_id = :account AND role = :role
+                    """).param("name", user.name()).param("email", user.email()).param("permission", user.canStopEngine())
+                    .param("id", userId).param("account", accountId).param("role", user.role().name()).update();
+        } catch (DuplicateKeyException takenEmail) {
+            throw new UserManagementRejected(UserManagementRejected.Reason.EMAIL_TAKEN);
+        }
+        String column = assignmentColumn(user.role());
+        jdbc.sql("UPDATE vehicle SET " + column + " = NULL WHERE account_id = :account AND " + column + " = :id")
+                .param("account", accountId).param("id", userId).update();
+        assignVehicles(userId, accountId, user.role(), user.vehicleIds());
+        return new ManagedUser(userId, user.name(), user.email(), user.role(), user.canStopEngine(), user.vehicleIds());
+    }
+
+    @Override
+    public void delete(UUID accountId, UUID userId) {
+        try {
+            jdbc.sql("DELETE FROM user_profile WHERE account_id = :account AND id = :id")
+                    .param("account", accountId).param("id", userId).update();
+        } catch (DataIntegrityViolationException ex) {
+            throw new UserManagementRejected(UserManagementRejected.Reason.USER_IN_USE);
+        }
+    }
+
+    private static String assignmentColumn(ManagedRole role) {
+        return role == ManagedRole.DRIVER ? "driver_id" : "owner_id";
+    }
+
+    @Override
+    public boolean emailExists(String email) {
+        return jdbc.sql("SELECT COUNT(*) FROM user_profile WHERE email = :email")
+                .param("email", email).query(Integer.class).single() > 0;
+    }
+
+    @Override
+    public boolean vehiclesBelongTo(List<UUID> vehicleIds, UUID accountId) {
+        if (vehicleIds.isEmpty()) {
+            return true;
+        }
+        int found = jdbc.sql("SELECT COUNT(*) FROM vehicle WHERE account_id = :accountId AND id IN (:ids)")
+                .param("accountId", accountId).param("ids", vehicleIds).query(Integer.class).single();
+        return found == new HashSet<>(vehicleIds).size();
+    }
+
+    @Override
+    @Transactional
+    public ManagedUser save(UUID accountId, String keycloakId, NewUser user) {
+        UUID id = UUID.randomUUID();
+        int inserted = jdbc.sql("""
+                INSERT INTO user_profile (id, account_id, keycloak_id, role, name, email, can_stop_engine)
+                VALUES (:id, :accountId, :keycloakId, :role, :name, :email, :canStopEngine)
+                ON CONFLICT (email) DO NOTHING
+                """)
+                .param("id", id).param("accountId", accountId).param("keycloakId", keycloakId)
+                .param("role", user.role().name()).param("name", user.name()).param("email", user.email())
+                .param("canStopEngine", user.canStopEngine())
+                .update();
+        if (inserted == 0) {
+            throw new UserManagementRejected(UserManagementRejected.Reason.EMAIL_TAKEN);
+        }
+        assignVehicles(id, accountId, user.role(), user.vehicleIds());
+        return new ManagedUser(id, user.name(), user.email(), user.role(), user.canStopEngine(), user.vehicleIds());
+    }
+
+    /** A driver goes to {@code vehicle.driver_id}, a vehicle owner to {@code vehicle.owner_id}. */
+    private void assignVehicles(UUID userId, UUID accountId, ManagedRole role, List<UUID> vehicleIds) {
+        if (vehicleIds.isEmpty()) {
+            return;
+        }
+        String column = assignmentColumn(role);
+        int assigned = jdbc.sql("UPDATE vehicle SET " + column + " = :userId WHERE account_id = :accountId AND id IN (:ids)")
+                .param("userId", userId).param("accountId", accountId).param("ids", vehicleIds)
+                .update();
+        if (assigned != new HashSet<>(vehicleIds).size()) {
+            throw new UserManagementRejected(UserManagementRejected.Reason.UNKNOWN_VEHICLE);
+        }
+    }
+}

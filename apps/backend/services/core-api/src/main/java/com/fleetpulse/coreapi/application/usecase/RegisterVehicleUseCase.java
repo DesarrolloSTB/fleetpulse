@@ -1,0 +1,61 @@
+package com.fleetpulse.coreapi.application.usecase;
+
+import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.DEVICE_NOT_ALLOWED;
+import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.IMEI_TAKEN;
+import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.NO_ACCOUNT;
+import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.PLAN_LIMIT_REACHED;
+import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.PLATE_TAKEN;
+import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.UNKNOWN_USER;
+
+import com.fleetpulse.coreapi.application.port.out.AccountPort;
+import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
+import com.fleetpulse.coreapi.domain.account.Account;
+import com.fleetpulse.coreapi.domain.account.Plan;
+import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
+
+/**
+ * Registers a vehicle in the account of the admin (FTW-116, US-03 #1 to #4). The account comes
+ * from the user, never from the request, so nobody can add a vehicle to another account.
+ */
+public class RegisterVehicleUseCase {
+    private final AccountPort accounts;
+    private final VehicleRegistryPort registry;
+
+    public RegisterVehicleUseCase(AccountPort accounts, VehicleRegistryPort registry) {
+        this.accounts = accounts;
+        this.registry = registry;
+    }
+
+    public VehicleSummary register(String subject, NewVehicle vehicle) {
+        Account account = accounts.findBySubject(subject)
+                .orElseThrow(() -> new VehicleRegistrationRejected(NO_ACCOUNT));
+        Plan plan = account.plan();
+        if (!plan.acceptsMainDevice(vehicle.deviceType())) {
+            throw new VehicleRegistrationRejected(DEVICE_NOT_ALLOWED);
+        }
+        if (!driverAndOwnerBelongTo(account, vehicle)) {
+            throw new VehicleRegistrationRejected(UNKNOWN_USER);
+        }
+        if (!plan.allowsAnotherVehicle(registry.countByAccount(account.id()))) {
+            throw new VehicleRegistrationRejected(PLAN_LIMIT_REACHED,
+                    Map.of("maxVehicles", plan.maxVehicles().getAsInt()));
+        }
+        if (registry.plateExists(vehicle.plate())) {
+            throw new VehicleRegistrationRejected(PLATE_TAKEN);
+        }
+        if (registry.imeiExists(vehicle.imei())) {
+            throw new VehicleRegistrationRejected(IMEI_TAKEN);
+        }
+        return registry.save(account.id(), vehicle);
+    }
+
+    private boolean driverAndOwnerBelongTo(Account account, NewVehicle vehicle) {
+        return Stream.of(vehicle.driverId(), vehicle.ownerId())
+                .filter(Objects::nonNull)
+                .allMatch(userId -> registry.isUserOfAccount(userId, account.id()));
+    }
+}

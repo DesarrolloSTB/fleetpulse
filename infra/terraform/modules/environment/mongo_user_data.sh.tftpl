@@ -1,0 +1,63 @@
+#!/bin/bash
+# FleetPulse MongoDB host bootstrap (FTW-48), Amazon Linux 2023.
+# Rendered by Terraform (templatefile): env=${env}, branch=${git_branch}.
+#
+# 1. Waits for the data EBS volume, formats it once (XFS) and mounts it on /data.
+# 2. Downloads infra/db/mongo/10-init-mongo.js and 20-init-users.js from the branch
+#    (falls back to `test` while the branch does not have them yet).
+# 3. Runs mongo:8.0.38 with the data directory on the volume. The init scripts
+#    only run when the data directory is empty, i.e. on the very first boot.
+#
+# Passwords come from SSM (/fleetpulse/${env}/mongo/*), never from this file.
+set -euo pipefail
+exec > >(tee -a /var/log/fleetpulse-mongo-bootstrap.log) 2>&1
+echo "mongo bootstrap start $(date -Is)"
+
+dnf install -y docker
+systemctl enable --now docker
+
+# The NVMe device of an EBS volume is named after the volume id.
+DEV=/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_${volume_id}
+for i in $(seq 1 60); do
+  [ -e "$DEV" ] && break
+  echo "waiting for the data volume ($i)"
+  sleep 5
+done
+[ -e "$DEV" ] || { echo "data volume never appeared"; exit 1; }
+
+if ! blkid "$DEV" >/dev/null 2>&1; then
+  mkfs.xfs "$DEV"
+fi
+mkdir -p /data
+UUID=$(blkid -s UUID -o value "$DEV")
+grep -q "$UUID" /etc/fstab || echo "UUID=$UUID /data xfs defaults,nofail 0 2" >> /etc/fstab
+mountpoint -q /data || mount /data
+mkdir -p /data/mongo /opt/mongo-init
+
+for f in 10-init-mongo.js 20-init-users.js; do
+  curl -fsSL "${repo_raw}/${git_branch}/infra/db/mongo/$f" -o "/opt/mongo-init/$f" \
+    || curl -fsSL "${repo_raw}/test/infra/db/mongo/$f" -o "/opt/mongo-init/$f"
+done
+
+ssm() {
+  aws ssm get-parameter --region "${region}" --name "/fleetpulse/${env}/mongo/$1" \
+    --with-decryption --query Parameter.Value --output text
+}
+ROOT_PASSWORD=$(ssm ROOT_PASSWORD)
+APP_PASSWORD=$(ssm APP_PASSWORD)
+
+docker rm -f mongo >/dev/null 2>&1 || true
+docker run -d --name mongo --restart unless-stopped \
+  -p 27017:27017 \
+  -v /data/mongo:/data/db \
+  -v /opt/mongo-init:/docker-entrypoint-initdb.d:ro \
+  -e MONGO_INITDB_ROOT_USERNAME=root \
+  -e MONGO_INITDB_ROOT_PASSWORD="$ROOT_PASSWORD" \
+  -e MONGO_INITDB_DATABASE=fleetpulse \
+  -e MONGO_APP_USERNAME=fleetpulse \
+  -e MONGO_APP_PASSWORD="$APP_PASSWORD" \
+  -e TZ=America/Guayaquil \
+  --log-opt max-size=10m --log-opt max-file=3 \
+  mongo:8.0.38 --wiredTigerCacheSizeGB 0.25
+
+echo "mongo bootstrap done $(date -Is)"

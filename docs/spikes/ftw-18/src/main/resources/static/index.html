@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>FTW-18 WebSocket spike</title>
+  <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7/bundles/stomp.umd.min.js"></script>
+</head>
+<body>
+  <h1>/topic/vehicle.1.position</h1>
+  <pre id="log">Connecting...</pre>
+  <script>
+    const log = document.getElementById("log");
+    const client = new StompJs.Client({ brokerURL: "ws://" + location.host + "/ws" });
+    client.onConnect = () => {
+      log.textContent = "";
+      client.subscribe("/topic/vehicle.1.position", (msg) => {
+        log.textContent = msg.body + "\n" + log.textContent;
+      });
+    };
+    client.activate();
+  </script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+/* FleetPulse design tokens, shared by every frontend (FTW-54, ADR-014). Names come from the
+   Figma variables; values follow the soft palette of the Operator app (FTW-135, Confluence 3. UX/UI).
+   Change a value here and every app follows. */
+:root {
+  /* Brand */
+  --color-brand-primary: #3b62ad;
+  --color-brand-primary-soft: #ecf1f9;
+  --color-brand-primary-tint: #dde6ff;
+
+  /* Text */
+  --color-text-brand: #3b62ad;
+  --color-text-primary: #1e2633;
+  --color-text-secondary: #4a5464;
+  --color-text-muted: #626d7c;
+  --color-text-on-brand: #ffffff;
+  --color-text-on-inverse: #f3f5f8;
+  --color-text-on-inverse-muted: #b4bfcf;
+
+  /* Backgrounds and surfaces */
+  --color-bg-page: #f7f8fa;
+  --color-bg-subtle: #f0f3f7;
+  --color-bg-inverse: #1f2b3d;
+  --color-bg-inverse-raised: #2a374b;
+  --color-surface-card: #ffffff;
+
+  /* Borders */
+  --color-border-default: #e2e6ec;
+  --color-border-strong: #cbd5e1;
+  --color-border-brand: #6a8bc8;
+  --color-border-inverse: #36445a;
+
+  /* Status */
+  --color-accent-live: #3aa6a3;
+  --color-status-success: #3c9468;
+  --color-status-success-text: #2a7150;
+  --color-status-success-bg: #eaf4ee;
+  --color-status-danger: #c65a54;
+  --color-status-danger-bg: #faedec;
+
+  /* Map states (FTW-65, WCAG 2.1 AA >= 4.5:1 on --color-bg-page and --color-bg-subtle) */
+  --color-map-normal: #15803d;
+  --color-map-no-signal: #475569;
+  --color-map-speeding: #c2410c;
+  --color-map-engine-on: #2563eb;
+  --color-map-sos: #b91c1c;
+
+  /* Shadows */
+  --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --shadow-raised: 0 16px 40px rgba(29, 56, 196, 0.22);
+
+  /* Fonts (each app loads the font files) */
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Sora", "Inter", system-ui, sans-serif;
+
+  /* Radius */
+  --radius-card: 12px;
+  --radius-button: 10px;
+}

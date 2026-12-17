@@ -1,0 +1,524 @@
+# =============================================================================
+# FleetPulseWeb - QA Environment (branch: test)
+# Image tags match infra/compose.yaml (pinned by FTW-32).
+# Usage:
+#   cp infra/.env.example infra/.env
+#   docker compose --env-file infra/.env -f infra/compose.qa.yaml up -d --build
+#
+# Only `caddy` publishes 80/443 and `gps-gateway` publishes 5001/TCP.
+# Short QA retention is controlled via RETENTION_DAYS_OVERRIDE in gps-gateway
+# when computing `expiresAt` (no qa-ttl.js needed on normal `positions` coll).
+# =============================================================================
+name: fleetpulse-qa
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-fleetpulse}"
+      POSTGRES_USER: "${POSTGRES_USER:?Define POSTGRES_USER in .env}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in .env}"
+      TZ: "${TZ:-America/Guayaquil}"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/init-keycloak.sql:/docker-entrypoint-initdb.d/00-init-keycloak.sql:ro
+      - ./db/init-cms.sql:/docker-entrypoint-initdb.d/01-init-cms.sql:ro
+      - ./db/postgres/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+    expose:
+      - "5432"
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - internal
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+
+  mongodb:
+    image: mongo:8.0.38
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: "${MONGO_INITDB_ROOT_USERNAME:?Define MONGO_INITDB_ROOT_USERNAME in .env}"
+      MONGO_INITDB_ROOT_PASSWORD: "${MONGO_INITDB_ROOT_PASSWORD:?Define MONGO_INITDB_ROOT_PASSWORD in .env}"
+      MONGO_INITDB_DATABASE: fleetpulse
+      MONGO_APP_USERNAME: "${MONGO_APP_USERNAME:-fleetpulse}"
+      MONGO_APP_PASSWORD: "${MONGO_APP_PASSWORD:?Define MONGO_APP_PASSWORD in .env}"
+      TZ: "${TZ:-America/Guayaquil}"
+    volumes:
+      - mongo-data:/data/db
+      - ./db/mongo:/docker-entrypoint-initdb.d:ro
+    expose:
+      - "27017"
+    healthcheck:
+      test: ['CMD-SHELL', 'mongosh --quiet -u "$$MONGO_INITDB_ROOT_USERNAME" -p "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --eval "db.runCommand({ ping: 1 }).ok" | grep -q 1']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - internal
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+
+  # `--maxmemory 192mb` (~75% of 256M limit) leaves headroom for Redis/AOF overhead and avoids OOM kill.
+  redis:
+    image: redis:7.4.12-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: "${REDIS_PASSWORD:?Define REDIS_PASSWORD in .env}"
+      TZ: "${TZ:-America/Guayaquil}"
+    command:
+      - sh
+      - -c
+      - >-
+        exec redis-server --appendonly yes
+        --requirepass "$$REDIS_PASSWORD"
+        --maxmemory 192mb
+        --maxmemory-policy volatile-lru
+        --notify-keyspace-events Ex
+    volumes:
+      - redis-data:/data
+    expose:
+      - "6379"
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli --no-auth-warning -a "$$REDIS_PASSWORD" ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 256M
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.8
+    restart: unless-stopped
+    command: ["start", "--import-realm", "--health-enabled=true"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: "jdbc:postgresql://postgres:5432/keycloak"
+      KC_DB_USERNAME: "${POSTGRES_USER:?Define POSTGRES_USER in .env}"
+      KC_DB_PASSWORD: "${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in .env}"
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HOSTNAME: "${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}"
+      KC_BOOTSTRAP_ADMIN_USERNAME: "${KEYCLOAK_ADMIN:-admin}"
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD:?Define KEYCLOAK_ADMIN_PASSWORD in .env}"
+      KEYCLOAK_BACKEND_SECRET: "${KEYCLOAK_BACKEND_SECRET:?Define KEYCLOAK_BACKEND_SECRET in .env}"
+      PUBLIC_HOSTNAME: "${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}"
+      TZ: "${TZ:-America/Guayaquil}"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    expose:
+      - "8080"
+      - "9000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'bash', '-c', 'exec 3<>/dev/tcp/127.0.0.1/8080']
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 90s
+    networks:
+      - internal
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+
+  core-api:
+    image: "${CORE_API_IMAGE:-fleetpulse-core-api:qa}"
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: qa
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/${POSTGRES_DB:-fleetpulse}"
+      SPRING_DATASOURCE_USERNAME: "${POSTGRES_USER:?Define POSTGRES_USER in .env}"
+      SPRING_DATASOURCE_PASSWORD: "${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in .env}"
+      SPRING_MONGODB_HOST: mongodb
+      SPRING_MONGODB_PORT: "27017"
+      SPRING_MONGODB_DATABASE: fleetpulse
+      SPRING_MONGODB_USERNAME: "${MONGO_APP_USERNAME:-fleetpulse}"
+      SPRING_MONGODB_PASSWORD: "${MONGO_APP_PASSWORD:?Define MONGO_APP_PASSWORD in .env}"
+      SPRING_MONGODB_AUTHENTICATION_DATABASE: fleetpulse
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      SPRING_DATA_REDIS_PASSWORD: "${REDIS_PASSWORD:?Define REDIS_PASSWORD in .env}"
+      KEYCLOAK_ISSUER_URI: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}/auth/realms/fleetpulse"
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/auth/realms/fleetpulse/protocol/openid-connect/certs
+      # Origins allowed by core-api CORS (FTW-56): the web app and the Tauri app (FTW-89).
+      # core-api does not start without it.
+      CORS_ALLOWED_ORIGINS: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env},http://tauri.localhost,tauri://localhost,http://localhost:1420"
+      KEYCLOAK_BACKEND_SECRET: "${KEYCLOAK_BACKEND_SECRET:?Define KEYCLOAK_BACKEND_SECRET in .env}"
+      N8N_WEBHOOK_URL: http://n8n:5678/webhook
+      AWS_REGION: "${AWS_REGION:-us-east-1}"
+      DYNAMODB_ENDPOINT: ""
+      DYNAMODB_AUDIT_TABLE: "fleetpulse-qa-command-audit"
+      PUBLIC_BASE_URL: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}"
+      SENTRY_DSN: "${SENTRY_DSN:-}"
+      SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-qa}"
+      SENTRY_TAGS_SERVICE: core-api
+      TZ: "${TZ:-America/Guayaquil}"
+    expose:
+      - "8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'bash', '-c', 'exec 3<>/dev/tcp/127.0.0.1/8081']
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 90s
+    networks:
+      - internal
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+
+  gps-gateway:
+    image: "${GPS_GATEWAY_IMAGE:-fleetpulse-gps-gateway:qa}"
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: qa
+      # Sentry (FTW-63): empty DSN = off. The service tag separates the services in one project.
+      SENTRY_DSN: "${SENTRY_DSN:-}"
+      SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-qa}"
+      SENTRY_TAGS_SERVICE: gps-gateway
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/${POSTGRES_DB:-fleetpulse}"
+      SPRING_DATASOURCE_USERNAME: "${POSTGRES_USER:?Define POSTGRES_USER in .env}"
+      SPRING_DATASOURCE_PASSWORD: "${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in .env}"
+      SPRING_DATA_MONGODB_HOST: mongodb
+      SPRING_DATA_MONGODB_PORT: "27017"
+      SPRING_DATA_MONGODB_DATABASE: fleetpulse
+      SPRING_DATA_MONGODB_USERNAME: "${MONGO_APP_USERNAME:-fleetpulse}"
+      SPRING_DATA_MONGODB_PASSWORD: "${MONGO_APP_PASSWORD:?Define MONGO_APP_PASSWORD in .env}"
+      SPRING_DATA_MONGODB_AUTHENTICATION_DATABASE: fleetpulse
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      SPRING_DATA_REDIS_PASSWORD: "${REDIS_PASSWORD:?Define REDIS_PASSWORD in .env}"
+      RETENTION_DAYS_OVERRIDE: "${RETENTION_DAYS_OVERRIDE:-14}"
+      COBAN_PORT: "5001"
+      TZ: "${TZ:-America/Guayaquil}"
+    ports:
+      - "${COBAN_BIND_ADDRESS:-0.0.0.0}:5001:5001"
+    expose:
+      - "8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'bash', '-c', 'exec 3<>/dev/tcp/127.0.0.1/8082']
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    networks:
+      - internal
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+
+  api-gateway:
+    image: "${API_GATEWAY_IMAGE:-fleetpulse-api-gateway:qa}"
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: qa
+      # Sentry (FTW-63): empty DSN = off. The service tag separates the services in one project.
+      SENTRY_DSN: "${SENTRY_DSN:-}"
+      SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-qa}"
+      SENTRY_TAGS_SERVICE: api-gateway
+      CORE_API_URI: http://core-api:8081
+      GPS_GATEWAY_UPSTREAM: http://gps-gateway:8082
+      ASSISTANT_URI: http://assistant:8080
+      KEYCLOAK_ISSUER_URI: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}/auth/realms/fleetpulse"
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/auth/realms/fleetpulse/protocol/openid-connect/certs
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      SPRING_DATA_REDIS_PASSWORD: "${REDIS_PASSWORD:?Define REDIS_PASSWORD in .env}"
+      CORS_ALLOWED_ORIGINS: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env},http://tauri.localhost,tauri://localhost,http://localhost:1420"
+      RATE_LIMIT_ENABLED: "true"
+      RATE_LIMIT_RPS: "${GATEWAY_RATE_LIMIT_RPS:-20}"
+      RATE_LIMIT_BURST: "${GATEWAY_RATE_LIMIT_BURST:-40}"
+      RATE_LIMIT_PUBLIC_TRACK_RPS: "${GATEWAY_RATE_LIMIT_PUBLIC_TRACK_RPS:-2}"
+      RATE_LIMIT_OSMAND_RPS: "${GATEWAY_RATE_LIMIT_OSMAND_RPS:-1}"
+      RATE_LIMIT_KEY_PREFIX: ratelimit
+      TZ: "${TZ:-America/Guayaquil}"
+    expose:
+      - "8080"
+    depends_on:
+      core-api:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'bash', '-c', 'exec 3<>/dev/tcp/127.0.0.1/8080']
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    networks:
+      - internal
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+
+  assistant:
+    image: "${ASSISTANT_IMAGE:-fleetpulse-assistant:qa}"
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: qa
+      # Sentry (FTW-63): empty DSN = off. The service tag separates the services in one project.
+      SENTRY_DSN: "${SENTRY_DSN:-}"
+      SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-qa}"
+      SENTRY_TAGS_SERVICE: assistant
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/${POSTGRES_DB:-fleetpulse}"
+      SPRING_DATASOURCE_USERNAME: "${POSTGRES_USER:?Define POSTGRES_USER in .env}"
+      SPRING_DATASOURCE_PASSWORD: "${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in .env}"
+      CORE_API_URL: http://core-api:8081
+      LLM_API_KEY_NAME: "${LLM_API_KEY_NAME:-}"
+      # FTW-78: JWT check and the OpenAI-compatible chat model ("none" = assistant answers 503).
+      KEYCLOAK_ISSUER_URI: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}/auth/realms/fleetpulse"
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/auth/realms/fleetpulse/protocol/openid-connect/certs
+      ASSISTANT_LLM_PROVIDER: "${ASSISTANT_LLM_PROVIDER:-none}"
+      ASSISTANT_LLM_BASE_URL: "${ASSISTANT_LLM_BASE_URL:-https://api.openai.com/v1}"
+      ASSISTANT_LLM_API_KEY: "${ASSISTANT_LLM_API_KEY:-}"
+      ASSISTANT_LLM_MODEL: "${ASSISTANT_LLM_MODEL:-gpt-4o-mini}"
+      TZ: "${TZ:-America/Guayaquil}"
+    expose:
+      - "8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      core-api:
+        condition: service_healthy
+    networks:
+      - internal
+    logging: *default-logging
+
+  n8n:
+    image: docker.io/n8nio/n8n:1.70.3
+    restart: unless-stopped
+    environment:
+      N8N_HOST: "n8n"
+      N8N_PORT: "5678"
+      N8N_ENCRYPTION_KEY: "${N8N_ENCRYPTION_KEY:?Define N8N_ENCRYPTION_KEY in .env}"
+      TZ: "${TZ:-America/Guayaquil}"
+    expose:
+      - "5678"
+    volumes:
+      - n8n-data:/home/node/.n8n
+    networks:
+      - internal
+    logging: *default-logging
+
+  cms:
+    # Strapi 5 (FTW-58). Start only with COMPOSE_PROFILES=web once the image is published (FTW-123).
+    # Each environment has its own CMS database and admin users, so QA content never changes PROD.
+    # The CMS_* secrets are optional here so QA and PROD still start without the web profile;
+    # Strapi refuses to start if they are empty.
+    profiles: ["web"]
+    image: "${CMS_IMAGE:-fleetpulse-cms:qa}"
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_CLIENT: postgres
+      DATABASE_HOST: postgres
+      DATABASE_PORT: "5432"
+      DATABASE_NAME: "${CMS_DATABASE_NAME:-fleetpulse_cms}"
+      DATABASE_USERNAME: "${POSTGRES_USER:?Define POSTGRES_USER in .env}"
+      DATABASE_PASSWORD: "${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in .env}"
+      APP_KEYS: "${CMS_APP_KEYS:-}"
+      API_TOKEN_SALT: "${CMS_API_TOKEN_SALT:-}"
+      ADMIN_JWT_SECRET: "${CMS_ADMIN_JWT_SECRET:-}"
+      TRANSFER_TOKEN_SALT: "${CMS_TRANSFER_TOKEN_SALT:-}"
+      JWT_SECRET: "${CMS_JWT_SECRET:-}"
+      ENCRYPTION_KEY: "${CMS_ENCRYPTION_KEY:-}"
+      CMS_SEED: "${CMS_SEED:-true}"
+      TZ: "${TZ:-America/Guayaquil}"
+    expose:
+      - "1337"
+    volumes:
+      - cms-uploads:/app/public/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal
+    logging: *default-logging
+
+  landing:
+    # Start only with COMPOSE_PROFILES=web once the image is published (FTW-123).
+    profiles: ["web"]
+    image: "${LANDING_IMAGE:-fleetpulse-landing:qa}"
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "4321"
+      CMS_URL: http://cms:1337
+      CMS_API_TOKEN: "${CMS_API_TOKEN:-}"
+      TZ: "${TZ:-America/Guayaquil}"
+    expose:
+      - "4321"
+    networks:
+      - internal
+    logging: *default-logging
+
+  fleet-app:
+    image: "${FLEET_APP_IMAGE:-fleetpulse-fleet-app:qa}"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:uid=101,gid=101
+      - /var/cache/nginx:uid=101,gid=101
+      - /etc/nginx/conf.d:uid=101,gid=101
+    environment:
+      PUBLIC_API_URL: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}/api"
+      PUBLIC_KEYCLOAK_URL: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}/auth"
+      PUBLIC_KEYCLOAK_REALM: "${PUBLIC_KEYCLOAK_REALM:-fleetpulse}"
+      PUBLIC_KEYCLOAK_CLIENT_ID: "${PUBLIC_KEYCLOAK_CLIENT_ID:-fleetpulse-web}"
+      # Sentry of the browser app (FTW-63): its own project, so its own DSN. Empty = off.
+      PUBLIC_SENTRY_DSN: "${FLEET_APP_SENTRY_DSN:-}"
+      PUBLIC_SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-qa}"
+      TZ: "${TZ:-America/Guayaquil}"
+    expose:
+      - "4173"
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:4173/app/config.json >/dev/null 2>&1']
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - internal
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+
+  customer-page:
+    # Own profile so COMPOSE_PROFILES=web can start the landing and the CMS before this
+    # image exists (FTW-123); add "customer" to COMPOSE_PROFILES once it is published.
+    profiles: ["customer"]
+    image: "${CUSTOMER_PAGE_IMAGE:-fleetpulse-customer-page:qa}"
+    restart: unless-stopped
+    environment:
+      PUBLIC_API_URL: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}/api"
+      TZ: "${TZ:-America/Guayaquil}"
+    expose:
+      - "4174"
+    networks:
+      - internal
+    logging: *default-logging
+
+  caddy:
+    image: docker.io/library/caddy:2.9.1-alpine
+    restart: unless-stopped
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      SITE_ADDRESS: "${SITE_ADDRESS:?Define SITE_ADDRESS in .env}"
+      ACME_EMAIL: "${ACME_EMAIL:?Define ACME_EMAIL in .env}"
+      GATEWAY_UPSTREAM: api-gateway:8080
+      LANDING_UPSTREAM: landing:4321
+      FLEET_APP_UPSTREAM: fleet-app:4173
+      CUSTOMER_PAGE_UPSTREAM: customer-page:4174
+      KEYCLOAK_UPSTREAM: keycloak:8080
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - public
+      - internal
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:2019/config/ >/dev/null 2>&1']
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+
+networks:
+  public:
+    driver: bridge
+  internal:
+    driver: bridge
+
+volumes:
+  postgres-data:
+    name: fleetpulse-qa-postgres
+  mongo-data:
+    name: fleetpulse-qa-mongo
+  redis-data:
+    name: fleetpulse-qa-redis
+  n8n-data:
+    name: fleetpulse-qa-n8n
+  cms-uploads:
+    name: fleetpulse-qa-cms-uploads
+  caddy-data:
+    name: fleetpulse-qa-caddy-data
+  caddy-config:
+    name: fleetpulse-qa-caddy-config

@@ -1,0 +1,21 @@
+{
+  "collectionName": "components_shared_section_headers",
+  "info": {
+    "displayName": "Section header",
+    "icon": "layout",
+    "description": "Small label, title and subtitle at the top of a landing section"
+  },
+  "options": {},
+  "attributes": {
+    "eyebrow": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "subtitle": {
+      "type": "text"
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "kind": "singleType",
+  "collectionName": "landing_pages",
+  "info": {
+    "singularName": "landing-page",
+    "pluralName": "landing-pages",
+    "displayName": "Landing page",
+    "description": "Section titles, final call to action and SEO of the landing page"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "seo": {
+      "type": "component",
+      "component": "shared.seo",
+      "repeatable": false
+    },
+    "problemsHeader": {
+      "type": "component",
+      "component": "shared.section-header",
+      "repeatable": false
+    },
+    "featuresHeader": {
+      "type": "component",
+      "component": "shared.section-header",
+      "repeatable": false
+    },
+    "audiencesHeader": {
+      "type": "component",
+      "component": "shared.section-header",
+      "repeatable": false
+    },
+    "platformsHeader": {
+      "type": "component",
+      "component": "shared.section-header",
+      "repeatable": false
+    },
+    "pricingHeader": {
+      "type": "component",
+      "component": "shared.section-header",
+      "repeatable": false
+    },
+    "gpsOptionsTitle": {
+      "type": "string",
+      "required": true
+    },
+    "finalCtaTitle": {
+      "type": "string",
+      "required": true
+    },
+    "finalCtaText": {
+      "type": "text",
+      "required": true
+    },
+    "finalCtaPrimary": {
+      "type": "component",
+      "component": "shared.link",
+      "repeatable": false
+    },
+    "finalCtaSecondary": {
+      "type": "component",
+      "component": "shared.link",
+      "repeatable": false
+    }
+  }
+}

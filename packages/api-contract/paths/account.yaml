@@ -1,0 +1,111 @@
+subscription:
+  get:
+    tags: [Account]
+    operationId: getSubscription
+    summary: Plan, limits and status of the account
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: Subscription
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Subscription' } } }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+  put:
+    tags: [Account]
+    operationId: updateSubscription
+    summary: Change the plan or cancel
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/SubscriptionUpdate' } } }
+    responses:
+      '200':
+        description: Updated
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Subscription' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
+users:
+  get:
+    tags: [Account]
+    operationId: listUsers
+    summary: Drivers and vehicle owners of the account
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: Users
+        content:
+          application/json:
+            schema: { type: array, items: { $ref: '../components.yaml#/schemas/User' } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+  post:
+    tags: [Account]
+    operationId: createUser
+    summary: Create a user (also created in Keycloak)
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/UserInput' } } }
+    responses:
+      '201':
+        description: Created, with the temporary password
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/User' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
+user:
+  parameters: [{ $ref: '../components.yaml#/parameters/UserId' }]
+  get:
+    tags: [Account]
+    operationId: getUser
+    summary: One user
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: User
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/User' } } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+  put:
+    tags: [Account]
+    operationId: updateUser
+    summary: Update a user
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/UserInput' } } }
+    responses:
+      '200':
+        description: Updated
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/User' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+  delete:
+    tags: [Account]
+    operationId: deleteUser
+    summary: Delete a user
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
+resetPassword:
+  parameters: [{ $ref: '../components.yaml#/parameters/UserId' }]
+  post:
+    tags: [Account]
+    operationId: resetUserPassword
+    summary: Set a new temporary password and return it once
+    description: There is no SMTP server, so the account admin gives the password to the user.
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: New temporary password
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/TemporaryPassword' } } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }

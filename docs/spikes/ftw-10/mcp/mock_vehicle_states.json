@@ -1,0 +1,24 @@
+{
+  "vehicle:veh_123:state": {
+    "lat": -0.22,
+    "lng": -78.49,
+    "speed": 0,
+    "heading": 180,
+    "ignition": true,
+    "battery": 82.5,
+    "engine_state": "running",
+    "doors_state": "locked",
+    "last_seen": "now-5s"
+  },
+  "vehicle:veh_456:state": {
+    "lat": -0.19,
+    "lng": -78.52,
+    "speed": 34,
+    "heading": 95,
+    "ignition": true,
+    "battery": 61.2,
+    "engine_state": "running",
+    "doors_state": "closed",
+    "last_seen": "now-120s"
+  }
+}

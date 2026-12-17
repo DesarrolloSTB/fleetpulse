@@ -1,0 +1,137 @@
+---
+import { appLink, isExternal, signInUrl } from "../lib/format";
+import type { SiteSetting } from "../lib/types";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+interface Props {
+  site: SiteSetting | null;
+}
+const { site } = Astro.props;
+const links = site?.menuLinks ?? [];
+// Menu anchors (#features) point to the home page sections, also from /legal pages.
+const href = (url: string) => (url.startsWith("#") ? `/${url}` : appLink(url));
+---
+
+<header class="header">
+  <div class="container header__inner">
+    <Logo name={site?.siteName} />
+
+    {
+      links.length > 0 && (
+        <nav class="header__nav" aria-label="Main">
+          {links.map((l) => (
+            <a href={href(l.url)}>{l.label}</a>
+          ))}
+        </nav>
+      )
+    }
+
+    <div class="header__actions">
+      {
+        site?.signInLabel && (
+          <a class="btn btn--outline btn--sm" href={signInUrl(site)} data-testid="sign-in">
+            {site.signInLabel}
+          </a>
+        )
+      }
+      {
+        site?.ctaLabel && (
+          <a
+            class="btn btn--primary btn--sm"
+            href={href(site.ctaUrl)}
+            target={isExternal(site.ctaUrl) ? "_blank" : undefined}
+            rel={isExternal(site.ctaUrl) ? "noopener" : undefined}
+          >
+            {site.ctaLabel}
+          </a>
+        )
+      }
+    </div>
+
+    <details class="header__mobile">
+      <summary aria-label="Open menu"><Icon name="menu" size={24} /></summary>
+      <div class="header__sheet">
+        {links.map((l) => <a href={href(l.url)}>{l.label}</a>)}
+        {site?.signInLabel && <a class="btn btn--outline" href={signInUrl(site)}>{site.signInLabel}</a>}
+        {site?.ctaLabel && <a class="btn btn--primary" href={href(site.ctaUrl)}>{site.ctaLabel}</a>}
+      </div>
+    </details>
+  </div>
+</header>
+
+<style>
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--color-border-default);
+  }
+  .header__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    height: 84px;
+  }
+  .header__nav {
+    display: flex;
+    gap: 36px;
+    font: 500 15px/24px var(--font-body);
+  }
+  .header__nav a {
+    text-decoration: none;
+    color: var(--color-text-secondary);
+  }
+  .header__nav a:hover {
+    color: var(--color-text-brand);
+  }
+  .header__actions {
+    display: flex;
+    gap: 12px;
+  }
+  .header__mobile {
+    display: none;
+    position: relative;
+  }
+  .header__mobile summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 8px;
+  }
+  .header__mobile summary::-webkit-details-marker {
+    display: none;
+  }
+  .header__sheet {
+    position: absolute;
+    right: 0;
+    top: 48px;
+    width: min(320px, calc(100vw - 32px));
+    display: grid;
+    gap: 12px;
+    padding: 20px;
+    background: #fff;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+  .header__sheet > a:not(.btn) {
+    text-decoration: none;
+    font-weight: 500;
+    padding: 6px 0;
+  }
+  @media (max-width: 900px) {
+    .header__nav,
+    .header__actions {
+      display: none;
+    }
+    .header__mobile {
+      display: block;
+    }
+    .header__inner {
+      height: 68px;
+    }
+  }
+</style>

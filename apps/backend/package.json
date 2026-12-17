@@ -1,0 +1,14 @@
+{
+  "name": "@fleetpulse/backend",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node ./gradle.mjs build -x test",
+    "test": "node ./gradle.mjs test jacocoTestReport jacocoTestCoverageVerification",
+    "lint": "node ./gradle.mjs check -x test",
+    "dev": "node ./gradle.mjs :services:core-api:bootRun"
+  },
+  "devDependencies": {
+    "@fleetpulse/api-contract": "workspace:*"
+  }
+}

@@ -1,0 +1,71 @@
+import { act, cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App, POLL_MS } from "./App";
+
+// jsdom cannot draw Leaflet layers: the map pieces only render their children here.
+vi.mock("react-leaflet", () => {
+  const Box = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
+  return { MapContainer: Box, CircleMarker: Box, Tooltip: Box, TileLayer: () => null, useMap: () => ({ panTo: vi.fn() }) };
+});
+
+const live = { lat: -0.2, lon: -78.5, speed: 42.4, recordedAt: "2026-12-10T18:00:00Z", online: true };
+const reply = (status: number, body: unknown = {}) => ({ ok: status === 200, status, json: async () => body });
+
+async function openLink(path: string, ...replies: (object | Error)[]) {
+  window.history.pushState({}, "", path);
+  const fetchMock = vi.fn();
+  replies.forEach((r) => (r instanceof Error ? fetchMock.mockRejectedValueOnce(r) : fetchMock.mockResolvedValueOnce(r)));
+  vi.stubGlobal("fetch", fetchMock);
+  render(<App />);
+  await act(async () => {});
+  return fetchMock;
+}
+
+describe("App", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("asks for the link when the page has no token", async () => {
+    await openLink("/");
+    expect(screen.getByRole("alert").textContent).toContain("tracking link");
+  });
+
+  it("shows the vehicle and refreshes it every 5 s", async () => {
+    const fetchMock = await openLink(
+      "/track/abc",
+      reply(200, { plate: "PBA-1234", live }),
+      reply(200, { plate: "PBA-1234", live: { ...live, online: false } }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith("/api/public/track/abc");
+    expect(screen.getByRole("heading").textContent).toBe("Vehicle PBA-1234");
+    expect(screen.getByRole("status").textContent).toContain("Online · 42 km/h");
+
+    await act(async () => vi.advanceTimersByTime(POLL_MS));
+    expect(screen.getByRole("status").textContent).toContain("No signal");
+    expect(screen.getByText("PBA-1234").closest(".fp-map-state--no-signal")).not.toBeNull();
+  });
+
+  it("waits for the first position", async () => {
+    await openLink("/track/abc", reply(200, { plate: "PBA-1234" }));
+    expect(screen.getByText(/Waiting for the first position/)).toBeTruthy();
+  });
+
+  it("stops polling when the link expired", async () => {
+    const fetchMock = await openLink("/track/old", reply(410));
+    expect(screen.getByRole("alert").textContent).toContain("no longer available");
+    await act(async () => vi.advanceTimersByTime(POLL_MS * 2));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps retrying on a server or network error", async () => {
+    await openLink("/track/abc", reply(503), new Error("offline"));
+    expect(screen.getByRole("alert").textContent).toContain("Retrying");
+    await act(async () => vi.advanceTimersByTime(POLL_MS));
+    expect(screen.getByRole("alert").textContent).toContain("No connection");
+  });
+});

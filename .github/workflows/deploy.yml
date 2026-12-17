@@ -1,0 +1,243 @@
+# Deploy - FTW-42 / FTW-48
+#
+# push to `test` -> QA, push to `main` -> production (Confluence 6.1).
+# Each environment is a GitHub Environment (`qa`, `prod`) so Bruno can add
+# required reviewers to `prod` and scope the secrets per environment.
+#
+# Two jobs:
+#   1. discover     - lists every image to publish: backend Spring services
+#                     (`apps/backend/services/*`, built via `apps/backend/Dockerfile` with
+#                     `SERVICE=<svc>`, published to <user>/fleetpulsebackend),
+#                     `apps/cms/Dockerfile` (published to <user>/fleetpulsebackend),
+#                     and front-end apps (`apps/*/Dockerfile`, published to
+#                     <user>/fleetpulsefrontend).
+#   2. build-images - on `test` (QA), builds and pushes changed images once,
+#                     tagged with `<svc>-v<run_number>`, `<svc>-<sha>` and
+#                     `<svc>-qa`. On `main` (prod), never rebuilds: promotes
+#                     the exact verified `<svc>-qa` manifest digest via
+#                     `docker buildx imagetools create` to `<svc>-prod`,
+#                     `<svc>-<VERSION>`, `<svc>-v<run_number>` and `<svc>-<sha>`
+#                     whenever the QA digest differs from the current prod digest.
+#
+# Publishing the images **is** the deploy. There is no SSH job and CI holds no
+# AWS credentials (FTW-48): the replica instances are not reachable over SSH and
+# run the `fleetpulse-sync` systemd timer every 5 minutes. That timer pulls the
+# branch of its environment (`test` for QA, `main` for prod) and the moving tags
+# `<svc>-qa` / `<svc>-prod`, then runs `docker compose pull && up -d`
+# (infra/terraform/modules/environment/user_data.sh.tftpl). A merge into `test`
+# or `main` therefore reaches the servers within five minutes of the images
+# landing on Docker Hub.
+#
+# The matrix is discovered at runtime: adding a Dockerfile is enough to get the
+# image published, no workflow edit needed.
+
+name: Deploy
+
+on:
+  push:
+    branches: [test, main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+# actions: write stays: it is what the `cache-to: type=gha` backend of
+# docker/build-push-action uses to store the layer cache.
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  discover:
+    name: Discover Dockerfiles to publish
+    runs-on: ubuntu-latest
+    outputs:
+      services: ${{ steps.list.outputs.services }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      # FTW-40: the root VERSION file holds the release version (SemVer).
+      - name: Read release version
+        id: version
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          if ! printf '%s' "$version" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+            echo "::error file=VERSION::VERSION must be MAJOR.MINOR.PATCH (Semantic Versioning), found '$version'."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Release version: $version"
+
+      # Pure shell so there is no jq dependency: build the JSON array by hand.
+      # Each entry maps a Dockerfile to the Docker Hub repository that receives
+      # its image and to the tag prefix (the service name).
+      - name: List Dockerfiles
+        id: list
+        run: |
+          entries=""
+          add_entry() {
+            entry="{\"name\":\"$1\",\"dockerfile\":\"$2\",\"repo\":\"$3\",\"build_args\":\"$4\",\"dir\":\"$5\"}"
+            entries="${entries:+$entries,}$entry"
+          }
+          for svc_dir in apps/backend/services/*; do
+            [ -f "$svc_dir/build.gradle.kts" ] || continue
+            svc=$(basename "$svc_dir")
+            add_entry "$svc" "apps/backend/Dockerfile" fleetpulsebackend "SERVICE=$svc" "$svc_dir"
+          done
+          for dockerfile in apps/*/Dockerfile; do
+            [ -f "$dockerfile" ] || continue
+            app_dir=$(dirname "$dockerfile")
+            app=$(basename "$app_dir")
+            case "$app" in
+              backend) continue ;;
+              cms) add_entry "cms" "$dockerfile" fleetpulsebackend "" "$app_dir" ;;
+              web) add_entry "fleet-app" "$dockerfile" fleetpulsefrontend "" "$app_dir" ;;
+              *)   add_entry "${app}-app" "$dockerfile" fleetpulsefrontend "" "$app_dir" ;;
+            esac
+          done
+          if [ -z "$entries" ]; then
+            echo "::error::No apps/backend/services/*/build.gradle.kts or apps/*/Dockerfile found; nothing to publish."
+            exit 1
+          fi
+          services="[${entries}]"
+          echo "services=$services" >> "$GITHUB_OUTPUT"
+          echo "Discovered images: $services"
+
+  build-images:
+    name: Build & push ${{ matrix.service.name }}
+    needs: discover
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref == 'refs/heads/main' && 'prod' || 'qa' }}
+    strategy:
+      fail-fast: false
+      # Seven builds at once hit the Maven Central rate limit (HTTP 429) on 10 Dec 2026 (FTW-126).
+      max-parallel: 3
+      matrix:
+        service: ${{ fromJSON(needs.discover.outputs.services) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # On `main` (production), compare the verified `<svc>-qa` manifest digest
+      # against `<svc>-prod` so we promote the exact QA artifact without
+      # rebuilding, and skip services whose prod digest already matches QA.
+      # On `test` (QA), check git diff against the previous commit when
+      # `<svc>-qa` already exists so unchanged containers keep their digest.
+      - name: Check if service changed
+        id: diff
+        env:
+          IS_PROD: ${{ github.ref == 'refs/heads/main' }}
+          QA_TAG: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service.repo }}:${{ matrix.service.name }}-qa
+          PROD_TAG: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service.repo }}:${{ matrix.service.name }}-prod
+          DOCKERFILE: ${{ matrix.service.dockerfile }}
+          SVC_DIR: ${{ matrix.service.dir }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$IS_PROD" = "true" ]; then
+            if ! qa_raw=$(docker buildx imagetools inspect "$QA_TAG" --raw 2>/dev/null); then
+              echo "::error::$QA_TAG does not exist on Docker Hub. Build and verify on test (QA) before promoting to main."
+              exit 1
+            fi
+            qa_digest=$(printf '%s' "$qa_raw" | sha256sum | awk '{print "sha256:" $1}')
+            if prod_raw=$(docker buildx imagetools inspect "$PROD_TAG" --raw 2>/dev/null); then
+              prod_digest=$(printf '%s' "$prod_raw" | sha256sum | awk '{print "sha256:" $1}')
+              if [ "$qa_digest" = "$prod_digest" ]; then
+                echo "Prod tag $PROD_TAG already matches QA digest ($qa_digest); skipping promotion."
+                echo "changed=false" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+            echo "Promoting verified QA digest ($qa_digest) to $PROD_TAG."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if ! docker buildx imagetools inspect "$QA_TAG" > /dev/null 2>&1; then
+            echo "Target tag $QA_TAG does not exist yet; building."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            echo "Previous commit unavailable; building."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          case "$SVC_DIR" in
+            apps/backend/*) watch_paths=("$SVC_DIR" "apps/backend/libs" "packages/api-contract" "apps/backend/build-logic" "apps/backend/gradle" "apps/backend/settings.gradle.kts" "apps/backend/build.gradle.kts" "apps/backend/Dockerfile" ".github/workflows/deploy.yml") ;;
+            apps/*)         watch_paths=("$SVC_DIR" "packages" "package.json" "pnpm-lock.yaml" "pnpm-workspace.yaml" "turbo.json" ".github/workflows/deploy.yml") ;;
+          esac
+          if git diff --quiet "$BEFORE" "$SHA" -- "${watch_paths[@]}"; then
+            echo "No changes in ${watch_paths[*]}; skipping build so running container stays untouched."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Changes detected in ${watch_paths[*]}; building."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # A release tag is immutable: a push to main must bump VERSION before it
+      # can publish <repo>:<svc>-<MAJOR.MINOR.PATCH> again. QA builds do not get
+      # the version tag, so they never overwrite a release image.
+      - name: Refuse to overwrite an existing release tag
+        if: steps.diff.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+        env:
+          IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service.repo }}:${{ matrix.service.name }}-${{ needs.discover.outputs.version }}
+        run: |
+          if docker buildx imagetools inspect "$IMAGE" > /dev/null 2>&1; then
+            echo "::error file=VERSION::$IMAGE already exists. Bump VERSION (Semantic Versioning) before merging to main."
+            exit 1
+          fi
+
+      # Build once on `test` (QA). The build context is the repository root for
+      # every image (front-end apps need the pnpm workspace).
+      - name: Build and push (QA)
+        if: steps.diff.outputs.changed == 'true' && github.ref != 'refs/heads/main'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.service.dockerfile }}
+          build-args: ${{ matrix.service.build_args }}
+          push: true
+          labels: |
+            org.opencontainers.image.version=${{ needs.discover.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service.repo }}:${{ matrix.service.name }}-v${{ github.run_number }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service.repo }}:${{ matrix.service.name }}-${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service.repo }}:${{ matrix.service.name }}-qa
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Build Once, Deploy Many: promote the exact verified `<svc>-qa` manifest
+      # digest to `<svc>-prod` and the immutable release tag without rebuilding.
+      - name: Promote verified QA image to production
+        if: steps.diff.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+        env:
+          QA_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service.repo }}:${{ matrix.service.name }}-qa
+          TAG_PROD: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service.repo }}:${{ matrix.service.name }}-prod
+          TAG_VER: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service.repo }}:${{ matrix.service.name }}-${{ needs.discover.outputs.version }}
+          TAG_RUN: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service.repo }}:${{ matrix.service.name }}-v${{ github.run_number }}
+          TAG_SHA: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service.repo }}:${{ matrix.service.name }}-${{ github.sha }}
+        run: |
+          docker buildx imagetools create \
+            -t "$TAG_PROD" \
+            -t "$TAG_VER" \
+            -t "$TAG_RUN" \
+            -t "$TAG_SHA" \
+            "$QA_IMAGE"

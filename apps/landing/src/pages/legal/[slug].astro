@@ -1,0 +1,66 @@
+---
+// Legal pages (privacy policy, terms of use) from the CMS collection "legal-page" (FTW-58).
+import Layout from "../../layouts/Layout.astro";
+import { CMS_PATHS, LEGAL_SLUGS, loadLegalPage } from "../../lib/content";
+import { blocksToHtml } from "../../lib/format";
+import { getCms } from "../../lib/server";
+import type { LegalPage, SiteSetting } from "../../lib/types";
+
+const slug = Astro.params.slug ?? "";
+if (!LEGAL_SLUGS.has(slug)) return new Response(null, { status: 404, statusText: "Not found" });
+
+const cms = getCms();
+
+let page: LegalPage | null = null;
+let site: SiteSetting | null = null;
+let failed = false;
+try {
+  [page, site] = await Promise.all([loadLegalPage(cms, slug), cms.get<SiteSetting | null>(CMS_PATHS.site)]);
+} catch (err) {
+  failed = true;
+  console.error(`[landing] CMS legal/${slug}: ${(err as Error).message}`);
+}
+
+if (!failed && !page) return new Response(null, { status: 404, statusText: "Not found" });
+if (failed) Astro.response.status = 503;
+const siteName = site?.siteName ?? "FleetPulse";
+---
+
+<Layout title={page ? `${page.title} – ${siteName}` : siteName} site={site}>
+  <article class="container legal">
+    {
+      page ? (
+        <>
+          <h1>{page.title}</h1>
+          <div class="legal__body" set:html={blocksToHtml(page.content)} />
+        </>
+      ) : (
+        <p role="status">This page could not be loaded right now. Please try again in a few minutes.</p>
+      )
+    }
+  </article>
+</Layout>
+
+<style>
+  .legal {
+    max-width: 840px;
+    padding-top: 80px;
+    padding-bottom: 96px;
+    min-height: 50vh;
+  }
+  h1 {
+    font-size: 40px;
+    line-height: 50px;
+    margin-bottom: 32px;
+  }
+  .legal__body :global(p),
+  .legal__body :global(ul),
+  .legal__body :global(ol) {
+    margin: 0 0 16px;
+    color: var(--color-text-secondary);
+  }
+  .legal__body :global(h2),
+  .legal__body :global(h3) {
+    margin: 32px 0 12px;
+  }
+</style>

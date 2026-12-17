@@ -1,0 +1,22 @@
+# FTW-10: PostgreSQL 16 with the pgvector extension for the RAG spike.
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg16
+    container_name: fleetpulse-ftw10-pgvector
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fleetpulse
+      POSTGRES_PASSWORD: fleetpulse
+      POSTGRES_DB: fleetpulse_rag
+    ports:
+      - "55432:5432"
+    volumes:
+      - pgvector_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fleetpulse -d fleetpulse_rag"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgvector_data:

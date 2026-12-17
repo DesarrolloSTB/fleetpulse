@@ -1,0 +1,19 @@
+---
+import { getEntry } from "astro:content";
+
+const title = await getEntry("landing", "hero-title");
+const text = await getEntry("landing", "hero-text");
+const source = import.meta.env.STRAPI_URL ? "Strapi" : "local JSON copy";
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FTW-25 · Astro + headless CMS</title>
+  </head>
+  <body style="font-family: Inter, system-ui, sans-serif; background:#0B1530; color:#fff; padding:48px">
+    <h1 style="font-size:48px; margin:0 0 12px">{title?.data.text}</h1>
+    <p style="font-size:20px; color:#BFD0FF">{text?.data.text}</p>
+    <p style="color:#22D3EE">Text source: {source} · built ahead of time (SSG)</p>
+  </body>
+</html>

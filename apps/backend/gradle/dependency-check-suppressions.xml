@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OWASP Dependency-Check suppressions (FTW-101).
+
+  Add one <suppress> per false positive or accepted risk, with a <notes> that
+  says why and who accepted it. The file is shared by every backend service
+  (see apps/backend/build.gradle.kts). Docs: docs/specs/FTW-101.md.
+
+  The schema is the one of Dependency-Check 13.x; give a rule an
+  <until> date when the risk is temporary (omit it to keep the rule forever).
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <!-- Example (keep commented until it is needed):
+
+    <suppress>
+        <notes><![CDATA[False positive: CVE-2024-00000 matches a test-only artifact. Accepted by Bruno on 2026-12-10.]]></notes>
+        <packageUrl regex="true">^pkg:maven/com\.example/example\.jar@.*$</packageUrl>
+        <cve>CVE-2024-00000</cve>
+    </suppress>
+    -->
+
+    <suppress>
+        <notes><![CDATA[False positive: CVE-2026-53914 is an unsafe deserialization flaw in the Kotlin KAPT compiler build cache (apt-cache.bin / java-cache.bin), not in the runtime kotlin-stdlib / kotlin-reflect JARs pulled transitively by openai-java.]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/kotlin-(reflect|stdlib).*@.*$</packageUrl>
+        <cve>CVE-2026-53914</cve>
+    </suppress>
+</suppressions>

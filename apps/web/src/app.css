@@ -1,0 +1,629 @@
+/* Layout of the fleet app from the Figma operator app, screens 4 and 11 (FTW-135). Only tokens. */
+body {
+  margin: 0;
+  background: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+}
+
+.fp-shell {
+  display: flex;
+  height: 100vh;
+}
+
+.fp-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 240px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 20px 16px;
+  background: var(--color-bg-inverse);
+  color: var(--color-text-on-inverse);
+}
+
+.fp-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 20px 8px;
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+
+.fp-brand__logo {
+  border-radius: 9px;
+  background: var(--color-brand-primary);
+}
+
+.fp-sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fp-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--color-text-on-inverse-muted);
+  font: 600 0.875rem/1.25rem var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fp-nav-item[aria-current="page"] {
+  background: var(--color-brand-primary);
+  color: var(--color-text-on-inverse);
+}
+
+.fp-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  background: currentColor;
+  mask-size: contain;
+}
+
+.fp-sidebar__user {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-inverse);
+}
+
+.fp-sidebar__who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.fp-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border-inverse);
+  border-radius: 50%;
+  background: var(--color-bg-inverse-raised);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.fp-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.fp-topbar {
+  box-sizing: border-box;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-bg-page);
+}
+
+.fp-topbar__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+}
+
+.fp-topbar__meta {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.fp-counter {
+  padding: 6px 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
+  color: var(--color-text-secondary);
+}
+
+.fp-counter strong {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--color-text-primary);
+}
+
+.fp-counter--online strong {
+  color: var(--color-status-success-text);
+}
+
+.fp-content {
+  flex: 1;
+  overflow: auto;
+  padding: 24px;
+}
+
+.fp-livemap {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.fp-livemap__list {
+  width: 360px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 16px;
+  border-right: 1px solid var(--color-border-default);
+  background: var(--color-bg-page);
+}
+
+.fp-livemap__heading {
+  margin: 0 0 12px;
+  font-size: 0.875rem;
+}
+
+.fp-vehicle-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fp-vehicle-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-card);
+  font-size: 0.875rem;
+}
+
+.fp-vehicle-card__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fp-vehicle-card__meta {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.fp-vehicle-card__meta span:last-child {
+  color: var(--color-text-muted);
+}
+
+/* Empty, error and expired session: a centered card, as the Figma empty state. */
+.fp-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 420px;
+  margin: 24px auto;
+  padding: 32px 24px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  text-align: center;
+}
+
+.fp-state p {
+  margin: 0;
+}
+
+.fp-state__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-card);
+  background: var(--color-brand-primary-soft);
+  color: var(--color-text-brand);
+}
+
+.fp-state__title {
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.fp-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fp-skeleton__row {
+  height: 64px;
+  border-radius: var(--radius-card);
+  background: var(--color-border-default);
+  animation: fp-pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes fp-pulse {
+  to {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-skeleton__row {
+    animation: none;
+  }
+}
+
+.fp-splash {
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* Sign in: the card of the Figma login screen over the dark brand background. */
+.fp-login {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 16px;
+  box-sizing: border-box;
+  background: radial-gradient(circle at 50% 0%, var(--color-brand-primary), var(--color-bg-inverse) 70%);
+}
+
+.fp-login__card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(100%, 400px);
+  box-sizing: border-box;
+  padding: 40px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-raised);
+  color: var(--color-text-secondary);
+  line-height: 1.5rem;
+}
+
+.fp-login__card .fp-brand {
+  padding: 0;
+  color: var(--color-text-primary);
+}
+
+.fp-login__card p {
+  margin: 0;
+}
+
+.fp-login__title {
+  margin: 8px 0 0;
+  color: var(--color-text-primary);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+}
+
+.fp-login__error {
+  padding: 12px 14px;
+  border-radius: var(--radius-button);
+  background: var(--color-status-danger-bg);
+  color: var(--color-map-sos);
+}
+
+/* The map fills the rest of the screen; status and legend float on top of it (z-index above Leaflet panes). */
+.fp-map {
+  position: relative;
+  flex: 1;
+}
+
+.fp-map__canvas {
+  height: 100%;
+}
+
+.fp-map__status,
+.fp-map .fp-map-legend {
+  position: absolute;
+  z-index: 1000;
+  margin: 0;
+}
+
+.fp-map__status {
+  top: 20px;
+  right: 20px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--color-bg-inverse-raised);
+  color: var(--color-text-on-inverse);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.fp-map .fp-map-legend {
+  bottom: 20px;
+  left: 20px;
+}
+
+.fp-map__status--live::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--color-accent-live);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent-live) 35%, transparent);
+}
+
+/* Leaflet styles load after this file: the map rules below use one more class to win. */
+
+/* Markers take the color of their state; the label is the VehicleMapState pill, not a Leaflet box. */
+.fp-marker {
+  stroke-width: 3;
+  fill-opacity: 0.35;
+}
+
+.fp-marker--normal {
+  stroke: var(--color-map-normal);
+  fill: var(--color-map-normal);
+}
+
+.fp-marker--no-signal {
+  stroke: var(--color-map-no-signal);
+  fill: var(--color-map-no-signal);
+}
+
+.fp-map .fp-marker__label {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.fp-map .fp-marker__label::before {
+  display: none;
+}
+
+.fp-marker__label .fp-map-state {
+  box-shadow: var(--shadow-card);
+}
+
+/* Liquid glass, only for what floats over the map: strong blur with saturation, a light sheen
+   from the top, a bright edge where the light hits and a soft shadow. The surface keeps at least
+   half white, so the text stays readable; solid when blur is missing or less transparency is asked. */
+@supports (backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .fp-map__status,
+    .fp-map .fp-map-legend,
+    .fp-map .leaflet-control.leaflet-bar {
+      border: 1px solid color-mix(in srgb, var(--color-surface-card) 55%, transparent);
+      backdrop-filter: blur(20px) saturate(180%);
+      box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--color-surface-card) 90%, transparent),
+        inset 0 -1px 0 color-mix(in srgb, var(--color-surface-card) 25%, transparent),
+        0 12px 32px color-mix(in srgb, var(--color-text-primary) 18%, transparent);
+    }
+
+    .fp-map .fp-map-legend {
+      border-radius: 20px;
+      background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--color-surface-card) 78%, transparent),
+        color-mix(in srgb, var(--color-surface-card) 50%, transparent)
+      );
+    }
+
+    .fp-map__status {
+      border-color: color-mix(in srgb, var(--color-surface-card) 20%, transparent);
+      background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--color-bg-inverse-raised) 70%, transparent),
+        color-mix(in srgb, var(--color-bg-inverse) 85%, transparent)
+      );
+      box-shadow:
+        inset 0 1px 0 color-mix(in srgb, var(--color-surface-card) 30%, transparent),
+        0 12px 32px color-mix(in srgb, var(--color-text-primary) 25%, transparent);
+    }
+
+    .fp-map .leaflet-control.leaflet-bar {
+      overflow: hidden;
+      border-radius: 16px;
+      background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--color-surface-card) 78%, transparent),
+        color-mix(in srgb, var(--color-surface-card) 50%, transparent)
+      );
+    }
+
+    .fp-map .leaflet-control.leaflet-bar a {
+      border-color: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+      background: none;
+    }
+  }
+}
+
+.fp-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-card);
+  font-size: 0.875rem;
+}
+
+.fp-table th {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.fp-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-border-default);
+  color: var(--color-text-secondary);
+}
+
+.fp-table tbody tr:hover td {
+  background: var(--color-bg-page);
+}
+
+.fp-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.fp-table td:first-child {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.fp-tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--color-brand-primary-soft);
+  color: var(--color-text-brand);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Phones (Figma mobile web, Confluence 3. UX/UI): the side menu becomes a bottom bar,
+   the list goes under the map and the table becomes cards. */
+@media (max-width: 768px) {
+  .fp-shell {
+    flex-direction: column-reverse;
+  }
+
+  .fp-sidebar {
+    flex-direction: row;
+    width: auto;
+    padding: 8px;
+  }
+
+  .fp-sidebar .fp-brand,
+  .fp-sidebar__who {
+    display: none;
+  }
+
+  .fp-sidebar__nav {
+    flex-direction: row;
+    flex: 1;
+  }
+
+  .fp-sidebar__user {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .fp-map__status {
+    top: 12px;
+    right: 12px;
+  }
+
+  .fp-map .fp-map-legend {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    padding: 10px 12px;
+  }
+
+  .fp-map .fp-map-legend .fp-map-state {
+    padding: 2px 8px;
+    font-size: 0.75rem;
+  }
+
+  .fp-main {
+    min-height: 0;
+  }
+
+  .fp-topbar {
+    padding: 12px 16px;
+  }
+
+  .fp-livemap {
+    flex-direction: column;
+    overflow: auto;
+  }
+
+  .fp-map {
+    flex: none;
+    order: -1;
+    height: 55vh;
+  }
+
+  .fp-livemap__list {
+    width: auto;
+    overflow: visible;
+    border-right: 0;
+  }
+
+  .fp-content {
+    padding: 16px;
+  }
+
+  .fp-table,
+  .fp-table tbody,
+  .fp-table tr,
+  .fp-table td {
+    display: block;
+  }
+
+  .fp-table {
+    border: 0;
+    background: none;
+  }
+
+  .fp-table thead {
+    display: none;
+  }
+
+  .fp-table tr {
+    margin-bottom: 8px;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-card);
+    background: var(--color-surface-card);
+  }
+
+  .fp-table td {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 14px;
+  }
+
+  .fp-table td::before {
+    content: attr(data-label);
+    color: var(--color-text-muted);
+  }
+}

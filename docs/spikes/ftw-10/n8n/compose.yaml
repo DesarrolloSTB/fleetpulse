@@ -1,0 +1,32 @@
+# FTW-10: n8n + Mailpit. Mailpit is a local SMTP sink with a web inbox,
+# so no real email can leave the machine.
+services:
+  n8n:
+    image: n8nio/n8n:2.50.3
+    container_name: fleetpulse-ftw10-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      N8N_HOST: localhost
+      N8N_PORT: "5678"
+      N8N_PROTOCOL: http
+      WEBHOOK_URL: http://localhost:5678/
+      GENERIC_TIMEZONE: UTC
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_USER_FOLDER: /home/node/.n8n
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      - mailpit
+
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    container_name: fleetpulse-ftw10-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # web inbox and REST API
+
+volumes:
+  n8n_data:

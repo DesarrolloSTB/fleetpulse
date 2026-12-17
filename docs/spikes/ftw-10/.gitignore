@@ -1,0 +1,12 @@
+# Local environments and caches (never commit these)
+.env
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+*.log
+
+# Local runtime data from the verification harnesses
+n8n-local/
+mailpit-local/
+pglite-data/

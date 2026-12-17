@@ -1,0 +1,112 @@
+package com.fleetpulse.coreapi.adapters.in.web;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fleetpulse.coreapi.adapters.out.persistence.JdbcShareLinkAdapterTests;
+import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
+import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
+import com.fleetpulse.coreapi.application.usecase.ResolvePublicTrackUseCase;
+import com.fleetpulse.coreapi.domain.vehicle.LiveState;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+/** The real security chain and JDBC adapter, with the clock fixed one minute before the links expire. */
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:public-track-test;DB_CLOSE_DELAY=-1")
+@AutoConfigureMockMvc
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class PublicTrackTests {
+    @Autowired
+    private MockMvc mvc;
+    @Autowired
+    private JdbcClient jdbc;
+    @MockitoBean
+    private JwtDecoder decoder;
+
+    @TestConfiguration
+    static class FixedClock {
+        @Bean
+        @Primary
+        ResolvePublicTrackUseCase fixedClockUseCase(ShareLinkPort shareLinks) {
+            // Speed and heading unknown: the JSON must leave them out.
+            LiveStatePort liveState = (id, now) -> Optional.of(new LiveState(-0.22, -78.49, null, null,
+                    Instant.parse("2026-12-10T17:58:00Z"), true));
+            return new ResolvePublicTrackUseCase(shareLinks, liveState,
+                    Clock.fixed(JdbcShareLinkAdapterTests.EXPIRES.minusSeconds(60), ZoneOffset.UTC));
+        }
+    }
+
+    @BeforeAll
+    void seedDatabase() {
+        JdbcShareLinkAdapterTests.seedLinks(jdbc);
+    }
+
+    @Test
+    void validLinkIsPublicAndReturnsTheVehicle() throws Exception {
+        mvc.perform(get("/api/public/track/{token}", "vehicle-link"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.kind").value("VEHICLE"))
+                .andExpect(jsonPath("$.plate").value("T-100"))
+                .andExpect(jsonPath("$.expiresAt").value("2026-12-10T18:00:00Z"))
+                .andExpect(jsonPath("$.tripStatus").doesNotExist())
+                .andExpect(jsonPath("$.live.lat").value(-0.22))
+                .andExpect(jsonPath("$.live.recordedAt").value("2026-12-10T17:58:00Z"))
+                .andExpect(jsonPath("$.live.online").value(true))
+                .andExpect(jsonPath("$.live.speed").doesNotExist())
+                .andExpect(header().string("Cache-Control", "no-store"));
+    }
+
+    @Test
+    void expiredLinkIsGone() throws Exception {
+        mvc.perform(get("/api/public/track/{token}", "expired-link"))
+                .andExpect(status().isGone())
+                .andExpect(jsonPath("$.code").value("LINK_EXPIRED"));
+    }
+
+    @Test
+    void linkOfAnEndedTripIsGone() throws Exception {
+        mvc.perform(get("/api/public/track/{token}", "ended-trip-link"))
+                .andExpect(status().isGone())
+                .andExpect(jsonPath("$.code").value("TRIP_ENDED"));
+    }
+
+    @Test
+    void revokedLinkIsGone() throws Exception {
+        mvc.perform(get("/api/public/track/{token}", "trip-link"))
+                .andExpect(status().isGone())
+                .andExpect(jsonPath("$.code").value("LINK_REVOKED"));
+    }
+
+    @Test
+    void unknownLinkIsNotFound() throws Exception {
+        mvc.perform(get("/api/public/track/{token}", "nope"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("LINK_NOT_FOUND"));
+    }
+
+    /** A contract operation without code yet answers 501 from the generated interface (FTW-158). */
+    @Test
+    void operationNotBuiltYetAnswersNotImplemented() throws Exception {
+        mvc.perform(get("/api/public/track/{token}/route", "vehicle-link"))
+                .andExpect(status().isNotImplemented())
+                .andExpect(content().string(""));
+    }
+}

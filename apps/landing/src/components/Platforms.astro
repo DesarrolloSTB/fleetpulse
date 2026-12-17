@@ -1,0 +1,76 @@
+---
+import { appLink, isExternal } from "../lib/format";
+import type { Platform, SectionHeader as Header } from "../lib/types";
+import Icon from "./Icon.astro";
+import SectionHeader from "./SectionHeader.astro";
+
+interface Props {
+  header?: Header | null;
+  items: Platform[];
+}
+const { header, items } = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <section class="section" id="platforms" aria-labelledby="platforms-title">
+      <div class="container">
+        <SectionHeader header={header} id="platforms-title" />
+        <div class="grid-3">
+          {items.map((p) => (
+            <article class="card platform">
+              <span class="icon-tile">
+                <Icon name={p.icon} size={22} />
+              </span>
+              <h3>{p.name}</h3>
+              {p.description && <p>{p.description}</p>}
+              {p.linkLabel && p.linkUrl && (
+                <a
+                  class="platform__link"
+                  href={appLink(p.linkUrl)}
+                  target={isExternal(p.linkUrl) ? "_blank" : undefined}
+                  rel={isExternal(p.linkUrl) ? "noopener" : undefined}
+                >
+                  {p.linkLabel}
+                  <Icon name="arrow-right" size={18} />
+                </a>
+              )}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .platform {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+    padding: 32px;
+  }
+  .icon-tile {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+  }
+  h3 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  p {
+    color: var(--color-text-secondary);
+  }
+  .platform__link {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font-weight: 600;
+    color: var(--color-text-brand);
+    text-decoration: none;
+  }
+  .platform__link:hover {
+    text-decoration: underline;
+  }
+</style>

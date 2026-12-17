@@ -1,0 +1,9 @@
+type Query {
+  fleetSummary: FleetSummary!
+}
+
+type FleetSummary {
+  total: Int!
+  online: Int!
+  offline: Int!
+}

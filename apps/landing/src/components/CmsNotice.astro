@@ -1,0 +1,26 @@
+---
+interface Props {
+  errors: string[];
+}
+const { errors } = Astro.props;
+---
+
+{
+  errors.length > 0 && (
+    <div class="notice" role="status" data-testid="cms-notice">
+      <div class="container">
+        Some content could not be loaded right now. Please try again in a few minutes.
+      </div>
+    </div>
+  )
+}
+
+<style>
+  .notice {
+    background: var(--color-status-danger-bg);
+    color: var(--color-status-danger);
+    font-size: 14px;
+    padding: 10px 0;
+    text-align: center;
+  }
+</style>

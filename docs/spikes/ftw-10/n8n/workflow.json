@@ -1,0 +1,64 @@
+{
+  "name": "FTW-10 - SOS webhook to local email (Mailpit)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ftw10-sos",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [240, 300],
+      "webhookId": "ftw10-sos-webhook"
+    },
+    {
+      "parameters": {
+        "fromEmail": "FleetPulse Alerts <alerts@fleetpulse.local>",
+        "toEmail": "ops@fleetpulse.local",
+        "subject": "=SOS alert from {{ $json.body.vehicleId }} ({{ $json.body.alertType }})",
+        "emailFormat": "html",
+        "html": "=<h2>FleetPulse SOS alert</h2><table border=\"0\" cellpadding=\"6\"><tr><td><b>Vehicle</b></td><td>{{ $json.body.vehicleId }}</td></tr><tr><td><b>Alert type</b></td><td>{{ $json.body.alertType }}</td></tr><tr><td><b>Position</b></td><td>{{ $json.body.lat }}, {{ $json.body.lng }}</td></tr><tr><td><b>Time (UTC)</b></td><td>{{ $json.body.time }}</td></tr></table><p>This is a local FTW-10 spike email delivered to Mailpit, not to a real recipient.</p>",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [480, 300],
+      "credentials": {
+        "smtp": {
+          "id": "ftw10MailpitSmtp",
+          "name": "Mailpit SMTP (local)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b2c3d4e5-0001-4000-8000-000000000010",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "ftw10-sos-webhook-to-mailpit",
+  "tags": []
+}

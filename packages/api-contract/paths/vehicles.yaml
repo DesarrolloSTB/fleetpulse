@@ -1,0 +1,195 @@
+vehicles:
+  get:
+    tags: [Vehicles]
+    operationId: listVehicles
+    summary: Vehicles with their GPS device and live state
+    description: ACCOUNT_ADMIN sees the whole account; VEHICLE_OWNER and DRIVER see only their own.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    responses:
+      '200':
+        description: Vehicles
+        content:
+          application/json:
+            schema: { type: array, items: { $ref: '../components.yaml#/schemas/Vehicle' } }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+  post:
+    tags: [Vehicles]
+    operationId: createVehicle
+    summary: Register a vehicle and its GPS device
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/VehicleInput' } } }
+    responses:
+      '201':
+        description: Created
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Vehicle' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '402': { $ref: '../components.yaml#/responses/PaymentRequired' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
+vehicle:
+  parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
+  get:
+    tags: [Vehicles]
+    operationId: getVehicle
+    summary: One vehicle
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    responses:
+      '200':
+        description: Vehicle
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Vehicle' } } }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+  put:
+    tags: [Vehicles]
+    operationId: updateVehicle
+    summary: Update a vehicle and its GPS device
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/VehicleInput' } } }
+    responses:
+      '200':
+        description: Updated
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Vehicle' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+  delete:
+    tags: [Vehicles]
+    operationId: deleteVehicle
+    summary: Delete a vehicle
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
+live:
+  parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
+  get:
+    tags: [Vehicles]
+    operationId: getVehicleLive
+    summary: Last position and online status
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    responses:
+      '200':
+        description: Live state
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/LiveState' } } }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
+history:
+  parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
+  get:
+    tags: [Vehicles]
+    operationId: getVehicleHistory
+    summary: Route history by date range (US-07)
+    description: The range must fall inside the history days of the plan (7, 30 or 90), otherwise 403.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    parameters:
+      - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+      - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+    responses:
+      '200':
+        description: Positions, oldest first
+        content:
+          application/json:
+            schema: { type: array, items: { $ref: '../components.yaml#/schemas/Position' } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
+shareLinks:
+  parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
+  get:
+    tags: [Vehicles]
+    operationId: listVehicleShareLinks
+    summary: Share links of a vehicle
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: Links
+        content:
+          application/json:
+            schema: { type: array, items: { $ref: '../components.yaml#/schemas/ShareLink' } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+  post:
+    tags: [Vehicles]
+    operationId: createVehicleShareLink
+    summary: Create a vehicle link with expiry
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/ShareLinkInput' } } }
+    responses:
+      '201':
+        description: Created
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/ShareLink' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
+shareLink:
+  parameters:
+    - { $ref: '../components.yaml#/parameters/VehicleId' }
+    - { $ref: '../components.yaml#/parameters/LinkId' }
+  delete:
+    tags: [Vehicles]
+    operationId: revokeVehicleShareLink
+    summary: Revoke a link
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
+sos:
+  parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
+  post:
+    tags: [Vehicles]
+    operationId: sendSos
+    summary: Send an SOS from a vehicle
+    x-roles: [DRIVER]
+    responses:
+      '201':
+        description: SOS alert opened
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Alert' } } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
+sosAttend:
+  parameters: [{ $ref: '../components.yaml#/parameters/AlertId' }]
+  post:
+    tags: [Vehicles]
+    operationId: attendSos
+    summary: Attend (close) an SOS
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: SOS closed
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Alert' } } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
+alerts:
+  get:
+    tags: [Vehicles]
+    operationId: listAlerts
+    summary: Active and past alerts
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    parameters:
+      - { name: active, in: query, description: Only open alerts, schema: { type: boolean } }
+    responses:
+      '200':
+        description: Alerts, newest first
+        content:
+          application/json:
+            schema: { type: array, items: { $ref: '../components.yaml#/schemas/Alert' } }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }

@@ -1,0 +1,3 @@
+/* Everything an app needs: import "@fleetpulse/ui/styles.css" once in its entry file. */
+@import "./tokens.css";
+@import "./components.css";

@@ -1,0 +1,63 @@
+---
+import type { SectionHeader } from "../lib/types";
+
+interface Props {
+  header?: SectionHeader | null;
+  id?: string;
+  align?: "center" | "left";
+}
+const { header, id, align = "center" } = Astro.props;
+---
+
+{
+  header && (header.eyebrow || header.title || header.subtitle) && (
+    <div class:list={["sh", `sh--${align}`]}>
+      {header.eyebrow && <p class="sh__eyebrow">{header.eyebrow}</p>}
+      {header.title && <h2 id={id}>{header.title}</h2>}
+      {header.subtitle && <p class="sh__subtitle">{header.subtitle}</p>}
+    </div>
+  )
+}
+
+<style>
+  .sh {
+    max-width: 1000px;
+    margin: 0 auto 56px;
+    display: grid;
+    gap: 16px;
+  }
+  .sh--center {
+    text-align: center;
+  }
+  .sh__eyebrow {
+    font: 600 13px/16px var(--font-body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-brand);
+  }
+  h2 {
+    font-size: 40px;
+    line-height: 50px;
+    letter-spacing: -1px;
+  }
+  .sh__subtitle {
+    max-width: 720px;
+    margin: 0 auto;
+    font-size: 20px;
+    line-height: 32px;
+    color: var(--color-text-secondary);
+  }
+  .sh--left .sh__subtitle {
+    margin: 0;
+  }
+  @media (max-width: 719px) {
+    h2 {
+      font-size: 30px;
+      line-height: 38px;
+    }
+    .sh__subtitle {
+      font-size: 17px;
+      line-height: 28px;
+    }
+  }
+</style>

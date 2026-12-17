@@ -1,0 +1,65 @@
+package com.fleetpulse.gpsgateway.domain.position;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Objects;
+
+/** A validated tracker position, with speed expressed in kilometres per hour. */
+public record Position(
+        String imei,
+        double lat,
+        double lon,
+        Instant recordedAt,
+        Double speedKmh,
+        Double bearing) {
+
+    private static final double KNOTS_TO_KMH = 1.852;
+    private static final Duration MAX_FUTURE_SKEW = Duration.ofMinutes(5);
+    /** 1e11 seconds is the year 5138: anything above is a timestamp in milliseconds. */
+    private static final long MAX_UNIX_SECONDS = 100_000_000_000L;
+
+    public Position {
+        if (imei == null || imei.isBlank()) {
+            throw new InvalidPositionException("IMEI must not be blank");
+        }
+        imei = imei.trim();
+        Objects.requireNonNull(recordedAt, "recordedAt must not be null");
+        if (!Double.isFinite(lat) || lat < -90 || lat > 90) {
+            throw new InvalidPositionException("Latitude must be between -90 and 90");
+        }
+        if (!Double.isFinite(lon) || lon < -180 || lon > 180) {
+            throw new InvalidPositionException("Longitude must be between -180 and 180");
+        }
+        if (speedKmh != null && !Double.isFinite(speedKmh)) {
+            throw new InvalidPositionException("Speed must be finite");
+        }
+        if (bearing != null && !Double.isFinite(bearing)) {
+            throw new InvalidPositionException("Bearing must be finite");
+        }
+    }
+
+    /** Creates a position from the units and unix timestamp used by the OsmAnd protocol. */
+    public static Position fromOsmand(
+            String imei,
+            double lat,
+            double lon,
+            long unixTimestamp,
+            Double speedKnots,
+            Double bearing,
+            Instant now) {
+        Objects.requireNonNull(now, "now must not be null");
+
+        // Seconds only (contract): a value in milliseconds or a 0 sent without a GPS fix is rejected
+        // with a clear message instead of a date in the year 57000 or in 1970.
+        if (unixTimestamp <= 0 || unixTimestamp > MAX_UNIX_SECONDS) {
+            throw new InvalidPositionException("timestamp must be Unix time in seconds");
+        }
+        Instant recordedAt = Instant.ofEpochSecond(unixTimestamp);
+        if (recordedAt.isAfter(now.plus(MAX_FUTURE_SKEW))) {
+            throw new InvalidPositionException("Timestamp must not be more than 5 minutes in the future");
+        }
+
+        Double speedKmh = speedKnots == null ? null : speedKnots * KNOTS_TO_KMH;
+        return new Position(imei, lat, lon, recordedAt, speedKmh, bearing);
+    }
+}

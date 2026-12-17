@@ -1,0 +1,39 @@
+import type { Status } from "@fleetpulse/ui";
+import type { Vehicle } from "../../model/vehicle";
+
+// One table row, already formatted for the view.
+export interface VehicleRow {
+  id: string;
+  plate: string;
+  model: string;
+  deviceType: string;
+  /** Shown with StatusBadge (color, icon and text, NFR-05). */
+  status: Status;
+  speed: string;
+  lastPosition: string;
+  /** [lat, lon] for the map, null when the device never reported. */
+  position: [number, number] | null;
+}
+
+const NO_VALUE = "—";
+
+function formatTime(iso: string, locale?: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return NO_VALUE;
+  return new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(date);
+}
+
+/** Pure mapping from the API model to a row. `live` is absent when the device never reported. */
+export function toVehicleRow(vehicle: Vehicle, locale?: string): VehicleRow {
+  const live = vehicle.live ?? null;
+  return {
+    id: vehicle.id ?? "",
+    plate: vehicle.plate,
+    model: vehicle.model,
+    deviceType: vehicle.device.type,
+    status: live === null ? "no-data" : live.online ? "online" : "offline",
+    speed: live?.speed == null ? NO_VALUE : `${Math.round(live.speed)} km/h`,
+    lastPosition: live === null ? "Never reported" : formatTime(live.recordedAt, locale),
+    position: live === null ? null : [live.lat, live.lon],
+  };
+}

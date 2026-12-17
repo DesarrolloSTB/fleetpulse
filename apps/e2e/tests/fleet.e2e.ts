@@ -1,0 +1,88 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const ORIGIN = "http://localhost:5173";
+const REALM = `${ORIGIN}/auth/realms/fleetpulse`;
+
+const vehicle = {
+  id: "v1",
+  plate: "PBA-1234",
+  model: "Toyota Hilux",
+  device: { imei: "359710045678901", type: "COBAN", ownership: "BOUGHT" },
+  live: { online: true, lat: -0.18, lon: -78.47, speed: 40, recordedAt: "2026-12-10T15:00:00Z" },
+};
+
+const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+const idToken = [
+  base64url({ alg: "none" }),
+  base64url({ iss: REALM, aud: "fleetpulse-web", sub: "u1", name: "Ana Operator", iat: 1, exp: 4102444800 }),
+  "",
+].join(".");
+
+// Sends one position update to the open STOMP subscription.
+let sendPosition = () => {};
+
+// Fake Keycloak, API and STOMP broker, so the flows do not depend on a running backend.
+async function mockBackend(page: Page) {
+  await page.route(`${REALM}/.well-known/openid-configuration`, (route) =>
+    route.fulfill({
+      json: {
+        issuer: REALM,
+        authorization_endpoint: `${REALM}/protocol/openid-connect/auth`,
+        token_endpoint: `${REALM}/protocol/openid-connect/token`,
+        end_session_endpoint: `${REALM}/protocol/openid-connect/logout`,
+      },
+    }),
+  );
+  // The Keycloak login page: send the browser back to the app with a code.
+  await page.route(/\/protocol\/openid-connect\/auth\?/, (route) => {
+    const url = new URL(route.request().url());
+    const location = `${url.searchParams.get("redirect_uri")}?code=e2e&state=${url.searchParams.get("state")}`;
+    return route.fulfill({ status: 302, headers: { location } });
+  });
+  await page.route(`${REALM}/protocol/openid-connect/token`, (route) =>
+    route.fulfill({ json: { access_token: "e2e-token", id_token: idToken, token_type: "Bearer", expires_in: 300 } }),
+  );
+  await page.route(`${ORIGIN}/api/v1/vehicles`, (route) => route.fulfill({ json: [vehicle] }));
+  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await page.routeWebSocket(`ws://localhost:5173/ws`, (ws) =>
+    ws.onMessage((frame) => {
+      const text = String(frame);
+      if (text.startsWith("CONNECT")) ws.send("CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0");
+      if (text.startsWith("SUBSCRIBE")) {
+        const id = /\nid:(.+)\n/.exec(text)?.[1];
+        const position = { vehicleId: "v1", time: "2026-12-10T15:01:00Z", lat: -0.19, lng: -78.48, speed: 72, online: true };
+        sendPosition = () =>
+          ws.send(`MESSAGE\ndestination:/topic/vehicle.v1.position\nsubscription:${id}\nmessage-id:1\n\n${JSON.stringify(position)}\0`);
+      }
+    }),
+  );
+}
+
+test.beforeEach(async ({ page }) => {
+  await mockBackend(page);
+  await page.goto("./");
+  await page.getByRole("button", { name: "Sign in" }).click();
+});
+
+test("login with Keycloak shows the user", async ({ page }) => {
+  await expect(page.getByText("Ana Operator")).toBeVisible();
+  await expect(page).toHaveURL(`${ORIGIN}/app/`);
+});
+
+test("vehicle list shows the vehicles of the API", async ({ page }) => {
+  await page.getByRole("button", { name: "Vehicles" }).click();
+  const row = page.getByRole("row", { name: /PBA-1234/ });
+  await expect(row).toContainText("Toyota Hilux");
+  await expect(row).toContainText("Online");
+});
+
+test("live map shows the vehicle and moves with STOMP updates", async ({ page }) => {
+  const map = page.getByRole("region", { name: "Live map" });
+  await expect(map.getByText("Live", { exact: true })).toBeVisible();
+  await expect(map.getByText("PBA-1234")).toBeVisible();
+  // Retry: the list reload done on connect can land after the first update.
+  await expect(async () => {
+    sendPosition();
+    await expect(page.getByRole("listitem").filter({ hasText: "PBA-1234" })).toContainText("72 km/h", { timeout: 500 });
+  }).toPass();
+});

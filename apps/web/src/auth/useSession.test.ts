@@ -1,0 +1,47 @@
+import { describe, expect, it, vi } from "vitest";
+import { renderHook } from "@testing-library/react";
+import { useSession } from "./useSession";
+
+const auth = vi.hoisted(() => ({
+  isLoading: false,
+  isAuthenticated: false,
+  error: undefined as Error | undefined,
+  user: undefined as { access_token: string; profile: Record<string, string> } | undefined,
+  signinRedirect: vi.fn(async () => undefined),
+  signoutRedirect: vi.fn(async () => undefined),
+}));
+vi.mock("react-oidc-context", () => ({ useAuth: () => auth }));
+
+const session = () => renderHook(() => useSession()).result.current;
+
+describe("useSession", () => {
+  it("is signed out without a user", () => {
+    expect(session()).toMatchObject({ status: "signedOut", userName: null, accessToken: null, error: null });
+  });
+
+  it("is loading while react-oidc-context loads", () => {
+    auth.isLoading = true;
+    expect(session().status).toBe("loading");
+    auth.isLoading = false;
+  });
+
+  it("returns the error message", () => {
+    auth.error = new Error("boom");
+    expect(session()).toMatchObject({ status: "error", error: "boom" });
+    auth.error = undefined;
+  });
+
+  it("returns the user name and token when signed in", () => {
+    auth.isAuthenticated = true;
+    auth.user = { access_token: "t", profile: { preferred_username: "ana" } };
+    expect(session()).toMatchObject({ status: "signedIn", userName: "ana", accessToken: "t" });
+  });
+
+  it("calls the Keycloak redirects", () => {
+    const { signIn, signOut } = session();
+    signIn();
+    signOut();
+    expect(auth.signinRedirect).toHaveBeenCalledOnce();
+    expect(auth.signoutRedirect).toHaveBeenCalledOnce();
+  });
+});

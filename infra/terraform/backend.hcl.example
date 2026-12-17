@@ -1,0 +1,13 @@
+# Copy to backend.hcl (git-ignored) and fill in the real values.
+# NEVER commit a filled backend.hcl or put real account data in this file.
+# The bucket and the lock table come from infra/terraform/bootstrap.
+#
+# The state key is passed per root, so one backend.hcl serves all three:
+#   cd infra/terraform/envs/<shared|qa|prod>
+#   terraform init -backend-config=../../backend.hcl \
+#     -backend-config="key=fleetpulse/<shared|qa|prod>/terraform.tfstate"
+
+bucket         = "fleetpulse-terraform-state-REPLACE_WITH_ACCOUNT_ID"
+region         = "us-east-1"
+dynamodb_table = "fleetpulse-terraform-locks"
+encrypt        = true

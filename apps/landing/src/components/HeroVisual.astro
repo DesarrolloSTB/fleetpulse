@@ -1,0 +1,318 @@
+---
+// Decorative product picture of the Figma hero (laptop with the operator map and a phone with the
+// customer view). It is an illustration, not content: it is hidden from screen readers and its
+// sample data (plates, times) is not editable in the CMS. An editor can replace it with hero.image.
+import Icon from "./Icon.astro";
+
+const rows = [
+  { plate: "PBA-1234", status: "On trip · 62 km/h", color: "#16a34a" },
+  { plate: "GYE-5521", status: "SOS · attend now", color: "#dc2626", active: true },
+  { plate: "PIC-0871", status: "Over speed · 94 km/h", color: "#f59e0b" },
+  { plate: "MAN-3320", status: "Parked", color: "#16a34a" },
+  { plate: "LOJ-1102", status: "No signal · 2 min", color: "#64748b" },
+];
+---
+
+<div class="visual" aria-hidden="true">
+  <div class="laptop">
+    <div class="screen">
+      <div class="bar">
+        <span class="bar__mark"></span><b>FleetPulse</b>
+        <span>Map</span><span>Trips</span><span>Alerts</span><span>History</span>
+        <span class="live">Live</span>
+      </div>
+      <div class="body">
+        <div class="list">
+          <small>Vehicles · 15</small>
+          {
+            rows.map((r) => (
+              <div class:list={["row", { "row--active": r.active }]}>
+                <i style={`background:${r.color}`} />
+                <div>
+                  <b>{r.plate}</b>
+                  <small>{r.status}</small>
+                </div>
+              </div>
+            ))
+          }
+        </div>
+        <svg class="map" viewBox="0 0 350 280" preserveAspectRatio="xMidYMid slice">
+          <path d="M-10 70 C80 40 200 100 360 60" stroke="#1a2c5c" stroke-width="14" fill="none"></path>
+          <path d="M-10 190 C100 170 220 220 360 180" stroke="#1a2c5c" stroke-width="12" fill="none"></path>
+          <path d="M90 -10 L80 290" stroke="#1a2c5c" stroke-width="10" fill="none"></path>
+          <path d="M255 -10 L262 290" stroke="#1a2c5c" stroke-width="8" fill="none"></path>
+          <path d="M40 235 C120 230 150 140 228 120" stroke="#3d63ff" stroke-width="3" fill="none"></path>
+          <path d="M228 120 C260 100 280 70 305 52" stroke="#22d3ee" stroke-width="2.5" stroke-dasharray="4 6" fill="none"></path>
+          <circle cx="40" cy="235" r="5" fill="#0b1530" stroke="#bfd0ff" stroke-width="2"></circle>
+          <circle cx="228" cy="120" r="20" fill="rgba(34,211,238,.25)"></circle>
+          <circle cx="228" cy="120" r="11" fill="#22d3ee"></circle>
+          <circle cx="90" cy="60" r="20" fill="rgba(220,38,38,.25)"></circle>
+          <circle cx="90" cy="60" r="11" fill="#dc2626"></circle>
+          <circle cx="290" cy="200" r="11" fill="#16a34a"></circle>
+          <circle cx="130" cy="250" r="11" fill="#16a34a"></circle>
+          <path d="M305 40 a10 10 0 0 1 10 10 c0 8 -10 17 -10 17 s-10 -9 -10 -17 a10 10 0 0 1 10 -10z" fill="#3d63ff"></path>
+        </svg>
+      </div>
+    </div>
+    <div class="base"></div>
+  </div>
+
+  <div class="phone">
+    <div class="phone__screen">
+      <div class="notch"></div>
+      <b>Your shipment</b>
+      <small>Truck PBA-1234 · Quito → Guayaquil</small>
+      <svg class="mini" viewBox="0 0 136 128">
+        <rect width="136" height="128" rx="10" fill="#eef3ff"></rect>
+        <path d="M12 100 C40 95 50 60 80 55 S110 30 120 22" stroke="#3d63ff" stroke-width="3" fill="none"></path>
+        <circle cx="80" cy="55" r="6" fill="#3d63ff" stroke="#fff" stroke-width="2"></circle>
+        <circle cx="12" cy="100" r="4" fill="#fff" stroke="#3d63ff" stroke-width="2"></circle>
+      </svg>
+      <div class="eta"><small>Estimated arrival</small><b>14:20</b><em>48 km left</em></div>
+      <div class="progress"><span></span></div>
+      <span class="status">On the way</span>
+    </div>
+  </div>
+
+  <div class="toast">
+    <span class="toast__icon"><Icon name="alert" /></span>
+    <div><b>SOS · Truck GYE-5521</b><small>Attend now →</small></div>
+  </div>
+
+  <div class="chip">
+    <i></i>
+    <div><b>14 / 15</b><small>trucks online now</small></div>
+  </div>
+</div>
+
+<style>
+  .visual {
+    position: relative;
+    width: 100%;
+    max-width: 620px;
+    aspect-ratio: 620 / 520;
+    justify-self: end;
+    font-family: var(--font-body);
+    color: #fff;
+  }
+  small {
+    display: block;
+    font-size: 10px;
+    line-height: 13px;
+    color: var(--color-text-on-inverse-muted);
+  }
+  .laptop {
+    position: absolute;
+    left: 3%;
+    top: 8%;
+    width: 84%;
+  }
+  .screen {
+    border-radius: 14px;
+    border: 10px solid #1a2c5c;
+    background: #0b1530;
+    overflow: hidden;
+    aspect-ratio: 500 / 310;
+    display: flex;
+    flex-direction: column;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 30px;
+    padding: 0 10px;
+    font-size: 10px;
+    background: #111f44;
+    color: var(--color-text-on-inverse-muted);
+  }
+  .bar b {
+    color: #fff;
+    margin-right: 30px;
+  }
+  .bar__mark {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    background: var(--color-brand-primary);
+  }
+  .live {
+    margin-left: auto;
+    padding: 1px 12px;
+    border-radius: 999px;
+    background: var(--color-brand-primary);
+    color: #fff;
+  }
+  .body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 30% 1fr;
+    min-height: 0;
+  }
+  .list {
+    padding: 8px;
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    border-right: 1px solid #1a2c5c;
+    overflow: hidden;
+  }
+  .row {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    padding: 5px 6px;
+    border-radius: 6px;
+    background: #111f44;
+    font-size: 10px;
+    line-height: 13px;
+  }
+  .row--active {
+    outline: 1px solid #dc2626;
+  }
+  .row i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-top: 3px;
+    flex: none;
+  }
+  .map {
+    width: 100%;
+    height: 100%;
+  }
+  .base {
+    height: 18px;
+    margin: 0 -4%;
+    border-radius: 0 0 14px 14px;
+    background: linear-gradient(#1a2c5c, #111f44);
+  }
+  .phone {
+    position: absolute;
+    right: 2%;
+    top: 29%;
+    width: 28%;
+    aspect-ratio: 176 / 356;
+    border-radius: 26px;
+    background: #111f44;
+    padding: 7px;
+    box-shadow: var(--shadow-raised);
+  }
+  .phone__screen {
+    height: 100%;
+    border-radius: 20px;
+    background: #fff;
+    color: var(--color-text-primary);
+    padding: 8px 10px;
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    font-size: 12px;
+  }
+  .phone__screen small {
+    color: var(--color-text-muted);
+    font-size: 8px;
+  }
+  .notch {
+    width: 40px;
+    height: 8px;
+    border-radius: 6px;
+    background: #0b1530;
+    margin: 0 auto 4px;
+  }
+  .mini {
+    width: 100%;
+  }
+  .eta {
+    border: 1px solid var(--color-border-default);
+    border-radius: 8px;
+    padding: 6px 8px;
+  }
+  .eta b {
+    font-size: 18px;
+    line-height: 22px;
+  }
+  .eta em {
+    font-style: normal;
+    font-size: 8px;
+    color: var(--color-text-brand);
+    margin-left: 8px;
+  }
+  .progress {
+    height: 5px;
+    border-radius: 4px;
+    background: var(--color-border-default);
+  }
+  .progress span {
+    display: block;
+    width: 70%;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--color-brand-primary);
+  }
+  .status {
+    justify-self: start;
+    font-size: 8px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: var(--color-status-success);
+  }
+  .toast {
+    position: absolute;
+    right: 7%;
+    top: -2%;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--color-text-primary);
+    box-shadow: var(--shadow-raised);
+    font-size: 13px;
+  }
+  .toast small {
+    color: var(--color-text-brand);
+    font-size: 11px;
+  }
+  .toast__icon {
+    display: inline-flex;
+    padding: 8px;
+    border-radius: 8px;
+    background: var(--color-status-danger-bg);
+    color: var(--color-status-danger);
+  }
+  .chip {
+    position: absolute;
+    left: 0;
+    top: 81%;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--color-border-inverse);
+    background: var(--color-bg-inverse-raised);
+  }
+  .chip i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--color-accent-live);
+    box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.2);
+  }
+  .chip b {
+    font-size: 18px;
+  }
+  @media (max-width: 1023px) {
+    .visual {
+      justify-self: center;
+    }
+  }
+  @media (max-width: 719px) {
+    .visual {
+      display: none;
+    }
+  }
+</style>

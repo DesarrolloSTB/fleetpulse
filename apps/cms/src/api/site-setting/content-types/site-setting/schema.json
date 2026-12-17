@@ -1,0 +1,108 @@
+{
+  "kind": "singleType",
+  "collectionName": "site_settings",
+  "info": {
+    "singularName": "site-setting",
+    "pluralName": "site-settings",
+    "displayName": "Site setting",
+    "description": "Header, contact, contact form and footer texts of the landing page"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "siteName": {
+      "type": "string",
+      "required": true
+    },
+    "menuLinks": {
+      "type": "component",
+      "component": "shared.link",
+      "repeatable": true
+    },
+    "signInLabel": {
+      "type": "string",
+      "required": true
+    },
+    "signInUrl": {
+      "type": "string",
+      "required": true
+    },
+    "ctaLabel": {
+      "type": "string",
+      "required": true
+    },
+    "ctaUrl": {
+      "type": "string",
+      "required": true
+    },
+    "androidDownloadUrl": {
+      "type": "string",
+      "required": true
+    },
+    "contactEyebrow": {
+      "type": "string"
+    },
+    "contactTitle": {
+      "type": "string",
+      "required": true
+    },
+    "contactText": {
+      "type": "text",
+      "required": true
+    },
+    "contactEmail": {
+      "type": "email",
+      "required": true
+    },
+    "contactLocation": {
+      "type": "string"
+    },
+    "formName": {
+      "type": "component",
+      "component": "shared.form-field",
+      "repeatable": false
+    },
+    "formCompany": {
+      "type": "component",
+      "component": "shared.form-field",
+      "repeatable": false
+    },
+    "formEmail": {
+      "type": "component",
+      "component": "shared.form-field",
+      "repeatable": false
+    },
+    "formVehicles": {
+      "type": "component",
+      "component": "shared.form-field",
+      "repeatable": false
+    },
+    "formMessage": {
+      "type": "component",
+      "component": "shared.form-field",
+      "repeatable": false
+    },
+    "formSubmitLabel": {
+      "type": "string",
+      "required": true
+    },
+    "footerText": {
+      "type": "text",
+      "required": true
+    },
+    "footerColumns": {
+      "type": "component",
+      "component": "shared.link-group",
+      "repeatable": true
+    },
+    "copyright": {
+      "type": "string",
+      "required": true
+    },
+    "footerNote": {
+      "type": "string"
+    }
+  }
+}

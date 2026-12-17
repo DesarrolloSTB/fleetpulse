@@ -1,0 +1,42 @@
+trackerPositions:
+  parameters: [{ $ref: '../components.yaml#/parameters/Imei' }]
+  post:
+    tags: [Devices]
+    operationId: postTrackerPositions
+    summary: Positions from the Android tracker app (one or a buffered batch)
+    description: The gateway must list this path as public (no JWT); the tracker token is checked by core-api.
+    security: [{ trackerToken: [] }]
+    x-roles: [TRACKER]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 500
+            items: { $ref: '../components.yaml#/schemas/Position' }
+    responses:
+      '202': { description: Positions accepted }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+
+osmand:
+  post:
+    tags: [Devices]
+    operationId: postOsmandPosition
+    summary: Position from an OsmAnd compatible client (Traccar Client)
+    description: OsmAnd protocol, data in the query string. Unknown IMEIs are rejected.
+    security: []
+    x-roles: [TRACKER]
+    parameters:
+      - { name: id, in: query, required: true, description: Device IMEI, schema: { type: string } }
+      - { name: lat, in: query, required: true, schema: { type: number } }
+      - { name: lon, in: query, required: true, schema: { type: number } }
+      - { name: timestamp, in: query, required: true, description: Unix seconds, schema: { type: integer } }
+      - { name: speed, in: query, description: Knots, schema: { type: number } }
+      - { name: bearing, in: query, schema: { type: number } }
+    responses:
+      '200': { description: Position accepted }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }

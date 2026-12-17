@@ -1,0 +1,218 @@
+{
+  "realm": "fleetpulse",
+  "displayName": "FleetPulse",
+  "enabled": true,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "rememberMe": true,
+  "verifyEmail": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "sslRequired": "external",
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "waitIncrementSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "maxDeltaTimeSeconds": 43200,
+  "failureFactor": 5,
+  "passwordPolicy": "length(8) and upperCase(1) and lowerCase(1) and digits(1) and notUsername(undefined) and passwordHistory(3)",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "roles": {
+    "realm": [
+      {
+        "name": "ACCOUNT_ADMIN",
+        "description": "Account administrator: signs up, manages vehicles, users, plans and billing, and can stop engines directly."
+      },
+      {
+        "name": "VEHICLE_OWNER",
+        "description": "Vehicle owner (Fleet/Business): monitors owned vehicles and approves or rejects driver engine-stop requests."
+      },
+      {
+        "name": "DRIVER",
+        "description": "Driver (Fleet/Business): views assigned vehicle, shares active trip links, and requests or executes engine stop based on can_stop_engine_directly."
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "fleetpulse-web",
+      "name": "FleetPulse Web App",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "protocol": "openid-connect",
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*##https://qa.fleetpulse.systems/*##https://fleetpulse.systems/*##https://${env.PUBLIC_HOSTNAME:localhost}/*"
+      },
+      "redirectUris": [
+        "http://localhost:5173/app/callback",
+        "https://qa.fleetpulse.systems/app/callback",
+        "https://qa.fleetpulse.systems/app/*",
+        "https://fleetpulse.systems/app/callback",
+        "https://fleetpulse.systems/app/*",
+        "https://${env.PUBLIC_HOSTNAME:localhost}/app/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "https://qa.fleetpulse.systems",
+        "https://fleetpulse.systems",
+        "https://${env.PUBLIC_HOSTNAME:localhost}"
+      ],
+      "protocolMappers": [
+        {
+          "name": "can_stop_engine_directly",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "userinfo.token.claim": "true",
+            "user.attribute": "can_stop_engine_directly",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "can_stop_engine_directly",
+            "jsonType.label": "boolean"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "fleetpulse-backend",
+      "name": "FleetPulse Backend API",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${env.KEYCLOAK_BACKEND_SECRET}",
+      "fullScopeAllowed": false,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "fleetpulse-app",
+      "name": "FleetPulse Tauri Desktop & Android App",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "protocol": "openid-connect",
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://tauri.localhost/*##tauri://localhost/*##http://localhost:1420/*"
+      },
+      "redirectUris": [
+        "tauri://localhost",
+        "tauri://localhost/callback",
+        "http://tauri.localhost/callback",
+        "http://localhost:1420/callback",
+        "fleetpulse://auth/callback",
+        "https://qa.fleetpulse.systems/callback",
+        "https://fleetpulse.systems/callback",
+        "https://${env.PUBLIC_HOSTNAME:localhost}/callback"
+      ],
+      "webOrigins": [
+        "tauri://localhost",
+        "http://tauri.localhost",
+        "http://localhost:1420"
+      ],
+      "protocolMappers": [
+        {
+          "name": "can_stop_engine_directly",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "userinfo.token.claim": "true",
+            "user.attribute": "can_stop_engine_directly",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "can_stop_engine_directly",
+            "jsonType.label": "boolean"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "fleetpulse-postman",
+      "name": "FleetPulse Postman Workspace",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "protocol": "openid-connect",
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "redirectUris": [
+        "https://oauth.pstmn.io/v1/callback",
+        "https://oauth.pstmn.io/v1/browser-callback"
+      ],
+      "webOrigins": [
+        "https://oauth.pstmn.io"
+      ],
+      "protocolMappers": [
+        {
+          "name": "can_stop_engine_directly",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "userinfo.token.claim": "true",
+            "user.attribute": "can_stop_engine_directly",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "can_stop_engine_directly",
+            "jsonType.label": "boolean"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-fleetpulse-backend",
+      "enabled": true,
+      "serviceAccountClientId": "fleetpulse-backend",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "view-realm"
+        ]
+      }
+    }
+  ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "fleetpulse-backend",
+        "roles": [
+          "manage-users",
+          "view-users",
+          "view-realm"
+        ]
+      }
+    ]
+  }
+}

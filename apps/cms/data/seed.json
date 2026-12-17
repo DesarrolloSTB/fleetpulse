@@ -1,0 +1,455 @@
+{
+  "single": {
+    "site-setting": {
+      "siteName": "FleetPulse",
+      "menuLinks": [
+        {
+          "label": "Features",
+          "url": "#features"
+        },
+        {
+          "label": "Plans",
+          "url": "#plans"
+        },
+        {
+          "label": "Contact",
+          "url": "#contact"
+        }
+      ],
+      "signInLabel": "Sign in",
+      "signInUrl": "/app/",
+      "ctaLabel": "Choose a plan",
+      "ctaUrl": "#plans",
+      "androidDownloadUrl": "https://github.com/sampedro2002/fleetpulse/releases",
+      "contactEyebrow": "Contact",
+      "contactTitle": "Let's talk about your fleet",
+      "contactText": "Tell us how many vehicles you have and how you track them today. We will show you FleetPulse working with your own trucks.",
+      "contactEmail": "hello@fleetpulse.app",
+      "contactLocation": "Quito, Ecuador",
+      "formName": {
+        "label": "Name",
+        "placeholder": "Your name"
+      },
+      "formCompany": {
+        "label": "Company",
+        "placeholder": "Company name"
+      },
+      "formEmail": {
+        "label": "Email",
+        "placeholder": "you@company.com"
+      },
+      "formVehicles": {
+        "label": "Number of vehicles",
+        "placeholder": "e.g. 15"
+      },
+      "formMessage": {
+        "label": "Message",
+        "placeholder": "How do you track your fleet today?"
+      },
+      "formSubmitLabel": "Send message",
+      "footerText": "GPS fleet tracking for freight companies: live map, alerts, customer links and remote commands.",
+      "footerColumns": [
+        {
+          "title": "Product",
+          "links": [
+            {
+              "label": "Features",
+              "url": "#features"
+            },
+            {
+              "label": "Platforms",
+              "url": "#platforms"
+            },
+            {
+              "label": "Pricing",
+              "url": "#plans"
+            }
+          ]
+        },
+        {
+          "title": "Company",
+          "links": [
+            {
+              "label": "Who it is for",
+              "url": "#who-it-is-for"
+            },
+            {
+              "label": "Contact",
+              "url": "#contact"
+            }
+          ]
+        },
+        {
+          "title": "Legal",
+          "links": [
+            {
+              "label": "Privacy policy",
+              "url": "/legal/privacy-policy"
+            },
+            {
+              "label": "Terms of use",
+              "url": "/legal/terms-of-use"
+            }
+          ]
+        }
+      ],
+      "copyright": "© 2026 FleetPulse. All rights reserved.",
+      "footerNote": "Made in Ecuador"
+    },
+    "hero": {
+      "badge": "Live GPS fleet tracking",
+      "title": "See every truck, every second.",
+      "subtitle": "FleetPulse shows your whole fleet on one live map, warns you when something goes wrong and lets your customers follow their shipment with a simple link.",
+      "primaryCta": {
+        "label": "Choose a plan",
+        "url": "#plans"
+      },
+      "secondaryCta": {
+        "label": "Download the Android app",
+        "url": "https://github.com/sampedro2002/fleetpulse/releases"
+      },
+      "trustItems": [
+        {
+          "text": "Web"
+        },
+        {
+          "text": "Desktop"
+        },
+        {
+          "text": "Android"
+        }
+      ]
+    },
+    "landing-page": {
+      "seo": {
+        "metaTitle": "FleetPulse – Live GPS fleet tracking",
+        "metaDescription": "See every truck on one live map, get alerts and share the location with your customers. Plans from $8 per vehicle per month."
+      },
+      "problemsHeader": {
+        "eyebrow": "The problem today",
+        "title": "Tracking trucks by phone is slow and blind",
+        "subtitle": "We listened to a freight company with 15 trucks. These are the three problems FleetPulse solves first."
+      },
+      "featuresHeader": {
+        "eyebrow": "Features",
+        "title": "Everything your fleet needs, in one place",
+        "subtitle": "Built for logistics teams that move freight every day."
+      },
+      "audiencesHeader": {
+        "eyebrow": "Who it is for",
+        "title": "One platform, three kinds of users",
+        "subtitle": "Each person sees exactly what they need, and nothing more."
+      },
+      "platformsHeader": {
+        "eyebrow": "Platforms",
+        "title": "Use FleetPulse wherever you work",
+        "subtitle": "The same account on the web, on your desktop and on Android."
+      },
+      "pricingHeader": {
+        "eyebrow": "Plans",
+        "title": "One price per vehicle, every month",
+        "subtitle": "Pay by card. Change or cancel your plan at any time. Prices in US dollars."
+      },
+      "gpsOptionsTitle": "How will we track your vehicle?",
+      "finalCtaTitle": "Ready to see your fleet live?",
+      "finalCtaText": "Install the app on a driver phone and see the truck on the map in minutes.",
+      "finalCtaPrimary": {
+        "label": "Choose a plan",
+        "url": "#plans"
+      },
+      "finalCtaSecondary": {
+        "label": "Download the Android app",
+        "url": "https://github.com/sampedro2002/fleetpulse/releases"
+      }
+    }
+  },
+  "collections": {
+    "problem-solution": [
+      {
+        "order": 1,
+        "icon": "phone",
+        "problem": "Calling every driver",
+        "problemText": "To know where each vehicle is, someone has to call the drivers one by one.",
+        "solution": "Live map",
+        "solutionText": "Every vehicle on one map with its status, updated every few seconds."
+      },
+      {
+        "order": 2,
+        "icon": "route",
+        "problem": "Detours found too late",
+        "problemText": "A vehicle leaves its route and nobody notices until the delivery is late.",
+        "solution": "Off route alert",
+        "solutionText": "FleetPulse warns you as soon as a vehicle leaves its planned route."
+      },
+      {
+        "order": 3,
+        "icon": "users",
+        "problem": "Customers calling all day",
+        "problemText": "Customers call to ask where their shipment is.",
+        "solution": "Link or QR",
+        "solutionText": "Send a link or a QR so the customer follows the vehicle without an account."
+      }
+    ],
+    "feature": [
+      {
+        "order": 1,
+        "icon": "map",
+        "title": "Live map",
+        "description": "See every vehicle with its speed, ignition, battery and last report."
+      },
+      {
+        "order": 2,
+        "icon": "history",
+        "title": "Trips and route history",
+        "description": "Plan trips and review the routes of the last 7, 30 or 90 days."
+      },
+      {
+        "order": 3,
+        "icon": "bell",
+        "title": "Smart alerts",
+        "description": "SOS, off route, over speed, low battery, engine on and no signal."
+      },
+      {
+        "order": 4,
+        "icon": "qr",
+        "title": "Customer link and QR",
+        "description": "Share a trip or a vehicle with a link or a QR code."
+      },
+      {
+        "order": 5,
+        "icon": "lock",
+        "title": "Remote commands",
+        "description": "Stop the engine and lock the doors, with safety checks."
+      },
+      {
+        "order": 6,
+        "icon": "sparkles",
+        "title": "AI assistant",
+        "description": "Ask questions about your fleet and get a daily report."
+      }
+    ],
+    "audience": [
+      {
+        "order": 1,
+        "role": "company",
+        "icon": "building",
+        "title": "Company",
+        "description": "Fleet and Business plans. The account admin gives accounts to vehicle owners and drivers."
+      },
+      {
+        "order": 2,
+        "role": "personal-owner",
+        "icon": "car",
+        "title": "Personal owner",
+        "description": "Personal plan. Protect 1 to 3 vehicles with a GPS device or your own phone."
+      },
+      {
+        "order": 3,
+        "role": "customer",
+        "icon": "package",
+        "title": "Customer",
+        "description": "Follow a shipment with a link or a QR code, without an account."
+      }
+    ],
+    "platform": [
+      {
+        "order": 1,
+        "icon": "globe",
+        "name": "Web",
+        "description": "Use FleetPulse in any browser.",
+        "linkLabel": "Open the app",
+        "linkUrl": "/app/"
+      },
+      {
+        "order": 2,
+        "icon": "monitor",
+        "name": "Desktop",
+        "description": "App for Windows, macOS and Linux.",
+        "linkLabel": "Download",
+        "linkUrl": "https://github.com/sampedro2002/fleetpulse/releases"
+      },
+      {
+        "order": 3,
+        "icon": "smartphone",
+        "name": "Android",
+        "description": "App for drivers, with location and SOS.",
+        "linkLabel": "Download the APK",
+        "linkUrl": "https://github.com/sampedro2002/fleetpulse/releases"
+      }
+    ],
+    "plan": [
+      {
+        "order": 1,
+        "name": "Personal",
+        "slug": "personal",
+        "pricePerVehicle": 8,
+        "currency": "USD",
+        "highlighted": false,
+        "ctaLabel": "Choose plan",
+        "features": [
+          {
+            "text": "Up to 3 vehicles"
+          },
+          {
+            "text": "Use your phone or a GPS device"
+          },
+          {
+            "text": "Live map, alerts and SOS"
+          },
+          {
+            "text": "7 days of route history"
+          },
+          {
+            "text": "Vehicle link with expiry"
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "name": "Fleet",
+        "slug": "fleet",
+        "pricePerVehicle": 12,
+        "currency": "USD",
+        "highlighted": true,
+        "badge": "Most popular",
+        "ctaLabel": "Choose plan",
+        "features": [
+          {
+            "text": "Up to 50 vehicles"
+          },
+          {
+            "text": "Account admin, vehicle owners and drivers"
+          },
+          {
+            "text": "Trips, saved routes and off route alert"
+          },
+          {
+            "text": "30 days of route history"
+          },
+          {
+            "text": "Trip link sent to the customer"
+          }
+        ]
+      },
+      {
+        "order": 3,
+        "name": "Business",
+        "slug": "business",
+        "pricePerVehicle": 18,
+        "currency": "USD",
+        "highlighted": false,
+        "ctaLabel": "Choose plan",
+        "features": [
+          {
+            "text": "No vehicle limit"
+          },
+          {
+            "text": "Everything in Fleet"
+          },
+          {
+            "text": "90 days of route history"
+          },
+          {
+            "text": "AI assistant and semantic search"
+          },
+          {
+            "text": "Daily report written by AI"
+          }
+        ]
+      }
+    ],
+    "gps-option": [
+      {
+        "order": 1,
+        "name": "Use my phone",
+        "price": 0,
+        "billing": "free",
+        "personalOnly": true,
+        "description": "Personal plan only. The Android app sends the location. It cannot stop the engine or lock the doors."
+      },
+      {
+        "order": 2,
+        "name": "Buy the GPS installed",
+        "price": 79,
+        "billing": "once",
+        "personalOnly": false,
+        "description": "Coban GPS103 with relay, installation and setup. You provide the SIM card."
+      },
+      {
+        "order": 3,
+        "name": "Rent the GPS",
+        "price": 6,
+        "billing": "monthly",
+        "personalOnly": false,
+        "description": "Same as buying it, plus the SIM card with mobile data. Paid every month."
+      }
+    ],
+    "faq": [
+      {
+        "order": 1,
+        "question": "Can I use my phone instead of a GPS device?",
+        "answer": "Yes, in the Personal plan. The phone sends its location, but it cannot stop the engine."
+      },
+      {
+        "order": 2,
+        "question": "Does my customer need an account?",
+        "answer": "No. The customer opens a link or scans a QR code."
+      },
+      {
+        "order": 3,
+        "question": "Can I change my plan later?",
+        "answer": "Yes. You can change the plan from the app at any time."
+      }
+    ],
+    "blog-post": [
+      {
+        "title": "Welcome to FleetPulse",
+        "slug": "welcome-to-fleetpulse",
+        "excerpt": "Why we built FleetPulse and what you can do with it.",
+        "content": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "text": "FleetPulse helps people and companies see their vehicles live, get alerts and share the location with their customers."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "legal-page": [
+      {
+        "title": "Privacy policy",
+        "slug": "privacy-policy",
+        "content": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "text": "Draft. FleetPulse stores the location of your vehicles, your account data and your payments only to give you the service. The final text must be reviewed by the Product Owner before going live."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Terms of use",
+        "slug": "terms-of-use",
+        "content": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "type": "text",
+                "text": "Draft. By using FleetPulse you agree to pay your plan every month and to use the tracking only on vehicles you own or manage. The final text must be reviewed by the Product Owner before going live."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

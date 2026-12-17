@@ -1,0 +1,198 @@
+trips:
+  get:
+    tags: [Trips]
+    operationId: listTrips
+    summary: Trips of the account
+    x-roles: [ACCOUNT_ADMIN]
+    parameters:
+      - { name: status, in: query, schema: { type: string, enum: [ACTIVE, ARRIVED, ENDED] } }
+    responses:
+      '200':
+        description: Trips
+        content:
+          application/json:
+            schema: { type: array, items: { $ref: '../components.yaml#/schemas/Trip' } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+  post:
+    tags: [Trips]
+    operationId: startTrip
+    summary: Start a trip (one active trip per vehicle)
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/TripInput' } } }
+    responses:
+      '201':
+        description: Trip started
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Trip' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
+trip:
+  parameters: [{ $ref: '../components.yaml#/parameters/TripId' }]
+  get:
+    tags: [Trips]
+    operationId: getTrip
+    summary: One trip
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: Trip
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Trip' } } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
+tripEnd:
+  parameters: [{ $ref: '../components.yaml#/parameters/TripId' }]
+  put:
+    tags: [Trips]
+    operationId: endTrip
+    summary: End a trip; its share link stops working (410)
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: Trip ended
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Trip' } } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
+tripShare:
+  parameters: [{ $ref: '../components.yaml#/parameters/TripId' }]
+  get:
+    tags: [Trips]
+    operationId: getTripShareLink
+    summary: Trip link for the customer (the app draws the QR from url)
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    responses:
+      '200':
+        description: Link
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/ShareLink' } } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
+routes:
+  get:
+    tags: [Trips]
+    operationId: listRoutes
+    summary: Saved routes
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: Routes
+        content:
+          application/json:
+            schema: { type: array, items: { $ref: '../components.yaml#/schemas/SavedRoute' } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+  post:
+    tags: [Trips]
+    operationId: createRoute
+    summary: Save a route (the server calculates the geometry)
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/SavedRouteInput' } } }
+    responses:
+      '201':
+        description: Created
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/SavedRoute' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+
+route:
+  parameters: [{ $ref: '../components.yaml#/parameters/RouteId' }]
+  put:
+    tags: [Trips]
+    operationId: updateRoute
+    summary: Update a saved route
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/SavedRouteInput' } } }
+    responses:
+      '200':
+        description: Updated
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/SavedRoute' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+  delete:
+    tags: [Trips]
+    operationId: deleteRoute
+    summary: Delete a saved route
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
+routeCalculate:
+  post:
+    tags: [Trips]
+    operationId: calculateRoute
+    summary: Calculate a truck, car or straight line route without saving it
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/RouteRequest' } } }
+    responses:
+      '200':
+        description: Calculated route
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/RouteCalculation' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '422':
+        description: No route between the two places
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Error' } } }
+
+customers:
+  get:
+    tags: [Trips]
+    operationId: listCustomers
+    summary: Customers (shipment recipients)
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: Customers
+        content:
+          application/json:
+            schema: { type: array, items: { $ref: '../components.yaml#/schemas/Customer' } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+  post:
+    tags: [Trips]
+    operationId: createCustomer
+    summary: Create a customer
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/CustomerInput' } } }
+    responses:
+      '201':
+        description: Created
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Customer' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
+customer:
+  parameters: [{ $ref: '../components.yaml#/parameters/CustomerId' }]
+  put:
+    tags: [Trips]
+    operationId: updateCustomer
+    summary: Update a customer
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/CustomerInput' } } }
+    responses:
+      '200':
+        description: Updated
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Customer' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+  delete:
+    tags: [Trips]
+    operationId: deleteCustomer
+    summary: Delete a customer
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }

@@ -1,0 +1,17 @@
+{
+  "name": "@fleetpulse/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "check-types": "tsc --noEmit",
+    "test:api": "pnpm dlx newman run postman/fleetpulse.postman_collection.json -e postman/environments/local.postman_environment.json --folder \"Public\"",
+    "simulate": "node gps-simulator/simulate.mjs"
+  },
+  "devDependencies": {
+    "@fleetpulse/typescript-config": "workspace:*",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^22.0.0",
+    "typescript": "7.0.2"
+  }
+}

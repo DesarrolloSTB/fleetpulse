@@ -1,0 +1,37 @@
+---
+// Home page of the public landing (FTW-45). Every text comes from the CMS (FTW-58 models).
+import Audiences from "../components/Audiences.astro";
+import CmsNotice from "../components/CmsNotice.astro";
+import Contact from "../components/Contact.astro";
+import Faq from "../components/Faq.astro";
+import Features from "../components/Features.astro";
+import Hero from "../components/Hero.astro";
+import Platforms from "../components/Platforms.astro";
+import Pricing from "../components/Pricing.astro";
+import Problems from "../components/Problems.astro";
+import Layout from "../layouts/Layout.astro";
+import { loadLandingContent } from "../lib/content";
+import { apkUrl } from "../lib/format";
+import { getCms } from "../lib/server";
+
+const c = await loadLandingContent(getCms());
+const title = c.page?.seo?.metaTitle || c.site?.siteName || "FleetPulse";
+---
+
+<Layout title={title} description={c.page?.seo?.metaDescription} site={c.site} page={c.page}>
+  <CmsNotice errors={c.errors} />
+  <Hero hero={c.hero} apk={apkUrl(c.site)} />
+  <Problems header={c.page?.problemsHeader} items={c.problems} />
+  <Features header={c.page?.featuresHeader} items={c.features} />
+  <Audiences header={c.page?.audiencesHeader} items={c.audiences} />
+  <Platforms header={c.page?.platformsHeader} items={c.platforms} />
+  <Pricing
+    header={c.page?.pricingHeader}
+    plans={c.plans}
+    gpsTitle={c.page?.gpsOptionsTitle}
+    gpsOptions={c.gpsOptions}
+    site={c.site}
+  />
+  <Faq items={c.faqs} />
+  <Contact site={c.site} />
+</Layout>

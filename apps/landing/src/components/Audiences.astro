@@ -1,0 +1,49 @@
+---
+import type { Audience, SectionHeader as Header } from "../lib/types";
+import Icon from "./Icon.astro";
+import SectionHeader from "./SectionHeader.astro";
+
+interface Props {
+  header?: Header | null;
+  items: Audience[];
+}
+const { header, items } = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <section class="section section--subtle" id="who-it-is-for" aria-labelledby="audiences-title">
+      <div class="container">
+        <SectionHeader header={header} id="audiences-title" />
+        <div class="grid-3">
+          {items.map((a) => (
+            <article class="card audience" data-role={a.role}>
+              <span class="icon-tile icon-tile--solid">
+                <Icon name={a.icon} />
+              </span>
+              <h3>{a.title}</h3>
+              {a.description && <p>{a.description}</p>}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .audience {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+    padding: 32px;
+  }
+  h3 {
+    font-size: 24px;
+    line-height: 32px;
+    letter-spacing: -0.5px;
+  }
+  p {
+    color: var(--color-text-secondary);
+  }
+</style>

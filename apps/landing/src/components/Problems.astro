@@ -1,0 +1,74 @@
+---
+import type { ProblemSolution, SectionHeader as Header } from "../lib/types";
+import Icon from "./Icon.astro";
+import SectionHeader from "./SectionHeader.astro";
+
+interface Props {
+  header?: Header | null;
+  items: ProblemSolution[];
+}
+const { header, items } = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <section class="section section--subtle" id="problems" aria-labelledby="problems-title">
+      <div class="container">
+        <SectionHeader header={header} id="problems-title" />
+        <div class="grid-3">
+          {items.map((p) => (
+            <article class="card problem">
+              <span class="icon-tile">
+                <Icon name={p.icon} />
+              </span>
+              <h3>{p.problem}</h3>
+              {p.problemText && <p class="muted">{p.problemText}</p>}
+              <hr />
+              <p class="solution">
+                <Icon name="check" />
+                <span>
+                  <strong>{p.solution}.</strong>{" "}
+                  {p.solutionText}
+                </span>
+              </p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .problem {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+  h3 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .muted {
+    font-size: 14px;
+    line-height: 22px;
+    color: var(--color-text-secondary);
+  }
+  hr {
+    width: 100%;
+    border: 0;
+    border-top: 1px solid var(--color-border-default);
+    margin: 4px 0;
+  }
+  .solution {
+    display: flex;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 22px;
+  }
+  .solution :global(svg) {
+    color: var(--color-status-success);
+    flex: none;
+    margin-top: 1px;
+  }
+</style>

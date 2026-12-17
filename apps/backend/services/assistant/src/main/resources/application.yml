@@ -1,0 +1,55 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: assistant
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/fleetpulse}
+  ai:
+    # FTW-78: the Spring AI model auto-configurations stay off (the ChatModel bean is built in
+    # adapters.config from ASSISTANT_LLM_* only when assistant.llm.provider=openai), so the
+    # service and its tests start without an API key.
+    model:
+      chat: none
+      embedding: none
+      image: none
+      audio:
+        speech: none
+        transcription: none
+      moderation: none
+      decision: none
+
+# LLM provider (FTW-78). provider=openai builds an OpenAI-compatible chat model, so any
+# OpenAI-compatible endpoint works (OpenAI, vLLM, Ollama /v1, LM Studio, ...). provider=none
+# (default) runs without a key and /assistant/ask answers 503 ASSISTANT_UNAVAILABLE.
+# ASSISTANT_LLM_API_KEY is a secret: in QA/PROD it comes from AWS Secrets Manager
+# (LLM_API_KEY_NAME), never from a committed file.
+assistant:
+  llm:
+    provider: ${ASSISTANT_LLM_PROVIDER:none}
+    base-url: ${ASSISTANT_LLM_BASE_URL:https://api.openai.com/v1}
+    api-key: ${ASSISTANT_LLM_API_KEY:}
+    model: ${ASSISTANT_LLM_MODEL:gpt-4o-mini}
+  # Bounds of the in-memory conversation memory (last N turns per conversation).
+  memory:
+    max-turns-per-conversation: ${ASSISTANT_MEMORY_MAX_TURNS:10}
+    max-conversations: ${ASSISTANT_MEMORY_MAX_CONVERSATIONS:1000}
+
+# Browser origins allowed by CORS (same variable as the gateway and core-api, FTW-56).
+fleetpulse:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never

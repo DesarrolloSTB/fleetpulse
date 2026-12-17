@@ -1,0 +1,193 @@
+-- =============================================================================
+-- FleetPulseWeb - PostgreSQL 16 + pgvector Relational Schema
+-- Jira: FTW-5 · Confluence: 5.1 PostgreSQL entity-relationship diagram
+-- Note:
+--   - GPS position history lives in MongoDB (FTW-6, 5.2).
+--   - Live state lives in Redis (FTW-7, 5.3).
+--   - Immutable engine/door command audit log lives in Amazon DynamoDB
+--     (FTW-96, 5.4, ADR-025). PostgreSQL keeps operational state only.
+--   - Credentials and roles live in Keycloak (separate database).
+-- =============================================================================
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- 1. Tenants / Accounts (Personal, Fleet, Business)
+CREATE TABLE IF NOT EXISTS account (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(150) NOT NULL,
+    plan VARCHAR(20) NOT NULL CHECK (plan IN ('PERSONAL', 'FLEET', 'BUSINESS')),
+    status VARCHAR(20) NOT NULL CHECK (status IN ('ACTIVE', 'GRACE', 'READ_ONLY', 'CANCELED')),
+    grace_until TIMESTAMPTZ
+);
+
+-- 2. User profiles linked to Keycloak via keycloak_id (sub)
+CREATE TABLE IF NOT EXISTS user_profile (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id UUID NOT NULL REFERENCES account (id) ON DELETE CASCADE,
+    keycloak_id VARCHAR(128) NOT NULL UNIQUE,
+    role VARCHAR(30) NOT NULL CHECK (role IN ('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')),
+    name VARCHAR(150) NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    can_stop_engine BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+-- 3. Vehicles
+CREATE TABLE IF NOT EXISTS vehicle (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id UUID NOT NULL REFERENCES account (id) ON DELETE CASCADE,
+    driver_id UUID REFERENCES user_profile (id) ON DELETE SET NULL,
+    owner_id UUID REFERENCES user_profile (id) ON DELETE SET NULL,
+    plate VARCHAR(20) NOT NULL UNIQUE,
+    model VARCHAR(100) NOT NULL,
+    engine_state VARCHAR(20) NOT NULL CHECK (engine_state IN ('ON', 'OFF', 'BLOCKED')),
+    doors_state VARCHAR(20) NOT NULL CHECK (doors_state IN ('LOCKED', 'UNLOCKED'))
+);
+
+-- 4. GPS Devices (1-to-1 with vehicle; IMEI is unique here)
+CREATE TABLE IF NOT EXISTS gps_device (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    vehicle_id UUID NOT NULL UNIQUE REFERENCES vehicle (id) ON DELETE CASCADE,
+    imei VARCHAR(20) NOT NULL UNIQUE,
+    type VARCHAR(20) NOT NULL CHECK (type IN ('COBAN', 'PHONE', 'OSMAND')),
+    ownership VARCHAR(20) NOT NULL CHECK (ownership IN ('BOUGHT', 'RENTED', 'CUSTOMER')),
+    installation_status VARCHAR(20) NOT NULL CHECK (installation_status IN ('PENDING', 'INSTALLED'))
+);
+
+-- 5. Customers (shipment recipients)
+CREATE TABLE IF NOT EXISTS customer (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id UUID NOT NULL REFERENCES account (id) ON DELETE CASCADE,
+    name VARCHAR(150) NOT NULL,
+    email VARCHAR(255),
+    phone VARCHAR(30),
+    UNIQUE (account_id, name)
+);
+
+-- 6. Saved Routes
+CREATE TABLE IF NOT EXISTS saved_route (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id UUID NOT NULL REFERENCES account (id) ON DELETE CASCADE,
+    name VARCHAR(120) NOT NULL,
+    origin JSONB NOT NULL,
+    destination JSONB NOT NULL,
+    geometry JSONB NOT NULL,
+    calculation_type VARCHAR(20) NOT NULL CHECK (calculation_type IN ('TRUCK', 'CAR', 'STRAIGHT_LINE'))
+);
+
+-- 7. Trips (at most one ACTIVE trip per vehicle)
+CREATE TABLE IF NOT EXISTS trip (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    vehicle_id UUID NOT NULL REFERENCES vehicle (id),
+    customer_id UUID NOT NULL REFERENCES customer (id),
+    origin JSONB NOT NULL,
+    destination JSONB NOT NULL,
+    planned_geometry JSONB NOT NULL,
+    status VARCHAR(20) NOT NULL CHECK (status IN ('ACTIVE', 'ARRIVED', 'ENDED')),
+    started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    arrived_at TIMESTAMPTZ,
+    ended_at TIMESTAMPTZ
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_trip_one_active_per_vehicle
+    ON trip (vehicle_id)
+    WHERE status = 'ACTIVE';
+
+-- 8. Customer Share Links (with expiration and revocation)
+CREATE TABLE IF NOT EXISTS share_link (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    token VARCHAR(128) NOT NULL UNIQUE,
+    kind VARCHAR(20) NOT NULL CHECK (kind IN ('TRIP', 'VEHICLE')),
+    trip_id UUID REFERENCES trip (id) ON DELETE CASCADE,
+    vehicle_id UUID REFERENCES vehicle (id) ON DELETE CASCADE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked BOOLEAN NOT NULL DEFAULT FALSE,
+    CHECK (
+        (kind = 'TRIP' AND trip_id IS NOT NULL AND vehicle_id IS NULL) OR
+        (kind = 'VEHICLE' AND vehicle_id IS NOT NULL AND trip_id IS NULL)
+    )
+);
+
+-- 9. Alerts (business/operational alerts; active state cached in Redis)
+CREATE TABLE IF NOT EXISTS alert (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    vehicle_id UUID NOT NULL REFERENCES vehicle (id) ON DELETE CASCADE,
+    type VARCHAR(30) NOT NULL CHECK (type IN ('SOS', 'OFF_ROUTE', 'OVER_SPEED', 'LOW_BATTERY', 'NO_SIGNAL', 'ENGINE_ON')),
+    value VARCHAR(100),
+    started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    closed_at TIMESTAMPTZ
+);
+
+-- 10. SOS Events
+CREATE TABLE IF NOT EXISTS sos_event (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    vehicle_id UUID NOT NULL REFERENCES vehicle (id) ON DELETE CASCADE,
+    source VARCHAR(20) NOT NULL CHECK (source IN ('APP', 'COBAN')),
+    raised_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    position JSONB NOT NULL,
+    attended_by UUID REFERENCES user_profile (id),
+    attended_at TIMESTAMPTZ,
+    escalated BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+-- 11. Engine Stop Approval Requests
+CREATE TABLE IF NOT EXISTS engine_request (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    vehicle_id UUID NOT NULL REFERENCES vehicle (id),
+    reason TEXT NOT NULL,
+    requested_by UUID NOT NULL REFERENCES user_profile (id),
+    status VARCHAR(20) NOT NULL CHECK (status IN ('WAITING', 'APPROVED', 'REJECTED', 'EXPIRED')),
+    answered_by UUID REFERENCES user_profile (id),
+    answered_at TIMESTAMPTZ
+);
+
+-- 12. Vehicle Commands (operational state; immutable audit is in DynamoDB 5.4)
+CREATE TABLE IF NOT EXISTS vehicle_command (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    vehicle_id UUID NOT NULL REFERENCES vehicle (id),
+    type VARCHAR(30) NOT NULL CHECK (type IN ('ENGINE_STOP', 'ENGINE_RESTORE', 'DOORS_LOCK', 'DOORS_UNLOCK')),
+    sent_by UUID NOT NULL REFERENCES user_profile (id),
+    reason TEXT NOT NULL,
+    speed_at_request NUMERIC(6, 2) NOT NULL,
+    status VARCHAR(20) NOT NULL CHECK (status IN ('PENDING', 'SENT', 'CONFIRMED', 'REJECTED', 'FAILED', 'CANCELED')),
+    engine_request_id UUID UNIQUE REFERENCES engine_request (id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    result_at TIMESTAMPTZ
+);
+
+-- 13. Payments & Subscriptions (Stripe / PayPal sandbox)
+CREATE TABLE IF NOT EXISTS payment (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id UUID NOT NULL REFERENCES account (id),
+    kind VARCHAR(30) NOT NULL CHECK (kind IN ('SUBSCRIPTION', 'GPS_PURCHASE', 'GPS_RENT')),
+    amount NUMERIC(10, 2) NOT NULL CHECK (amount >= 0),
+    currency CHAR(3) NOT NULL DEFAULT 'USD',
+    gateway_id VARCHAR(128) NOT NULL,
+    status VARCHAR(20) NOT NULL CHECK (status IN ('PENDING', 'PAID', 'FAILED', 'REFUNDED')),
+    paid_at TIMESTAMPTZ
+);
+
+-- 14. Knowledge Chunks for AI Assistant RAG (pgvector)
+CREATE TABLE IF NOT EXISTS knowledge_chunk (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id UUID NOT NULL REFERENCES account (id) ON DELETE CASCADE,
+    source VARCHAR(255) NOT NULL,
+    text TEXT NOT NULL,
+    embedding VECTOR(1536) NOT NULL
+);
+
+-- Indexes on foreign keys and hot query paths
+CREATE INDEX IF NOT EXISTS idx_user_profile_account ON user_profile (account_id);
+CREATE INDEX IF NOT EXISTS idx_vehicle_account ON vehicle (account_id);
+CREATE INDEX IF NOT EXISTS idx_vehicle_driver ON vehicle (driver_id);
+CREATE INDEX IF NOT EXISTS idx_vehicle_owner ON vehicle (owner_id);
+CREATE INDEX IF NOT EXISTS idx_saved_route_account ON saved_route (account_id);
+CREATE INDEX IF NOT EXISTS idx_trip_vehicle_status ON trip (vehicle_id, status);
+CREATE INDEX IF NOT EXISTS idx_trip_customer ON trip (customer_id);
+CREATE INDEX IF NOT EXISTS idx_share_link_expires ON share_link (expires_at) WHERE revoked = FALSE;
+CREATE INDEX IF NOT EXISTS idx_alert_vehicle_open ON alert (vehicle_id, started_at DESC) WHERE closed_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_sos_vehicle_raised ON sos_event (vehicle_id, raised_at DESC);
+CREATE INDEX IF NOT EXISTS idx_engine_request_vehicle ON engine_request (vehicle_id, status);
+CREATE INDEX IF NOT EXISTS idx_vehicle_command_vehicle_created ON vehicle_command (vehicle_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_payment_account ON payment (account_id, paid_at DESC);
+CREATE INDEX IF NOT EXISTS idx_knowledge_chunk_account ON knowledge_chunk (account_id);

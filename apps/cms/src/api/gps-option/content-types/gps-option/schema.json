@@ -1,0 +1,47 @@
+{
+  "kind": "collectionType",
+  "collectionName": "gps_options",
+  "info": {
+    "singularName": "gps-option",
+    "pluralName": "gps-options",
+    "displayName": "GPS option",
+    "description": "How the customer gets the GPS device"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true
+    },
+    "price": {
+      "type": "decimal",
+      "required": true,
+      "min": 0
+    },
+    "billing": {
+      "type": "enumeration",
+      "enum": [
+        "free",
+        "once",
+        "monthly"
+      ],
+      "required": true
+    },
+    "description": {
+      "type": "text",
+      "required": true
+    },
+    "personalOnly": {
+      "type": "boolean",
+      "default": false
+    },
+    "order": {
+      "type": "integer",
+      "required": true,
+      "default": 0
+    }
+  }
+}

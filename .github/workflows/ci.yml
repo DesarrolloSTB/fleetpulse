@@ -1,0 +1,97 @@
+# CI - FTW-154, FTW-163
+#
+# Three jobs, named as the required checks of dev, test and main:
+#   - Frontend (pnpm / turbo): every workspace except the Gradle backend.
+#   - Backend (Gradle): the Gradle backend through its package scripts.
+#   - Quality analysis: tests with coverage, then SonarCloud and its quality gate
+#     (settings in sonar-project.properties). Pull requests only.
+# On pull requests `--affected` runs only the changed workspaces and those that
+# depend on them; push to `dev` runs the frontend and backend jobs in full.
+#
+# All actions are pinned to a full commit SHA (policy FTW-42). Never replace a
+# SHA with a floating tag.
+
+name: CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [refactor, dev, test, main]
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+  AFFECTED: ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+
+jobs:
+  frontend:
+    name: Frontend (pnpm / turbo)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+
+      - name: Set up the monorepo
+        uses: ./.github/actions/setup
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @fleetpulse/e2e exec playwright install --with-deps chromium
+
+      - name: Lint, typecheck, build and test
+        run: pnpm turbo run build lint check-types test $AFFECTED --filter='!@fleetpulse/backend'
+
+  backend:
+    name: Backend (Gradle)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+
+      - name: Set up the monorepo
+        uses: ./.github/actions/setup
+        with:
+          java: 'true'
+
+      - name: Build, check and test
+        run: pnpm turbo run build lint test $AFFECTED --filter=@fleetpulse/backend
+
+  quality:
+    name: Quality analysis
+    # The SonarCloud free plan only accepts pull requests and its main branch,
+    # so a push to dev would fail at the quality gate (FTW-168).
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0 # Full history so SonarCloud can compute blame and new code
+
+      - name: Set up the monorepo
+        uses: ./.github/actions/setup
+        with:
+          java: 'true'
+
+      # Compiled classes and JaCoCo XML for Java; Vitest lcov for TypeScript.
+      - name: Test with coverage
+        run: |
+          pnpm turbo run build test --filter=@fleetpulse/backend
+          pnpm turbo run test --filter=@fleetpulse/web --filter=@fleetpulse/customer \
+            --filter=@fleetpulse/landing --filter=@fleetpulse/ui -- --coverage
+
+      - name: Analyze with SonarCloud
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

@@ -1,0 +1,26 @@
+server {
+    listen 4173;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    location = /app/config.json {
+        default_type application/json;
+        add_header Cache-Control "no-store" always;
+        return 200 '{"apiBaseUrl":"${PUBLIC_API_URL}","keycloakUrl":"${PUBLIC_KEYCLOAK_URL}","keycloakRealm":"${PUBLIC_KEYCLOAK_REALM}","keycloakClientId":"${PUBLIC_KEYCLOAK_CLIENT_ID}","sentryDsn":"${PUBLIC_SENTRY_DSN}","sentryEnvironment":"${PUBLIC_SENTRY_ENVIRONMENT}"}';
+    }
+
+    location /app/assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    location = /app/index.html {
+        add_header Cache-Control "no-store" always;
+    }
+
+    location /app/ {
+        try_files $uri /app/index.html;
+    }
+}

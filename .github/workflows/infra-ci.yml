@@ -1,0 +1,57 @@
+# Infra CI - FTW-137
+#
+# Validates Terraform formatting and configuration syntax on changes to
+# `infra/terraform/**` (no plan, apply, credentials, or remote backend).
+#
+# All actions are pinned to a full commit SHA (policy FTW-42). Never replace a
+# SHA with a floating tag.
+
+name: Infra CI
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'infra/terraform/**'
+      - '.github/workflows/infra-ci.yml'
+  pull_request:
+    branches: [refactor, dev]
+    paths:
+      - 'infra/terraform/**'
+      - '.github/workflows/infra-ci.yml'
+
+concurrency:
+  group: infra-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    name: Terraform fmt & validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: '1.10.5'
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive infra/terraform
+
+      - name: Init and validate root modules
+        run: |
+          for dir in \
+            infra/terraform/bootstrap \
+            infra/terraform/envs/qa \
+            infra/terraform/envs/prod \
+            infra/terraform/envs/shared; do
+            echo "=== Validating $dir ==="
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+          done

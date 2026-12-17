@@ -1,0 +1,10 @@
+# Dependencies and build outputs of the spike (never commit)
+node_modules/
+dist/
+.astro/
+.env
+# Tauri build outputs
+react-tauri/src-tauri/target/
+react-tauri/src-tauri/gen/
+# Only pnpm is used in this repo
+package-lock.json

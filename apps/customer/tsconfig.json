@@ -1,0 +1,4 @@
+{
+  "extends": "@fleetpulse/typescript-config/vite.json",
+  "include": ["src", "vite.config.ts"]
+}

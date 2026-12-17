@@ -1,0 +1,85 @@
+# FleetPulse - single ingress gateway (Caddy 2)
+#
+# Expected variables (injected by Compose):
+#   SITE_ADDRESS       public domain (e.g. fleetpulse.example.com) or ":80" behind ALB
+#   ACME_EMAIL         email for Let's Encrypt (unused when ALB terminates TLS)
+#   GATEWAY_UPSTREAM   api-gateway:8080
+#   FLEET_APP_UPSTREAM fleet-app:4173
+#   LANDING_UPSTREAM   landing:4321
+#   KEYCLOAK_UPSTREAM  keycloak:8080
+#
+# Rules:
+#   /auth/realms/* and /auth/resources/* -> Keycloak (OIDC login)
+#   /auth/*                              -> 404 (/auth/admin console is NOT exposed)
+#   /api/* and /ws/*                     -> API Gateway (includes SSE/WebSocket)
+#   /actuator/health                     -> API Gateway status only (uptime check, FTW-121)
+#   /app/*                               -> Fleet web app (React SPA)
+#   fallback                             -> Landing (Astro)
+{
+	email {$ACME_EMAIL}
+	servers {
+		# Detras de un ALB o tunel HTTPS se confia en X-Forwarded-* de redes privadas.
+		trusted_proxies static private_ranges
+	}
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	@health path /healthz
+	handle @health {
+		respond "ok" 200
+	}
+
+	handle /actuator/health {
+		reverse_proxy {$GATEWAY_UPSTREAM}
+	}
+
+	@keycloak path /auth/realms/* /auth/resources/*
+	handle @keycloak {
+		reverse_proxy {$KEYCLOAK_UPSTREAM}
+	}
+
+	# Cualquier otra ruta bajo /auth (incluida /auth/admin) no sale a internet.
+	handle /auth/* {
+		respond 404
+	}
+
+	# SSE y WebSocket: no almacenar en buffer la respuesta.
+	@stream path /ws/* /api/ws/* /api/stream/* /api/events/*
+	handle @stream {
+		reverse_proxy {$GATEWAY_UPSTREAM} {
+			flush_interval -1
+		}
+	}
+
+	@api path /api/*
+	handle @api {
+		reverse_proxy {$GATEWAY_UPSTREAM}
+	}
+
+	handle /app/* {
+		# Fleet SPA (Vite). It loads only its own bundle, API and Keycloak, all same origin, and
+		# sends errors to Sentry (FTW-63, https://<org>.ingest.<region>.sentry.io).
+		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' wss: https://*.sentry.io"
+		reverse_proxy {$FLEET_APP_UPSTREAM}
+	}
+
+	handle {
+		# Landing (Astro SSR): own bundle plus Google Fonts.
+		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'"
+		reverse_proxy {$LANDING_UPSTREAM}
+	}
+
+	# Security headers for every response (FTW-101, OWASP A05). The page CSP is set
+	# only on /app/* and the landing: Keycloak serves its own CSP, and the gateway
+	# already sends one for /api/*.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		-Server
+	}
+}

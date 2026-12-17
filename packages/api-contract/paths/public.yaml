@@ -1,0 +1,92 @@
+plans:
+  get:
+    tags: [Public]
+    operationId: listPlans
+    summary: Plans and prices
+    security: []
+    x-roles: [PUBLIC]
+    responses:
+      '200':
+        description: Plans
+        content:
+          application/json:
+            schema: { type: array, items: { $ref: '../components.yaml#/schemas/Plan' } }
+
+signup:
+  post:
+    tags: [Public]
+    operationId: signup
+    summary: Create the account and the checkout
+    security: []
+    x-roles: [PUBLIC]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/SignupInput' } } }
+    responses:
+      '201':
+        description: Account created, pay at checkoutUrl
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/SignupResult' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
+paymentWebhook:
+  post:
+    tags: [Public]
+    operationId: paymentWebhook
+    summary: Payment result from the payment gateway
+    security: [{ paymentSignature: [] }]
+    x-roles: [PAYMENT_GATEWAY]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/PaymentEvent' } } }
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+
+track:
+  parameters: [{ $ref: '../components.yaml#/parameters/Token' }]
+  get:
+    tags: [Public]
+    operationId: getPublicTrack
+    summary: Data of a valid share link (customer)
+    security: []
+    x-roles: [PUBLIC]
+    responses:
+      '200':
+        description: Link data and live state
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/PublicTrack' } } }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '410': { $ref: '../components.yaml#/responses/Gone' }
+
+trackPositions:
+  parameters: [{ $ref: '../components.yaml#/parameters/Token' }]
+  get:
+    tags: [Public]
+    operationId: getPublicTrackPositions
+    summary: Path travelled since the link or trip started
+    security: []
+    x-roles: [PUBLIC]
+    responses:
+      '200':
+        description: Positions, oldest first
+        content:
+          application/json:
+            schema: { type: array, items: { $ref: '../components.yaml#/schemas/Position' } }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '410': { $ref: '../components.yaml#/responses/Gone' }
+
+trackRoute:
+  parameters: [{ $ref: '../components.yaml#/parameters/Token' }]
+  get:
+    tags: [Public]
+    operationId: getPublicTrackRoute
+    summary: Planned route of the trip link
+    security: []
+    x-roles: [PUBLIC]
+    responses:
+      '200':
+        description: Planned route
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/LineString' } } }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '410': { $ref: '../components.yaml#/responses/Gone' }

@@ -1,0 +1,53 @@
+package com.fleetpulse.gpsgateway.adapters.out.persistence;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
+
+public class JdbcDeviceDirectoryTests {
+    public static final String IMEI = "356938035643809";
+    public static final UUID VEHICLE = UUID.randomUUID();
+    public static final UUID ACCOUNT = UUID.randomUUID();
+
+    private EmbeddedDatabase database;
+    private JdbcDeviceDirectory directory;
+
+    @BeforeEach
+    void setUp() {
+        database = new EmbeddedDatabaseBuilder().generateUniqueName(true).setType(EmbeddedDatabaseType.H2).build();
+        JdbcClient jdbc = JdbcClient.create(database);
+        seedDevice(jdbc);
+        directory = new JdbcDeviceDirectory(jdbc);
+    }
+
+    /** One vehicle with one tracker, IMEI {@link #IMEI}. */
+    public static void seedDevice(JdbcClient jdbc) {
+        jdbc.sql("CREATE TABLE vehicle (id UUID, account_id UUID)").update();
+        jdbc.sql("CREATE TABLE gps_device (vehicle_id UUID, imei VARCHAR)").update();
+        jdbc.sql("INSERT INTO vehicle VALUES (?, ?)").params(VEHICLE, ACCOUNT).update();
+        jdbc.sql("INSERT INTO gps_device VALUES (?, ?)").params(VEHICLE, IMEI).update();
+    }
+
+    @AfterEach
+    void closeDatabase() {
+        database.shutdown();
+    }
+
+    @Test
+    void findsTheVehicleAndAccountOfARegisteredImei() {
+        assertThat(directory.findByImei(IMEI)).contains(new DeviceIdentity(VEHICLE, ACCOUNT));
+    }
+
+    @Test
+    void unknownImeiIsEmpty() {
+        assertThat(directory.findByImei("000000000000000")).isEmpty();
+    }
+}

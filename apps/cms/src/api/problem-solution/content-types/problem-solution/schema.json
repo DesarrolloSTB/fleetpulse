@@ -1,0 +1,41 @@
+{
+  "kind": "collectionType",
+  "collectionName": "problem_solutions",
+  "info": {
+    "singularName": "problem-solution",
+    "pluralName": "problem-solutions",
+    "displayName": "Problem and solution",
+    "description": "One problem of the client and how FleetPulse solves it"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "problem": {
+      "type": "string",
+      "required": true
+    },
+    "problemText": {
+      "type": "text",
+      "required": true
+    },
+    "solution": {
+      "type": "string",
+      "required": true
+    },
+    "solutionText": {
+      "type": "text",
+      "required": true
+    },
+    "icon": {
+      "type": "string",
+      "required": true
+    },
+    "order": {
+      "type": "integer",
+      "required": true,
+      "default": 0
+    }
+  }
+}

@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import type { Vehicle } from "../../model/vehicle";
+import { toVehicleRow } from "./vehicleRow";
+
+const base: Vehicle = {
+  id: "7f1c2b9e-0000-4000-8000-000000000001",
+  plate: "PBA-1234",
+  model: "Toyota Hilux",
+  device: { imei: "359710045678901", type: "COBAN", ownership: "BOUGHT" },
+};
+
+describe("toVehicleRow", () => {
+  it("maps an online vehicle with speed and last position", () => {
+    const row = toVehicleRow(
+      { ...base, live: { online: true, lat: -2.19, lon: -79.88, speed: 42.6, recordedAt: "2026-12-02T15:30:00Z" } },
+      "en-US",
+    );
+    expect(row).toMatchObject({
+      plate: "PBA-1234",
+      model: "Toyota Hilux",
+      deviceType: "COBAN",
+      status: "online",
+      speed: "43 km/h",
+    });
+    expect(row.lastPosition).not.toBe("Never reported");
+  });
+
+  it("shows Offline when the device is not online", () => {
+    const row = toVehicleRow({ ...base, live: { online: false, lat: 0, lon: 0, recordedAt: "2026-12-01T10:00:00Z" } });
+    expect(row.status).toBe("offline");
+    expect(row.speed).toBe("—");
+  });
+
+  it("shows No data when the device never reported", () => {
+    const row = toVehicleRow(base);
+    expect(row.status).toBe("no-data");
+    expect(row.speed).toBe("—");
+    expect(row.lastPosition).toBe("Never reported");
+  });
+
+  it("does not break on an invalid date", () => {
+    const row = toVehicleRow({ ...base, live: { online: true, lat: 0, lon: 0, speed: 0, recordedAt: "not-a-date" } });
+    expect(row.lastPosition).toBe("—");
+    expect(row.speed).toBe("0 km/h");
+  });
+});

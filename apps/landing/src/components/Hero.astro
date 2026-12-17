@@ -1,0 +1,169 @@
+---
+import { appLink, cmsMediaUrl, isExternal } from "../lib/format";
+import type { Hero } from "../lib/types";
+import HeroVisual from "./HeroVisual.astro";
+import Icon from "./Icon.astro";
+
+interface Props {
+  hero: Hero | null;
+  /** APK link from site-setting, used when the secondary CTA has no URL. */
+  apk: string;
+}
+const { hero, apk } = Astro.props;
+const trustIcons = ["globe", "monitor", "smartphone"];
+const secondaryUrl = appLink(hero?.secondaryCta?.url || apk);
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="container hero__inner">
+    <div class="hero__copy">
+      {
+        hero?.badge && (
+          <span class="hero__badge">
+            <span class="dot" />
+            {hero.badge}
+          </span>
+        )
+      }
+      <h1 id="hero-title">{hero?.title ?? "FleetPulse"}</h1>
+      {hero?.subtitle && <p class="hero__subtitle">{hero.subtitle}</p>}
+      <div class="hero__ctas">
+        {
+          hero?.primaryCta && (
+            <a class="btn btn--primary" href={appLink(hero.primaryCta.url)}>
+              {hero.primaryCta.label}
+              <Icon name="arrow-right" />
+            </a>
+          )
+        }
+        {
+          hero?.secondaryCta && (
+            <a
+              class="btn btn--ghost-inverse"
+              href={secondaryUrl}
+              data-testid="download-apk"
+              target={isExternal(secondaryUrl) ? "_blank" : undefined}
+              rel={isExternal(secondaryUrl) ? "noopener" : undefined}
+            >
+              {hero.secondaryCta.label}
+              <Icon name="download" />
+            </a>
+          )
+        }
+      </div>
+      {
+        hero?.trustItems?.length ? (
+          <ul class="hero__trust">
+            {hero.trustItems.map((t, i) => (
+              <li>
+                <Icon name={trustIcons[i] ?? "check"} />
+                {t.text}
+              </li>
+            ))}
+          </ul>
+        ) : null
+      }
+    </div>
+    {
+      hero?.image?.url ? (
+        <img class="hero__image" src={cmsMediaUrl(hero.image.url)} alt={hero.image.alternativeText ?? ""} />
+      ) : (
+        <HeroVisual />
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .hero {
+    background:
+      radial-gradient(1000px 600px at 85% 60%, rgba(61, 99, 255, 0.35), transparent 60%),
+      var(--color-bg-inverse);
+    color: var(--color-text-on-inverse);
+    overflow: hidden;
+  }
+  .hero__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+    gap: 64px;
+    align-items: center;
+    min-height: 728px;
+    padding-top: 48px;
+    padding-bottom: 48px;
+  }
+  .hero__copy {
+    display: grid;
+    gap: 28px;
+    justify-items: start;
+  }
+  .hero__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--color-bg-inverse-raised);
+    font: 600 13px/16px var(--font-body);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-accent-live);
+    box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.2);
+  }
+  h1 {
+    font-size: 56px;
+    line-height: 66px;
+    letter-spacing: -1.5px;
+  }
+  .hero__subtitle {
+    font-size: 20px;
+    line-height: 32px;
+    color: var(--color-text-on-inverse-muted);
+  }
+  .hero__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .hero__trust {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    padding: 0;
+    margin: 0;
+    color: var(--color-text-on-inverse-muted);
+  }
+  .hero__trust li {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .hero__image {
+    border-radius: var(--radius-card);
+  }
+  @media (max-width: 1023px) {
+    .hero__inner {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+      padding-top: 64px;
+      padding-bottom: 72px;
+    }
+  }
+  @media (max-width: 719px) {
+    h1 {
+      font-size: 40px;
+      line-height: 48px;
+      letter-spacing: -1px;
+    }
+    .hero__subtitle {
+      font-size: 17px;
+      line-height: 28px;
+    }
+    .hero__ctas {
+      width: 100%;
+    }
+  }
+</style>

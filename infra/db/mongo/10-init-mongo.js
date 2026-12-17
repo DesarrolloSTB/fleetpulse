@@ -1,0 +1,72 @@
+// =============================================================================
+// FleetPulseWeb - MongoDB Initialization (GPS Position History)
+// Jira: FTW-6 · Confluence: 5.2 MongoDB telemetry schema and indexes
+// Per-plan retention (Personal 7d, Fleet 30d, Business 90d max) is enforced via
+// `expiresAt` (BSON Date computed by core-api/gps-gateway) + TTL index
+// `expireAfterSeconds: 0`.
+// =============================================================================
+
+const fleetDb = db.getSiblingDB("fleetpulse");
+const existing = fleetDb.getCollectionNames();
+
+if (!existing.includes("positions")) {
+  fleetDb.createCollection("positions", {
+    validator: {
+      $jsonSchema: {
+        bsonType: "object",
+        required: [
+          "accountId",
+          "vehicleId",
+          "imei",
+          "time",
+          "expiresAt",
+          "location",
+          "source"
+        ],
+        properties: {
+          accountId: { bsonType: "string", minLength: 1 },
+          vehicleId: { bsonType: "string", minLength: 1 },
+          imei: { bsonType: "string", minLength: 1 },
+          time: { bsonType: "date" },
+          expiresAt: { bsonType: "date" },
+          location: {
+            bsonType: "object",
+            required: ["type", "coordinates"],
+            properties: {
+              type: { enum: ["Point"] },
+              coordinates: {
+                bsonType: "array",
+                minItems: 2,
+                maxItems: 2,
+                items: { bsonType: ["double", "int"] }
+              }
+            }
+          },
+          speed: { bsonType: ["double", "int", "null"] },
+          heading: { bsonType: ["double", "int", "null"] },
+          ignition: { bsonType: ["bool", "null"] },
+          battery: { bsonType: ["double", "int", "null"] },
+          source: { enum: ["PHONE", "GPS_DEVICE", "COBAN", "OSMAND"] }
+        }
+      }
+    }
+  });
+}
+
+// Route history per account and vehicle
+fleetDb.positions.createIndex(
+  { accountId: 1, vehicleId: 1, time: -1 },
+  { name: "idx_positions_account_vehicle_time" }
+);
+
+// Geospatial queries
+fleetDb.positions.createIndex(
+  { location: "2dsphere" },
+  { name: "idx_positions_location_2dsphere" }
+);
+
+// Per-plan TTL (7, 30, or 90 days max) using precomputed expiresAt
+fleetDb.positions.createIndex(
+  { expiresAt: 1 },
+  { name: "ttl_positions_expires_at", expireAfterSeconds: 0 }
+);

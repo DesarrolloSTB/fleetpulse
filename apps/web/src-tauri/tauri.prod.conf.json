@@ -1,0 +1,15 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "FleetPulse Fleet",
+  "identifier": "com.fleetpulse.fleet",
+  "build": {
+    "beforeBuildCommand": "pnpm build:prod"
+  },
+  "bundle": {
+    "windows": {
+      "wix": {
+        "upgradeCode": "979d4d70-57cd-4da6-b06d-9d941c7cf90f"
+      }
+    }
+  }
+}

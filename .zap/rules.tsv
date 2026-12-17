@@ -1,0 +1,12 @@
+# ZAP rules file for the baseline scan (FTW-101).
+#
+# One line per alert, tab-separated:
+#   <rule id>	<IGNORE|WARN|FAIL>	(<short reason>)
+# Use IGNORE only for false positives or accepted risks; copy the rule id from
+# the ZAP report (`report_html.html` artifact of the run). Lines starting with
+# `#` are comments. See docs/specs/FTW-101.md ("how to add a ZAP exception").
+
+# Build timestamps inside the bundled JS/CSS are not a security finding.
+10096	IGNORE	(Timestamp Disclosure - Unix: build timestamps in bundled assets)
+# The landing has few crawlable links and the fleet app is an SPA: informational only.
+10109	IGNORE	(Modern Web Application: few crawlable links for the spider)

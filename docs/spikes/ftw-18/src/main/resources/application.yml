@@ -1,0 +1,9 @@
+server:
+  port: ${SERVER_PORT:8090}
+
+spring:
+  application:
+    name: ftw-18-spike
+  graphql:
+    graphiql:
+      enabled: true

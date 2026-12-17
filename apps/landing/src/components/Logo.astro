@@ -1,0 +1,38 @@
+---
+import Icon from "./Icon.astro";
+
+interface Props {
+  name?: string | null;
+  inverse?: boolean;
+}
+const { name, inverse = false } = Astro.props;
+---
+
+<a href="/" class:list={["logo", { "logo--inverse": inverse }]} aria-label={`${name ?? "FleetPulse"} home`}>
+  <span class="logo__mark"><Icon name="activity" size={20} /></span>
+  <span class="logo__name">{name ?? "FleetPulse"}</span>
+</a>
+
+<style>
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    font: 600 20px/28px var(--font-display);
+    color: var(--color-text-primary);
+  }
+  .logo--inverse {
+    color: var(--color-text-on-inverse);
+  }
+  .logo__mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--color-brand-primary);
+    color: #fff;
+  }
+</style>

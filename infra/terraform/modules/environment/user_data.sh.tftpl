@@ -1,0 +1,166 @@
+#!/bin/bash
+# FleetPulse replica bootstrap (FTW-48), Amazon Linux 2023.
+# Rendered by Terraform (templatefile): env=${env}, branch=${git_branch}.
+#
+# 1. Installs Docker Engine, the Compose v2 plugin, git and the PostgreSQL client image.
+# 2. Clones the public repository at the environment branch.
+# 3. Installs /usr/local/bin/fleetpulse-sync and a systemd timer that runs it
+#    every 5 minutes: pull the branch, rebuild .env from SSM, log in to Docker
+#    Hub when a token is set, `docker compose pull` and `up -d`. That is the whole deploy path.
+# 4. Creates the `keycloak` database and the schema on RDS (idempotent).
+#
+# No secret is written here: everything comes from SSM at run time.
+set -euo pipefail
+exec > >(tee -a /var/log/fleetpulse-bootstrap.log) 2>&1
+echo "bootstrap start $(date -Is)"
+
+dnf install -y docker git
+systemctl enable --now docker
+
+# Compose v2 plugin, pinned (AL2023 does not package it).
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL -o /usr/local/lib/docker/cli-plugins/docker-compose \
+  https://github.com/docker/compose/releases/download/v2.32.4/docker-compose-linux-x86_64
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+mkdir -p /opt/fleetpulse
+git clone --depth 1 --branch "${git_branch}" "${repo_url}" /opt/fleetpulse/repo
+
+cat > /etc/fleetpulse.conf <<'CONF'
+FP_ENV=${env}
+FP_REGION=${region}
+FP_BRANCH=${git_branch}
+CONF
+
+cat > /usr/local/bin/fleetpulse-sync <<'SYNC'
+#!/bin/bash
+# Brings this replica to the latest commit of its branch and the latest images.
+set -euo pipefail
+source /etc/fleetpulse.conf
+REPO=/opt/fleetpulse/repo
+ENV_FILE=/opt/fleetpulse/.env
+PLACEHOLDER=REPLACE_ME
+
+cd "$REPO"
+git fetch --quiet --depth 1 origin "$FP_BRANCH"
+git reset --quiet --hard FETCH_HEAD
+
+# Every /fleetpulse/<env>/env/<NAME> parameter becomes NAME=value.
+aws ssm get-parameters-by-path --region "$FP_REGION" --path "/fleetpulse/$FP_ENV/env/" \
+  --with-decryption --query 'Parameters[].[Name,Value]' --output text \
+  | awk -F'\t' '{ n = $1; sub(".*/", "", n); print n "=" $2 }' > "$ENV_FILE.new"
+chmod 600 "$ENV_FILE.new"
+mv "$ENV_FILE.new" "$ENV_FILE"
+
+if grep -q "=$PLACEHOLDER$" "$ENV_FILE"; then
+  echo "fleetpulse-sync: $(grep "=$PLACEHOLDER$" "$ENV_FILE" | cut -d= -f1 | tr '\n' ' ')still $PLACEHOLDER in SSM; not starting the stack."
+  exit 0
+fi
+
+DH_USER=$(aws ssm get-parameter --region "$FP_REGION" --name "/fleetpulse/$FP_ENV/dockerhub/USERNAME" --query Parameter.Value --output text)
+DH_TOKEN=$(aws ssm get-parameter --region "$FP_REGION" --name "/fleetpulse/$FP_ENV/dockerhub/TOKEN" --with-decryption --query Parameter.Value --output text)
+# The image repositories are public; the token only matters if they become
+# private (or to lift Docker Hub's anonymous pull rate limit).
+if [ "$DH_TOKEN" != "$PLACEHOLDER" ]; then
+  echo "$DH_TOKEN" | docker login --username "$DH_USER" --password-stdin >/dev/null
+fi
+
+# Database bootstrap, idempotent: the keycloak and fleetpulse_cms databases, extensions and tables.
+# Read single keys instead of sourcing the file: values such as MONGODB_URI
+# contain characters (&, ?) that the shell would interpret.
+env_value() { grep "^$1=" "$ENV_FILE" | cut -d= -f2-; }
+POSTGRES_PASSWORD=$(env_value POSTGRES_PASSWORD)
+POSTGRES_USER=$(env_value POSTGRES_USER)
+POSTGRES_DB=$(env_value POSTGRES_DB)
+DB_HOST=$(env_value DB_HOST)
+if [ ! -f /opt/fleetpulse/.db-ready ]; then
+  echo "SELECT 'CREATE DATABASE keycloak' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'keycloak')\gexec" \
+    | docker run --rm -i -e PGPASSWORD="$POSTGRES_PASSWORD" postgres:16-alpine \
+        psql -h "$DB_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1
+  # FTW-58: the headless CMS (Strapi) keeps its content in its own database.
+  echo "SELECT 'CREATE DATABASE fleetpulse_cms' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'fleetpulse_cms')\gexec" \
+    | docker run --rm -i -e PGPASSWORD="$POSTGRES_PASSWORD" postgres:16-alpine \
+        psql -h "$DB_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1
+  docker run --rm -i -e PGPASSWORD="$POSTGRES_PASSWORD" postgres:16-alpine \
+    psql -h "$DB_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 \
+    < "$REPO/infra/db/postgres/schema.sql"
+  touch /opt/fleetpulse/.db-ready
+fi
+
+# Render Keycloak realm import file with resolved SSM values: Keycloak 26 does not
+# expand $${env.*} placeholders on its own during --import-realm.
+PUBLIC_HOSTNAME=$(env_value PUBLIC_HOSTNAME)
+KEYCLOAK_BACKEND_SECRET=$(env_value KEYCLOAK_BACKEND_SECRET)
+KEYCLOAK_ADMIN_PASSWORD=$(env_value KEYCLOAK_ADMIN_PASSWORD)
+mkdir -p /opt/fleetpulse/keycloak
+PUBLIC_HOSTNAME="$PUBLIC_HOSTNAME" KEYCLOAK_BACKEND_SECRET="$KEYCLOAK_BACKEND_SECRET" \
+  python3 - "$REPO/infra/keycloak/realm-fleetpulse.json" "/opt/fleetpulse/keycloak/realm-fleetpulse.json" <<'PY'
+import json, os, sys
+with open(sys.argv[1], "r", encoding="utf-8") as fh:
+    raw = fh.read()
+raw = raw.replace("$${env.PUBLIC_HOSTNAME:localhost}", os.environ["PUBLIC_HOSTNAME"])
+raw = raw.replace("$${env.KEYCLOAK_BACKEND_SECRET}", os.environ["KEYCLOAK_BACKEND_SECRET"])
+json.loads(raw)
+with open(sys.argv[2], "w", encoding="utf-8") as fh:
+    fh.write(raw)
+PY
+# Keycloak runs as uid 1000 in its container: without this it cannot read the file (FTW-169).
+chown 1000:1000 /opt/fleetpulse/keycloak/realm-fleetpulse.json
+chmod 600 /opt/fleetpulse/keycloak/realm-fleetpulse.json
+
+COMPOSE="docker compose --env-file $ENV_FILE -f $REPO/infra/compose.$FP_ENV.yaml -f $REPO/infra/compose.aws.yaml"
+$COMPOSE pull --quiet
+$COMPOSE up -d --remove-orphans
+
+# Reconcile Keycloak clients once in case RDS already held an older realm import
+# (--import-realm skips realms that already exist in PostgreSQL).
+if [ ! -f /opt/fleetpulse/.keycloak-clients-synced ]; then
+  KC_CONTAINER=$($COMPOSE ps -q keycloak)
+  if [ -n "$KC_CONTAINER" ]; then
+    KCADM="docker exec $KC_CONTAINER /opt/keycloak/bin/kcadm.sh"
+    $KCADM config credentials --server http://localhost:8080/auth --realm master --user admin --password "$KEYCLOAK_ADMIN_PASSWORD"
+    WEB_ID=$($KCADM get clients -r fleetpulse -q clientId=fleetpulse-web --fields id | grep '"id"' | head -n1 | cut -d'"' -f4)
+    BE_ID=$($KCADM get clients -r fleetpulse -q clientId=fleetpulse-backend --fields id | grep '"id"' | head -n1 | cut -d'"' -f4)
+    APP_ID=$($KCADM get clients -r fleetpulse -q clientId=fleetpulse-app --fields id | grep '"id"' | head -n1 | cut -d'"' -f4)
+    $KCADM update "clients/$WEB_ID" -r fleetpulse \
+      -s "redirectUris=[\"http://localhost:5173/app/callback\",\"https://$PUBLIC_HOSTNAME/app/callback\",\"https://$PUBLIC_HOSTNAME/app/*\"]" \
+      -s "webOrigins=[\"http://localhost:5173\",\"https://$PUBLIC_HOSTNAME\"]" \
+      -s "attributes.\"post.logout.redirect.uris\"=\"http://localhost:5173/*##https://$PUBLIC_HOSTNAME/*\""
+    $KCADM update "clients/$BE_ID" -r fleetpulse -s "secret=$KEYCLOAK_BACKEND_SECRET"
+    $KCADM update "clients/$APP_ID" -r fleetpulse \
+      -s "redirectUris=[\"tauri://localhost\",\"tauri://localhost/callback\",\"http://tauri.localhost/callback\",\"http://localhost:1420/callback\",\"fleetpulse://auth/callback\",\"https://$PUBLIC_HOSTNAME/callback\"]"
+    touch /opt/fleetpulse/.keycloak-clients-synced
+  fi
+fi
+
+docker image prune -f >/dev/null
+echo "fleetpulse-sync: done $(date -Is) at $(git rev-parse --short HEAD)"
+SYNC
+chmod 755 /usr/local/bin/fleetpulse-sync
+
+cat > /etc/systemd/system/fleetpulse-sync.service <<'UNIT'
+[Unit]
+Description=FleetPulse: pull branch and images, then docker compose up
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/fleetpulse-sync
+UNIT
+
+cat > /etc/systemd/system/fleetpulse-sync.timer <<'UNIT'
+[Unit]
+Description=Run fleetpulse-sync every 5 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now fleetpulse-sync.timer
+echo "bootstrap done $(date -Is); first sync runs from the timer"
