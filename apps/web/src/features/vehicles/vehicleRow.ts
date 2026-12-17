@@ -40,3 +40,9 @@ export function toVehicleRow(vehicle: Vehicle, locale?: string): VehicleRow {
     ignition: live?.ignition ?? null,
   };
 }
+
+/** Engine text; the GPS only reports on or off, and says nothing on some devices (FTW-172). */
+export function engineText(ignition: boolean | null): string {
+  if (ignition === null) return "Not available";
+  return ignition ? "On" : "Off";
+}
