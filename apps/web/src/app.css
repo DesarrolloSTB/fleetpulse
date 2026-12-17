@@ -757,6 +757,13 @@ body {
   font-weight: 600;
 }
 
+/* Amber as in Figma 11: the GPS has no IMEI or phone id yet (FTW-193). */
+.fp-tag--pending {
+  margin-left: 6px;
+  background: #fef3c7;
+  color: #92400e;
+}
+
 /* Phones (Figma mobile web, Confluence 3. UX/UI): the side menu becomes a bottom bar,
    the list goes under the map and the table becomes cards. */
 @media (max-width: 768px) {

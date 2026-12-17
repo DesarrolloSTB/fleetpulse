@@ -18,7 +18,7 @@ const ROLES: Record<User["role"], string> = {
 // Figma screen 15 (US-04): drivers and vehicle owners of the account, with the same states as Vehicles.
 export function UsersPage({ accessToken }: { accessToken: string }) {
   const users = useQuery({ queryKey: ["users"], queryFn: () => fetchUsers(accessToken) });
-  const vehicles = useVehicleList(accessToken).rows;
+  const vehicles = useVehicleList(accessToken).data;
   const [editing, setEditing] = useState<User | "new" | null>(null);
   const plates = (ids: string[] = []) =>
     ids.map((id) => vehicles.find((vehicle) => vehicle.id === id)?.plate).filter(Boolean).join(", ");
@@ -107,7 +107,11 @@ export function UsersPage({ accessToken }: { accessToken: string }) {
           key={editing === "new" ? "new" : editing.id}
           accessToken={accessToken}
           user={editing === "new" ? undefined : editing}
-          vehicles={vehicles}
+          // A vehicle has one driver: the admin sees who drives it now before giving it to another one (FTW-193).
+          vehicles={vehicles.map(({ id = "", plate, driverId }) => {
+            const driver = users.data?.find((other) => other.id === driverId)?.name;
+            return { id, plate: driver ? `${plate} (${driver})` : plate };
+          })}
           onClose={() => setEditing(null)}
         />
       )}

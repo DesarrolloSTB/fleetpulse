@@ -26,6 +26,14 @@ describe("toVehicleRow", () => {
     expect(row.lastPosition).not.toBe("Never reported");
   });
 
+  it("says the GPS is pending until it has an IMEI or a phone id (FTW-193)", () => {
+    const pending = (type: "GT06" | "PHONE") =>
+      toVehicleRow({ ...base, device: { type, installationStatus: "PENDING" } }).pending;
+    expect(pending("GT06")).toBe("GPS installation pending");
+    expect(pending("PHONE")).toBe("Phone not linked");
+    expect(toVehicleRow({ ...base, device: { ...base.device, installationStatus: "INSTALLED" } }).pending).toBeUndefined();
+  });
+
   it("shows Parked when core-api says the vehicle is parked", () => {
     const row = toVehicleRow({ ...base, live: { status: "PARKED", lat: 0, lon: 0, recordedAt: "2026-12-01T10:00:00Z" } });
     expect(row.status).toBe("parked");
