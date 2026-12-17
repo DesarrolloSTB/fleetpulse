@@ -39,19 +39,20 @@ CREATE TABLE IF NOT EXISTS vehicle (
     account_id UUID NOT NULL REFERENCES account (id) ON DELETE CASCADE,
     driver_id UUID REFERENCES user_profile (id) ON DELETE SET NULL,
     owner_id UUID REFERENCES user_profile (id) ON DELETE SET NULL,
-    plate VARCHAR(20) NOT NULL UNIQUE,
+    plate VARCHAR(20) NOT NULL,
+    type VARCHAR(20) NOT NULL CHECK (type IN ('CAR', 'PICKUP', 'TRUCK', 'BUS', 'MOTORCYCLE')),
     model VARCHAR(100) NOT NULL,
     engine_state VARCHAR(20) NOT NULL CHECK (engine_state IN ('ON', 'OFF', 'BLOCKED')),
-    doors_state VARCHAR(20) NOT NULL CHECK (doors_state IN ('LOCKED', 'UNLOCKED'))
+    doors_state VARCHAR(20) NOT NULL CHECK (doors_state IN ('LOCKED', 'UNLOCKED')),
+    UNIQUE (account_id, plate)
 );
 
--- 4. GPS Devices (1-to-1 with vehicle; IMEI is unique here)
+-- 4. GPS Devices (1-to-1 with vehicle; IMEI is unique here when present)
 CREATE TABLE IF NOT EXISTS gps_device (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vehicle_id UUID NOT NULL UNIQUE REFERENCES vehicle (id) ON DELETE CASCADE,
-    imei VARCHAR(20) NOT NULL UNIQUE,
+    imei VARCHAR(20) UNIQUE,
     type VARCHAR(20) NOT NULL CHECK (type IN ('GT06', 'PHONE', 'OSMAND')),
-    ownership VARCHAR(20) NOT NULL CHECK (ownership IN ('BOUGHT', 'RENTED', 'CUSTOMER')),
     installation_status VARCHAR(20) NOT NULL CHECK (installation_status IN ('PENDING', 'INSTALLED'))
 );
 

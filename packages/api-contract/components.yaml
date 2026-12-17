@@ -136,19 +136,22 @@ schemas:
       canShareLinks: { type: boolean }
 
   # Vehicles and positions
+  VehicleType:
+    type: string
+    enum: [CAR, PICKUP, TRUCK, BUS, MOTORCYCLE]
   GpsDevice:
     type: object
-    required: [imei, type, ownership]
+    required: [type]
     properties:
-      imei: { type: string, minLength: 1, maxLength: 20 }
+      imei: { type: string, minLength: 1, maxLength: 20, nullable: true }
       type: { type: string, enum: [GT06, PHONE, OSMAND] }
-      ownership: { type: string, enum: [BOUGHT, RENTED, CUSTOMER] }
       installationStatus: { type: string, enum: [PENDING, INSTALLED], readOnly: true }
   VehicleInput:
     type: object
-    required: [plate, model, device]
+    required: [plate, type, model, device]
     properties:
       plate: { type: string, minLength: 1, maxLength: 20 }
+      type: { $ref: '#/schemas/VehicleType' }
       model: { type: string, minLength: 1, maxLength: 100 }
       driverId: { type: string, format: uuid, nullable: true }
       ownerId: { type: string, format: uuid, nullable: true }

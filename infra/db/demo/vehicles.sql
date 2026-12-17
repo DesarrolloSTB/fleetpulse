@@ -10,21 +10,21 @@ VALUES ('f4300000-0000-4000-8000-000000000002', 'f4300000-0000-4000-8000-0000000
         :'demo_subject', 'ACCOUNT_ADMIN', 'Demo Fleet Admin', 'fleet-admin@example.invalid')
 ON CONFLICT (id) DO UPDATE SET keycloak_id = EXCLUDED.keycloak_id;
 
-INSERT INTO vehicle (id, account_id, plate, model, engine_state, doors_state)
+INSERT INTO vehicle (id, account_id, plate, type, model, engine_state, doors_state)
 VALUES
     ('f4300000-0000-4000-8000-000000000011', 'f4300000-0000-4000-8000-000000000001',
-     'DEMO-001', 'Demo Van', 'ON', 'LOCKED'),
+     'DEMO-001', 'TRUCK', 'Demo Van', 'ON', 'LOCKED'),
     ('f4300000-0000-4000-8000-000000000012', 'f4300000-0000-4000-8000-000000000001',
-     'DEMO-002', 'Demo Pickup', 'OFF', 'LOCKED'),
+     'DEMO-002', 'PICKUP', 'Demo Pickup', 'OFF', 'LOCKED'),
     ('f4300000-0000-4000-8000-000000000013', 'f4300000-0000-4000-8000-000000000001',
-     'DEMO-003', 'Demo Truck', 'OFF', 'LOCKED')
+     'DEMO-003', 'TRUCK', 'Demo Truck', 'OFF', 'LOCKED')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO gps_device (vehicle_id, imei, type, ownership, installation_status)
+INSERT INTO gps_device (vehicle_id, imei, type, installation_status)
 VALUES
-    ('f4300000-0000-4000-8000-000000000011', '000000000043001', 'PHONE', 'BOUGHT', 'INSTALLED'),
-    ('f4300000-0000-4000-8000-000000000012', '000000000043002', 'GT06', 'RENTED', 'INSTALLED'),
-    ('f4300000-0000-4000-8000-000000000013', '000000000043003', 'OSMAND', 'CUSTOMER', 'PENDING')
+    ('f4300000-0000-4000-8000-000000000011', '000000000043001', 'PHONE', 'INSTALLED'),
+    ('f4300000-0000-4000-8000-000000000012', '000000000043002', 'GT06', 'INSTALLED'),
+    ('f4300000-0000-4000-8000-000000000013', '000000000043003', 'OSMAND', 'PENDING')
 ON CONFLICT (vehicle_id) DO NOTHING;
 
 COMMIT;
