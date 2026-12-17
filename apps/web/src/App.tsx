@@ -9,6 +9,7 @@ import bellIcon from "./assets/bell.svg";
 import { AppShell, TopBar, menuFor, type Page } from "./shell/AppShell";
 import { PhoneShell } from "./shell/PhoneShell";
 import { AccountPage } from "./features/account/AccountPage";
+import { PaymentPending, SignupLayout } from "./features/signup/SignupPage";
 import { LiveMapPage } from "./features/map/LiveMapPage";
 import { useLivePositions } from "./features/map/useLivePositions";
 import { UsersPage } from "./features/users/UsersPage";
@@ -184,6 +185,19 @@ export function App() {
       <p className="fp-splash" role="status">
         Signing in…
       </p>
+    );
+  }
+
+  // Unpaid account (FTW-184): no menu and no map, only the payment screen (FTW-185).
+  if (me.data.accountStatus === "PENDING_PAYMENT") {
+    return (
+      <SignupLayout step={3}>
+        <PaymentPending>
+          <Button type="button" variant="secondary" onClick={session.signOut}>
+            Logout
+          </Button>
+        </PaymentPending>
+      </SignupLayout>
     );
   }
 
