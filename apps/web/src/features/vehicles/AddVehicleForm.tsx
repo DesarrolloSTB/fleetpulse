@@ -10,9 +10,8 @@ export interface AddVehicleFormProps {
   onClose: () => void;
 }
 
-// The API still names the hardware GPS COBAN; FTW-170 changes it to the WanWay GS10G (GT06).
 const DEVICE_TYPES = [
-  { value: "COBAN", label: "WanWay GS10G" },
+  { value: "GT06", label: "WanWay GS10G" },
   { value: "PHONE", label: "Phone (Personal only)" },
 ];
 const OWNERSHIPS = [

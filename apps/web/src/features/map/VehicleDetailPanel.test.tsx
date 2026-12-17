@@ -8,7 +8,7 @@ const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
   id: "1",
   plate: "PBA-1234",
   model: "Toyota Hilux",
-  deviceType: "COBAN",
+  deviceType: "GT06",
   status: "online",
   speed: "43 km/h",
   lastPosition: "10/12/26, 10:05 AM",
@@ -31,7 +31,7 @@ describe("VehicleDetailPanel", () => {
 
     expect(screen.getByRole("heading", { name: "PBA-1234" })).toBeTruthy();
     const facts = screen.getAllByRole("definition").map((dd) => dd.textContent);
-    expect(facts).toEqual(["Toyota Hilux", "COBAN", "43 km/h", "10/12/26, 10:05 AM", "Not available"]);
+    expect(facts).toEqual(["Toyota Hilux", "GT06", "43 km/h", "10/12/26, 10:05 AM", "Not available"]);
     expect(screen.getByText("Online").closest(".fp-badge--online")?.textContent).toBe("●Online");
   });
 

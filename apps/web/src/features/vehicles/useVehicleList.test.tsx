@@ -42,7 +42,7 @@ describe("useVehicleList", () => {
   });
 
   it("returns the rows when the API answers", async () => {
-    fetchMock.mockResolvedValue([{ id: "1", plate: "PBA-1234", model: "Hilux", device: { imei: "1", type: "COBAN", ownership: "BOUGHT" } }]);
+    fetchMock.mockResolvedValue([{ id: "1", plate: "PBA-1234", model: "Hilux", device: { imei: "1", type: "GT06", ownership: "BOUGHT" } }]);
     const result = renderList();
     await waitFor(() => expect(result.current.state).toBe("ready"));
     expect(result.current.rows[0]!.plate).toBe("PBA-1234");
