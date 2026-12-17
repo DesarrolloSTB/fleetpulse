@@ -1,7 +1,11 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@fleetpulse/ui";
-import { useSession, type Role } from "./auth/useSession";
-import { AppShell, TopBar, type Page } from "./shell/AppShell";
+import { useSession } from "./auth/useSession";
+import type { Me } from "./model/user";
+import { fetchMe } from "./services/userService";
+import bellIcon from "./assets/bell.svg";
+import { AppShell, TopBar, menuFor, type Page } from "./shell/AppShell";
 import { LiveMapPage } from "./features/map/LiveMapPage";
 import { useLivePositions } from "./features/map/useLivePositions";
 import { UsersPage } from "./features/users/UsersPage";
@@ -11,17 +15,26 @@ import { useVehicleList } from "./features/vehicles/useVehicleList";
 
 interface VehiclesPageProps {
   page: Page;
+  title: string;
   accessToken: string;
-  isAdmin: boolean;
-  role: Role | null;
+  me: Me;
   onSignIn: () => void;
 }
 
+const ROLES: Record<Me["role"], string> = {
+  ACCOUNT_ADMIN: "Account admin",
+  VEHICLE_OWNER: "Vehicle owner",
+  DRIVER: "Driver",
+};
+const PLANS: Record<Me["plan"], string> = { PERSONAL: "Personal", FLEET: "Fleet", BUSINESS: "Business" };
+
 // Figma operator app screens 4 (Live map) and 11 (Vehicles), both fed by the same hooks.
-function VehiclesPage({ page, accessToken, isAdmin, role, onSignIn }: VehiclesPageProps) {
+function VehiclesPage({ page, title, accessToken, me, onSignIn }: VehiclesPageProps) {
   const [adding, setAdding] = useState(false);
+  const [query, setQuery] = useState("");
   const vehicles = useVehicleList(accessToken);
   const connected = useLivePositions(accessToken, vehicles.rows.map((row) => row.id));
+  const isAdmin = me.role === "ACCOUNT_ADMIN";
   const total = vehicles.rows.length;
   const online = vehicles.rows.filter((row) => row.status === "online").length;
   const list = (
@@ -37,7 +50,7 @@ function VehiclesPage({ page, accessToken, isAdmin, role, onSignIn }: VehiclesPa
   if (page === "vehicles") {
     return (
       <>
-        <TopBar title="Vehicles">
+        <TopBar title={title}>
           <span className="fp-topbar__count">{total} vehicles</span>
           {/* Only the account admin can add vehicles (FTW-175); the API checks it again. */}
           {isAdmin && (
@@ -53,19 +66,43 @@ function VehiclesPage({ page, accessToken, isAdmin, role, onSignIn }: VehiclesPa
   }
   return (
     <>
-      <TopBar title="Live map">
-        <span className="fp-counter">
-          <strong>{total}</strong> vehicles
-        </span>
-        <span className="fp-counter fp-counter--online">
-          <strong>{online}</strong> online
-        </span>
+      <TopBar title={title}>
+        <input
+          type="search"
+          className="fp-input fp-topbar__search"
+          aria-label="Search by plate"
+          placeholder="Search plate"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        {/* Fleet counters only for the account admin of Fleet or Business (FTW-182). */}
+        {isAdmin && me.plan !== "PERSONAL" && (
+          <>
+            <span className="fp-counter">
+              <strong>{total}</strong> vehicles
+            </span>
+            <span className="fp-counter fp-counter--online">
+              <strong>{online}</strong> online
+            </span>
+            {/* Trips and alerts come with their tasks: shown as in Figma, with no data yet. */}
+            <span className="fp-counter fp-counter--trip">
+              <strong>0</strong> on trip
+            </span>
+            <span className="fp-counter fp-counter--alert">
+              <strong>0</strong> alerts
+            </span>
+            <button type="button" className="fp-bell" aria-label="Notifications" disabled>
+              <span className="fp-icon" style={{ maskImage: `url("${bellIcon}")` }} aria-hidden="true" />
+            </button>
+          </>
+        )}
       </TopBar>
       <LiveMapPage
         state={vehicles.state}
         rows={vehicles.rows}
         connected={connected}
-        role={role}
+        role={me.role}
+        query={query}
         onRetry={vehicles.retry}
         onSignIn={onSignIn}
       />
@@ -76,6 +113,12 @@ function VehiclesPage({ page, accessToken, isAdmin, role, onSignIn }: VehiclesPa
 export function App() {
   const session = useSession();
   const [page, setPage] = useState<Page>("map");
+  // Role, plan and account status are read once after login (FTW-182).
+  const me = useQuery({
+    queryKey: ["me"],
+    queryFn: () => fetchMe(session.accessToken ?? ""),
+    enabled: session.accessToken !== null,
+  });
 
   if (session.status === "error") {
     return (
@@ -89,8 +132,23 @@ export function App() {
       </main>
     );
   }
-  // The login page is Keycloak's (FTW-136); the app only waits for the redirect.
-  if (session.status !== "signedIn" || session.accessToken === null) {
+  if (me.isError) {
+    return (
+      <main className="fp-splash">
+        <div>
+          <p role="alert">Could not load your account.</p>
+          <Button type="button" onClick={() => void me.refetch()}>
+            Try again
+          </Button>
+          <Button type="button" variant="secondary" onClick={session.signOut}>
+            Logout
+          </Button>
+        </div>
+      </main>
+    );
+  }
+  // The login page is Keycloak's (FTW-136); the app only waits for the redirect and for /v1/me.
+  if (session.status !== "signedIn" || session.accessToken === null || !me.data) {
     return (
       <p className="fp-splash" role="status">
         Signing in…
@@ -98,22 +156,28 @@ export function App() {
     );
   }
 
+  const menu = menuFor(me.data);
+  // A page that is not in the menu of the user cannot be opened: it falls back to the home page.
+  const current = menu.find((item) => item.id === page) ?? menu[0];
+  const currentPage = current.id ?? menu[0].id;
+
   return (
     <AppShell
-      page={page}
+      menu={menu}
+      page={currentPage}
       onNavigate={setPage}
       userName={session.userName}
-      isAdmin={session.isAdmin}
+      userDetail={`${ROLES[me.data.role]} · ${PLANS[me.data.plan]}`}
       onSignOut={session.signOut}
     >
-      {page === "users" && session.isAdmin ? (
+      {currentPage === "users" ? (
         <UsersPage accessToken={session.accessToken} />
       ) : (
         <VehiclesPage
-          page={page}
+          page={currentPage}
+          title={current.label}
           accessToken={session.accessToken}
-          isAdmin={session.isAdmin}
-          role={session.role}
+          me={me.data}
           onSignIn={session.signIn}
         />
       )}
