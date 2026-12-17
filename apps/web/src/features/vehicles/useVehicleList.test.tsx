@@ -69,4 +69,15 @@ describe("useVehicleList", () => {
     result.current.retry();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
   });
+
+  it("keeps the vehicles on screen when a later refetch fails", async () => {
+    fetchMock.mockReset().mockResolvedValueOnce([{ id: "1", plate: "PBA-1234", model: "Hilux", device: { imei: "1", type: "GT06", ownership: "BOUGHT" } }]);
+    const result = renderList();
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    fetchMock.mockRejectedValue(new ApiError(500));
+    result.current.retry();
+    await waitFor(() => expect(activeClient?.getQueryState(["vehicles"])?.status).toBe("error"));
+    expect(result.current.state).toBe("ready");
+    expect(result.current.rows).toHaveLength(1);
+  });
 });

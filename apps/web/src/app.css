@@ -618,6 +618,11 @@ body {
   fill: var(--color-map-normal);
 }
 
+.fp-marker--parked {
+  stroke: var(--color-map-parked);
+  fill: var(--color-map-parked);
+}
+
 .fp-marker--no-signal {
   stroke: var(--color-map-no-signal);
   fill: var(--color-map-no-signal);
@@ -985,6 +990,10 @@ body {
 /* The icon keeps the state color (NFR-05: icon and text, never color alone). */
 .fp-map .fp-map-legend .fp-map-state--normal > [aria-hidden] {
   color: var(--color-status-success);
+}
+
+.fp-map .fp-map-legend .fp-map-state--parked > [aria-hidden] {
+  color: #a78bfa;
 }
 
 .fp-map .fp-map-legend .fp-map-state--no-signal > [aria-hidden] {

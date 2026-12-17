@@ -174,7 +174,13 @@ schemas:
     allOf:
       - type: object
         properties:
-          online: { type: boolean }
+          online:
+            type: boolean
+            description: The last position is less than 30 seconds old. Kept for old clients; use `status`.
+          status:
+            type: string
+            enum: [ONLINE, PARKED, NO_SIGNAL]
+            description: PARKED is the engine off with data of the last 10 minutes (FTW-195).
           ignition:
             type: boolean
             description: Engine on or off as reported by the device (FTW-172). Absent when the device does not report it.

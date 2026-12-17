@@ -12,7 +12,7 @@ const base: Vehicle = {
 describe("toVehicleRow", () => {
   it("maps an online vehicle with speed and last position", () => {
     const row = toVehicleRow(
-      { ...base, live: { online: true, lat: -2.19, lon: -79.88, speed: 42.6, recordedAt: "2026-12-02T15:30:00Z" } },
+      { ...base, live: { status: "ONLINE", lat: -2.19, lon: -79.88, speed: 42.6, recordedAt: "2026-12-02T15:30:00Z" } },
       "en-US",
     );
     expect(row).toMatchObject({
@@ -25,8 +25,13 @@ describe("toVehicleRow", () => {
     expect(row.lastPosition).not.toBe("Never reported");
   });
 
-  it("shows Offline when the device is not online", () => {
-    const row = toVehicleRow({ ...base, live: { online: false, lat: 0, lon: 0, recordedAt: "2026-12-01T10:00:00Z" } });
+  it("shows Parked when core-api says the vehicle is parked", () => {
+    const row = toVehicleRow({ ...base, live: { status: "PARKED", lat: 0, lon: 0, recordedAt: "2026-12-01T10:00:00Z" } });
+    expect(row.status).toBe("parked");
+  });
+
+  it("shows Offline when the vehicle has no signal", () => {
+    const row = toVehicleRow({ ...base, live: { status: "NO_SIGNAL", lat: 0, lon: 0, recordedAt: "2026-12-01T10:00:00Z" } });
     expect(row.status).toBe("offline");
     expect(row.speed).toBe("—");
   });

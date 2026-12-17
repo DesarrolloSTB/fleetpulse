@@ -3,6 +3,7 @@ package com.fleetpulse.coreapi.adapters.out.redis;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.RedisFixtures;
 import java.time.Instant;
@@ -71,7 +72,8 @@ class RedisLiveStateAdapterRedisTests {
         Optional<LiveState> state = adapter.findLiveState(vehicle, NOW);
 
         assertThat(state).contains(new LiveState(
-                -0.224167, -78.493333, 47.2, 180.0, true, Instant.parse("2026-12-10T11:59:45Z"), true));
+                -0.224167, -78.493333, 47.2, 180.0, true, Instant.parse("2026-12-10T11:59:45Z"), true,
+                VehicleStatus.ONLINE));
     }
 
     /** The adapter marks a vehicle online only when its last position is under 30 seconds old. */
@@ -86,6 +88,15 @@ class RedisLiveStateAdapterRedisTests {
         writeState(vehicle, Map.of("lat", "1", "lng", "2", "last_seen", lastSeen));
 
         assertThat(adapter.findLiveState(vehicle, NOW).orElseThrow().online()).isEqualTo(expectedOnline);
+    }
+
+    @Test
+    void anEnginePacketKeepsAVehicleWithAnOldPositionParked() {
+        UUID vehicle = UUID.randomUUID();
+        writeState(vehicle, Map.of("lat", "1", "lng", "2", "ignition", "false",
+                "last_seen", "2026-12-10T08:00:00Z", "last_data", "2026-12-10T11:57:00Z"));
+
+        assertThat(adapter.findLiveState(vehicle, NOW).orElseThrow().status()).isEqualTo(VehicleStatus.PARKED);
     }
 
     @Test

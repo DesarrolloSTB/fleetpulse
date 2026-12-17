@@ -28,7 +28,9 @@ export function useVehicleList(accessToken: string | null): VehicleList {
 
   let state: VehicleListState = "ready";
   if (query.isPending) state = "loading";
-  else if (query.isError) state = isUnauthorized(query.error) ? "unauthorized" : "error";
+  else if (isUnauthorized(query.error)) state = "unauthorized";
+  // Only when the first load fails: a later failed refetch keeps the vehicles on screen.
+  else if (query.isLoadingError) state = "error";
   else if (rows.length === 0) state = "empty";
 
   return { state, rows, retry: () => void query.refetch() };

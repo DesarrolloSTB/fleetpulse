@@ -6,18 +6,20 @@ import type { VehicleRow } from "../vehicles/vehicleRow";
 import { LiveMapView } from "./LiveMapView";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
 
-export type SignalFilter = "all" | "online" | "no-signal";
+export type SignalFilter = "all" | "online" | "parked" | "no-signal";
 
 const FILTERS: readonly { id: SignalFilter; label: string }[] = [
   { id: "all", label: "All statuses" },
   { id: "online", label: "Online" },
+  { id: "parked", label: "Parked" },
   { id: "no-signal", label: "No signal" },
 ];
 
-/** "No signal" is every vehicle that is not online, including the ones that never reported. */
+/** "No signal" includes the vehicles that never reported. */
 function matchesSignal(row: VehicleRow, filter: SignalFilter): boolean {
   if (filter === "all") return true;
-  return filter === "online" ? row.status === "online" : row.status !== "online";
+  if (filter === "no-signal") return row.status === "offline" || row.status === "no-data";
+  return row.status === filter;
 }
 
 export interface LiveMapPageProps {

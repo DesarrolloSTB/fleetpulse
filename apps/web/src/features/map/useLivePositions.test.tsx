@@ -30,7 +30,7 @@ const vehicle: Vehicle = {
   plate: "PBA-1234",
   model: "Toyota Hilux",
   device: { imei: "359710045678901", type: "OSMAND", ownership: "BOUGHT" },
-  live: { lat: 0, lon: 0, online: false, recordedAt: "2026-12-10T10:00:00Z", ignition: true },
+  live: { lat: 0, lon: 0, online: false, status: "NO_SIGNAL", recordedAt: "2026-12-10T10:00:00Z", ignition: true },
 };
 
 function setup() {
@@ -64,29 +64,39 @@ describe("useLivePositions", () => {
       lon: -78.49,
       speed: 40,
       online: true,
+      status: "ONLINE",
       recordedAt: "2026-12-10T10:05:00Z",
       // The message has no ignition: the engine state the vehicle already had is kept.
       ignition: true,
     });
   });
 
-  it("takes the engine state of the message when it arrives", () => {
+  it("parks the vehicle when the message says the engine is off", () => {
     const { queryClient, hook } = setup();
 
     const message = { vehicleId: ID, time: "2026-12-10T10:05:00Z", lat: 0, lng: 0, ignition: false };
     act(() => stomp.listeners.get(`/topic/vehicle.${ID}.position`)!({ body: JSON.stringify(message) }));
 
     expect(hook.result.current).toBe(true);
-    expect(queryClient.getQueryData<Vehicle[]>(["vehicles"])?.[0]?.live?.ignition).toBe(false);
+    expect(queryClient.getQueryData<Vehicle[]>(["vehicles"])?.[0]?.live).toMatchObject({ ignition: false, status: "PARKED" });
   });
 
-  it("polls the vehicle list while the socket is down", () => {
+  it("keeps the status when a late position arrives", () => {
+    const { queryClient } = setup();
+
+    const message = { vehicleId: ID, time: "2026-12-10T09:00:00Z", lat: 1, lng: 1, online: false };
+    act(() => stomp.listeners.get(`/topic/vehicle.${ID}.position`)!({ body: JSON.stringify(message) }));
+
+    expect(queryClient.getQueryData<Vehicle[]>(["vehicles"])?.[0]?.live).toMatchObject({ lat: 1, status: "NO_SIGNAL" });
+  });
+
+  it.each([true, false])("polls the vehicle list with the socket connected: %s", (connected) => {
     vi.useFakeTimers();
-    stomp.connectOnActivate = false;
+    stomp.connectOnActivate = connected;
     const { queryClient, hook } = setup();
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
 
-    expect(hook.result.current).toBe(false);
+    expect(hook.result.current).toBe(connected);
     vi.advanceTimersByTime(POLL_MILLIS);
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["vehicles"] });

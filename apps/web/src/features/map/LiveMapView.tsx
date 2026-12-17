@@ -1,10 +1,13 @@
 import "leaflet/dist/leaflet.css";
 import { useEffect } from "react";
 import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
-import { MapLegend, VehicleMapState } from "@fleetpulse/ui";
+import { MapLegend, VehicleMapState, type MapState, type Status } from "@fleetpulse/ui";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 
 const QUITO: [number, number] = [-0.18, -78.47];
+
+const markerState = (status: Status): MapState =>
+  status === "online" ? "normal" : status === "parked" ? "parked" : "no-signal";
 
 type PlacedRow = VehicleRow & { position: [number, number] };
 
@@ -39,7 +42,7 @@ export function LiveMapView({ rows, connected, selectedId = null, onSelect }: Li
         />
         <CenterOn position={selected?.position ?? null} />
         {placed.map((row) => {
-          const state = row.status === "online" ? "normal" : "no-signal";
+          const state = markerState(row.status);
           return (
             <CircleMarker
               key={row.id}
