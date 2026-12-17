@@ -5,7 +5,7 @@
 #   cp infra/.env.example infra/.env
 #   docker compose --env-file infra/.env -f infra/compose.qa.yaml up -d --build
 #
-# Only `caddy` publishes 80/443 and `gps-gateway` publishes 5001/TCP.
+# Only `caddy` publishes 80/443 and `gps-gateway` publishes 5023/TCP.
 # Short QA retention is controlled via RETENTION_DAYS_OVERRIDE in gps-gateway
 # when computing `expiresAt` (no qa-ttl.js needed on normal `positions` coll).
 # =============================================================================
@@ -234,10 +234,10 @@ services:
       SPRING_DATA_REDIS_PORT: "6379"
       SPRING_DATA_REDIS_PASSWORD: "${REDIS_PASSWORD:?Define REDIS_PASSWORD in .env}"
       RETENTION_DAYS_OVERRIDE: "${RETENTION_DAYS_OVERRIDE:-14}"
-      COBAN_PORT: "5001"
+      GPS_TCP_PORT: "5023"
       TZ: "${TZ:-America/Guayaquil}"
     ports:
-      - "${COBAN_BIND_ADDRESS:-0.0.0.0}:5001:5001"
+      - "${GPS_TCP_BIND_ADDRESS:-0.0.0.0}:5023:5023"
     expose:
       - "8082"
     depends_on:

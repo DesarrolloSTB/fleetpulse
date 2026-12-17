@@ -110,6 +110,13 @@ resource "aws_lb_listener_rule" "redirect" {
   }
 }
 
+# Fixed address of the GPS trackers: Cloudflare and the ALB only carry HTTP. The replica takes it in
+# fleetpulse-sync, because Terraform cannot attach it to an instance of the Auto Scaling group.
+resource "aws_eip" "gps" {
+  domain = "vpc"
+  tags   = { Name = "${local.name}-gps" }
+}
+
 resource "aws_launch_template" "replica" {
   name_prefix   = "${local.name}-replica-"
   image_id      = data.aws_ami.al2023.id
@@ -126,6 +133,7 @@ resource "aws_launch_template" "replica" {
     region     = var.region
     repo_url   = var.repo_url
     git_branch = var.git_branch
+    gps_eip_id = aws_eip.gps.allocation_id
   }))
 
   # IMDSv2 only. Hop limit 2 lets the containers (core-api's AWS SDK for

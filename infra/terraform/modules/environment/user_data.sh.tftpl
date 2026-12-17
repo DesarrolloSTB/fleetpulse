@@ -30,6 +30,7 @@ cat > /etc/fleetpulse.conf <<'CONF'
 FP_ENV=${env}
 FP_REGION=${region}
 FP_BRANCH=${git_branch}
+FP_GPS_EIP=${gps_eip_id}
 CONF
 
 cat > /usr/local/bin/fleetpulse-sync <<'SYNC'
@@ -131,6 +132,14 @@ if [ ! -f /opt/fleetpulse/.keycloak-clients-synced ]; then
       -s "redirectUris=[\"tauri://localhost\",\"tauri://localhost/callback\",\"http://tauri.localhost/callback\",\"http://localhost:1420/callback\",\"fleetpulse://auth/callback\",\"https://$PUBLIC_HOSTNAME/callback\"]"
     touch /opt/fleetpulse/.keycloak-clients-synced
   fi
+fi
+
+# Take the GPS address when no replica has it: AWS frees it when the old replica dies.
+OWNER=$(aws ec2 describe-addresses --region "$FP_REGION" --allocation-ids "$FP_GPS_EIP" --query 'Addresses[0].InstanceId' --output text)
+if [ "$OWNER" = "None" ]; then
+  aws ec2 associate-address --region "$FP_REGION" --allocation-id "$FP_GPS_EIP" \
+    --instance-id "$(ec2-metadata --instance-id | cut -d' ' -f2)" --no-allow-reassociation
+  echo "fleetpulse-sync: GPS address taken"
 fi
 
 docker image prune -f >/dev/null

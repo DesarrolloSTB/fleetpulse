@@ -232,10 +232,10 @@ services:
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: "6379"
       SPRING_DATA_REDIS_PASSWORD: "${REDIS_PASSWORD:?Define REDIS_PASSWORD in .env}"
-      COBAN_PORT: "5001"
+      GPS_TCP_PORT: "5023"
       TZ: "${TZ:-America/Guayaquil}"
     ports:
-      - "${COBAN_BIND_ADDRESS:-0.0.0.0}:5001:5001"
+      - "${GPS_TCP_BIND_ADDRESS:-0.0.0.0}:5023:5023"
     expose:
       - "8082"
     depends_on:
