@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
 import java.util.List;
@@ -59,8 +60,8 @@ class JdbcVehicleCatalogAdapterPostgresTests {
         VehicleSummary first = adapter.findVisibleTo("admin-a").getFirst();
 
         assertThat(first).isEqualTo(new VehicleSummary(
-                fixtures.vehicleA1, "A-001", "Hilux", fixtures.driverA, fixtures.ownerA,
-                new GpsDeviceInfo("350000000000001", "PHONE", "BOUGHT", "INSTALLED")));
+                fixtures.vehicleA1, "A-001", VehicleType.PICKUP, "Hilux", fixtures.driverA, fixtures.ownerA,
+                new GpsDeviceInfo("350000000000001", "PHONE", "INSTALLED")));
     }
 
     @Test
@@ -92,8 +93,8 @@ class JdbcVehicleCatalogAdapterPostgresTests {
     void realSchemaRejectsADeviceTypeTheDomainDoesNotKnow() {
         // H2 test tables have no CHECK constraints; the real schema does.
         assertThatThrownBy(() -> jdbc.sql("""
-                INSERT INTO gps_device (vehicle_id, imei, type, ownership, installation_status)
-                VALUES (?, '350000000000099', 'UNKNOWN', 'BOUGHT', 'INSTALLED')
+                INSERT INTO gps_device (vehicle_id, imei, type, installation_status)
+                VALUES (?, '350000000000099', 'UNKNOWN', 'INSTALLED')
                 """).param(fixtures.vehicleA3).update())
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
@@ -101,8 +102,8 @@ class JdbcVehicleCatalogAdapterPostgresTests {
     @Test
     void realSchemaRejectsAVehicleOfAMissingAccount() {
         assertThatThrownBy(() -> jdbc.sql("""
-                INSERT INTO vehicle (account_id, plate, model, engine_state, doors_state)
-                VALUES (?, 'X-001', 'Ghost', 'OFF', 'LOCKED')
+                INSERT INTO vehicle (account_id, plate, type, model, engine_state, doors_state)
+                VALUES (?, 'X-001', 'TRUCK', 'Ghost', 'OFF', 'LOCKED')
                 """).param(UUID.randomUUID()).update())
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
