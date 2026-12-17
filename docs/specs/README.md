@@ -53,6 +53,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-172.md`](FTW-172.md) | Live state in Redis and position history in MongoDB |
 | [`FTW-175.md`](FTW-175.md) | Add vehicle form for the account admin (web) |
 | [`FTW-177.md`](FTW-177.md) | Users screen for the account admin (web) |
+| [`FTW-182.md`](FTW-182.md) | Menu and home page by role and plan from `GET /v1/me` (web) |
 | [`FTW-190.md`](FTW-190.md) | Spike: GT06 packets of the WanWay GS10G tracker |
 
 ## How to use it
