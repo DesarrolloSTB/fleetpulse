@@ -79,14 +79,14 @@ describe("appLink and planUrl", () => {
   it("keeps /app paths when APP_URL is not set (QA and PROD: Caddy serves /app/)", () => {
     expect(appLink("/app/", {})).toBe("/app/");
     expect(signInUrl({ signInUrl: "/app/" }, {})).toBe("/app/");
-    expect(planUrl("fleet", { signInUrl: "/app/" }, {})).toBe("/app/?plan=fleet");
+    expect(planUrl("fleet", {})).toBe("/app/signup?plan=fleet");
   });
 
   it("sends /app paths to APP_URL in local development", () => {
     const env = { APP_URL: "http://localhost:5173/app/" };
     expect(appLink("/app/", env)).toBe("http://localhost:5173/app/");
     expect(signInUrl({ signInUrl: "/app/" }, env)).toBe("http://localhost:5173/app/");
-    expect(planUrl("fleet", null, env)).toBe("http://localhost:5173/app/?plan=fleet");
+    expect(planUrl("fleet", env)).toBe("http://localhost:5173/app/signup?plan=fleet");
   });
 
   it("does not touch other links", () => {
