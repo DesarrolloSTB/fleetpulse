@@ -9,7 +9,7 @@ vi.mock("react-leaflet", () => {
   return { MapContainer: Box, CircleMarker: Box, Tooltip: Box, TileLayer: () => null, useMap: () => ({ panTo: vi.fn() }) };
 });
 
-const live = { lat: -0.2, lon: -78.5, speed: 42.4, recordedAt: "2026-12-10T18:00:00Z", online: true };
+const live = { lat: -0.2, lon: -78.5, speed: 42.4, recordedAt: "2026-12-10T18:00:00Z", status: "ONLINE" };
 const reply = (status: number, body: unknown = {}) => ({ ok: status === 200, status, json: async () => body });
 
 async function openLink(path: string, ...replies: (object | Error)[]) {
@@ -39,11 +39,16 @@ describe("App", () => {
     const fetchMock = await openLink(
       "/track/abc",
       reply(200, { plate: "PBA-1234", live }),
-      reply(200, { plate: "PBA-1234", live: { ...live, online: false } }),
+      reply(200, { plate: "PBA-1234", live: { ...live, status: "PARKED" } }),
+      reply(200, { plate: "PBA-1234", live: { ...live, status: "NO_SIGNAL" } }),
     );
     expect(fetchMock).toHaveBeenCalledWith("/api/public/track/abc");
     expect(screen.getByRole("heading").textContent).toBe("Vehicle PBA-1234");
     expect(screen.getByRole("status").textContent).toContain("Online · 42 km/h");
+
+    await act(async () => vi.advanceTimersByTime(POLL_MS));
+    expect(screen.getByRole("status").textContent).toContain("Parked");
+    expect(screen.getByText("PBA-1234").closest(".fp-map-state--parked")).not.toBeNull();
 
     await act(async () => vi.advanceTimersByTime(POLL_MS));
     expect(screen.getByRole("status").textContent).toContain("No signal");
