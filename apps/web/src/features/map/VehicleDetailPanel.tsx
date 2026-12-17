@@ -1,6 +1,6 @@
 import { StatusBadge } from "@fleetpulse/ui";
 import type { Role } from "../../model/user";
-import type { VehicleRow } from "../vehicles/vehicleRow";
+import { engineText, type VehicleRow } from "../vehicles/vehicleRow";
 
 export interface VehicleDetailPanelProps {
   row: VehicleRow;
@@ -22,12 +22,6 @@ const ACTIONS: readonly PanelAction[] = [
   { label: "Alerts" },
   { label: "Statistics", hiddenForDriver: true },
 ];
-
-/** Engine text; the GPS only reports on or off, and says nothing on some devices (FTW-172). */
-function engineText(ignition: boolean | null): string {
-  if (ignition === null) return "Not available";
-  return ignition ? "On" : "Off";
-}
 
 // View: summary of the selected vehicle (Figma "Web · 5 Vehicle detail – Summary"). Read only.
 export function VehicleDetailPanel({ row, role, onClose }: VehicleDetailPanelProps) {

@@ -6,10 +6,13 @@ import type { Me } from "./model/user";
 import { fetchMe } from "./services/userService";
 import bellIcon from "./assets/bell.svg";
 import { AppShell, TopBar, menuFor, type Page } from "./shell/AppShell";
+import { PhoneShell } from "./shell/PhoneShell";
+import { AccountPage } from "./features/account/AccountPage";
 import { LiveMapPage } from "./features/map/LiveMapPage";
 import { useLivePositions } from "./features/map/useLivePositions";
 import { UsersPage } from "./features/users/UsersPage";
 import { AddVehicleForm } from "./features/vehicles/AddVehicleForm";
+import { MyVehiclePage } from "./features/vehicles/MyVehiclePage";
 import { VehicleListView } from "./features/vehicles/VehicleListView";
 import { useVehicleList } from "./features/vehicles/useVehicleList";
 
@@ -47,6 +50,19 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn }: VehiclesPagePr
     />
   );
 
+  if (me.role === "DRIVER") {
+    return (
+      <MyVehiclePage
+        state={vehicles.state}
+        rows={vehicles.rows}
+        connected={connected}
+        driverName={me.name}
+        canShareLinks={me.canShareLinks}
+        onRetry={vehicles.retry}
+        onSignIn={onSignIn}
+      />
+    );
+  }
   if (page === "vehicles") {
     return (
       <>
@@ -164,6 +180,29 @@ export function App() {
   const current = menu.find((item) => item.id === page) ?? menu[0];
   const currentPage = current.id ?? menu[0].id;
 
+  const content =
+    currentPage === "account" ? (
+      <AccountPage accessToken={session.accessToken} name={me.data.name} onSignOut={session.signOut} />
+    ) : currentPage === "users" ? (
+      <UsersPage accessToken={session.accessToken} />
+    ) : (
+      <VehiclesPage
+        page={currentPage}
+        title={current.label}
+        accessToken={session.accessToken}
+        me={me.data}
+        onSignIn={session.signIn}
+      />
+    );
+
+  // The driver app keeps the phone layout of the Figma owner-driver file on every screen size (FTW-183).
+  if (me.data.role === "DRIVER") {
+    return (
+      <PhoneShell title={current.label} menu={menu} page={currentPage} onNavigate={setPage}>
+        {content}
+      </PhoneShell>
+    );
+  }
   return (
     <AppShell
       menu={menu}
@@ -173,17 +212,7 @@ export function App() {
       userDetail={`${ROLES[me.data.role]} · ${PLANS[me.data.plan]}`}
       onSignOut={session.signOut}
     >
-      {currentPage === "users" ? (
-        <UsersPage accessToken={session.accessToken} />
-      ) : (
-        <VehiclesPage
-          page={currentPage}
-          title={current.label}
-          accessToken={session.accessToken}
-          me={me.data}
-          onSignIn={session.signIn}
-        />
-      )}
+      {content}
     </AppShell>
   );
 }

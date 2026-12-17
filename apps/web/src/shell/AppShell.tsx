@@ -10,10 +10,13 @@ import buildingIcon from "../assets/building.svg";
 import bellIcon from "../assets/bell.svg";
 import historyIcon from "../assets/history.svg";
 import cardIcon from "../assets/card.svg";
+import carIcon from "../assets/car.svg";
+import radioIcon from "../assets/radio.svg";
+import userIcon from "../assets/user.svg";
 import sunIcon from "../assets/sun.svg";
 import moonIcon from "../assets/moon.svg";
 
-export type Page = "map" | "vehicles" | "users";
+export type Page = "map" | "vehicles" | "users" | "account";
 
 export interface MenuItem {
   /** Null: the entry is in the Figma menu but its screen comes with a later task, so it does nothing yet. */
@@ -26,8 +29,11 @@ const soon = (label: string, icon: string): MenuItem => ({ id: null, label, icon
 
 // Figma "Menus by plan" (FTW-182). The first item is the home page of the user.
 export function menuFor({ role, plan }: Me): [MenuItem & { id: Page }, ...MenuItem[]] {
-  // The driver sees only the assigned vehicle: the API already filters the list (FTW-183 gives it its own screen).
-  if (role === "DRIVER") return [{ id: "map", label: "My vehicle", icon: truckIcon }];
+  // The driver sees only the assigned vehicle (FTW-183); the other tabs of the Figma bottom bar come later.
+  if (role === "DRIVER") {
+    const tabs = [soon("Tracking", radioIcon), soon("History", historyIcon), soon("Alerts", bellIcon), { id: "account", label: "Account", icon: userIcon } as const];
+    return [{ id: "map", label: "My vehicle", icon: carIcon }, ...tabs];
+  }
   const map = { id: "map", label: "Live map", icon: mapIcon } as const;
   // The owner sees only their vehicles: the API filters them too.
   if (role === "VEHICLE_OWNER") return [map, { id: "vehicles", label: "My vehicles", icon: truckIcon }];
@@ -109,13 +115,19 @@ export function AppShell({ menu, page, onNavigate, userName, userDetail, onSignO
 type Theme = "light" | "dark";
 const THEMES: readonly Theme[] = ["light", "dark"];
 
-// Light / Dark switch of the Figma sidebar. Same key as the landing and the Keycloak theme (FTW-136).
-function ThemeToggle() {
+/** Light or dark theme, kept with the same key as the landing and the Keycloak theme (FTW-136). */
+export function useTheme() {
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("fleetpulse-theme") === "dark" ? "dark" : "light"));
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("fleetpulse-theme", theme);
   }, [theme]);
+  return [theme, setTheme] as const;
+}
+
+// Light / Dark switch of the Figma sidebar.
+function ThemeToggle() {
+  const [theme, setTheme] = useTheme();
   return (
     <div className="fp-segmented fp-theme" role="group" aria-label="Theme">
       {THEMES.map((value) => (
