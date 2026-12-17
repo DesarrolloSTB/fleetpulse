@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.adapters.out.redis;
 
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -29,14 +30,19 @@ public class RedisLiveStateAdapter implements LiveStatePort {
         }
         Instant recordedAt = Instant.parse(hash.get("last_seen"));
         boolean online = recordedAt.isAfter(now.minus(ONLINE_WINDOW));
+        Boolean ignition = optionalBoolean(hash.get("ignition"));
+        // Time of the last engine packet (FTW-195): it can be newer than the last position.
+        String lastData = hash.get("last_data");
+        Instant engineAt = lastData == null ? recordedAt : Instant.parse(lastData);
         return Optional.of(new LiveState(
                 Double.parseDouble(hash.get("lat")),
                 Double.parseDouble(hash.get("lng")),
                 optionalNumber(hash.get("speed")),
                 optionalNumber(hash.get("heading")),
-                optionalBoolean(hash.get("ignition")),
+                ignition,
                 recordedAt,
-                online));
+                online,
+                VehicleStatus.of(engineAt.isAfter(recordedAt) ? engineAt : recordedAt, ignition, now)));
     }
 
     private static Double optionalNumber(String value) {

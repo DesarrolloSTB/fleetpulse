@@ -32,7 +32,8 @@ final class VehicleMapper {
                 .speed(decimal(live.speed()))
                 .heading(decimal(live.heading()))
                 .ignition(live.ignition())
-                .online(live.online());
+                .online(live.online())
+                .status(LiveState.StatusEnum.fromValue(live.status().name()));
     }
 
     static NewVehicle toNewVehicle(VehicleInput input) {

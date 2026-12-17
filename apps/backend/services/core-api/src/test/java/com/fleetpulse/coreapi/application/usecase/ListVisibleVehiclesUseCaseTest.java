@@ -6,6 +6,7 @@ import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleWithLiveState;
 import java.time.Clock;
@@ -30,7 +31,7 @@ class ListVisibleVehiclesUseCaseTest {
     void attachesLiveStateWhenPresentAndLeavesNullWhenAbsent() {
         VehicleSummary withGps = vehicle("A-001");
         VehicleSummary withoutGps = vehicle("A-002");
-        LiveState live = new LiveState(-0.22, -78.49, 42.0, 180.0, true, NOW, true);
+        LiveState live = new LiveState(-0.22, -78.49, 42.0, 180.0, true, NOW, true, VehicleStatus.ONLINE);
 
         List<VehicleWithLiveState> result = useCase(
                 subject -> List.of(withGps, withoutGps),
