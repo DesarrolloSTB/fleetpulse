@@ -61,6 +61,30 @@ CREATE TABLE IF NOT EXISTS gps_device (
     installation_status VARCHAR(20) NOT NULL CHECK (installation_status IN ('PENDING', 'INSTALLED'))
 );
 
+-- FTW-194: keep the phone device visible after its credential is revoked.
+CREATE TABLE IF NOT EXISTS phone_tracker_link (
+    device_id UUID PRIMARY KEY REFERENCES gps_device (id) ON DELETE CASCADE,
+    linked_by UUID REFERENCES user_profile (id) ON DELETE SET NULL,
+    token_digest BYTEA CHECK (octet_length(token_digest) = 32)
+);
+
+-- Revocation survives a round trip from vehicle A to B and back to A.
+CREATE OR REPLACE FUNCTION revoke_reassigned_phone() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE phone_tracker_link l SET token_digest = NULL
+    FROM gps_device d
+    WHERE d.id = l.device_id AND d.vehicle_id = OLD.id
+      AND ((OLD.driver_id IS DISTINCT FROM NEW.driver_id AND l.linked_by = OLD.driver_id)
+        OR (OLD.owner_id IS DISTINCT FROM NEW.owner_id AND l.linked_by = OLD.owner_id));
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER revoke_reassigned_phone
+AFTER UPDATE OF driver_id, owner_id ON vehicle
+FOR EACH ROW EXECUTE FUNCTION revoke_reassigned_phone();
+
 -- 5. Customers (shipment recipients)
 CREATE TABLE IF NOT EXISTS customer (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
