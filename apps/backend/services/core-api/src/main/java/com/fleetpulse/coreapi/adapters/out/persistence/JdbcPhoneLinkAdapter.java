@@ -36,8 +36,8 @@ public class JdbcPhoneLinkAdapter implements PhoneLinkPort {
             String imei = String.format(Locale.ROOT, "%015d", ThreadLocalRandom.current().nextLong(1_000_000_000_000_000L));
             UUID deviceId = UUID.randomUUID();
             int inserted = jdbc.sql("""
-                    INSERT INTO gps_device (id, vehicle_id, imei, type, ownership, installation_status)
-                    VALUES (?, ?, ?, 'PHONE', 'CUSTOMER', 'INSTALLED') ON CONFLICT (imei) DO NOTHING
+                    INSERT INTO gps_device (id, vehicle_id, imei, type, installation_status)
+                    VALUES (?, ?, ?, 'PHONE', 'INSTALLED') ON CONFLICT (imei) DO NOTHING
                     """).params(deviceId, vehicleId, imei).update();
             if (inserted == 1) {
                 jdbc.sql("INSERT INTO phone_tracker_link (device_id, linked_by, token_digest) VALUES (?, ?, ?)")
