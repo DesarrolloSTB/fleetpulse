@@ -67,6 +67,7 @@ class VehicleListTests {
                 .andExpect(jsonPath("$[0].live.speed").value(47.2))
                 .andExpect(jsonPath("$[0].live.recordedAt").value("2026-01-01T12:00:00Z"))
                 .andExpect(jsonPath("$[0].live.online").value(false))
+                .andExpect(jsonPath("$[0].live.ignition").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$[1].plate").value("A-002"))
                 .andExpect(jsonPath("$[1].live").doesNotHaveJsonPath());
     }

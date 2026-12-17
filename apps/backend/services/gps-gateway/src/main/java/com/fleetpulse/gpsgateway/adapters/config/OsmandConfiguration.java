@@ -1,8 +1,7 @@
 package com.fleetpulse.gpsgateway.adapters.config;
 
-import com.fleetpulse.gpsgateway.application.port.out.FindDeviceByImeiPort;
-import com.fleetpulse.gpsgateway.application.port.out.PublishPositionPort;
 import com.fleetpulse.gpsgateway.application.usecase.IngestOsmandPositionUseCase;
+import com.fleetpulse.gpsgateway.application.usecase.IngestTrackerDataUseCase;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -11,9 +10,7 @@ import org.springframework.context.annotation.Configuration;
 class OsmandConfiguration {
 
     @Bean
-    IngestOsmandPositionUseCase ingestOsmandPositionUseCase(
-            FindDeviceByImeiPort devices,
-            PublishPositionPort positions) {
-        return new IngestOsmandPositionUseCase(devices, positions, Clock.systemUTC());
+    IngestOsmandPositionUseCase ingestOsmandPositionUseCase(IngestTrackerDataUseCase tracker) {
+        return new IngestOsmandPositionUseCase(tracker, Clock.systemUTC());
     }
 }

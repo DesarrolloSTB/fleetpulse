@@ -18,9 +18,10 @@ public class JdbcDeviceDirectory implements FindDeviceByImeiPort {
     @Override
     public Optional<DeviceIdentity> findByImei(String imei) {
         return jdbc.sql("""
-                SELECT d.vehicle_id, v.account_id
+                SELECT d.vehicle_id, v.account_id, a.plan, d.type
                 FROM gps_device d
                 JOIN vehicle v ON v.id = d.vehicle_id
+                JOIN account a ON a.id = v.account_id
                 WHERE d.imei = :imei
                 """).param("imei", imei).query(DeviceIdentity.class).optional();
     }

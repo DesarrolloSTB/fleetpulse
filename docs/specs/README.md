@@ -50,6 +50,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-136.md`](FTW-136.md) | Keycloak login theme from the Figma login card, one-click login |
 | [`FTW-170.md`](FTW-170.md) | GT06 device type and TCP login of the GS10G tracker |
 | [`FTW-171.md`](FTW-171.md) | GT06 location and engine on/off packets of the GS10G tracker |
+| [`FTW-172.md`](FTW-172.md) | Live state in Redis and position history in MongoDB |
 | [`FTW-175.md`](FTW-175.md) | Add vehicle form for the account admin (web) |
 | [`FTW-177.md`](FTW-177.md) | Users screen for the account admin (web) |
 | [`FTW-190.md`](FTW-190.md) | Spike: GT06 packets of the WanWay GS10G tracker |

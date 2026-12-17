@@ -3,10 +3,15 @@ package com.fleetpulse.apigateway;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.WebSocket;
+import java.net.http.WebSocketHandshakeException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -33,6 +38,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
@@ -126,6 +133,21 @@ class ApiGatewayApplicationTests {
             Map.of("alg", "RS256"),
             Map.of("sub", "tester", "scope", "fleet"));
         when(jwtDecoder.decode(anyString())).thenReturn(Mono.just(jwt));
+    }
+
+    /** The browser sends its origin in the handshake; the list is the same as in CORS. */
+    @Test
+    void webSocketAcceptsOnlyTheOriginsOfTheApps() {
+        openWebSocket("http://localhost:5173").join().abort();
+
+        assertThatThrownBy(() -> openWebSocket("https://evil.example").join())
+                .cause().isInstanceOfSatisfying(WebSocketHandshakeException.class,
+                        error -> assertThat(error.getResponse().statusCode()).isEqualTo(403));
+    }
+
+    private CompletableFuture<WebSocket> openWebSocket(String origin) {
+        return HttpClient.newHttpClient().newWebSocketBuilder().header("Origin", origin)
+                .buildAsync(URI.create("ws://localhost:" + port + "/ws"), new WebSocket.Listener() { });
     }
 
     @Test

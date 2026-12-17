@@ -2,6 +2,7 @@ package com.fleetpulse.gpsgateway.adapters.in.tcp;
 
 import com.fleetpulse.gpsgateway.application.usecase.IngestTrackerDataUseCase;
 import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
+import com.fleetpulse.gpsgateway.domain.device.Plan;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.time.Clock;
 import java.time.Instant;
@@ -17,8 +18,10 @@ final class RecordedTracker {
     final List<Boolean> ignitions = new ArrayList<>();
     final IngestTrackerDataUseCase useCase = new IngestTrackerDataUseCase(
             imei -> Gt06Packets.IMEI.equals(imei)
-                    ? Optional.of(new DeviceIdentity(UUID.randomUUID(), UUID.randomUUID())) : Optional.empty(),
+                    ? Optional.of(new DeviceIdentity(
+                            UUID.randomUUID(), UUID.randomUUID(), Plan.FLEET, "GT06")) : Optional.empty(),
             (device, position) -> positions.add(position),
             (device, ignition) -> ignitions.add(ignition),
+            (device, position, expiresAt) -> { },
             Clock.fixed(Instant.parse("2026-12-15T03:36:00Z"), ZoneOffset.UTC));
 }
