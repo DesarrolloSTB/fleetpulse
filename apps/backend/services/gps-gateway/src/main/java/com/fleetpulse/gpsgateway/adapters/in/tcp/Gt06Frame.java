@@ -47,6 +47,11 @@ record Gt06Frame(int type, ByteBuffer content, int serial) {
                 Short.toUnsignedInt(data.getShort(serialAt))));
     }
 
+    /** The tracker waits for an answer only after the login and the status. */
+    boolean needsAck() {
+        return type == LOGIN || type == STATUS;
+    }
+
     /** The answer to this packet: the same type and serial, without content. */
     byte[] ack() {
         byte[] body = ByteBuffer.allocate(3).put((byte) type).putShort((short) serial).array();

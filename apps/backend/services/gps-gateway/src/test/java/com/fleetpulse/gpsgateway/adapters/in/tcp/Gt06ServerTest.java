@@ -20,7 +20,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 class Gt06ServerTest {
     private static final byte[] ACK = HexFormat.of().parseHex(Gt06Packets.LOGIN_ACK);
 
-    private final Gt06Server server = new Gt06Server(0);
+    private final Gt06Server server = new Gt06Server(0, new RecordedTracker().useCase);
 
     @BeforeEach
     void start() {
@@ -46,6 +46,13 @@ class Gt06ServerTest {
         try (Socket tracker = connect()) {
             String wrongCrc = Gt06Packets.LOGIN.replace("d6f0", "d6f1");
             assertThat(answerTo(tracker, wrongCrc + Gt06Packets.LOGIN)).isEqualTo(ACK);
+        }
+    }
+
+    @Test
+    void closesTheConnectionOfAnUnknownImeiWithoutAnswer() throws IOException {
+        try (Socket tracker = connect()) {
+            assertThat(answerTo(tracker, Gt06Packets.UNKNOWN_LOGIN)).isEmpty();
         }
     }
 

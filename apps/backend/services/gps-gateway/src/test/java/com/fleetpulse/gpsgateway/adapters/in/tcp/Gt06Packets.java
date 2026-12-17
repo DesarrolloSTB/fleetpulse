@@ -10,6 +10,7 @@ import java.util.Optional;
 final class Gt06Packets {
     static final String IMEI = "350000000000099";
     static final String LOGIN = "78780d0103500000000000990001d6f00d0a";
+    static final String UNKNOWN_LOGIN = "78780d010350000000000088000109b90d0a";
     static final String LOGIN_ACK = "787805010001d9dc0d0a";
     static final String ENGINE_ON = "78780a1306060411020004c5de0d0a";
     static final String ENGINE_ON_ACK = "787805130004be5c0d0a";

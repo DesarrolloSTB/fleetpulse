@@ -1,5 +1,6 @@
 package com.fleetpulse.gpsgateway.adapters.in.tcp;
 
+import com.fleetpulse.gpsgateway.application.usecase.IngestTrackerDataUseCase;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -15,7 +16,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
-/** TCP entry of the GS10G trackers. It answers the login; FTW-171 reads the other packets. */
+/** TCP entry of the GS10G trackers: one virtual thread and one {@link Gt06Session} per connection. */
 @Component
 class Gt06Server implements SmartLifecycle {
     private static final Logger log = LoggerFactory.getLogger(Gt06Server.class);
@@ -24,11 +25,13 @@ class Gt06Server implements SmartLifecycle {
     private static final int IDLE_TIMEOUT_MS = 35 * 60_000;
 
     private final int port;
+    private final IngestTrackerDataUseCase ingest;
     private ServerSocket server;
     private ExecutorService connections;
 
-    Gt06Server(@Value("${gps.tcp.port}") int port) {
+    Gt06Server(@Value("${gps.tcp.port}") int port, IngestTrackerDataUseCase ingest) {
         this.port = port;
+        this.ingest = ingest;
     }
 
     @Override
@@ -81,17 +84,22 @@ class Gt06Server implements SmartLifecycle {
         try (tracker) {
             tracker.setSoTimeout(LOGIN_TIMEOUT_MS);
             var in = new DataInputStream(new BufferedInputStream(tracker.getInputStream()));
+            var session = new Gt06Session(ingest);
             while (isRunning()) {
-                Optional<Gt06Frame> login = Gt06Frame.read(in).filter(frame -> frame.type() == Gt06Frame.LOGIN);
-                if (login.isPresent()) {
-                    String imei = login.get().imei();
-                    tracker.getOutputStream().write(login.get().ack());
+                Optional<Gt06Frame> frame = Gt06Frame.read(in);
+                if (frame.isPresent()) {
+                    session.handle(frame.get());
                     tracker.setSoTimeout(IDLE_TIMEOUT_MS);
-                    log.info("GPS tracker connected, IMEI ending in {}", imei.substring(imei.length() - 4));
+                    if (frame.get().needsAck()) {
+                        tracker.getOutputStream().write(frame.get().ack());
+                    }
                 }
             }
         } catch (IOException e) {
             log.info("GPS connection closed: {}", e.toString());
+        } catch (RuntimeException e) {
+            // For example, the database does not answer: the tracker connects again by itself.
+            log.error("GPS connection closed by an error", e);
         }
     }
 }
