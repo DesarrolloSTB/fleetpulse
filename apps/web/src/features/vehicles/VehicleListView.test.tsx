@@ -66,6 +66,23 @@ describe("VehicleListView", () => {
     expect(cells).toEqual(["PBA-1234", "Toyota Hilux", "GT06", "●Online", "43 km/h", "12/2/26, 10:30 AM"]);
   });
 
+  it("shows the pending GPS beside the device type", () => {
+    renderView("ready", [{ ...row, pending: "GPS installation pending" }]);
+    expect(screen.getAllByRole("cell")[2]?.textContent).toBe("GT06GPS installation pending");
+  });
+
+  // FTW-193: the app gives onEdit only to the account admin, so a driver or an owner sees no Edit button.
+  it("shows Edit only when the user can edit", () => {
+    const onEdit = vi.fn();
+    render(<VehicleListView variant="table" state="ready" rows={[row]} onRetry={vi.fn()} onSignIn={vi.fn()} onEdit={onEdit} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(onEdit).toHaveBeenCalledWith("1");
+    cleanup();
+
+    renderView("ready", [row]);
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  });
+
   it("shows one card per vehicle for the live map panel", () => {
     renderView("ready", [row], "cards");
     expect(screen.queryByRole("table")).toBeNull();

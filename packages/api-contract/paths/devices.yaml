@@ -4,7 +4,11 @@ trackerPositions:
     tags: [Devices]
     operationId: postTrackerPositions
     summary: Positions from the Android tracker app (one or a buffered batch)
-    description: The gateway must list this path as public (no JWT); the tracker token is checked by core-api.
+    description: >-
+      gps-gateway checks the token against the active phone link, account and current vehicle
+      assignment before accepting the batch. A missing, invalid or revoked token returns 401.
+      Validate the entire batch before publishing. Retries preserve the original capture times
+      and do not duplicate history. Older points do not move the live marker backwards.
     security: [{ trackerToken: [] }]
     x-roles: [TRACKER]
     requestBody:
@@ -18,6 +22,35 @@ trackerPositions:
             items: { $ref: '../components.yaml#/schemas/Position' }
     responses:
       '202': { description: Positions accepted }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+
+trackerStop:
+  parameters: [{ $ref: '../components.yaml#/parameters/Imei' }]
+  post:
+    tags: [Devices]
+    operationId: stopTracker
+    summary: Record when the user stopped tracking on the phone
+    description: >-
+      gps-gateway checks the token against the active phone link, account and current vehicle
+      assignment. A missing, invalid or revoked token returns 401. Replaying a stop returns
+      204 and a late stop must not override a newer tracking session.
+    security: [{ trackerToken: [] }]
+    x-roles: [TRACKER]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [stoppedAt]
+            properties:
+              stoppedAt:
+                type: string
+                format: date-time
+                description: UTC time when the user pressed Stop, including while offline.
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }
 

@@ -37,6 +37,10 @@ export function apiPut<T>(path: string, accessToken: string, body: unknown): Pro
   return request<T>("PUT", path, accessToken, body);
 }
 
+export function apiDelete<T>(path: string, accessToken: string): Promise<T> {
+  return request<T>("DELETE", path, accessToken);
+}
+
 async function request<T>(method: string, path: string, accessToken: string, body?: unknown): Promise<T> {
   const url = `${baseUrl}${path}`;
   const headers: Record<string, string> = { Accept: "application/json", Authorization: `Bearer ${accessToken}` };
@@ -53,5 +57,7 @@ async function request<T>(method: string, path: string, accessToken: string, bod
     const error = (await response.json().catch(() => ({}))) as { code?: string; details?: Record<string, unknown> };
     throw new ApiError(response.status, error.code, error.details);
   }
+  // 204 (delete) has no body to parse.
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }

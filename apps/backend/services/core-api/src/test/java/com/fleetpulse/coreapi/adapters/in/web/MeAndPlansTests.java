@@ -75,12 +75,18 @@ class MeAndPlansTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[0].code").value("PERSONAL"))
+                .andExpect(jsonPath("$[0].phoneMonthlyPrice").value(4))
+                .andExpect(jsonPath("$[0].gpsMonthlyPrice").value(8))
                 .andExpect(jsonPath("$[0].maxVehicles").value(3))
                 .andExpect(jsonPath("$[0].historyDays").value(7))
                 .andExpect(jsonPath("$[1].code").value("FLEET"))
+                .andExpect(jsonPath("$[1].phoneMonthlyPrice").value(8))
+                .andExpect(jsonPath("$[1].gpsMonthlyPrice").value(12))
                 .andExpect(jsonPath("$[1].maxVehicles").value(25))
                 .andExpect(jsonPath("$[1].historyDays").value(30))
                 .andExpect(jsonPath("$[2].code").value("BUSINESS"))
+                .andExpect(jsonPath("$[2].phoneMonthlyPrice").value(11))
+                .andExpect(jsonPath("$[2].gpsMonthlyPrice").value(15))
                 .andExpect(jsonPath("$[2].maxVehicles").value(100))
                 .andExpect(jsonPath("$[2].historyDays").value(90));
     }

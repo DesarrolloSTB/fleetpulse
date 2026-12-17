@@ -1,3 +1,38 @@
+/* Dark mode of the Figma "Dark" variables, same values as the landing (FTW-136). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-brand-primary: #56709b;
+  --color-brand-primary-soft: #263040;
+  --color-brand-primary-tint: #2e3a4d;
+  --color-text-brand: #9fb0cc;
+  --color-text-primary: #d6dbe1;
+  --color-text-secondary: #a9b1bc;
+  --color-text-muted: #8a939f;
+  --color-text-on-inverse: #d6dbe1;
+  --color-text-on-inverse-muted: #959da8;
+  --color-bg-page: #1a1f26;
+  --color-bg-subtle: #1e242c;
+  --color-bg-inverse: #15191f;
+  --color-bg-inverse-raised: #20262f;
+  --color-surface-card: #232a33;
+  --color-border-default: #2f3640;
+  --color-border-strong: #3d4550;
+  --color-border-brand: #6e84a8;
+  --color-border-inverse: #2a3039;
+  --color-accent-live: #62a09d;
+  --color-status-success: #6c9e84;
+  --color-status-success-text: #8dbba2;
+  --color-status-success-bg: #1f2b25;
+  --color-status-danger: #b87c78;
+  --color-status-danger-bg: #322424;
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+/* The Figma live map uses a dark base map in both themes. */
+.fp-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.4);
+}
+
 /* Layout of the fleet app from the Figma operator app, screens 4 and 11 (FTW-135). Only tokens. */
 body {
   margin: 0;
@@ -84,6 +119,51 @@ body {
   border-top: 1px solid var(--color-border-inverse);
 }
 
+.fp-sidebar__detail {
+  display: block;
+  color: var(--color-text-on-inverse-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+/* Light / Dark switch of the Figma sidebar: 36 px, dark surface, active half in brand blue. */
+.fp-sidebar .fp-theme {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--color-border-inverse);
+  background: var(--color-bg-inverse-raised);
+}
+
+.fp-sidebar .fp-theme .fp-segmented__item {
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 7px;
+  color: var(--color-text-on-inverse);
+  font: 600 0.8125rem/1rem var(--font-body);
+}
+
+.fp-sidebar .fp-theme .fp-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.fp-sidebar .fp-theme .fp-segmented__item[aria-pressed="true"] {
+  background: var(--color-brand-primary);
+  color: var(--color-text-on-inverse);
+}
+
+.fp-topbar .fp-topbar__search {
+  width: 340px;
+  max-width: 40%;
+  margin-right: auto;
+  background: var(--color-bg-subtle);
+}
+
 .fp-sidebar__who {
   display: flex;
   align-items: center;
@@ -132,6 +212,9 @@ body {
 
 .fp-topbar__meta {
   display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   margin-left: auto;
   color: var(--color-text-muted);
@@ -149,6 +232,29 @@ body {
   font-family: var(--font-display);
   font-size: 1rem;
   color: var(--color-text-primary);
+}
+
+.fp-counter--trip strong {
+  color: var(--color-brand-primary);
+}
+
+.fp-counter--alert strong {
+  color: var(--color-status-danger);
+}
+
+.fp-bell {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+}
+
+.fp-nav-item:disabled {
+  cursor: default;
 }
 
 .fp-counter--online strong {
@@ -178,8 +284,24 @@ body {
 }
 
 .fp-livemap__heading {
-  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.fp-livemap__heading h2 {
+  margin: 0;
   font-size: 0.875rem;
+}
+
+/* "All statuses ▾" of Figma screen 4: a plain select styled as a link. */
+.fp-livemap__filter {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-brand);
+  font: 500 0.75rem/1rem var(--font-body);
+  cursor: pointer;
 }
 
 .fp-vehicle-cards {
@@ -218,13 +340,6 @@ body {
 }
 
 /* Plate search and signal filter above the card list (FTW-178). */
-.fp-livemap__filters {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
 .fp-input {
   box-sizing: border-box;
   width: 100%;
@@ -503,6 +618,11 @@ body {
   fill: var(--color-map-normal);
 }
 
+.fp-marker--parked {
+  stroke: var(--color-map-parked);
+  fill: var(--color-map-parked);
+}
+
 .fp-marker--no-signal {
   stroke: var(--color-map-no-signal);
   fill: var(--color-map-no-signal);
@@ -635,6 +755,13 @@ body {
   color: var(--color-text-brand);
   font-size: 0.75rem;
   font-weight: 600;
+}
+
+/* Amber as in Figma 11: the GPS has no IMEI or phone id yet (FTW-193). */
+.fp-tag--pending {
+  margin-left: 6px;
+  background: #fef3c7;
+  color: #92400e;
 }
 
 /* Phones (Figma mobile web, Confluence 3. UX/UI): the side menu becomes a bottom bar,
@@ -809,6 +936,57 @@ body {
   margin-top: auto;
 }
 
+/* Vehicle share dialog (Figma "Web · Vehicle detail – Share", FTW-181). */
+.fp-share__expiry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fp-share__expiry label {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.fp-share__latest {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.fp-share__url {
+  word-break: break-all;
+}
+
+.fp-share__heading {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.fp-share__links {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fp-share__links li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
+}
+
 /* Users panel (Figma screens 15 and 15c, FTW-177). */
 .fp-panel p {
   margin: 0;
@@ -825,4 +1003,435 @@ body {
   font-size: 1.125rem;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-button);
+}
+
+/* Map legend as in Figma screen 4: one dark row with a color dot and the state name. */
+.fp-map .fp-map-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-inverse);
+  border-radius: 12px;
+  background: var(--color-bg-inverse-raised);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.fp-map .fp-map-legend__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.fp-map .fp-map-legend__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+}
+
+.fp-map .fp-map-legend .fp-map-state {
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-on-inverse-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  animation: none;
+}
+
+/* The icon keeps the state color (NFR-05: icon and text, never color alone). */
+.fp-map .fp-map-legend .fp-map-state--normal > [aria-hidden] {
+  color: var(--color-status-success);
+}
+
+.fp-map .fp-map-legend .fp-map-state--parked > [aria-hidden] {
+  color: #a78bfa;
+}
+
+.fp-map .fp-map-legend .fp-map-state--no-signal > [aria-hidden] {
+  color: #7a8594;
+}
+
+.fp-map .fp-map-legend .fp-map-state--speeding > [aria-hidden] {
+  color: #d4a04a;
+}
+
+.fp-map .fp-map-legend .fp-map-state--engine-on > [aria-hidden] {
+  color: var(--color-accent-live);
+}
+
+.fp-map .fp-map-legend .fp-map-state--sos > [aria-hidden] {
+  color: var(--color-status-danger);
+}
+
+/* Driver app (FTW-183), Figma owner-driver "Web · My vehicle": phone width centered on a lavender page. */
+.fp-phone-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 24px;
+  background: var(--color-brand-primary-soft);
+}
+
+.fp-round {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 50%;
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.fp-phone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 400px;
+  height: min(820px, calc(100vh - 48px));
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 24px;
+  background: var(--color-bg-page);
+}
+
+.fp-phone__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+
+.fp-tabs ul {
+  display: flex;
+  margin: 0;
+  padding: 8px 4px 10px;
+  border-top: 1px solid var(--color-border-default);
+  background: var(--color-surface-card);
+  list-style: none;
+}
+
+.fp-tabs li {
+  flex: 1;
+}
+
+.fp-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: 500 0.6875rem/1rem var(--font-body);
+}
+
+.fp-tab__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+}
+
+.fp-tab[aria-current="page"] {
+  color: var(--color-text-brand);
+}
+
+.fp-tab[aria-current="page"] .fp-tab__icon {
+  background: var(--color-brand-primary-soft);
+}
+
+.fp-myvehicle {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.fp-myvehicle .fp-map {
+  flex: none;
+  height: 300px;
+}
+
+/* The Figma screen shows only the vehicle on the map: no legend and no connection label. */
+.fp-myvehicle .fp-map-legend,
+.fp-myvehicle .fp-map__status {
+  display: none;
+}
+
+.fp-myvehicle__side {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.fp-sos {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 8px;
+  margin: 24px 16px 16px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-status-danger);
+  box-shadow: 0 8px 20px rgba(198, 90, 84, 0.35);
+  color: #fff;
+  font: 600 1rem/1.25rem var(--font-body);
+}
+
+.fp-mycard {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 16px 16px;
+  border-radius: 20px 20px 0 0;
+  background: var(--color-surface-card);
+}
+
+.fp-mycard__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fp-mycard__plate {
+  margin: 0;
+  font: 700 1.25rem/1.5rem var(--font-display);
+}
+
+.fp-mycard__model,
+.fp-mycard__trip small {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.fp-mycard__facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+
+.fp-mycard__fact {
+  padding: 10px 12px;
+  border-radius: var(--radius-card);
+  background: var(--color-bg-subtle);
+}
+
+.fp-mycard__fact dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.fp-mycard__fact .fp-icon,
+.fp-mycard__trip .fp-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.fp-mycard__fact dd {
+  margin: 4px 0 0;
+  font: 700 1rem/1.375rem var(--font-display);
+}
+
+.fp-mycard__trip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  color: var(--color-brand-primary);
+}
+
+.fp-mycard__trip .fp-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.fp-mycard__trip p {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.fp-mycard__trip small {
+  font-weight: 400;
+}
+
+.fp-mycard__trip .fp-button {
+  padding: 4px 12px;
+  font-size: 0.8125rem;
+}
+
+.fp-novehicle {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 20px 20px 24px;
+}
+
+.fp-phone__theme {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 1000;
+}
+
+.fp-phone-title {
+  margin: 0;
+  font: 700 1.25rem/1.75rem var(--font-display);
+}
+
+.fp-novehicle__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.fp-novehicle__icon {
+  display: grid;
+  place-items: center;
+  width: 108px;
+  height: 108px;
+  border-radius: 28px;
+  background: var(--color-brand-primary-soft);
+  color: var(--color-text-secondary);
+}
+
+.fp-novehicle__icon .fp-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.fp-novehicle h2 {
+  margin: 0;
+  font: 700 1.375rem/1.75rem var(--font-display);
+}
+
+.fp-novehicle p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.fp-account {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 20px 24px;
+}
+
+.fp-account__who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--color-brand-primary-soft);
+}
+
+.fp-account__who strong,
+.fp-account__who small {
+  display: block;
+}
+
+.fp-account__who small {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.fp-account__avatar {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--color-brand-primary);
+  color: var(--color-text-on-brand);
+  font-weight: 600;
+}
+
+.fp-account__menu {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fp-account__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border-default);
+  background: none;
+  color: var(--color-text-primary);
+  font: 400 1rem/1.5rem var(--font-body);
+  text-align: left;
+}
+
+.fp-account__row span:last-child {
+  margin-left: auto;
+  color: var(--color-text-muted);
+}
+
+.fp-account__logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.fp-account__logout .fp-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* On a phone the app fills the screen. */
+@media (max-width: 480px) {
+  .fp-phone-page {
+    padding: 0;
+  }
+
+  .fp-phone {
+    max-width: none;
+    height: 100vh;
+    border: 0;
+    border-radius: 0;
+  }
+
 }

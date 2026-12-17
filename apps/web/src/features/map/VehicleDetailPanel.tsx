@@ -1,11 +1,16 @@
+import { useState } from "react";
 import { StatusBadge } from "@fleetpulse/ui";
-import type { Role } from "../../auth/useSession";
-import type { VehicleRow } from "../vehicles/vehicleRow";
+import type { Role } from "../../model/user";
+import { engineText, type VehicleRow } from "../vehicles/vehicleRow";
+import { ShareDialog } from "./ShareDialog";
 
 export interface VehicleDetailPanelProps {
   row: VehicleRow;
-  /** Null while the token carries no role; GET /v1/me (FTW-180) will replace this source. */
+  /** From GET /v1/me (FTW-182). */
   role: Role | null;
+  /** From GET /v1/me (FTW-180): gates the Share button of the dialog (FTW-181). */
+  canShareLinks: boolean;
+  accessToken: string;
   onClose: () => void;
 }
 
@@ -17,20 +22,15 @@ interface PanelAction {
 
 // Placeholders of the Figma summary menu; each one arrives with its own task.
 const ACTIONS: readonly PanelAction[] = [
-  { label: "Share" },
   { label: "History", hiddenForDriver: true },
   { label: "Alerts" },
   { label: "Statistics", hiddenForDriver: true },
 ];
 
-/** Engine text; the GPS only reports on or off, and says nothing on some devices (FTW-172). */
-function engineText(ignition: boolean | null): string {
-  if (ignition === null) return "Not available";
-  return ignition ? "On" : "Off";
-}
-
-// View: summary of the selected vehicle (Figma "Web · 5 Vehicle detail – Summary"). Read only.
-export function VehicleDetailPanel({ row, role, onClose }: VehicleDetailPanelProps) {
+// View: summary of the selected vehicle (Figma "Web · 5 Vehicle detail – Summary"). Read only,
+// except Share, which opens the share dialog when the user may share links (FTW-181).
+export function VehicleDetailPanel({ row, role, canShareLinks, accessToken, onClose }: VehicleDetailPanelProps) {
+  const [sharing, setSharing] = useState(false);
   const actions = ACTIONS.filter((action) => !(action.hiddenForDriver && role === "DRIVER"));
   return (
     <aside className="fp-vehicle-panel" aria-label={`Vehicle ${row.plate}`}>
@@ -64,9 +64,17 @@ export function VehicleDetailPanel({ row, role, onClose }: VehicleDetailPanelPro
         </div>
       </dl>
       <ul className="fp-vehicle-panel__menu">
+        {/* Only with "Can share links" (GET /v1/me); the API checks it again. */}
+        {canShareLinks && (
+          <li>
+            <button type="button" className="fp-vehicle-panel__action" onClick={() => setSharing(true)}>
+              Share
+            </button>
+          </li>
+        )}
         {actions.map((action) => (
           <li key={action.label}>
-            {/* Disabled until its task lands: Share FTW-181, the rest Sprint 5 (FTW-189). */}
+            {/* Disabled until its task lands: Sprint 5 (FTW-189). */}
             <button type="button" className="fp-vehicle-panel__action" disabled>
               {action.label}
             </button>
@@ -74,6 +82,14 @@ export function VehicleDetailPanel({ row, role, onClose }: VehicleDetailPanelPro
           </li>
         ))}
       </ul>
+      {sharing && (
+        <ShareDialog
+          vehicleId={row.id}
+          plate={row.plate}
+          accessToken={accessToken}
+          onClose={() => setSharing(false)}
+        />
+      )}
     </aside>
   );
 }

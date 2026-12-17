@@ -1,8 +1,11 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -10,8 +13,11 @@ import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -28,10 +34,11 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mongodb.MongoDBContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
- * FTW-116: POST /api/v1/vehicles against the real PostgreSQL schema. Account A (Fleet, active)
- * already has 3 vehicles, see {@link VehicleFixtures}. Only Keycloak is replaced by a mock decoder.
+ * FTW-116, FTW-192: POST and PUT /api/v1/vehicles against the real PostgreSQL schema.
+ * Account A (Fleet, active) already has 3 vehicles, see {@link VehicleFixtures}.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -65,63 +72,84 @@ class VehicleRegistrationTests {
     }
 
     @Test
-    void adminRegistersAGt06VehicleAndSeesItInTheList() throws Exception {
-        String body = vehicle("PBA-1234", "350000000000099", "GT06", fixtures.driverA.toString());
-
-        postAs("admin-a", "ACCOUNT_ADMIN", body)
+    void adminRegistersAVehicleWithoutImeiAsPendingThenAddsImeiViaPutToBecomeInstalled() throws Exception {
+        String createdJson = postAs("admin-a", "ACCOUNT_ADMIN",
+                vehicle("PBA-1234", "TRUCK", null, "GT06", fixtures.driverA.toString()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.plate").value("PBA-1234"))
+                .andExpect(jsonPath("$.type").value("TRUCK"))
                 .andExpect(jsonPath("$.driverId").value(fixtures.driverA.toString()))
-                .andExpect(jsonPath("$.device.installationStatus").value("PENDING"));
+                .andExpect(jsonPath("$.device.installationStatus").value("PENDING"))
+                .andReturn().getResponse().getContentAsString();
+
+        String id = com.jayway.jsonpath.JsonPath.read(createdJson, "$.id");
 
         mvc.perform(get("/api/v1/vehicles").header("Authorization", "Bearer " + token("admin-a", "ACCOUNT_ADMIN")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.plate == 'PBA-1234')].device.type").value("GT06"));
+                .andExpect(jsonPath("$[?(@.plate == 'PBA-1234')].device.installationStatus").value("PENDING"));
+
+        putAs("admin-a", "ACCOUNT_ADMIN", UUID.fromString(id),
+                vehicle("PBA-1234", "CAR", "350000000000099", "GT06", fixtures.driverA.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.type").value("CAR"))
+                .andExpect(jsonPath("$.device.imei").value("350000000000099"))
+                .andExpect(jsonPath("$.device.installationStatus").value("INSTALLED"));
     }
 
     @Test
     void personalAccountWithThreeVehiclesGets402() throws Exception {
         jdbc.sql("UPDATE account SET plan = 'PERSONAL' WHERE id = ?").param(fixtures.accountA).update();
 
-        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "350000000000099", "PHONE", null))
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "CAR", "350000000000099", "PHONE", null))
                 .andExpect(status().isPaymentRequired())
                 .andExpect(jsonPath("$.code").value("PLAN_LIMIT_REACHED"))
                 .andExpect(jsonPath("$.details.maxVehicles").value(3));
     }
 
     @Test
-    void takenPlateOrImeiGets409() throws Exception {
-        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("B-001", "350000000000099", "GT06", null))
+    void samePlateInSameAccountOrDuplicateImeiGets409WhileSamePlateInAnotherAccountIsAccepted() throws Exception {
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("A-001", "TRUCK", "350000000000099", "GT06", null))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("PLATE_TAKEN"));
-        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "350000000000003", "GT06", null))
+
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "TRUCK", "350000000000003", "GT06", null))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("IMEI_TAKEN"));
+
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("B-001", "TRUCK", "350000000000099", "GT06", null))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.plate").value("B-001"));
     }
 
     @Test
-    void fleetAccountWithAPhoneAsDeviceGets400() throws Exception {
-        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "350000000000099", "PHONE", null))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("DEVICE_NOT_ALLOWED"));
+    void allPlansAcceptPhoneDevices() throws Exception {
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "CAR", null, "PHONE", null))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.device.type").value("PHONE"));
+
+        jdbc.sql("UPDATE account SET plan = 'BUSINESS' WHERE id = ?").param(fixtures.accountA).update();
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-5678", "BUS", null, "PHONE", null))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.device.type").value("PHONE"));
     }
 
     @Test
     void unknownDeviceTypeGets400() throws Exception {
-        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "350000000000099", "COBAN", null))
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "TRUCK", "350000000000099", "COBAN", null))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void driverOfAnotherAccountGets400() throws Exception {
-        postAs("admin-b", "ACCOUNT_ADMIN", vehicle("PBA-1234", "350000000000099", "GT06", fixtures.driverA.toString()))
+        postAs("admin-b", "ACCOUNT_ADMIN", vehicle("PBA-1234", "TRUCK", "350000000000099", "GT06",
+                fixtures.driverA.toString()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("UNKNOWN_USER"));
     }
 
     @Test
     void missingPlateGets400() throws Exception {
-        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("", "350000000000099", "GT06", null))
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("", "TRUCK", "350000000000099", "GT06", null))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
@@ -130,20 +158,91 @@ class VehicleRegistrationTests {
     void readOnlyAccountGets403() throws Exception {
         jdbc.sql("UPDATE account SET status = 'READ_ONLY' WHERE id = ?").param(fixtures.accountA).update();
 
-        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "350000000000099", "GT06", null))
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "TRUCK", "350000000000099", "GT06", null))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("ACCOUNT_READ_ONLY"));
     }
 
     @Test
-    void driverCannotRegisterVehicles() throws Exception {
-        postAs("driver-a", "DRIVER", vehicle("PBA-1234", "350000000000099", "GT06", null))
+    void driverCannotRegisterOrUpdateVehicles() throws Exception {
+        postAs("driver-a", "DRIVER", vehicle("PBA-1234", "TRUCK", "350000000000099", "GT06", null))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+        putAs("driver-a", "DRIVER", fixtures.vehicleA1, vehicle("A-001", "TRUCK", "350000000000001", "PHONE", null))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }
 
+    @Test
+    void updatingAnotherAccountsVehicleGets404() throws Exception {
+        putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleB1,
+                vehicle("B-001", "TRUCK", "350000000000099", "GT06", null))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("VEHICLE_NOT_FOUND"));
+    }
+
+    @Test
+    void updatingVehicleWithDuplicatePlateOrImeiGets409() throws Exception {
+        putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleA1,
+                vehicle("A-002", "PICKUP", "350000000000001", "PHONE", null))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PLATE_TAKEN"));
+
+        putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleA1,
+                vehicle("A-001", "PICKUP", "350000000000003", "GT06", null))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("IMEI_TAKEN"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PERSONAL", "FLEET", "BUSINESS"})
+    void relinkingReplacesThePreviousPhoneAndStoresOnlyTheTokenDigest(String plan) throws Exception {
+        jdbc.sql("UPDATE account SET plan = ? WHERE id = ?").params(plan, fixtures.accountA).update();
+        var link = post("/api/v1/vehicles/{id}/phone", fixtures.vehicleA1)
+                .header("Authorization", "Bearer " + token("driver-a", "DRIVER"));
+        var json = new JsonMapper();
+        var first = json.readTree(mvc.perform(link).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString());
+        var second = json.readTree(mvc.perform(link).andExpect(status().isCreated())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andReturn().getResponse().getContentAsString());
+        String credential = second.get("trackerToken").asString();
+        assertThat(credential).isNotEqualTo(first.get("trackerToken").asString());
+        String imei = second.get("deviceId").asString();
+        assertThat(imei).matches("[0-9]{15}");
+        assertThat(jdbc.sql("""
+                SELECT count(*) FROM gps_device d JOIN phone_tracker_link l ON l.device_id = d.id
+                WHERE d.vehicle_id = ? AND d.imei = ? AND d.type = 'PHONE'
+                  AND l.linked_by = ? AND l.token_digest = digest(?, 'sha256')
+                """).params(fixtures.vehicleA1, imei, fixtures.driverA, credential).query(Integer.class).single())
+                .isEqualTo(1);
+        assertThat(jdbc.sql("SELECT count(*) FROM phone_tracker_link").query(Integer.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void linkingRequiresLoginVehicleAccessAndAWritableAccount() throws Exception {
+        var link = "/api/v1/vehicles/{id}/phone";
+        mvc.perform(post(link, fixtures.vehicleA1)).andExpect(status().isUnauthorized());
+        mvc.perform(post(link, fixtures.vehicleA2).header("Authorization", "Bearer " + token("driver-a", "DRIVER")))
+                .andExpect(status().isNotFound());
+        mvc.perform(post(link, fixtures.vehicleA1).header("Authorization", "Bearer " + token("admin-b", "ACCOUNT_ADMIN")))
+                .andExpect(status().isNotFound());
+        jdbc.sql("UPDATE account SET status = 'READ_ONLY' WHERE id = ?").param(fixtures.accountA).update();
+        mvc.perform(post(link, fixtures.vehicleA1).header("Authorization", "Bearer " + token("owner-a", "VEHICLE_OWNER")))
+                .andExpect(status().isForbidden());
+        assertThat(jdbc.sql("SELECT count(*) FROM phone_tracker_link").query(Integer.class).single()).isZero();
+    }
+
     private ResultActions postAs(String subject, String role, String body) throws Exception {
         return mvc.perform(post("/api/v1/vehicles")
+                .header("Authorization", "Bearer " + token(subject, role))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    private ResultActions putAs(String subject, String role, UUID vehicleId, String body) throws Exception {
+        return mvc.perform(put("/api/v1/vehicles/" + vehicleId)
                 .header("Authorization", "Bearer " + token(subject, role))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
@@ -157,11 +256,12 @@ class VehicleRegistrationTests {
         return value;
     }
 
-    private static String vehicle(String plate, String imei, String type, String driverId) {
+    private static String vehicle(String plate, String vehicleType, String imei, String deviceType, String driverId) {
         String driver = driverId == null ? "null" : "\"" + driverId + "\"";
+        String imeiJson = imei == null ? "null" : "\"" + imei + "\"";
         return """
-                {"plate":"%s","model":"Hino 300","driverId":%s,
-                 "device":{"imei":"%s","type":"%s","ownership":"BOUGHT"}}
-                """.formatted(plate, driver, imei, type);
+                {"plate":"%s","type":"%s","model":"Hino 300","driverId":%s,
+                 "device":{"imei":%s,"type":"%s"}}
+                """.formatted(plate, vehicleType, driver, imeiJson, deviceType);
     }
 }

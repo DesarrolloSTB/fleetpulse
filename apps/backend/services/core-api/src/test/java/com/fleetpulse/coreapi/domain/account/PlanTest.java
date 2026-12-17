@@ -33,10 +33,20 @@ class PlanTest {
     }
 
     @Test
-    void fleetAndBusinessNeedAGt06AsMainDevice() {
-        assertThat(Plan.PERSONAL.acceptsMainDevice("PHONE")).isTrue();
-        assertThat(Plan.FLEET.acceptsMainDevice("PHONE")).isFalse();
-        assertThat(Plan.BUSINESS.acceptsMainDevice("OSMAND")).isFalse();
-        assertThat(Plan.FLEET.acceptsMainDevice("GT06")).isTrue();
+    void pricesAndSignupVehicleLimitsFollowThePlan() {
+        assertThat(Plan.PERSONAL.phoneMonthlyPrice()).isEqualByComparingTo("4");
+        assertThat(Plan.PERSONAL.gpsMonthlyPrice()).isEqualByComparingTo("8");
+        assertThat(Plan.FLEET.phoneMonthlyPrice()).isEqualByComparingTo("8");
+        assertThat(Plan.FLEET.gpsMonthlyPrice()).isEqualByComparingTo("12");
+        assertThat(Plan.BUSINESS.phoneMonthlyPrice()).isEqualByComparingTo("11");
+        assertThat(Plan.BUSINESS.gpsMonthlyPrice()).isEqualByComparingTo("15");
+
+        assertThat(Plan.PERSONAL.allowsVehicleCount(0)).isFalse();
+        assertThat(Plan.PERSONAL.allowsVehicleCount(3)).isTrue();
+        assertThat(Plan.PERSONAL.allowsVehicleCount(4)).isFalse();
+        assertThat(Plan.FLEET.allowsVehicleCount(25)).isTrue();
+        assertThat(Plan.FLEET.allowsVehicleCount(26)).isFalse();
+        assertThat(Plan.BUSINESS.allowsVehicleCount(100)).isTrue();
+        assertThat(Plan.BUSINESS.allowsVehicleCount(101)).isFalse();
     }
 }

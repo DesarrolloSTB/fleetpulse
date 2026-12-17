@@ -7,13 +7,13 @@ import org.junit.jupiter.api.Test;
 class NewVehicleTest {
 
     @Test
-    void onlyTheCustomerDeviceIsAlreadyInstalled() {
-        assertThat(withOwnership("CUSTOMER").installationStatus()).isEqualTo("INSTALLED");
-        assertThat(withOwnership("BOUGHT").installationStatus()).isEqualTo("PENDING");
-        assertThat(withOwnership("RENTED").installationStatus()).isEqualTo("PENDING");
+    void installationStatusIsPendingWithoutImeiAndInstalledWithImei() {
+        assertThat(withImei(null).installationStatus()).isEqualTo("PENDING");
+        assertThat(withImei("   ").installationStatus()).isEqualTo("PENDING");
+        assertThat(withImei("350000000000009").installationStatus()).isEqualTo("INSTALLED");
     }
 
-    private static NewVehicle withOwnership(String ownership) {
-        return new NewVehicle("PBA-1234", "Hino", null, null, "350000000000009", "GT06", ownership);
+    private static NewVehicle withImei(String imei) {
+        return new NewVehicle("PBA-1234", VehicleType.TRUCK, "Hino", null, null, imei, "GT06");
     }
 }

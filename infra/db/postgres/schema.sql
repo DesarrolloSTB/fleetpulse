@@ -17,8 +17,13 @@ CREATE TABLE IF NOT EXISTS account (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(150) NOT NULL,
     plan VARCHAR(20) NOT NULL CHECK (plan IN ('PERSONAL', 'FLEET', 'BUSINESS')),
-    status VARCHAR(20) NOT NULL CHECK (status IN ('ACTIVE', 'GRACE', 'READ_ONLY', 'CANCELED')),
-    grace_until TIMESTAMPTZ
+    status VARCHAR(20) NOT NULL CHECK (status IN ('PENDING_PAYMENT', 'ACTIVE', 'GRACE', 'READ_ONLY', 'CANCELED')),
+    grace_until TIMESTAMPTZ,
+    gps_vehicles INT NOT NULL DEFAULT 0,
+    phone_vehicles INT NOT NULL DEFAULT 0,
+    contact_phone VARCHAR(30),
+    city VARCHAR(100),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- 2. User profiles linked to Keycloak via keycloak_id (sub)
@@ -39,21 +44,46 @@ CREATE TABLE IF NOT EXISTS vehicle (
     account_id UUID NOT NULL REFERENCES account (id) ON DELETE CASCADE,
     driver_id UUID REFERENCES user_profile (id) ON DELETE SET NULL,
     owner_id UUID REFERENCES user_profile (id) ON DELETE SET NULL,
-    plate VARCHAR(20) NOT NULL UNIQUE,
+    plate VARCHAR(20) NOT NULL,
+    type VARCHAR(20) NOT NULL CHECK (type IN ('CAR', 'PICKUP', 'TRUCK', 'BUS', 'MOTORCYCLE')),
     model VARCHAR(100) NOT NULL,
     engine_state VARCHAR(20) NOT NULL CHECK (engine_state IN ('ON', 'OFF', 'BLOCKED')),
-    doors_state VARCHAR(20) NOT NULL CHECK (doors_state IN ('LOCKED', 'UNLOCKED'))
+    doors_state VARCHAR(20) NOT NULL CHECK (doors_state IN ('LOCKED', 'UNLOCKED')),
+    UNIQUE (account_id, plate)
 );
 
--- 4. GPS Devices (1-to-1 with vehicle; IMEI is unique here)
+-- 4. GPS Devices (1-to-1 with vehicle; IMEI is unique here when present)
 CREATE TABLE IF NOT EXISTS gps_device (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vehicle_id UUID NOT NULL UNIQUE REFERENCES vehicle (id) ON DELETE CASCADE,
-    imei VARCHAR(20) NOT NULL UNIQUE,
+    imei VARCHAR(20) UNIQUE,
     type VARCHAR(20) NOT NULL CHECK (type IN ('GT06', 'PHONE', 'OSMAND')),
-    ownership VARCHAR(20) NOT NULL CHECK (ownership IN ('BOUGHT', 'RENTED', 'CUSTOMER')),
     installation_status VARCHAR(20) NOT NULL CHECK (installation_status IN ('PENDING', 'INSTALLED'))
 );
+
+-- FTW-194: keep the phone device visible after its credential is revoked.
+CREATE TABLE IF NOT EXISTS phone_tracker_link (
+    device_id UUID PRIMARY KEY REFERENCES gps_device (id) ON DELETE CASCADE,
+    linked_by UUID REFERENCES user_profile (id) ON DELETE SET NULL,
+    token_digest BYTEA CHECK (octet_length(token_digest) = 32)
+);
+
+-- Revocation survives a round trip from vehicle A to B and back to A.
+CREATE OR REPLACE FUNCTION revoke_reassigned_phone() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE phone_tracker_link l SET token_digest = NULL
+    FROM gps_device d
+    WHERE d.id = l.device_id AND d.vehicle_id = OLD.id
+      AND ((OLD.driver_id IS DISTINCT FROM NEW.driver_id AND l.linked_by = OLD.driver_id)
+        OR (OLD.owner_id IS DISTINCT FROM NEW.owner_id AND l.linked_by = OLD.owner_id));
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER revoke_reassigned_phone
+AFTER UPDATE OF driver_id, owner_id ON vehicle
+FOR EACH ROW EXECUTE FUNCTION revoke_reassigned_phone();
 
 -- 5. Customers (shipment recipients)
 CREATE TABLE IF NOT EXISTS customer (

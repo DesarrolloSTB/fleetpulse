@@ -13,12 +13,23 @@ export interface VehicleListViewProps {
   /** Cards only: the vehicle whose panel is open, and what to do when a card is picked. */
   selectedId?: string | null;
   onSelect?: (id: string) => void;
+  /** Table only: given to the account admin, it adds an Edit button to each row (FTW-193). */
+  onEdit?: (id: string) => void;
 }
 
 const COLUMNS = ["Plate", "Model", "Device type", "Status", "Speed", "Last position"];
 
 // View: only draws the state it receives from useVehicleList.
-export function VehicleListView({ variant, state, rows, onRetry, onSignIn, selectedId = null, onSelect }: VehicleListViewProps) {
+export function VehicleListView({
+  variant,
+  state,
+  rows,
+  onRetry,
+  onSignIn,
+  selectedId = null,
+  onSelect,
+  onEdit,
+}: VehicleListViewProps) {
   if (state === "loading") {
     // Skeleton rows instead of a spinner, as in the Figma loading state.
     return (
@@ -105,6 +116,11 @@ export function VehicleListView({ variant, state, rows, onRetry, onSignIn, selec
               {column}
             </th>
           ))}
+          {onEdit && (
+            <th scope="col">
+              <span className="fp-sr-only">Actions</span>
+            </th>
+          )}
         </tr>
       </thead>
       <tbody>
@@ -115,12 +131,20 @@ export function VehicleListView({ variant, state, rows, onRetry, onSignIn, selec
             <td data-label="Model">{row.model}</td>
             <td data-label="Device type">
               <span className="fp-tag">{row.deviceType}</span>
+              {row.pending && <span className="fp-tag fp-tag--pending">{row.pending}</span>}
             </td>
             <td data-label="Status">
               <StatusBadge status={row.status} />
             </td>
             <td data-label="Speed">{row.speed}</td>
             <td data-label="Last position">{row.lastPosition}</td>
+            {onEdit && (
+              <td>
+                <Button type="button" variant="secondary" onClick={() => onEdit(row.id)}>
+                  Edit
+                </Button>
+              </td>
+            )}
           </tr>
         ))}
       </tbody>

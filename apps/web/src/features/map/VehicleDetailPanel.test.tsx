@@ -1,8 +1,16 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Role } from "../../auth/useSession";
+import type { Role } from "../../model/user";
+import { fetchShareLinks } from "../../services/shareLinkService";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
+
+vi.mock("../../services/shareLinkService", () => ({
+  fetchShareLinks: vi.fn(),
+  createShareLink: vi.fn(),
+  revokeShareLink: vi.fn(),
+}));
 
 const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
   id: "1",
@@ -17,14 +25,29 @@ const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
   ...over,
 });
 
-function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN") {
+function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true) {
+  vi.mocked(fetchShareLinks).mockResolvedValue([]);
   const onClose = vi.fn();
-  render(<VehicleDetailPanel row={row(over)} role={role} onClose={onClose} />);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <VehicleDetailPanel
+        row={row(over)}
+        role={role}
+        canShareLinks={canShareLinks}
+        accessToken="t"
+        onClose={onClose}
+      />
+    </QueryClientProvider>,
+  );
   return { onClose };
 }
 
 describe("VehicleDetailPanel", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
 
   it("shows the vehicle with its status and its data", () => {
     renderPanel();
@@ -51,14 +74,31 @@ describe("VehicleDetailPanel", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("offers the four placeholders to an admin", () => {
+  it("enables Share for a user who may share links and keeps the others as placeholders", () => {
     renderPanel();
-    for (const name of ["Share", "History", "Alerts", "Statistics"]) {
+
+    expect(screen.getByRole("button", { name: "Share" }).hasAttribute("disabled")).toBe(false);
+    for (const name of ["History", "Alerts", "Statistics"]) {
       expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(true);
     }
   });
 
-  it("hides History and Statistics from a driver", () => {
+  it("hides Share when /v1/me says the user may not share links", () => {
+    renderPanel({}, "ACCOUNT_ADMIN", false);
+
+    expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Alerts" })).toBeTruthy();
+  });
+
+  it("opens the share dialog of the vehicle", async () => {
+    renderPanel();
+
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+
+    expect(await screen.findByRole("dialog", { name: "Share PBA-1234" })).toBeTruthy();
+  });
+
+  it("hides History and Statistics from a driver but keeps its Share", () => {
     renderPanel({}, "DRIVER");
 
     expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();

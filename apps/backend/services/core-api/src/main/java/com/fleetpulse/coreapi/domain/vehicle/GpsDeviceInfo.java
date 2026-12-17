@@ -1,4 +1,6 @@
 package com.fleetpulse.coreapi.domain.vehicle;
 
-public record GpsDeviceInfo(String imei, String type, String ownership, String installationStatus) {
+import org.jspecify.annotations.Nullable;
+
+public record GpsDeviceInfo(@Nullable String imei, String type, String installationStatus) {
 }

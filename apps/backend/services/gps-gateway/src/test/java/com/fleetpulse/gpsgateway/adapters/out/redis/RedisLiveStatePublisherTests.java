@@ -110,6 +110,19 @@ class RedisLiveStatePublisherTests {
     }
 
     @Test
+    void theSameIgnitionOnlySavesTheTimeOfTheData() throws Exception {
+        publisher.publish(device, position(NOW.minusSeconds(600), 0.0, false));
+        nextMessage();
+        nextMessage();
+
+        publisher.publishIgnition(device, false);
+
+        assertThat(Instant.parse(state().get("last_data"))).isAfterOrEqualTo(NOW);
+        assertThat(state()).containsEntry("last_seen", NOW.minusSeconds(600).toString());
+        assertThat(messages.poll(300, TimeUnit.MILLISECONDS)).isNull();
+    }
+
+    @Test
     void anIgnitionBeforeTheFirstPositionIsNotSaved() {
         publisher.publishIgnition(device, true);
 

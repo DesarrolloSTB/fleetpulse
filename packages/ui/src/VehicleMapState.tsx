@@ -1,4 +1,4 @@
-export type MapState = "normal" | "no-signal" | "speeding" | "engine-on" | "sos";
+export type MapState = "normal" | "parked" | "no-signal" | "speeding" | "engine-on" | "sos";
 
 export interface MapStateDefinition {
   state: MapState;
@@ -9,6 +9,7 @@ export interface MapStateDefinition {
 // NFR-05: a map state is never shown by color alone; every state pairs a distinct icon with text.
 export const MAP_STATES: readonly MapStateDefinition[] = [
   { state: "normal", icon: "●", text: "Normal" },
+  { state: "parked", icon: "■", text: "Parked" },
   { state: "no-signal", icon: "○", text: "No signal" },
   { state: "speeding", icon: "▲", text: "Speeding" },
   { state: "engine-on", icon: "▶", text: "Engine on" },

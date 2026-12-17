@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fleetpulse.coreapi.application.port.out.ChannelAccessPort;
 import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,7 @@ class AuthorizeChannelSubscriptionUseCaseTest {
     private static final UUID OTHER_ACCOUNT = UUID.randomUUID();
 
     private final VehicleCatalogPort catalog = subject -> List.of(
-            new VehicleSummary(MY_VEHICLE, "A-001", "Hino", null, null, null));
+            new VehicleSummary(MY_VEHICLE, "A-001", VehicleType.TRUCK, "Hino", null, null, null));
     private final ChannelAccessPort access = (subject, accountId) -> accountId.equals(MY_ACCOUNT);
     private final AuthorizeChannelSubscriptionUseCase useCase =
             new AuthorizeChannelSubscriptionUseCase(catalog, access);

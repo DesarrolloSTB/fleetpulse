@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "../../services/apiClient";
+import type { Vehicle } from "../../model/vehicle";
 import { fetchVehicles } from "../../services/vehicleService";
 import { toVehicleRow, type VehicleRow } from "./vehicleRow";
 
@@ -9,6 +10,8 @@ export type VehicleListState = "loading" | "error" | "unauthorized" | "empty" | 
 export interface VehicleList {
   state: VehicleListState;
   rows: VehicleRow[];
+  /** The vehicles as the API sends them, for the forms (FTW-193). */
+  data: Vehicle[];
   retry: () => void;
 }
 
@@ -28,8 +31,10 @@ export function useVehicleList(accessToken: string | null): VehicleList {
 
   let state: VehicleListState = "ready";
   if (query.isPending) state = "loading";
-  else if (query.isError) state = isUnauthorized(query.error) ? "unauthorized" : "error";
+  else if (isUnauthorized(query.error)) state = "unauthorized";
+  // Only when the first load fails: a later failed refetch keeps the vehicles on screen.
+  else if (query.isLoadingError) state = "error";
   else if (rows.length === 0) state = "empty";
 
-  return { state, rows, retry: () => void query.refetch() };
+  return { state, rows, data: query.data ?? [], retry: () => void query.refetch() };
 }

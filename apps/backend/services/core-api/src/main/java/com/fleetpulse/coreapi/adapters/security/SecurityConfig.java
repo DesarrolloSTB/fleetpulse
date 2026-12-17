@@ -36,6 +36,7 @@ class SecurityConfig {
     static final String[] PUBLIC_PATHS = {
         "/actuator/health", "/actuator/health/**",
         "/api/v1/plans",
+        "/api/v1/signup",
         "/api/public/**", "/api/osmand", "/api/osmand/**", "/api/positions",
         "/ws", "/ws/**"
     };
@@ -56,8 +57,9 @@ class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(PUBLIC_PATHS).permitAll()
-                        // x-roles of createVehicle in the contract (FTW-116).
+                        // x-roles of createVehicle and updateVehicle in the contract (FTW-116, FTW-192).
                         .requestMatchers(HttpMethod.POST, "/api/v1/vehicles").hasRole("ACCOUNT_ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/vehicles/*").hasRole("ACCOUNT_ADMIN")
                         // x-roles of the users endpoints in the contract (FTW-117).
                         .requestMatchers("/api/v1/users", "/api/v1/users/**").hasRole("ACCOUNT_ADMIN")
                         .anyRequest().authenticated())

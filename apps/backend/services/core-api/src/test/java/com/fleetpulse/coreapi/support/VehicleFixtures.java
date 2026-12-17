@@ -41,13 +41,13 @@ public final class VehicleFixtures {
         f.profile(f.ownerA, f.accountA, "owner-a", "VEHICLE_OWNER");
         f.profile(f.adminB, f.accountB, "admin-b", "ACCOUNT_ADMIN");
         // Inserted out of order on purpose: the adapter must sort by plate.
-        f.vehicle(f.vehicleA2, f.accountA, "A-002", "D-Max", null, null);
-        f.vehicle(f.vehicleA1, f.accountA, "A-001", "Hilux", f.driverA, f.ownerA);
-        f.vehicle(f.vehicleA3, f.accountA, "A-003", "Without GPS", f.driverA, f.ownerA);
-        f.vehicle(f.vehicleB1, f.accountB, "B-001", "NPR", null, null);
-        f.device(f.vehicleA1, "350000000000001", "PHONE", "BOUGHT", "INSTALLED");
-        f.device(f.vehicleA2, "350000000000002", "GT06", "RENTED", "PENDING");
-        f.device(f.vehicleB1, "350000000000003", "OSMAND", "CUSTOMER", "INSTALLED");
+        f.vehicle(f.vehicleA2, f.accountA, "A-002", "PICKUP", "D-Max", null, null);
+        f.vehicle(f.vehicleA1, f.accountA, "A-001", "PICKUP", "Hilux", f.driverA, f.ownerA);
+        f.vehicle(f.vehicleA3, f.accountA, "A-003", "TRUCK", "Without GPS", f.driverA, f.ownerA);
+        f.vehicle(f.vehicleB1, f.accountB, "B-001", "TRUCK", "NPR", null, null);
+        f.device(f.vehicleA1, "350000000000001", "PHONE", "INSTALLED");
+        f.device(f.vehicleA2, "350000000000002", "GT06", "PENDING");
+        f.device(f.vehicleB1, "350000000000003", "OSMAND", "INSTALLED");
         return f;
     }
 
@@ -65,19 +65,19 @@ public final class VehicleFixtures {
                 .param(subject).param(subject + "@example.invalid").update();
     }
 
-    private void vehicle(UUID id, UUID account, String plate, String model, UUID driver, UUID owner) {
+    private void vehicle(UUID id, UUID account, String plate, String type, String model, UUID driver, UUID owner) {
         jdbc.sql("""
-                INSERT INTO vehicle (id, account_id, driver_id, owner_id, plate, model, engine_state, doors_state)
-                VALUES (?, ?, ?, ?, ?, ?, 'OFF', 'LOCKED')
+                INSERT INTO vehicle (id, account_id, driver_id, owner_id, plate, type, model, engine_state, doors_state)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'OFF', 'LOCKED')
                 """)
-                .param(id).param(account).param(driver).param(owner).param(plate).param(model).update();
+                .param(id).param(account).param(driver).param(owner).param(plate).param(type).param(model).update();
     }
 
-    private void device(UUID vehicle, String imei, String type, String ownership, String status) {
+    private void device(UUID vehicle, String imei, String type, String status) {
         jdbc.sql("""
-                INSERT INTO gps_device (vehicle_id, imei, type, ownership, installation_status)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO gps_device (vehicle_id, imei, type, installation_status)
+                VALUES (?, ?, ?, ?)
                 """)
-                .param(vehicle).param(imei).param(type).param(ownership).param(status).update();
+                .param(vehicle).param(imei).param(type).param(status).update();
     }
 }

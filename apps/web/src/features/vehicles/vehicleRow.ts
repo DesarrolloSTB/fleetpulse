@@ -15,9 +15,14 @@ export interface VehicleRow {
   position: [number, number] | null;
   /** Engine on (true) or off (false) from live.ignition; null when the device does not report it. */
   ignition: boolean | null;
+  /** Text while the GPS has no IMEI or phone id yet (FTW-193). */
+  pending?: string;
 }
 
 const NO_VALUE = "—";
+
+/** core-api decides the status (FTW-195); the web only picks the badge. */
+const BADGES = { ONLINE: "online", PARKED: "parked", NO_SIGNAL: "offline" } as const;
 
 function formatTime(iso: string, locale?: string): string {
   const date = new Date(iso);
@@ -33,10 +38,22 @@ export function toVehicleRow(vehicle: Vehicle, locale?: string): VehicleRow {
     plate: vehicle.plate,
     model: vehicle.model,
     deviceType: vehicle.device.type,
-    status: live === null ? "no-data" : live.online ? "online" : "offline",
+    status: live === null ? "no-data" : BADGES[live.status ?? "NO_SIGNAL"],
     speed: live?.speed == null ? NO_VALUE : `${Math.round(live.speed)} km/h`,
     lastPosition: live === null ? "Never reported" : formatTime(live.recordedAt, locale),
     position: live === null ? null : [live.lat, live.lon],
     ignition: live?.ignition ?? null,
+    pending:
+      vehicle.device.installationStatus === "PENDING"
+        ? vehicle.device.type === "PHONE"
+          ? "Phone not linked"
+          : "GPS installation pending"
+        : undefined,
   };
+}
+
+/** Engine text; the GPS only reports on or off, and says nothing on some devices (FTW-172). */
+export function engineText(ignition: boolean | null): string {
+  if (ignition === null) return "Not available";
+  return ignition ? "On" : "Off";
 }

@@ -65,11 +65,14 @@ class RedisLiveStatePublisher implements PublishPositionPort, PublishIgnitionPor
         String key = stateKey(device.vehicleId());
         Map<String, String> state = hashes.entries(key);
         String value = String.valueOf(ignition);
-        if (state.isEmpty() || value.equals(state.put("ignition", value))) {
+        if (state.isEmpty()) {
             return;
         }
-        hashes.put(key, "ignition", value);
-        send(device, state);
+        // Also without a change: it proves that a parked vehicle still has signal (FTW-195).
+        hashes.putAll(key, Map.of("ignition", value, "last_data", Instant.now().toString()));
+        if (!value.equals(state.put("ignition", value))) {
+            send(device, state);
+        }
     }
 
     private void send(DeviceIdentity device, Map<String, String> state) {

@@ -42,7 +42,7 @@ describe("useVehicleList", () => {
   });
 
   it("returns the rows when the API answers", async () => {
-    fetchMock.mockResolvedValue([{ id: "1", plate: "PBA-1234", model: "Hilux", device: { imei: "1", type: "GT06", ownership: "BOUGHT" } }]);
+    fetchMock.mockResolvedValue([{ id: "1", plate: "PBA-1234", type: "PICKUP", model: "Hilux", device: { imei: "1", type: "GT06" } }]);
     const result = renderList();
     await waitFor(() => expect(result.current.state).toBe("ready"));
     expect(result.current.rows[0]!.plate).toBe("PBA-1234");
@@ -68,5 +68,16 @@ describe("useVehicleList", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
     result.current.retry();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
+  });
+
+  it("keeps the vehicles on screen when a later refetch fails", async () => {
+    fetchMock.mockReset().mockResolvedValueOnce([{ id: "1", plate: "PBA-1234", type: "PICKUP", model: "Hilux", device: { imei: "1", type: "GT06" } }]);
+    const result = renderList();
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    fetchMock.mockRejectedValue(new ApiError(500));
+    result.current.retry();
+    await waitFor(() => expect(activeClient?.getQueryState(["vehicles"])?.status).toBe("error"));
+    expect(result.current.state).toBe("ready");
+    expect(result.current.rows).toHaveLength(1);
   });
 });

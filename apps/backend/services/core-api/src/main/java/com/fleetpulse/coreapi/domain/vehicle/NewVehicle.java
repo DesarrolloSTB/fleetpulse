@@ -1,13 +1,29 @@
 package com.fleetpulse.coreapi.domain.vehicle;
 
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
-/** A vehicle and its GPS device as the account admin registers them (FTW-116, US-03). */
-public record NewVehicle(String plate, String model, UUID driverId, UUID ownerId,
-                         String imei, String deviceType, String ownership) {
+/** A vehicle and its GPS device as the account admin registers or updates them (FTW-116, FTW-192). */
+public record NewVehicle(
+        String plate,
+        VehicleType type,
+        String model,
+        @Nullable UUID driverId,
+        @Nullable UUID ownerId,
+        @Nullable String imei,
+        String deviceType) {
 
-    /** The customer's own device is already in the car; a bought or rented one waits for the installer. */
+    public NewVehicle {
+        imei = (imei == null || imei.isBlank()) ? null : imei.trim();
+    }
+
+    /** True when an IMEI is assigned to the vehicle. */
+    public boolean hasImei() {
+        return imei != null;
+    }
+
+    /** A vehicle without IMEI waits for installation; entering an IMEI marks it installed. */
     public String installationStatus() {
-        return "CUSTOMER".equals(ownership) ? "INSTALLED" : "PENDING";
+        return hasImei() ? "INSTALLED" : "PENDING";
     }
 }

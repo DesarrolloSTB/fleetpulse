@@ -17,4 +17,54 @@ ALTER TABLE sos_event DROP CONSTRAINT IF EXISTS sos_event_source_check;
 UPDATE sos_event SET source = 'GT06' WHERE source = 'COBAN';
 ALTER TABLE sos_event ADD CONSTRAINT sos_event_source_check CHECK (source IN ('APP', 'GT06'));
 
+-- FTW-192: vehicle type (existing vehicles default to TRUCK), per-account plate uniqueness,
+-- optional IMEI and drop gps_device.ownership.
+ALTER TABLE vehicle ADD COLUMN IF NOT EXISTS type VARCHAR(20);
+UPDATE vehicle SET type = 'TRUCK' WHERE type IS NULL;
+ALTER TABLE vehicle ALTER COLUMN type SET NOT NULL;
+ALTER TABLE vehicle DROP CONSTRAINT IF EXISTS vehicle_type_check;
+ALTER TABLE vehicle ADD CONSTRAINT vehicle_type_check
+    CHECK (type IN ('CAR', 'PICKUP', 'TRUCK', 'BUS', 'MOTORCYCLE'));
+
+ALTER TABLE vehicle DROP CONSTRAINT IF EXISTS vehicle_plate_key;
+ALTER TABLE vehicle DROP CONSTRAINT IF EXISTS vehicle_account_id_plate_key;
+ALTER TABLE vehicle ADD CONSTRAINT vehicle_account_id_plate_key UNIQUE (account_id, plate);
+
+ALTER TABLE gps_device ALTER COLUMN imei DROP NOT NULL;
+ALTER TABLE gps_device DROP COLUMN IF EXISTS ownership;
+
+-- FTW-184: PENDING_PAYMENT account status and signup vehicle/contact fields.
+ALTER TABLE account DROP CONSTRAINT IF EXISTS account_status_check;
+ALTER TABLE account ADD CONSTRAINT account_status_check
+    CHECK (status IN ('PENDING_PAYMENT', 'ACTIVE', 'GRACE', 'READ_ONLY', 'CANCELED'));
+ALTER TABLE account ADD COLUMN IF NOT EXISTS gps_vehicles INT NOT NULL DEFAULT 0;
+ALTER TABLE account ADD COLUMN IF NOT EXISTS phone_vehicles INT NOT NULL DEFAULT 0;
+ALTER TABLE account ADD COLUMN IF NOT EXISTS contact_phone VARCHAR(30);
+ALTER TABLE account ADD COLUMN IF NOT EXISTS city VARCHAR(100);
+ALTER TABLE account ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
+-- FTW-194: keep the phone device visible after its credential is revoked.
+CREATE TABLE IF NOT EXISTS phone_tracker_link (
+    device_id UUID PRIMARY KEY REFERENCES gps_device (id) ON DELETE CASCADE,
+    linked_by UUID REFERENCES user_profile (id) ON DELETE SET NULL,
+    token_digest BYTEA CHECK (octet_length(token_digest) = 32)
+);
+
+-- Revocation survives a round trip from vehicle A to B and back to A.
+CREATE OR REPLACE FUNCTION revoke_reassigned_phone() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE phone_tracker_link l SET token_digest = NULL
+    FROM gps_device d
+    WHERE d.id = l.device_id AND d.vehicle_id = OLD.id
+      AND ((OLD.driver_id IS DISTINCT FROM NEW.driver_id AND l.linked_by = OLD.driver_id)
+        OR (OLD.owner_id IS DISTINCT FROM NEW.owner_id AND l.linked_by = OLD.owner_id));
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER revoke_reassigned_phone
+AFTER UPDATE OF driver_id, owner_id ON vehicle
+FOR EACH ROW EXECUTE FUNCTION revoke_reassigned_phone();
+
 COMMIT;

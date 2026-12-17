@@ -15,6 +15,7 @@ import com.fleetpulse.coreapi.domain.tracking.VehicleShareLink;
 import com.fleetpulse.coreapi.domain.user.UserProfile;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -31,8 +32,8 @@ class ManageVehicleShareLinksUseCaseTest {
     private static final UUID ACCOUNT_ID = UUID.randomUUID();
     private static final UUID VEHICLE_ID = UUID.randomUUID();
     private static final VehicleSummary VEHICLE = new VehicleSummary(
-            VEHICLE_ID, "PBA-100", "Hino", null, null,
-            new GpsDeviceInfo("123456789012345", "GT06", "BOUGHT", "INSTALLED"));
+            VEHICLE_ID, "PBA-100", VehicleType.TRUCK, "Hino", null, null,
+            new GpsDeviceInfo("123456789012345", "GT06", "INSTALLED"));
 
     private final FakeShareLinks shareLinks = new FakeShareLinks();
 

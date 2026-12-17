@@ -8,7 +8,7 @@ const vehicle = {
   plate: "PBA-1234",
   model: "Toyota Hilux",
   device: { imei: "359710045678901", type: "GT06", ownership: "BOUGHT" },
-  live: { online: true, lat: -0.18, lon: -78.47, speed: 40, recordedAt: "2026-12-10T15:00:00Z" },
+  live: { online: true, status: "ONLINE", ignition: true, lat: -0.18, lon: -78.47, speed: 40, recordedAt: new Date().toISOString() },
 };
 
 const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -41,6 +41,9 @@ async function mockBackend(page: Page) {
   });
   await page.route(`${REALM}/protocol/openid-connect/token`, (route) =>
     route.fulfill({ json: { access_token: "e2e-token", id_token: idToken, token_type: "Bearer", expires_in: 300 } }),
+  );
+  await page.route(`${ORIGIN}/api/v1/me`, (route) =>
+    route.fulfill({ json: { userId: "u1", name: "Ana Operator", role: "ACCOUNT_ADMIN", plan: "FLEET", accountStatus: "ACTIVE", canShareLinks: true } }),
   );
   await page.route(`${ORIGIN}/api/v1/vehicles`, (route) => route.fulfill({ json: [vehicle] }));
   await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
