@@ -4,14 +4,18 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 
-/** A validated tracker position, with speed expressed in kilometres per hour. */
+/**
+ * A validated tracker position, with speed expressed in kilometres per hour. The ignition tells if
+ * the engine is on; it is null when the device does not report it (a phone).
+ */
 public record Position(
         String imei,
         double lat,
         double lon,
         Instant recordedAt,
         Double speedKmh,
-        Double bearing) {
+        Double bearing,
+        Boolean ignition) {
 
     private static final double KNOTS_TO_KMH = 1.852;
     private static final Duration MAX_FUTURE_SKEW = Duration.ofMinutes(5);
@@ -55,11 +59,15 @@ public record Position(
             throw new InvalidPositionException("timestamp must be Unix time in seconds");
         }
         Instant recordedAt = Instant.ofEpochSecond(unixTimestamp);
+        Double speedKmh = speedKnots == null ? null : speedKnots * KNOTS_TO_KMH;
+        return new Position(imei, lat, lon, recordedAt, speedKmh, bearing, null).notAfter(now);
+    }
+
+    /** Rejects a date in the future; it allows a small difference between the clocks. */
+    public Position notAfter(Instant now) {
         if (recordedAt.isAfter(now.plus(MAX_FUTURE_SKEW))) {
             throw new InvalidPositionException("Timestamp must not be more than 5 minutes in the future");
         }
-
-        Double speedKmh = speedKnots == null ? null : speedKnots * KNOTS_TO_KMH;
-        return new Position(imei, lat, lon, recordedAt, speedKmh, bearing);
+        return this;
     }
 }

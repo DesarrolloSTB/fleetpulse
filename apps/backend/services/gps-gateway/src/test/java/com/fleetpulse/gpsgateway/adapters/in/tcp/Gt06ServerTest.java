@@ -18,9 +18,9 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 @ExtendWith(OutputCaptureExtension.class)
 @Timeout(10)
 class Gt06ServerTest {
-    private static final byte[] ACK = HexFormat.of().parseHex(Gt06FrameTest.LOGIN_ACK);
+    private static final byte[] ACK = HexFormat.of().parseHex(Gt06Packets.LOGIN_ACK);
 
-    private final Gt06Server server = new Gt06Server(0);
+    private final Gt06Server server = new Gt06Server(0, new RecordedTracker().useCase);
 
     @BeforeEach
     void start() {
@@ -35,7 +35,7 @@ class Gt06ServerTest {
     @Test
     void answersTheLoginAndHidesTheImei(CapturedOutput output) throws IOException {
         try (Socket tracker = connect()) {
-            assertThat(answerTo(tracker, Gt06FrameTest.LOGIN)).isEqualTo(ACK);
+            assertThat(answerTo(tracker, Gt06Packets.LOGIN)).isEqualTo(ACK);
         }
         server.stop();
         assertThat(output).doesNotContain("350000000000099");
@@ -44,8 +44,15 @@ class Gt06ServerTest {
     @Test
     void ignoresAPacketWithAWrongCrcAndKeepsTheConnection() throws IOException {
         try (Socket tracker = connect()) {
-            String wrongCrc = Gt06FrameTest.LOGIN.replace("d6f0", "d6f1");
-            assertThat(answerTo(tracker, wrongCrc + Gt06FrameTest.LOGIN)).isEqualTo(ACK);
+            String wrongCrc = Gt06Packets.LOGIN.replace("d6f0", "d6f1");
+            assertThat(answerTo(tracker, wrongCrc + Gt06Packets.LOGIN)).isEqualTo(ACK);
+        }
+    }
+
+    @Test
+    void closesTheConnectionOfAnUnknownImeiWithoutAnswer() throws IOException {
+        try (Socket tracker = connect()) {
+            assertThat(answerTo(tracker, Gt06Packets.UNKNOWN_LOGIN)).isEmpty();
         }
     }
 
@@ -59,13 +66,13 @@ class Gt06ServerTest {
     @Test
     void stopClosesTheTrackersAndItCanStartAgain() throws IOException {
         try (Socket tracker = connect()) {
-            answerTo(tracker, Gt06FrameTest.LOGIN);
+            answerTo(tracker, Gt06Packets.LOGIN);
             server.stop();
             assertThat(tracker.getInputStream().read()).isEqualTo(-1);
         }
         server.start();
         try (Socket tracker = connect()) {
-            assertThat(answerTo(tracker, Gt06FrameTest.LOGIN)).isEqualTo(ACK);
+            assertThat(answerTo(tracker, Gt06Packets.LOGIN)).isEqualTo(ACK);
         }
     }
 

@@ -1,0 +1,57 @@
+package com.fleetpulse.gpsgateway.adapters.in.tcp;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.fleetpulse.gpsgateway.domain.position.Position;
+import java.io.IOException;
+import java.net.ProtocolException;
+import org.junit.jupiter.api.Test;
+
+class Gt06SessionTest {
+    private final RecordedTracker tracker = new RecordedTracker();
+    private final Gt06Session session = new Gt06Session(tracker.useCase);
+
+    @Test
+    void theIgnitionIsUnknownUntilTheFirstStatus() throws IOException {
+        receive(Gt06Packets.LOGIN, Gt06Packets.LOCATION, Gt06Packets.ENGINE_ON, Gt06Packets.LOCATION,
+                Gt06Packets.ENGINE_OFF, Gt06Packets.LOCATION);
+
+        assertThat(tracker.positions).extracting(Position::ignition).containsExactly(null, true, false);
+        assertThat(tracker.positions).extracting(Position::imei).containsOnly(Gt06Packets.IMEI);
+        assertThat(tracker.ignitions).containsExactly(true, false);
+    }
+
+    @Test
+    void anAlarmHasTheIgnitionAndThePosition() throws IOException {
+        receive(Gt06Packets.LOGIN, Gt06Packets.ALARM);
+
+        assertThat(tracker.ignitions).containsExactly(true);
+        assertThat(tracker.positions).extracting(Position::ignition).containsExactly(true);
+    }
+
+    @Test
+    void aPositionWithoutGpsFixIsRejectedAndTheSessionGoesOn() throws IOException {
+        receive(Gt06Packets.LOGIN, Gt06Packets.LOCATION_WITHOUT_FIX, Gt06Packets.LOCATION);
+
+        assertThat(tracker.positions).hasSize(1);
+    }
+
+    @Test
+    void anUnknownImeiClosesTheConnectionAndIsNotInTheMessage() {
+        assertThatThrownBy(() -> receive(Gt06Packets.UNKNOWN_LOGIN)).isInstanceOf(ProtocolException.class)
+                .hasMessageEndingWith(" 0088").hasMessageNotContaining("350000000000088");
+    }
+
+    @Test
+    void aPacketBeforeTheLoginClosesTheConnection() {
+        assertThatThrownBy(() -> receive(Gt06Packets.LOCATION)).isInstanceOf(ProtocolException.class);
+        assertThat(tracker.positions).isEmpty();
+    }
+
+    private void receive(String... packets) throws IOException {
+        for (String packet : packets) {
+            session.handle(Gt06Packets.read(packet).orElseThrow());
+        }
+    }
+}

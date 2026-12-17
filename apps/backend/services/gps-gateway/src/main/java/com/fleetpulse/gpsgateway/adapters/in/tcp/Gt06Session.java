@@ -1,0 +1,64 @@
+package com.fleetpulse.gpsgateway.adapters.in.tcp;
+
+import com.fleetpulse.gpsgateway.application.usecase.IngestTrackerDataUseCase;
+import com.fleetpulse.gpsgateway.application.usecase.UnknownImeiException;
+import com.fleetpulse.gpsgateway.domain.position.InvalidPositionException;
+import com.fleetpulse.gpsgateway.domain.position.Position;
+import java.net.ProtocolException;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/** One connected tracker: it remembers the IMEI of the login and the last known ignition. */
+class Gt06Session {
+    private static final Logger log = LoggerFactory.getLogger(Gt06Session.class);
+
+    private final IngestTrackerDataUseCase ingest;
+    private @Nullable String imei;
+    private @Nullable Boolean ignition;
+
+    Gt06Session(IngestTrackerDataUseCase ingest) {
+        this.ingest = ingest;
+    }
+
+    /** Uses the data of a packet. A {@link ProtocolException} means that the connection must close. */
+    void handle(Gt06Frame frame) throws ProtocolException {
+        if (frame.type() == Gt06Frame.LOGIN) {
+            imei = frame.imei();
+        } else if (imei == null) {
+            throw new ProtocolException("GT06 packet before the login");
+        }
+        // The log never shows the full IMEI.
+        String lastDigits = imei.substring(imei.length() - 4);
+        try {
+            switch (frame.type()) {
+                case Gt06Frame.LOGIN -> {
+                    ingest.identify(imei);
+                    log.info("GPS tracker connected, IMEI ending in {}", lastDigits);
+                }
+                case Gt06Frame.STATUS -> updateIgnition(frame);
+                case Gt06Frame.LOCATION -> publishPosition(frame);
+                case Gt06Frame.ALARM -> {
+                    updateIgnition(frame);
+                    publishPosition(frame);
+                }
+                default -> log.debug("GT06 packet of type {} ignored", frame.type());
+            }
+        } catch (UnknownImeiException e) {
+            throw new ProtocolException("No registered device has the IMEI ending in " + lastDigits);
+        } catch (InvalidPositionException e) {
+            log.warn("Position rejected, IMEI ending in {}: {}", lastDigits, e.getMessage());
+        }
+    }
+
+    private void updateIgnition(Gt06Frame frame) throws ProtocolException {
+        ignition = frame.ignition();
+        ingest.ignition(imei, ignition);
+    }
+
+    private void publishPosition(Gt06Frame frame) throws ProtocolException {
+        Gt06Location location = Gt06Location.of(frame.content());
+        ingest.position(new Position(imei, location.lat(), location.lon(), location.recordedAt(),
+                location.speedKmh(), location.course(), ignition));
+    }
+}

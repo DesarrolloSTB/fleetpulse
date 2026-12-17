@@ -10,6 +10,9 @@ import java.util.Optional;
 /** One GT06 packet of the GS10G tracker. The layout is in docs/specs/FTW-190.md. */
 record Gt06Frame(int type, ByteBuffer content, int serial) {
     static final int LOGIN = 0x01;
+    static final int LOCATION = 0x12;
+    static final int STATUS = 0x13;
+    static final int ALARM = 0x16;
 
     private static final int START = 0x7878;
     private static final int LONG_START = 0x7979;
@@ -17,6 +20,7 @@ record Gt06Frame(int type, ByteBuffer content, int serial) {
     /** Type (1), serial (2) and CRC (2): a packet without content. */
     private static final int MIN_LENGTH = 5;
     private static final int IMEI_BYTES = 8;
+    private static final int ACC_ON = 0b10;
 
     /** Reads the next packet. It is empty when the CRC is wrong. */
     static Optional<Gt06Frame> read(DataInputStream in) throws IOException {
@@ -43,6 +47,11 @@ record Gt06Frame(int type, ByteBuffer content, int serial) {
                 Short.toUnsignedInt(data.getShort(serialAt))));
     }
 
+    /** The tracker waits for an answer only after the login and the status. */
+    boolean needsAck() {
+        return type == LOGIN || type == STATUS;
+    }
+
     /** The answer to this packet: the same type and serial, without content. */
     byte[] ack() {
         byte[] body = ByteBuffer.allocate(3).put((byte) type).putShort((short) serial).array();
@@ -58,6 +67,15 @@ record Gt06Frame(int type, ByteBuffer content, int serial) {
         byte[] digits = new byte[IMEI_BYTES];
         content.get(0, digits);
         return HexFormat.of().formatHex(digits).substring(1);
+    }
+
+    /** Engine on or off. In an alarm it comes after the location and the cell. */
+    boolean ignition() throws ProtocolException {
+        int at = type == ALARM ? 27 : 0;
+        if (content.capacity() <= at) {
+            throw new ProtocolException("GT06 packet without ignition");
+        }
+        return (content.get(at) & ACC_ON) != 0;
     }
 
     /** CRC-16/X-25 of the length and the body. The length has 2 bytes in a long packet. */

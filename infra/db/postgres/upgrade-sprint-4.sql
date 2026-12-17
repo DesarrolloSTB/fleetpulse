@@ -1,5 +1,6 @@
 -- Brings a Sprint 3 database to the Sprint 4 schema: schema.sql does not change existing tables.
--- Run it in QA and PROD before the deploy. It can run more than once.
+-- Run it in QA and PROD together with the deploy: the old core-api cannot read GT06 and the new one
+-- cannot read COBAN. It can run more than once.
 --   psql -v ON_ERROR_STOP=1 -f upgrade-sprint-4.sql
 BEGIN;
 
