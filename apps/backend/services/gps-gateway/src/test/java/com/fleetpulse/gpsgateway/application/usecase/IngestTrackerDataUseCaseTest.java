@@ -1,0 +1,61 @@
+package com.fleetpulse.gpsgateway.application.usecase;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
+import com.fleetpulse.gpsgateway.domain.position.InvalidPositionException;
+import com.fleetpulse.gpsgateway.domain.position.Position;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class IngestTrackerDataUseCaseTest {
+    private static final Instant NOW = Instant.parse("2026-12-15T12:00:00Z");
+    private static final DeviceIdentity DEVICE = new DeviceIdentity(UUID.randomUUID(), UUID.randomUUID());
+
+    private final Map<DeviceIdentity, Position> positions = new HashMap<>();
+    private final Map<DeviceIdentity, Boolean> ignitions = new HashMap<>();
+    private final IngestTrackerDataUseCase useCase = new IngestTrackerDataUseCase(
+            imei -> "111".equals(imei) ? Optional.of(DEVICE) : Optional.empty(),
+            positions::put, ignitions::put, Clock.fixed(NOW, ZoneOffset.UTC));
+
+    @Test
+    void publishesThePositionWithTheIgnition() {
+        Position position = position("111", NOW);
+        useCase.position(position);
+        assertThat(positions).containsExactly(Map.entry(DEVICE, position));
+    }
+
+    @Test
+    void publishesTheIgnitionWithoutAPosition() {
+        useCase.ignition("111", false);
+        assertThat(ignitions).containsExactly(Map.entry(DEVICE, false));
+        assertThat(positions).isEmpty();
+    }
+
+    @Test
+    void rejectsAnUnknownImei() {
+        assertThatThrownBy(() -> useCase.identify("999")).isInstanceOf(UnknownImeiException.class);
+        assertThatThrownBy(() -> useCase.position(position("999", NOW))).isInstanceOf(UnknownImeiException.class);
+        assertThatThrownBy(() -> useCase.ignition("999", true)).isInstanceOf(UnknownImeiException.class);
+        assertThat(positions).isEmpty();
+        assertThat(ignitions).isEmpty();
+    }
+
+    @Test
+    void rejectsAPositionInTheFuture() {
+        Position future = position("111", NOW.plusSeconds(301));
+        assertThatThrownBy(() -> useCase.position(future)).isInstanceOf(InvalidPositionException.class);
+        assertThat(positions).isEmpty();
+    }
+
+    private static Position position(String imei, Instant recordedAt) {
+        return new Position(imei, -0.18, -78.46, recordedAt, 36.0, 49.0, true);
+    }
+}
