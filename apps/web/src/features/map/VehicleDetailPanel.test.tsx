@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Role } from "../../auth/useSession";
+import type { Role } from "../../model/user";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
 
