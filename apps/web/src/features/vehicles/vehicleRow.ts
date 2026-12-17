@@ -15,6 +15,8 @@ export interface VehicleRow {
   position: [number, number] | null;
   /** Engine on (true) or off (false) from live.ignition; null when the device does not report it. */
   ignition: boolean | null;
+  /** Text while the GPS has no IMEI or phone id yet (FTW-193). */
+  pending?: string;
 }
 
 const NO_VALUE = "—";
@@ -41,6 +43,12 @@ export function toVehicleRow(vehicle: Vehicle, locale?: string): VehicleRow {
     lastPosition: live === null ? "Never reported" : formatTime(live.recordedAt, locale),
     position: live === null ? null : [live.lat, live.lon],
     ignition: live?.ignition ?? null,
+    pending:
+      vehicle.device.installationStatus === "PENDING"
+        ? vehicle.device.type === "PHONE"
+          ? "Phone not linked"
+          : "GPS installation pending"
+        : undefined,
   };
 }
 
