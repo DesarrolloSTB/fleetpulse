@@ -6,7 +6,7 @@ const base: Vehicle = {
   id: "7f1c2b9e-0000-4000-8000-000000000001",
   plate: "PBA-1234",
   model: "Toyota Hilux",
-  device: { imei: "359710045678901", type: "COBAN", ownership: "BOUGHT" },
+  device: { imei: "359710045678901", type: "GT06", ownership: "BOUGHT" },
 };
 
 describe("toVehicleRow", () => {
@@ -18,7 +18,7 @@ describe("toVehicleRow", () => {
     expect(row).toMatchObject({
       plate: "PBA-1234",
       model: "Toyota Hilux",
-      deviceType: "COBAN",
+      deviceType: "GT06",
       status: "online",
       speed: "43 km/h",
     });

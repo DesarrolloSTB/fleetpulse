@@ -7,7 +7,7 @@ const row: VehicleRow = {
   id: "1",
   plate: "PBA-1234",
   model: "Toyota Hilux",
-  deviceType: "COBAN",
+  deviceType: "GT06",
   status: "online",
   speed: "43 km/h",
   lastPosition: "12/2/26, 10:30 AM",
@@ -63,7 +63,7 @@ describe("VehicleListView", () => {
       "Last position",
     ]);
     const cells = screen.getAllByRole("cell").map((td) => td.textContent);
-    expect(cells).toEqual(["PBA-1234", "Toyota Hilux", "COBAN", "●Online", "43 km/h", "12/2/26, 10:30 AM"]);
+    expect(cells).toEqual(["PBA-1234", "Toyota Hilux", "GT06", "●Online", "43 km/h", "12/2/26, 10:30 AM"]);
   });
 
   it("shows one card per vehicle for the live map panel", () => {

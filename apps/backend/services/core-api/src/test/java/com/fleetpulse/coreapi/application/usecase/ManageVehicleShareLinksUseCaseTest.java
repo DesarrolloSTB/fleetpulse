@@ -32,7 +32,7 @@ class ManageVehicleShareLinksUseCaseTest {
     private static final UUID VEHICLE_ID = UUID.randomUUID();
     private static final VehicleSummary VEHICLE = new VehicleSummary(
             VEHICLE_ID, "PBA-100", "Hino", null, null,
-            new GpsDeviceInfo("123456789012345", "COBAN", "BOUGHT", "INSTALLED"));
+            new GpsDeviceInfo("123456789012345", "GT06", "BOUGHT", "INSTALLED"));
 
     private final FakeShareLinks shareLinks = new FakeShareLinks();
 

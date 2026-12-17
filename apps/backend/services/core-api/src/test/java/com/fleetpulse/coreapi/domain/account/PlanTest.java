@@ -33,10 +33,10 @@ class PlanTest {
     }
 
     @Test
-    void fleetAndBusinessNeedACobanAsMainDevice() {
+    void fleetAndBusinessNeedAGt06AsMainDevice() {
         assertThat(Plan.PERSONAL.acceptsMainDevice("PHONE")).isTrue();
         assertThat(Plan.FLEET.acceptsMainDevice("PHONE")).isFalse();
         assertThat(Plan.BUSINESS.acceptsMainDevice("OSMAND")).isFalse();
-        assertThat(Plan.FLEET.acceptsMainDevice("COBAN")).isTrue();
+        assertThat(Plan.FLEET.acceptsMainDevice("GT06")).isTrue();
     }
 }

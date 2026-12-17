@@ -29,7 +29,7 @@ describe("fetchVehicles", () => {
 
   it("returns the vehicles of the response", async () => {
     setApiBaseUrl("http://localhost:8081/api");
-    const vehicles = [{ id: "1", plate: "ABC-123", model: "Hilux", device: { imei: "1", type: "COBAN", ownership: "BOUGHT" } }];
+    const vehicles = [{ id: "1", plate: "ABC-123", model: "Hilux", device: { imei: "1", type: "GT06", ownership: "BOUGHT" } }];
     mockFetch(200, vehicles);
 
     await expect(fetchVehicles("t")).resolves.toEqual(vehicles);
@@ -49,7 +49,7 @@ describe("fetchVehicles", () => {
   it("posts a new vehicle and keeps the API error code and details", async () => {
     setApiBaseUrl("http://localhost:8081/api");
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const input = { plate: "PBA-5678", model: "Hino 500", device: { imei: "8645", type: "COBAN", ownership: "BOUGHT" } } as const;
+    const input = { plate: "PBA-5678", model: "Hino 500", device: { imei: "8645", type: "GT06", ownership: "BOUGHT" } } as const;
     const fetchMock = mockFetch(402, { code: "PLAN_LIMIT_REACHED", message: "Limit", details: { maxVehicles: 25 } });
 
     const error = (await createVehicle("t", input).catch((e: unknown) => e)) as ApiError;

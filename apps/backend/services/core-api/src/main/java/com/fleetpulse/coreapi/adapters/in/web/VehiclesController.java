@@ -73,7 +73,7 @@ class VehiclesController implements VehiclesApi {
         return switch (rejection.reason()) {
             case NO_ACCOUNT -> error(HttpStatus.FORBIDDEN, rejection, "Your user has no account");
             case DEVICE_NOT_ALLOWED -> error(HttpStatus.BAD_REQUEST, rejection,
-                    "Fleet and Business plans need a Coban GPS device");
+                    "Fleet and Business plans need a GT06 GPS device");
             case UNKNOWN_USER -> error(HttpStatus.BAD_REQUEST, rejection,
                     "The driver or owner is not a user of this account");
             case PLAN_LIMIT_REACHED -> error(HttpStatus.PAYMENT_REQUIRED, rejection,

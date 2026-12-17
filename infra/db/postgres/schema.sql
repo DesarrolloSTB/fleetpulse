@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS gps_device (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vehicle_id UUID NOT NULL UNIQUE REFERENCES vehicle (id) ON DELETE CASCADE,
     imei VARCHAR(20) NOT NULL UNIQUE,
-    type VARCHAR(20) NOT NULL CHECK (type IN ('COBAN', 'PHONE', 'OSMAND')),
+    type VARCHAR(20) NOT NULL CHECK (type IN ('GT06', 'PHONE', 'OSMAND')),
     ownership VARCHAR(20) NOT NULL CHECK (ownership IN ('BOUGHT', 'RENTED', 'CUSTOMER')),
     installation_status VARCHAR(20) NOT NULL CHECK (installation_status IN ('PENDING', 'INSTALLED'))
 );
@@ -123,7 +123,7 @@ CREATE TABLE IF NOT EXISTS alert (
 CREATE TABLE IF NOT EXISTS sos_event (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vehicle_id UUID NOT NULL REFERENCES vehicle (id) ON DELETE CASCADE,
-    source VARCHAR(20) NOT NULL CHECK (source IN ('APP', 'COBAN')),
+    source VARCHAR(20) NOT NULL CHECK (source IN ('APP', 'GT06')),
     raised_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     position JSONB NOT NULL,
     attended_by UUID REFERENCES user_profile (id),
