@@ -5,3 +5,7 @@ export type DeviceType = GpsDevice["type"];
 export type LiveState = components["schemas"]["LiveState"];
 export type Vehicle = components["schemas"]["Vehicle"];
 export type VehicleInput = components["schemas"]["VehicleInput"];
+// Vehicle share links (FTW-179), shared by the dialog of FTW-181. The schema marks the fields
+// optional, but every answer fills them all: the dialog needs them, so they are Required here.
+export type ShareLink = Required<components["schemas"]["ShareLink"]>;
+export type ShareLinkInput = components["schemas"]["ShareLinkInput"];

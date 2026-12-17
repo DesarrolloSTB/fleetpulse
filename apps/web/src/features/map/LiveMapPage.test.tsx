@@ -1,8 +1,16 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "../../model/user";
+import { fetchShareLinks } from "../../services/shareLinkService";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { LiveMapPage } from "./LiveMapPage";
+
+vi.mock("../../services/shareLinkService", () => ({
+  fetchShareLinks: vi.fn(),
+  createShareLink: vi.fn(),
+  revokeShareLink: vi.fn(),
+}));
 
 // jsdom cannot draw Leaflet: the map is tested in LiveMapView.test.tsx.
 vi.mock("./LiveMapView", () => ({
@@ -32,8 +40,22 @@ const row = (id: string, plate: string, status: VehicleRow["status"]): VehicleRo
 const rows = [row("1", "PBA-1234", "online"), row("2", "PBB-5678", "offline"), row("3", "PCC-90", "no-data"), row("4", "PDD-12", "parked")];
 
 function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
+  vi.mocked(fetchShareLinks).mockResolvedValue([]);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <LiveMapPage state="ready" rows={rows} connected role={role} query={query} onRetry={vi.fn()} onSignIn={vi.fn()} />,
+    <QueryClientProvider client={client}>
+      <LiveMapPage
+        state="ready"
+        rows={rows}
+        connected
+        role={role}
+        canShareLinks
+        accessToken="t"
+        query={query}
+        onRetry={vi.fn()}
+        onSignIn={vi.fn()}
+      />
+    </QueryClientProvider>,
   );
 }
 
