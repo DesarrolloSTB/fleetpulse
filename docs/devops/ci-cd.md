@@ -110,7 +110,7 @@ Backend Dockerfiles live next to each service:
 | Service | File | Port (4.2) |
 | --- | --- | --- |
 | `core-api` | `apps/backend/Dockerfile` (`SERVICE=core-api`) | 8081 |
-| `gps-gateway` | `apps/backend/Dockerfile` (`SERVICE=gps-gateway`) | 8080, TCP 5001 |
+| `gps-gateway` | `apps/backend/Dockerfile` (`SERVICE=gps-gateway`) | 8080, TCP 5023 |
 | `api-gateway` | `apps/backend/Dockerfile` (`SERVICE=api-gateway`) | 8080 |
 | `assistant` | `apps/backend/Dockerfile` (`SERVICE=assistant`) | 8080 |
 
