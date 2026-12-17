@@ -14,6 +14,7 @@ import com.fleetpulse.coreapi.application.usecase.GetMeUseCase;
 import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageUsersUseCase;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
+import com.fleetpulse.coreapi.application.usecase.UpdateVehicleUseCase;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -43,6 +44,11 @@ class VehicleConfiguration {
     @Bean
     RegisterVehicleUseCase registerVehicleUseCase(AccountPort accounts, VehicleRegistryPort registry) {
         return new RegisterVehicleUseCase(accounts, registry);
+    }
+
+    @Bean
+    UpdateVehicleUseCase updateVehicleUseCase(AccountPort accounts, VehicleRegistryPort registry) {
+        return new UpdateVehicleUseCase(accounts, registry);
     }
 
     @Bean

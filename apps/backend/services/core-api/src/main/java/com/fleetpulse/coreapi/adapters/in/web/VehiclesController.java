@@ -9,6 +9,7 @@ import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase.ShareLinkRejected;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
+import com.fleetpulse.coreapi.application.usecase.UpdateVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected;
 import com.fleetpulse.coreapi.domain.tracking.VehicleShareLink;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleWithLiveState;
@@ -24,7 +25,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Vehicles of the contract: list (FTW-43) and register (FTW-116); other operations answer 501. */
+/** Vehicles of the contract: list (FTW-43), register (FTW-116), and update (FTW-192). */
 @RestController
 class VehiclesController implements VehiclesApi {
 
@@ -32,14 +33,17 @@ class VehiclesController implements VehiclesApi {
 
     private final ListVisibleVehiclesUseCase listVisibleVehicles;
     private final RegisterVehicleUseCase registerVehicle;
+    private final UpdateVehicleUseCase updateVehicle;
     private final ManageVehicleShareLinksUseCase shareLinks;
 
     VehiclesController(
             ListVisibleVehiclesUseCase listVisibleVehicles,
             RegisterVehicleUseCase registerVehicle,
+            UpdateVehicleUseCase updateVehicle,
             ManageVehicleShareLinksUseCase shareLinks) {
         this.listVisibleVehicles = listVisibleVehicles;
         this.registerVehicle = registerVehicle;
+        this.updateVehicle = updateVehicle;
         this.shareLinks = shareLinks;
     }
 
@@ -67,13 +71,20 @@ class VehiclesController implements VehiclesApi {
                 .body(VehicleMapper.toVehicle(new VehicleWithLiveState(saved, null)));
     }
 
+    @Override
+    public ResponseEntity<Vehicle> updateVehicle(UUID vehicleId, VehicleInput vehicleInput) {
+        String subject = CurrentUser.subject();
+        var updated = updateVehicle.update(subject, vehicleId, VehicleMapper.toNewVehicle(vehicleInput));
+        log.info("Vehicle updated user={} vehicle={}", subject, updated.id());
+        return ResponseEntity.ok(VehicleMapper.toVehicle(new VehicleWithLiveState(updated, null)));
+    }
+
     @ExceptionHandler
     ResponseEntity<ErrorResponse> rejected(VehicleRegistrationRejected rejection, Principal user) {
         log.info("Vehicle rejected user={} reason={}", user.getName(), rejection.reason());
         return switch (rejection.reason()) {
             case NO_ACCOUNT -> error(HttpStatus.FORBIDDEN, rejection, "Your user has no account");
-            case DEVICE_NOT_ALLOWED -> error(HttpStatus.BAD_REQUEST, rejection,
-                    "Fleet and Business plans need a GT06 GPS device");
+            case VEHICLE_NOT_FOUND -> error(HttpStatus.NOT_FOUND, rejection, "Vehicle not found");
             case UNKNOWN_USER -> error(HttpStatus.BAD_REQUEST, rejection,
                     "The driver or owner is not a user of this account");
             case PLAN_LIMIT_REACHED -> error(HttpStatus.PAYMENT_REQUIRED, rejection,

@@ -1,6 +1,5 @@
 package com.fleetpulse.coreapi.application.usecase;
 
-import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.DEVICE_NOT_ALLOWED;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.IMEI_TAKEN;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.NO_ACCOUNT;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.PLAN_LIMIT_REACHED;
@@ -18,8 +17,8 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
- * Registers a vehicle in the account of the admin (FTW-116, US-03 #1 to #4). The account comes
- * from the user, never from the request, so nobody can add a vehicle to another account.
+ * Registers a vehicle in the account of the admin (FTW-116, FTW-192, US-03 #1 to #4). The account
+ * comes from the user, never from the request, so nobody can add a vehicle to another account.
  */
 public class RegisterVehicleUseCase {
     private final AccountPort accounts;
@@ -34,9 +33,6 @@ public class RegisterVehicleUseCase {
         Account account = accounts.findBySubject(subject)
                 .orElseThrow(() -> new VehicleRegistrationRejected(NO_ACCOUNT));
         Plan plan = account.plan();
-        if (!plan.acceptsMainDevice(vehicle.deviceType())) {
-            throw new VehicleRegistrationRejected(DEVICE_NOT_ALLOWED);
-        }
         if (!driverAndOwnerBelongTo(account, vehicle)) {
             throw new VehicleRegistrationRejected(UNKNOWN_USER);
         }
@@ -44,10 +40,10 @@ public class RegisterVehicleUseCase {
             throw new VehicleRegistrationRejected(PLAN_LIMIT_REACHED,
                     Map.of("maxVehicles", plan.maxVehicles().getAsInt()));
         }
-        if (registry.plateExists(vehicle.plate())) {
+        if (registry.plateExistsInAccount(account.id(), vehicle.plate())) {
             throw new VehicleRegistrationRejected(PLATE_TAKEN);
         }
-        if (registry.imeiExists(vehicle.imei())) {
+        if (vehicle.hasImei() && registry.imeiExists(vehicle.imei())) {
             throw new VehicleRegistrationRejected(IMEI_TAKEN);
         }
         return registry.save(account.id(), vehicle);

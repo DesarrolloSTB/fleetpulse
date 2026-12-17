@@ -1,0 +1,53 @@
+package com.fleetpulse.coreapi.application.usecase;
+
+import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.IMEI_TAKEN;
+import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.NO_ACCOUNT;
+import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.PLATE_TAKEN;
+import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.UNKNOWN_USER;
+import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.VEHICLE_NOT_FOUND;
+
+import com.fleetpulse.coreapi.application.port.out.AccountPort;
+import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
+import com.fleetpulse.coreapi.domain.account.Account;
+import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+/**
+ * Updates an existing vehicle in the admin's account (FTW-192, PUT /v1/vehicles/{id}).
+ */
+public class UpdateVehicleUseCase {
+    private final AccountPort accounts;
+    private final VehicleRegistryPort registry;
+
+    public UpdateVehicleUseCase(AccountPort accounts, VehicleRegistryPort registry) {
+        this.accounts = accounts;
+        this.registry = registry;
+    }
+
+    public VehicleSummary update(String subject, UUID vehicleId, NewVehicle vehicle) {
+        Account account = accounts.findBySubject(subject)
+                .orElseThrow(() -> new VehicleRegistrationRejected(NO_ACCOUNT));
+        if (!registry.existsInAccount(vehicleId, account.id())) {
+            throw new VehicleRegistrationRejected(VEHICLE_NOT_FOUND);
+        }
+        if (!driverAndOwnerBelongTo(account, vehicle)) {
+            throw new VehicleRegistrationRejected(UNKNOWN_USER);
+        }
+        if (registry.plateExistsInAccountExcluding(account.id(), vehicle.plate(), vehicleId)) {
+            throw new VehicleRegistrationRejected(PLATE_TAKEN);
+        }
+        if (vehicle.hasImei() && registry.imeiExistsExcluding(vehicle.imei(), vehicleId)) {
+            throw new VehicleRegistrationRejected(IMEI_TAKEN);
+        }
+        return registry.update(account.id(), vehicleId, vehicle);
+    }
+
+    private boolean driverAndOwnerBelongTo(Account account, NewVehicle vehicle) {
+        return Stream.of(vehicle.driverId(), vehicle.ownerId())
+                .filter(Objects::nonNull)
+                .allMatch(userId -> registry.isUserOfAccount(userId, account.id()));
+    }
+}
