@@ -1,4 +1,4 @@
-export type Status = "online" | "offline" | "no-data" | "alert";
+export type Status = "online" | "parked" | "offline" | "no-data" | "alert";
 
 export interface StatusBadgeProps {
   status: Status;
@@ -9,6 +9,7 @@ export interface StatusBadgeProps {
 // NFR-05: a status is never shown by color alone, it also has an icon and a text.
 const STATUS = {
   online: { icon: "●", text: "Online" },
+  parked: { icon: "■", text: "Parked" },
   offline: { icon: "○", text: "Offline" },
   "no-data": { icon: "–", text: "No data" },
   alert: { icon: "!", text: "Alert" },

@@ -44,6 +44,10 @@
   color: var(--color-status-success-text);
 }
 
+.fp-badge--parked {
+  color: var(--color-map-parked);
+}
+
 /* --color-map-sos instead of --color-status-danger: 5.7:1 on the pink background (WCAG AA). */
 .fp-badge--alert {
   background: var(--color-status-danger-bg);
@@ -94,6 +98,10 @@
 
 .fp-map-state--normal {
   color: var(--color-map-normal);
+}
+
+.fp-map-state--parked {
+  color: var(--color-map-parked);
 }
 
 .fp-map-state--no-signal {
