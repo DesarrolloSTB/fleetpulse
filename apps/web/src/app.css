@@ -1435,3 +1435,236 @@ body {
   }
 
 }
+
+/* Sign-up flow of the Figma landing file, page "Sign up flow" D1-D4 and M1-M4 (FTW-185). */
+.fp-signup {
+  min-height: 100vh;
+  padding-bottom: 40px;
+  background: var(--color-bg-subtle);
+}
+
+.fp-signup__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px max(20px, calc((100% - 1200px) / 2));
+  background: var(--color-surface-card);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.fp-signup__header .fp-brand {
+  padding: 0;
+}
+
+.fp-signup__header > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fp-signup__header small {
+  color: var(--color-text-secondary);
+}
+
+.fp-signup a {
+  color: var(--color-text-brand);
+  font-weight: 600;
+}
+
+/* "Sign in" of the payment step is a link with the look of the primary button. */
+.fp-signup a.fp-button--primary {
+  color: var(--color-text-on-inverse);
+  text-align: center;
+  text-decoration: none;
+}
+
+.fp-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 32px;
+  margin: 40px 20px;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.fp-stepper li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fp-stepper span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 50%;
+  background: var(--color-surface-card);
+  font-size: 0.75rem;
+}
+
+.fp-stepper .is-done,
+.fp-stepper .is-current {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.fp-stepper .is-done span,
+.fp-stepper .is-current span {
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-primary);
+  color: var(--color-text-on-inverse);
+}
+
+.fp-signup__card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-sizing: border-box;
+  width: min(560px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 40px;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.fp-signup__card h1 {
+  margin: 0;
+  font: 600 1.5rem/2rem var(--font-display);
+}
+
+.fp-signup__card h1 + p {
+  margin: -12px 0 0;
+  color: var(--color-text-secondary);
+}
+
+.fp-signup__card label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.fp-signup__card small {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+.fp-signup__card input:not([type="checkbox"]) {
+  padding: 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-button);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-weight: 400;
+}
+
+.fp-signup__card .fp-signup__terms {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  font-weight: 400;
+}
+
+.fp-signup__plan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border-brand);
+  border-radius: var(--radius-card);
+  background: var(--color-brand-primary-soft);
+}
+
+.fp-signup__plan > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fp-signup__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.fp-signup__card .fp-signup__option {
+  padding: 20px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-card);
+}
+
+.fp-signup__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+
+.fp-signup__lines div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--color-text-secondary);
+}
+
+.fp-signup__lines dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.fp-signup__lines .fp-signup__total {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-default);
+  color: var(--color-text-primary);
+  font: 600 1.125rem/1.75rem var(--font-display);
+}
+
+.fp-signup__card .fp-signup__note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-button);
+  background: var(--color-brand-primary-soft);
+}
+
+.fp-signup__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fp-signup__actions > :only-child {
+  margin-left: auto;
+}
+
+/* Figma M1-M4: the card fills the phone and the buttons take the full width. */
+@media (max-width: 600px) {
+  .fp-signup__header small {
+    display: none;
+  }
+
+  .fp-stepper {
+    gap: 8px 16px;
+  }
+
+  .fp-signup__card {
+    padding: 20px;
+  }
+
+  .fp-signup__actions {
+    flex-direction: column-reverse;
+  }
+
+  .fp-signup__actions > :only-child {
+    margin-left: 0;
+  }
+}
