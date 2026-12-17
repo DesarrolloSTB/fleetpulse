@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Role } from "../../auth/useSession";
+import type { Role } from "../../model/user";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { LiveMapPage } from "./LiveMapPage";
 
@@ -31,9 +31,9 @@ const row = (id: string, plate: string, status: VehicleRow["status"]): VehicleRo
 
 const rows = [row("1", "PBA-1234", "online"), row("2", "PBB-5678", "offline"), row("3", "PCC-90", "no-data")];
 
-function renderPage(role: Role | null = "ACCOUNT_ADMIN") {
+function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
   render(
-    <LiveMapPage state="ready" rows={rows} connected role={role} onRetry={vi.fn()} onSignIn={vi.fn()} />,
+    <LiveMapPage state="ready" rows={rows} connected role={role} query={query} onRetry={vi.fn()} onSignIn={vi.fn()} />,
   );
 }
 
@@ -75,9 +75,7 @@ describe("LiveMapPage", () => {
   });
 
   it("filters the list by plate", () => {
-    renderPage();
-
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search by plate" }), { target: { value: "pbb" } });
+    renderPage("ACCOUNT_ADMIN", " pbb");
 
     expect(plates()).toEqual(["PBB-5678"]);
   });
@@ -85,10 +83,11 @@ describe("LiveMapPage", () => {
   it("filters the list by signal", () => {
     renderPage();
 
-    fireEvent.click(within(list()).getByRole("button", { name: "Online" }));
+    const filter = within(list()).getByRole("combobox", { name: "Signal filter" });
+    fireEvent.change(filter, { target: { value: "online" } });
     expect(plates()).toEqual(["PBA-1234"]);
 
-    fireEvent.click(within(list()).getByRole("button", { name: "No signal" }));
+    fireEvent.change(filter, { target: { value: "no-signal" } });
     expect(plates()).toEqual(["PBB-5678", "PCC-90"]);
   });
 

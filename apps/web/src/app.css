@@ -1,3 +1,38 @@
+/* Dark mode of the Figma "Dark" variables, same values as the landing (FTW-136). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-brand-primary: #56709b;
+  --color-brand-primary-soft: #263040;
+  --color-brand-primary-tint: #2e3a4d;
+  --color-text-brand: #9fb0cc;
+  --color-text-primary: #d6dbe1;
+  --color-text-secondary: #a9b1bc;
+  --color-text-muted: #8a939f;
+  --color-text-on-inverse: #d6dbe1;
+  --color-text-on-inverse-muted: #959da8;
+  --color-bg-page: #1a1f26;
+  --color-bg-subtle: #1e242c;
+  --color-bg-inverse: #15191f;
+  --color-bg-inverse-raised: #20262f;
+  --color-surface-card: #232a33;
+  --color-border-default: #2f3640;
+  --color-border-strong: #3d4550;
+  --color-border-brand: #6e84a8;
+  --color-border-inverse: #2a3039;
+  --color-accent-live: #62a09d;
+  --color-status-success: #6c9e84;
+  --color-status-success-text: #8dbba2;
+  --color-status-success-bg: #1f2b25;
+  --color-status-danger: #b87c78;
+  --color-status-danger-bg: #322424;
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+/* The Figma live map uses a dark base map in both themes. */
+.fp-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.4);
+}
+
 /* Layout of the fleet app from the Figma operator app, screens 4 and 11 (FTW-135). Only tokens. */
 body {
   margin: 0;
@@ -84,6 +119,51 @@ body {
   border-top: 1px solid var(--color-border-inverse);
 }
 
+.fp-sidebar__detail {
+  display: block;
+  color: var(--color-text-on-inverse-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+/* Light / Dark switch of the Figma sidebar: 36 px, dark surface, active half in brand blue. */
+.fp-sidebar .fp-theme {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--color-border-inverse);
+  background: var(--color-bg-inverse-raised);
+}
+
+.fp-sidebar .fp-theme .fp-segmented__item {
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 7px;
+  color: var(--color-text-on-inverse);
+  font: 600 0.8125rem/1rem var(--font-body);
+}
+
+.fp-sidebar .fp-theme .fp-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.fp-sidebar .fp-theme .fp-segmented__item[aria-pressed="true"] {
+  background: var(--color-brand-primary);
+  color: var(--color-text-on-inverse);
+}
+
+.fp-topbar .fp-topbar__search {
+  width: 340px;
+  max-width: 40%;
+  margin-right: auto;
+  background: var(--color-bg-subtle);
+}
+
 .fp-sidebar__who {
   display: flex;
   align-items: center;
@@ -132,6 +212,9 @@ body {
 
 .fp-topbar__meta {
   display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   margin-left: auto;
   color: var(--color-text-muted);
@@ -149,6 +232,29 @@ body {
   font-family: var(--font-display);
   font-size: 1rem;
   color: var(--color-text-primary);
+}
+
+.fp-counter--trip strong {
+  color: var(--color-brand-primary);
+}
+
+.fp-counter--alert strong {
+  color: var(--color-status-danger);
+}
+
+.fp-bell {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+}
+
+.fp-nav-item:disabled {
+  cursor: default;
 }
 
 .fp-counter--online strong {
@@ -178,8 +284,24 @@ body {
 }
 
 .fp-livemap__heading {
-  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.fp-livemap__heading h2 {
+  margin: 0;
   font-size: 0.875rem;
+}
+
+/* "All statuses ▾" of Figma screen 4: a plain select styled as a link. */
+.fp-livemap__filter {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-brand);
+  font: 500 0.75rem/1rem var(--font-body);
+  cursor: pointer;
 }
 
 .fp-vehicle-cards {
@@ -218,13 +340,6 @@ body {
 }
 
 /* Plate search and signal filter above the card list (FTW-178). */
-.fp-livemap__filters {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
 .fp-input {
   box-sizing: border-box;
   width: 100%;
@@ -825,4 +940,65 @@ body {
   font-size: 1.125rem;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-button);
+}
+
+/* Map legend as in Figma screen 4: one dark row with a color dot and the state name. */
+.fp-map .fp-map-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-inverse);
+  border-radius: 12px;
+  background: var(--color-bg-inverse-raised);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.fp-map .fp-map-legend__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.fp-map .fp-map-legend__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+}
+
+.fp-map .fp-map-legend .fp-map-state {
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-on-inverse-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  animation: none;
+}
+
+/* The icon keeps the state color (NFR-05: icon and text, never color alone). */
+.fp-map .fp-map-legend .fp-map-state--normal > [aria-hidden] {
+  color: var(--color-status-success);
+}
+
+.fp-map .fp-map-legend .fp-map-state--no-signal > [aria-hidden] {
+  color: #7a8594;
+}
+
+.fp-map .fp-map-legend .fp-map-state--speeding > [aria-hidden] {
+  color: #d4a04a;
+}
+
+.fp-map .fp-map-legend .fp-map-state--engine-on > [aria-hidden] {
+  color: var(--color-accent-live);
+}
+
+.fp-map .fp-map-legend .fp-map-state--sos > [aria-hidden] {
+  color: var(--color-status-danger);
 }

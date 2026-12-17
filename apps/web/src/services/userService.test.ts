@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UserInput } from "../model/user";
 import { setApiBaseUrl } from "./apiClient";
-import { createUser, fetchUsers, resetUserPassword, updateUser } from "./userService";
+import { createUser, fetchMe, fetchUsers, resetUserPassword, updateUser } from "./userService";
 
 const auth = { Accept: "application/json", Authorization: "Bearer t" };
 const json = { ...auth, "Content-Type": "application/json" };
@@ -21,6 +21,13 @@ describe("userService", () => {
     const fetchMock = mockFetch([input]);
     await expect(fetchUsers("t")).resolves.toEqual([input]);
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/users", { headers: auth });
+  });
+
+  it("reads the signed-in user with GET /v1/me", async () => {
+    const me = { userId: "u1", name: "Ana", role: "ACCOUNT_ADMIN", plan: "PERSONAL", accountStatus: "ACTIVE", canShareLinks: true };
+    const fetchMock = mockFetch(me);
+    await expect(fetchMe("t")).resolves.toEqual(me);
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/me", { headers: auth });
   });
 
   it("creates a user with POST /v1/users", async () => {

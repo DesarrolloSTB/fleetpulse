@@ -1,10 +1,10 @@
 import { StatusBadge } from "@fleetpulse/ui";
-import type { Role } from "../../auth/useSession";
+import type { Role } from "../../model/user";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 
 export interface VehicleDetailPanelProps {
   row: VehicleRow;
-  /** Null while the token carries no role; GET /v1/me (FTW-180) will replace this source. */
+  /** From GET /v1/me (FTW-182). */
   role: Role | null;
   onClose: () => void;
 }

@@ -42,6 +42,9 @@ async function mockBackend(page: Page) {
   await page.route(`${REALM}/protocol/openid-connect/token`, (route) =>
     route.fulfill({ json: { access_token: "e2e-token", id_token: idToken, token_type: "Bearer", expires_in: 300 } }),
   );
+  await page.route(`${ORIGIN}/api/v1/me`, (route) =>
+    route.fulfill({ json: { userId: "u1", name: "Ana Operator", role: "ACCOUNT_ADMIN", plan: "FLEET", accountStatus: "ACTIVE", canShareLinks: true } }),
+  );
   await page.route(`${ORIGIN}/api/v1/vehicles`, (route) => route.fulfill({ json: [vehicle] }));
   await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
   await page.routeWebSocket(`ws://localhost:5173/ws`, (ws) =>

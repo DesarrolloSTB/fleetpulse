@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@fleetpulse/ui";
 import type { VehicleInput } from "../../model/vehicle";
@@ -12,12 +12,7 @@ export interface AddVehicleFormProps {
 
 const DEVICE_TYPES = [
   { value: "GT06", label: "WanWay GS10G" },
-  { value: "PHONE", label: "Phone (Personal only)" },
-];
-const OWNERSHIPS = [
-  { value: "BOUGHT", label: "Bought" },
-  { value: "RENTED", label: "Rented" },
-  { value: "CUSTOMER", label: "Customer's own" },
+  { value: "PHONE", label: "Phone" },
 ];
 
 function errorMessage(error: unknown): string {
@@ -41,6 +36,7 @@ function errorMessage(error: unknown): string {
 // View: side panel of Figma screen 11b. On success it refreshes the vehicle list and closes.
 export function AddVehicleForm({ accessToken, onClose }: AddVehicleFormProps) {
   const queryClient = useQueryClient();
+  const [type, setType] = useState("GT06");
   const mutation = useMutation({
     mutationFn: (input: VehicleInput) => createVehicle(accessToken, input),
     onSuccess: async () => {
@@ -59,7 +55,8 @@ export function AddVehicleForm({ accessToken, onClose }: AddVehicleFormProps) {
       device: {
         imei: value("imei"),
         type: value("type") as VehicleInput["device"]["type"],
-        ownership: value("ownership") as VehicleInput["device"]["ownership"],
+        // Confluence 1.4: every GPS is bought from FleetPulse, so there is nothing to choose.
+        ownership: "BOUGHT",
       },
     });
   }
@@ -77,7 +74,7 @@ export function AddVehicleForm({ accessToken, onClose }: AddVehicleFormProps) {
       </label>
       <label>
         GPS device
-        <select name="type">
+        <select name="type" onChange={(event) => setType(event.target.value)}>
           {DEVICE_TYPES.map(({ value, label }) => (
             <option key={value} value={value}>
               {label}
@@ -89,16 +86,12 @@ export function AddVehicleForm({ accessToken, onClose }: AddVehicleFormProps) {
         IMEI of the GPS device
         <input name="imei" required maxLength={20} inputMode="numeric" />
       </label>
-      <label>
-        GPS origin
-        <select name="ownership">
-          {OWNERSHIPS.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
+      {type !== "PHONE" && (
+        <label>
+          GPS origin
+          <input value="Bought from FleetPulse" readOnly />
+        </label>
+      )}
       {mutation.isError && (
         <p className="fp-panel__error" role="alert">
           {errorMessage(mutation.error)}
