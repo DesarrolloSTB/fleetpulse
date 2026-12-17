@@ -1,0 +1,143 @@
+package com.fleetpulse.coreapi.application.usecase;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
+import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason;
+import com.fleetpulse.coreapi.domain.account.Account;
+import com.fleetpulse.coreapi.domain.account.AccountStatus;
+import com.fleetpulse.coreapi.domain.account.Plan;
+import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
+import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/** FTW-192: PUT /v1/vehicles/{id} business rules. */
+class UpdateVehicleUseCaseTest {
+
+    private static final UUID ACCOUNT = UUID.randomUUID();
+    private static final UUID OTHER_ACCOUNT = UUID.randomUUID();
+    private static final UUID VEHICLE_1 = UUID.randomUUID();
+    private static final UUID VEHICLE_2 = UUID.randomUUID();
+    private static final UUID OTHER_VEHICLE = UUID.randomUUID();
+    private static final UUID OWN_USER = UUID.randomUUID();
+
+    private final FakeRegistry registry = new FakeRegistry();
+
+    @BeforeEach
+    void setUp() {
+        registry.vehicles.put(VEHICLE_1, new Stored(ACCOUNT, "A-001", null));
+        registry.vehicles.put(VEHICLE_2, new Stored(ACCOUNT, "A-002", "350000000000002"));
+        registry.vehicles.put(OTHER_VEHICLE, new Stored(OTHER_ACCOUNT, "B-001", "350000000000003"));
+    }
+
+    @Test
+    void enteringImeiChangesStatusToInstalled() {
+        VehicleSummary updated = useCase().update("admin", VEHICLE_1,
+                new NewVehicle("A-001", VehicleType.CAR, "Corolla", OWN_USER, null, "350000000000001", "GT06"));
+
+        assertThat(updated.type()).isEqualTo(VehicleType.CAR);
+        assertThat(updated.device().imei()).isEqualTo("350000000000001");
+        assertThat(updated.device().installationStatus()).isEqualTo("INSTALLED");
+    }
+
+    @Test
+    void vehicleOfAnotherAccountIsRejectedAsNotFound() {
+        assertRejected(OTHER_VEHICLE, vehicle("B-001", "999"), Reason.VEHICLE_NOT_FOUND);
+    }
+
+    @Test
+    void duplicatePlateInSameAccountOrDuplicateImeiIsRejected() {
+        assertRejected(VEHICLE_1, vehicle("A-002", "999"), Reason.PLATE_TAKEN);
+        assertRejected(VEHICLE_1, vehicle("A-001", "350000000000003"), Reason.IMEI_TAKEN);
+    }
+
+    @Test
+    void samePlateInAnotherAccountIsAllowed() {
+        VehicleSummary updated = useCase().update("admin", VEHICLE_1, vehicle("B-001", "350000000000001"));
+
+        assertThat(updated.plate()).isEqualTo("B-001");
+    }
+
+    private void assertRejected(UUID vehicleId, NewVehicle input, Reason reason) {
+        assertThatThrownBy(() -> useCase().update("admin", vehicleId, input))
+                .isInstanceOfSatisfying(VehicleRegistrationRejected.class,
+                        r -> assertThat(r.reason()).isEqualTo(reason));
+    }
+
+    private UpdateVehicleUseCase useCase() {
+        Account account = new Account(ACCOUNT, Plan.FLEET, AccountStatus.ACTIVE);
+        return new UpdateVehicleUseCase(subject -> Optional.of(account), registry);
+    }
+
+    private static NewVehicle vehicle(String plate, String imei) {
+        return new NewVehicle(plate, VehicleType.TRUCK, "Hino", null, null, imei, "GT06");
+    }
+
+    private record Stored(UUID accountId, String plate, String imei) {
+    }
+
+    private static final class FakeRegistry implements VehicleRegistryPort {
+        final Map<UUID, Stored> vehicles = new HashMap<>();
+
+        @Override
+        public int countByAccount(UUID accountId) {
+            return (int) vehicles.values().stream().filter(v -> v.accountId().equals(accountId)).count();
+        }
+
+        @Override
+        public boolean plateExistsInAccount(UUID accountId, String plate) {
+            return vehicles.values().stream()
+                    .anyMatch(v -> v.accountId().equals(accountId) && v.plate().equals(plate));
+        }
+
+        @Override
+        public boolean plateExistsInAccountExcluding(UUID accountId, String plate, UUID excludeVehicleId) {
+            return vehicles.entrySet().stream()
+                    .anyMatch(e -> !e.getKey().equals(excludeVehicleId)
+                            && e.getValue().accountId().equals(accountId)
+                            && e.getValue().plate().equals(plate));
+        }
+
+        @Override
+        public boolean imeiExists(String imei) {
+            return vehicles.values().stream().anyMatch(v -> imei.equals(v.imei()));
+        }
+
+        @Override
+        public boolean imeiExistsExcluding(String imei, UUID excludeVehicleId) {
+            return vehicles.entrySet().stream()
+                    .anyMatch(e -> !e.getKey().equals(excludeVehicleId) && imei.equals(e.getValue().imei()));
+        }
+
+        @Override
+        public boolean isUserOfAccount(UUID userId, UUID accountId) {
+            return OWN_USER.equals(userId) && ACCOUNT.equals(accountId);
+        }
+
+        @Override
+        public boolean existsInAccount(UUID vehicleId, UUID accountId) {
+            Stored s = vehicles.get(vehicleId);
+            return s != null && s.accountId().equals(accountId);
+        }
+
+        @Override
+        public VehicleSummary save(UUID accountId, NewVehicle v) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public VehicleSummary update(UUID accountId, UUID vehicleId, NewVehicle v) {
+            vehicles.put(vehicleId, new Stored(accountId, v.plate(), v.imei()));
+            return new VehicleSummary(vehicleId, v.plate(), v.type(), v.model(), v.driverId(), v.ownerId(),
+                    new GpsDeviceInfo(v.imei(), v.deviceType(), v.installationStatus()));
+        }
+    }
+}

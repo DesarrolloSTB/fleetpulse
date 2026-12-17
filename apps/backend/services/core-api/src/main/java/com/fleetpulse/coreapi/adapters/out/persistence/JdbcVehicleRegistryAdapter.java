@@ -24,9 +24,20 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
     }
 
     @Override
-    public boolean plateExists(String plate) {
-        return jdbc.sql("SELECT COUNT(*) FROM vehicle WHERE plate = :plate")
-                .param("plate", plate).query(Integer.class).single() > 0;
+    public boolean plateExistsInAccount(UUID accountId, String plate) {
+        return jdbc.sql("SELECT COUNT(*) FROM vehicle WHERE account_id = :accountId AND plate = :plate")
+                .param("accountId", accountId).param("plate", plate).query(Integer.class).single() > 0;
+    }
+
+    @Override
+    public boolean plateExistsInAccountExcluding(UUID accountId, String plate, UUID excludeVehicleId) {
+        return jdbc.sql("""
+                SELECT COUNT(*) FROM vehicle
+                WHERE account_id = :accountId AND plate = :plate AND id <> :excludeVehicleId
+                """)
+                .param("accountId", accountId).param("plate", plate)
+                .param("excludeVehicleId", excludeVehicleId)
+                .query(Integer.class).single() > 0;
     }
 
     @Override
@@ -36,9 +47,22 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
     }
 
     @Override
+    public boolean imeiExistsExcluding(String imei, UUID excludeVehicleId) {
+        return jdbc.sql("SELECT COUNT(*) FROM gps_device WHERE imei = :imei AND vehicle_id <> :excludeVehicleId")
+                .param("imei", imei).param("excludeVehicleId", excludeVehicleId)
+                .query(Integer.class).single() > 0;
+    }
+
+    @Override
     public boolean isUserOfAccount(UUID userId, UUID accountId) {
         return jdbc.sql("SELECT COUNT(*) FROM user_profile WHERE id = :userId AND account_id = :accountId")
                 .param("userId", userId).param("accountId", accountId).query(Integer.class).single() > 0;
+    }
+
+    @Override
+    public boolean existsInAccount(UUID vehicleId, UUID accountId) {
+        return jdbc.sql("SELECT COUNT(*) FROM vehicle WHERE id = :vehicleId AND account_id = :accountId")
+                .param("vehicleId", vehicleId).param("accountId", accountId).query(Integer.class).single() > 0;
     }
 
     /** A new vehicle starts with the engine off and the doors locked, until the device reports. */
@@ -47,22 +71,60 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
     public VehicleSummary save(UUID accountId, NewVehicle vehicle) {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
-                INSERT INTO vehicle (id, account_id, driver_id, owner_id, plate, model, engine_state, doors_state)
-                VALUES (:id, :accountId, :driverId, :ownerId, :plate, :model, 'OFF', 'LOCKED')
+                INSERT INTO vehicle (id, account_id, driver_id, owner_id, plate, type, model, engine_state, doors_state)
+                VALUES (:id, :accountId, :driverId, :ownerId, :plate, :type, :model, 'OFF', 'LOCKED')
                 """)
                 .param("id", id).param("accountId", accountId)
                 .param("driverId", vehicle.driverId()).param("ownerId", vehicle.ownerId())
-                .param("plate", vehicle.plate()).param("model", vehicle.model())
+                .param("plate", vehicle.plate()).param("type", vehicle.type().name())
+                .param("model", vehicle.model())
                 .update();
         jdbc.sql("""
-                INSERT INTO gps_device (vehicle_id, imei, type, ownership, installation_status)
-                VALUES (:vehicleId, :imei, :type, :ownership, :status)
+                INSERT INTO gps_device (vehicle_id, imei, type, installation_status)
+                VALUES (:vehicleId, :imei, :type, :status)
                 """)
                 .param("vehicleId", id).param("imei", vehicle.imei()).param("type", vehicle.deviceType())
-                .param("ownership", vehicle.ownership()).param("status", vehicle.installationStatus())
+                .param("status", vehicle.installationStatus())
                 .update();
-        return new VehicleSummary(id, vehicle.plate(), vehicle.model(), vehicle.driverId(), vehicle.ownerId(),
-                new GpsDeviceInfo(vehicle.imei(), vehicle.deviceType(), vehicle.ownership(),
-                        vehicle.installationStatus()));
+        return toSummary(id, vehicle);
+    }
+
+    @Override
+    @Transactional
+    public VehicleSummary update(UUID accountId, UUID vehicleId, NewVehicle vehicle) {
+        jdbc.sql("""
+                UPDATE vehicle
+                SET driver_id = :driverId, owner_id = :ownerId, plate = :plate, type = :type, model = :model
+                WHERE id = :vehicleId AND account_id = :accountId
+                """)
+                .param("driverId", vehicle.driverId()).param("ownerId", vehicle.ownerId())
+                .param("plate", vehicle.plate()).param("type", vehicle.type().name())
+                .param("model", vehicle.model())
+                .param("vehicleId", vehicleId).param("accountId", accountId)
+                .update();
+        int updatedDevice = jdbc.sql("""
+                UPDATE gps_device
+                SET imei = :imei, type = :type, installation_status = :status
+                WHERE vehicle_id = :vehicleId
+                """)
+                .param("imei", vehicle.imei()).param("type", vehicle.deviceType())
+                .param("status", vehicle.installationStatus()).param("vehicleId", vehicleId)
+                .update();
+        if (updatedDevice == 0) {
+            jdbc.sql("""
+                    INSERT INTO gps_device (vehicle_id, imei, type, installation_status)
+                    VALUES (:vehicleId, :imei, :type, :status)
+                    """)
+                    .param("vehicleId", vehicleId).param("imei", vehicle.imei()).param("type", vehicle.deviceType())
+                    .param("status", vehicle.installationStatus())
+                    .update();
+        }
+        return toSummary(vehicleId, vehicle);
+    }
+
+    private static VehicleSummary toSummary(UUID id, NewVehicle vehicle) {
+        return new VehicleSummary(id, vehicle.plate(), vehicle.type(), vehicle.model(),
+                vehicle.driverId(), vehicle.ownerId(),
+                new GpsDeviceInfo(vehicle.imei(), vehicle.deviceType(), vehicle.installationStatus()));
     }
 }

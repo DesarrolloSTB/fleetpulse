@@ -4,6 +4,7 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.GpsDevice;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.LiveState;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleType;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleWithLiveState;
@@ -19,7 +20,8 @@ final class VehicleMapper {
 
     static Vehicle toVehicle(VehicleWithLiveState item) {
         var vehicle = item.vehicle();
-        return new Vehicle(vehicle.plate(), vehicle.model(), toDevice(vehicle.device()))
+        return new Vehicle(vehicle.plate(), VehicleType.fromValue(vehicle.type().name()),
+                vehicle.model(), toDevice(vehicle.device()))
                 .id(vehicle.id())
                 .driverId(vehicle.driverId())
                 .ownerId(vehicle.ownerId())
@@ -38,13 +40,19 @@ final class VehicleMapper {
 
     static NewVehicle toNewVehicle(VehicleInput input) {
         GpsDevice device = input.getDevice();
-        return new NewVehicle(input.getPlate(), input.getModel(), input.getDriverId(), input.getOwnerId(),
-                device.getImei(), device.getType().getValue(), device.getOwnership().getValue());
+        return new NewVehicle(
+                input.getPlate(),
+                com.fleetpulse.coreapi.domain.vehicle.VehicleType.valueOf(input.getType().getValue()),
+                input.getModel(),
+                input.getDriverId(),
+                input.getOwnerId(),
+                device.getImei(),
+                device.getType().getValue());
     }
 
     private static GpsDevice toDevice(GpsDeviceInfo device) {
-        return new GpsDevice(device.imei(), GpsDevice.TypeEnum.fromValue(device.type()),
-                GpsDevice.OwnershipEnum.fromValue(device.ownership()))
+        return new GpsDevice(GpsDevice.TypeEnum.fromValue(device.type()))
+                .imei(device.imei())
                 .installationStatus(GpsDevice.InstallationStatusEnum.fromValue(device.installationStatus()));
     }
 

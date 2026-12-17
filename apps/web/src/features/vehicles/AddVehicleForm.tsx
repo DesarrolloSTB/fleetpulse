@@ -51,12 +51,11 @@ export function AddVehicleForm({ accessToken, onClose }: AddVehicleFormProps) {
     const value = (name: string) => String(form.get(name)).trim();
     mutation.mutate({
       plate: value("plate"),
+      type: "TRUCK",
       model: value("model"),
       device: {
         imei: value("imei"),
         type: value("type") as VehicleInput["device"]["type"],
-        // Confluence 1.4: every GPS is bought from FleetPulse, so there is nothing to choose.
-        ownership: "BOUGHT",
       },
     });
   }

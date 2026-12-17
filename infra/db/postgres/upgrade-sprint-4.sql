@@ -17,4 +17,20 @@ ALTER TABLE sos_event DROP CONSTRAINT IF EXISTS sos_event_source_check;
 UPDATE sos_event SET source = 'GT06' WHERE source = 'COBAN';
 ALTER TABLE sos_event ADD CONSTRAINT sos_event_source_check CHECK (source IN ('APP', 'GT06'));
 
+-- FTW-192: vehicle type (existing vehicles default to TRUCK), per-account plate uniqueness,
+-- optional IMEI and drop gps_device.ownership.
+ALTER TABLE vehicle ADD COLUMN IF NOT EXISTS type VARCHAR(20);
+UPDATE vehicle SET type = 'TRUCK' WHERE type IS NULL;
+ALTER TABLE vehicle ALTER COLUMN type SET NOT NULL;
+ALTER TABLE vehicle DROP CONSTRAINT IF EXISTS vehicle_type_check;
+ALTER TABLE vehicle ADD CONSTRAINT vehicle_type_check
+    CHECK (type IN ('CAR', 'PICKUP', 'TRUCK', 'BUS', 'MOTORCYCLE'));
+
+ALTER TABLE vehicle DROP CONSTRAINT IF EXISTS vehicle_plate_key;
+ALTER TABLE vehicle DROP CONSTRAINT IF EXISTS vehicle_account_id_plate_key;
+ALTER TABLE vehicle ADD CONSTRAINT vehicle_account_id_plate_key UNIQUE (account_id, plate);
+
+ALTER TABLE gps_device ALTER COLUMN imei DROP NOT NULL;
+ALTER TABLE gps_device DROP COLUMN IF EXISTS ownership;
+
 COMMIT;

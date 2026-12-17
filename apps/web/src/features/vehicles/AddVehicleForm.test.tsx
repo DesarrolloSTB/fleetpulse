@@ -31,14 +31,15 @@ describe("AddVehicleForm", () => {
   });
 
   it("sends the vehicle, refreshes the list and closes", async () => {
-    createMock.mockResolvedValue({ plate: "PBA-5678", model: "Hino 500", device: { imei: "1", type: "GT06", ownership: "BOUGHT" } });
+    createMock.mockResolvedValue({ plate: "PBA-5678", type: "TRUCK", model: "Hino 500", device: { imei: "1", type: "GT06" } });
     const { onClose, invalidate } = fillAndSend();
 
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(createMock).toHaveBeenCalledWith("t", {
       plate: "PBA-5678",
+      type: "TRUCK",
       model: "Hino 500",
-      device: { imei: "864512043218876", type: "GT06", ownership: "BOUGHT" },
+      device: { imei: "864512043218876", type: "GT06" },
     });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["vehicles"] });
   });

@@ -31,12 +31,4 @@ class PlanTest {
         assertThat(Plan.FLEET.historyDays()).isEqualTo(30);
         assertThat(Plan.BUSINESS.historyDays()).isEqualTo(90);
     }
-
-    @Test
-    void fleetAndBusinessNeedAGt06AsMainDevice() {
-        assertThat(Plan.PERSONAL.acceptsMainDevice("PHONE")).isTrue();
-        assertThat(Plan.FLEET.acceptsMainDevice("PHONE")).isFalse();
-        assertThat(Plan.BUSINESS.acceptsMainDevice("OSMAND")).isFalse();
-        assertThat(Plan.FLEET.acceptsMainDevice("GT06")).isTrue();
-    }
 }

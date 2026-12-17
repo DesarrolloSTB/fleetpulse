@@ -6,7 +6,8 @@ const base: Vehicle = {
   id: "7f1c2b9e-0000-4000-8000-000000000001",
   plate: "PBA-1234",
   model: "Toyota Hilux",
-  device: { imei: "359710045678901", type: "GT06", ownership: "BOUGHT" },
+  type: "TRUCK",
+  device: { imei: "359710045678901", type: "GT06" },
 };
 
 describe("toVehicleRow", () => {

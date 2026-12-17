@@ -29,7 +29,8 @@ const vehicle: Vehicle = {
   id: ID,
   plate: "PBA-1234",
   model: "Toyota Hilux",
-  device: { imei: "359710045678901", type: "OSMAND", ownership: "BOUGHT" },
+  type: "TRUCK",
+  device: { imei: "359710045678901", type: "OSMAND" },
   live: { lat: 0, lon: 0, online: false, status: "NO_SIGNAL", recordedAt: "2026-12-10T10:00:00Z", ignition: true },
 };
 
