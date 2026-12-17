@@ -14,8 +14,8 @@ vi.mock("../../services/userService", () => ({
 }));
 vi.mock("../vehicles/useVehicleList", () => ({
   useVehicleList: () => ({
-    rows: [
-      { id: "v1", plate: "PBA-1234" },
+    data: [
+      { id: "v1", plate: "PBA-1234", driverId: "u1" },
       { id: "v2", plate: "GYE-5521" },
     ],
   }),
@@ -87,6 +87,14 @@ describe("UsersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
     expect(await screen.findByText("Zx9-new")).toBeTruthy();
+  });
+
+  // FTW-193: a vehicle has one driver, so the admin sees who drives it before choosing it.
+  it("shows the current driver beside each plate", async () => {
+    renderPage(Promise.resolve([luis]));
+    fireEvent.click(await screen.findByRole("button", { name: "Add user" }));
+    const options = screen.getByLabelText("Assigned vehicle").querySelectorAll("option");
+    expect(Array.from(options, (option) => option.textContent)).toEqual(["No vehicle", "PBA-1234 (Luis Mena)", "GYE-5521"]);
   });
 
   it("shows the API error when the email is taken", async () => {
