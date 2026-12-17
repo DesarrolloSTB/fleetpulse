@@ -10,6 +10,11 @@ output "target_group_arn" {
   value = aws_lb_target_group.this.arn
 }
 
+output "gps_public_ip" {
+  description = "A record of the GPS host in Cloudflare, in DNS only mode."
+  value       = aws_eip.gps.public_ip
+}
+
 output "rds_address" {
   value = aws_db_instance.postgres.address
 }
