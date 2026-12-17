@@ -1,11 +1,12 @@
 package com.fleetpulse.coreapi.domain.account;
 
 /**
- * Account statuses of {@code account.status} (FTW-116, US-18 #4). After the 7 days of grace the
- * account is read-only until the admin pays: reads, alerts and SOS keep working, other writes do
- * not.
+ * Account statuses of {@code account.status} (FTW-116, FTW-184, US-18 #4). After signup the
+ * account is {@code PENDING_PAYMENT} (read-only) until payment activates it. After 7 days of
+ * grace the account is read-only until the admin pays.
  */
 public enum AccountStatus {
+    PENDING_PAYMENT(false),
     ACTIVE(true),
     GRACE(true),
     READ_ONLY(false),

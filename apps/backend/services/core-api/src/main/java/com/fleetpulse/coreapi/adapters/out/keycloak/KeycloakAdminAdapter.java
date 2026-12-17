@@ -36,10 +36,19 @@ class KeycloakAdminAdapter implements IdentityProviderPort {
 
     @Override
     public String createUser(String name, String email, ManagedRole role, String temporaryPassword) {
+        return createKeycloakUser(name, email, role.name(), temporaryPassword, true);
+    }
+
+    @Override
+    public String createAdminUser(String name, String email, String password) {
+        return createKeycloakUser(name, email, "ACCOUNT_ADMIN", password, false);
+    }
+
+    private String createKeycloakUser(String name, String email, String roleName, String password, boolean temporary) {
         String token = accessToken();
         Map<String, Object> user = Map.of(
                 "username", email, "email", email, "firstName", name, "enabled", true,
-                "credentials", List.of(Map.of("type", "password", "value", temporaryPassword, "temporary", true)));
+                "credentials", List.of(Map.of("type", "password", "value", password, "temporary", temporary)));
         URI location = http.post().uri("/admin/realms/{realm}/users", keycloak.realm())
                 .headers(h -> h.setBearerAuth(token))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -52,9 +61,9 @@ class KeycloakAdminAdapter implements IdentityProviderPort {
                 .getHeaders().getLocation();
         String userId = location.getPath().substring(location.getPath().lastIndexOf('/') + 1);
         try {
-            giveRealmRole(token, userId, role);
+            giveRealmRole(token, userId, roleName);
         } catch (RuntimeException e) {
-            log.warn("Could not assign Keycloak role {} to user {}", role, userId);
+            log.warn("Could not assign Keycloak role {} to user {}", roleName, userId);
             try {
                 deleteUser(userId);
             } catch (RuntimeException cleanupFailure) {
@@ -98,8 +107,8 @@ class KeycloakAdminAdapter implements IdentityProviderPort {
                 .toBodilessEntity();
     }
 
-    private void giveRealmRole(String token, String userId, ManagedRole role) {
-        Map<?, ?> realmRole = http.get().uri("/admin/realms/{realm}/roles/{role}", keycloak.realm(), role.name())
+    private void giveRealmRole(String token, String userId, String roleName) {
+        Map<?, ?> realmRole = http.get().uri("/admin/realms/{realm}/roles/{role}", keycloak.realm(), roleName)
                 .headers(h -> h.setBearerAuth(token))
                 .retrieve()
                 .body(Map.class);

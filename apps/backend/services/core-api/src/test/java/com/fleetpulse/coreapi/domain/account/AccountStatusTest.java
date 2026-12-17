@@ -14,7 +14,8 @@ class AccountStatusTest {
     }
 
     @Test
-    void readOnlyAndCanceledAccountsMayNotWrite() {
+    void pendingPaymentReadOnlyAndCanceledAccountsMayNotWrite() {
+        assertThat(AccountStatus.PENDING_PAYMENT.allowsWrites()).isFalse();
         assertThat(AccountStatus.READ_ONLY.allowsWrites()).isFalse();
         assertThat(AccountStatus.CANCELED.allowsWrites()).isFalse();
     }

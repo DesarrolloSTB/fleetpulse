@@ -51,22 +51,29 @@ schemas:
     type: object
     properties:
       code: { $ref: '#/schemas/PlanCode' }
-      monthlyPrice: { type: number }
+      phoneMonthlyPrice: { type: number }
+      gpsMonthlyPrice: { type: number }
       maxVehicles: { type: integer }
       historyDays: { type: integer, enum: [7, 30, 90] }
   SignupInput:
     type: object
-    required: [accountName, plan, adminName, email]
+    required: [accountName, plan, adminName, email, password, gpsVehicles, phoneVehicles]
     properties:
-      accountName: { type: string, maxLength: 150 }
+      accountName: { type: string, minLength: 1, maxLength: 150 }
       plan: { $ref: '#/schemas/PlanCode' }
-      adminName: { type: string, maxLength: 150 }
-      email: { type: string, format: email }
+      adminName: { type: string, minLength: 1, maxLength: 150 }
+      email: { type: string, format: email, maxLength: 255 }
+      password: { type: string, minLength: 8, maxLength: 128 }
+      gpsVehicles: { type: integer, minimum: 0 }
+      phoneVehicles: { type: integer, minimum: 0 }
+      contactPhone: { type: string, maxLength: 30, nullable: true }
+      city: { type: string, maxLength: 100, nullable: true }
   SignupResult:
     type: object
+    required: [accountId]
     properties:
       accountId: { type: string, format: uuid }
-      checkoutUrl: { type: string, format: uri }
+      checkoutUrl: { type: string, format: uri, nullable: true }
   PaymentEvent:
     type: object
     required: [eventId, accountId, status]
@@ -75,7 +82,7 @@ schemas:
       accountId: { type: string, format: uuid }
       status: { type: string, enum: [PAID, FAILED] }
       amount: { type: number }
-  AccountStatus: { type: string, enum: [ACTIVE, GRACE, READ_ONLY, CANCELED] }
+  AccountStatus: { type: string, enum: [PENDING_PAYMENT, ACTIVE, GRACE, READ_ONLY, CANCELED] }
   Subscription:
     type: object
     properties:
