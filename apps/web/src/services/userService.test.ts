@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UserInput } from "../model/user";
 import { setApiBaseUrl } from "./apiClient";
-import { createUser, fetchMe, fetchUsers, resetUserPassword, updateUser } from "./userService";
+import { createUser, fetchMe, fetchUsers, resetUserPassword, signup, updateUser } from "./userService";
 
 const auth = { Accept: "application/json", Authorization: "Bearer t" };
 const json = { ...auth, "Content-Type": "application/json" };
@@ -56,6 +56,17 @@ describe("userService", () => {
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/users/u1/reset-password", {
       method: "POST",
       headers: auth,
+    });
+  });
+
+  it("signs up with POST /v1/signup and no token", async () => {
+    const body = { plan: "PERSONAL", accountName: "Ana", adminName: "Ana", email: "ana@mail.ec", password: "secret123", gpsVehicles: 0, phoneVehicles: 1 } as const;
+    const fetchMock = mockFetch({ accountId: "a1" });
+    await expect(signup(body)).resolves.toEqual({ accountId: "a1" });
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/signup", {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(body),
     });
   });
 });

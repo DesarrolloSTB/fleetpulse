@@ -43,7 +43,9 @@ export function apiDelete<T>(path: string, accessToken: string): Promise<T> {
 
 async function request<T>(method: string, path: string, accessToken: string, body?: unknown): Promise<T> {
   const url = `${baseUrl}${path}`;
-  const headers: Record<string, string> = { Accept: "application/json", Authorization: `Bearer ${accessToken}` };
+  const headers: Record<string, string> = { Accept: "application/json" };
+  // Public calls (sign-up) have no token.
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   const init: RequestInit = { headers };
   if (method !== "GET") init.method = method;
   if (body !== undefined) {

@@ -76,6 +76,15 @@ describe("App", () => {
     expect(session.signOut).toHaveBeenCalledOnce();
   });
 
+  it("an unpaid account sees only Complete your payment and Logout (FTW-185)", async () => {
+    current = signedIn;
+    renderApp({ ...admin, accountStatus: "PENDING_PAYMENT" });
+    expect(await screen.findByRole("heading", { name: "Complete your payment" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Logout" }));
+    expect(session.signOut).toHaveBeenCalledOnce();
+  });
+
   // One row per line of the FTW-182 table: home page, menu and fleet counters.
   it.each([
     ["admin Fleet", { role: "ACCOUNT_ADMIN", plan: "FLEET" }, "Live map", ["Live map", "Vehicles", "Users"], true],
