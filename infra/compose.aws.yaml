@@ -79,8 +79,8 @@ services:
     environment: !override
       <<: [*datasource, *redis]
       SPRING_PROFILES_ACTIVE: "${APP_ENV:?Define APP_ENV}"
-      SPRING_DATA_MONGODB_URI: "${MONGODB_URI:?Define MONGODB_URI}"
-      SPRING_DATA_MONGODB_DATABASE: fleetpulse
+      SPRING_MONGODB_URI: "${MONGODB_URI:?Define MONGODB_URI}"
+      SPRING_MONGODB_DATABASE: fleetpulse
       RETENTION_DAYS_OVERRIDE: "${RETENTION_DAYS_OVERRIDE:-}"
       COBAN_PORT: "5001"
       TZ: "${TZ:-America/Guayaquil}"
