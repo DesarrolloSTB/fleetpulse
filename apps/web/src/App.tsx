@@ -118,6 +118,8 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn }: VehiclesPagePr
         rows={vehicles.rows}
         connected={connected}
         role={me.role}
+        canShareLinks={me.canShareLinks}
+        accessToken={accessToken}
         query={query}
         onRetry={vehicles.retry}
         onSignIn={onSignIn}

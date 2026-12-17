@@ -27,6 +27,9 @@ export interface LiveMapPageProps {
   rows: VehicleRow[];
   connected: boolean;
   role: Role | null;
+  /** From GET /v1/me (FTW-180): gates the Share button of the detail panel (FTW-181). */
+  canShareLinks: boolean;
+  accessToken: string;
   /** Plate search of the top bar (Figma screen 4). */
   query: string;
   onRetry: () => void;
@@ -34,7 +37,7 @@ export interface LiveMapPageProps {
 }
 
 // View model of the live map screen: the selected vehicle, and what the list shows (FTW-178).
-export function LiveMapPage({ state, rows, connected, role, query, onRetry, onSignIn }: LiveMapPageProps) {
+export function LiveMapPage({ state, rows, connected, role, canShareLinks, accessToken, query, onRetry, onSignIn }: LiveMapPageProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<SignalFilter>("all");
 
@@ -88,7 +91,13 @@ export function LiveMapPage({ state, rows, connected, role, query, onRetry, onSi
       </aside>
       <LiveMapView rows={visible} connected={connected} selectedId={selectedId} onSelect={setSelectedId} />
       {selected !== null && (
-        <VehicleDetailPanel row={selected} role={role} onClose={() => setSelectedId(null)} />
+        <VehicleDetailPanel
+          row={selected}
+          role={role}
+          canShareLinks={canShareLinks}
+          accessToken={accessToken}
+          onClose={() => setSelectedId(null)}
+        />
       )}
     </div>
   );
