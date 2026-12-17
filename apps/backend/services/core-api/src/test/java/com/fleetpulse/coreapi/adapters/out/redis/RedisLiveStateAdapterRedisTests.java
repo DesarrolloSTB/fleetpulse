@@ -66,12 +66,12 @@ class RedisLiveStateAdapterRedisTests {
         UUID vehicle = UUID.randomUUID();
         writeState(vehicle, Map.of(
                 "lat", "-0.224167", "lng", "-78.493333", "speed", "47.2",
-                "heading", "180", "last_seen", "2026-12-10T11:59:45Z"));
+                "heading", "180", "ignition", "true", "last_seen", "2026-12-10T11:59:45Z"));
 
         Optional<LiveState> state = adapter.findLiveState(vehicle, NOW);
 
         assertThat(state).contains(new LiveState(
-                -0.224167, -78.493333, 47.2, 180.0, Instant.parse("2026-12-10T11:59:45Z"), true));
+                -0.224167, -78.493333, 47.2, 180.0, true, Instant.parse("2026-12-10T11:59:45Z"), true));
     }
 
     /** The adapter marks a vehicle online only when its last position is under 30 seconds old. */
@@ -89,7 +89,7 @@ class RedisLiveStateAdapterRedisTests {
     }
 
     @Test
-    void speedAndHeadingAreOptional() {
+    void speedHeadingAndIgnitionAreOptional() {
         UUID vehicle = UUID.randomUUID();
         writeState(vehicle, Map.of("lat", "1.5", "lng", "2.5", "last_seen", "2026-12-10T11:59:50Z"));
 
@@ -97,6 +97,7 @@ class RedisLiveStateAdapterRedisTests {
 
         assertThat(state.speed()).isNull();
         assertThat(state.heading()).isNull();
+        assertThat(state.ignition()).isNull();
         assertThat(state.lat()).isEqualTo(1.5);
         assertThat(state.lon()).isEqualTo(2.5);
     }
