@@ -82,7 +82,7 @@ describe("App", () => {
     ["admin Business", { role: "ACCOUNT_ADMIN", plan: "BUSINESS" }, "Live map", ["Live map", "Vehicles", "Users"], true],
     ["admin Personal", { role: "ACCOUNT_ADMIN", plan: "PERSONAL" }, "Live map", ["Live map", "Vehicles"], false],
     ["vehicle owner", { role: "VEHICLE_OWNER", plan: "FLEET" }, "Live map", ["Live map", "My vehicles"], false],
-    ["driver", { role: "DRIVER", plan: "FLEET" }, "My vehicle", ["My vehicle"], false],
+    ["driver", { role: "DRIVER", plan: "FLEET" }, "My vehicle", ["My vehicle", "Account"], false],
   ] as const)("%s: home, menu and counters", async (_, who, title, items, withCounters) => {
     current = signedIn;
     renderApp({ ...admin, ...who });
