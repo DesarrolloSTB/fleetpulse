@@ -46,7 +46,7 @@ if (!existing.includes("positions")) {
           heading: { bsonType: ["double", "int", "null"] },
           ignition: { bsonType: ["bool", "null"] },
           battery: { bsonType: ["double", "int", "null"] },
-          source: { enum: ["PHONE", "GPS_DEVICE", "GT06", "COBAN", "OSMAND"] }
+          source: { enum: ["PHONE", "GPS_DEVICE", "GT06", "OSMAND"] }
         }
       }
     }

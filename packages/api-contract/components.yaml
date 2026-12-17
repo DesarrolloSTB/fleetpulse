@@ -141,7 +141,7 @@ schemas:
     required: [imei, type, ownership]
     properties:
       imei: { type: string, minLength: 1, maxLength: 20 }
-      type: { type: string, enum: [GT06, COBAN, PHONE, OSMAND] }
+      type: { type: string, enum: [GT06, PHONE, OSMAND] }
       ownership: { type: string, enum: [BOUGHT, RENTED, CUSTOMER] }
       installationStatus: { type: string, enum: [PENDING, INSTALLED], readOnly: true }
   VehicleInput:

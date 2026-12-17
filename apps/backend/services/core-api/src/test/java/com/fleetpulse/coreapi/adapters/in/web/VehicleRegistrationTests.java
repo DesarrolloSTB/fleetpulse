@@ -107,6 +107,12 @@ class VehicleRegistrationTests {
     }
 
     @Test
+    void unknownDeviceTypeGets400() throws Exception {
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "350000000000099", "COBAN", null))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void driverOfAnotherAccountGets400() throws Exception {
         postAs("admin-b", "ACCOUNT_ADMIN", vehicle("PBA-1234", "350000000000099", "GT06", fixtures.driverA.toString()))
                 .andExpect(status().isBadRequest())
