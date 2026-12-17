@@ -118,6 +118,8 @@ export function App() {
     queryKey: ["me"],
     queryFn: () => fetchMe(session.accessToken ?? ""),
     enabled: session.accessToken !== null,
+    // Role and plan do not change during the session: no refetch on focus or remount.
+    staleTime: Infinity,
   });
 
   if (session.status === "error") {
@@ -132,7 +134,8 @@ export function App() {
       </main>
     );
   }
-  if (me.isError) {
+  // Only when the first load fails: a later failed refetch keeps the data already on screen.
+  if (me.isLoadingError) {
     return (
       <main className="fp-splash">
         <div>
