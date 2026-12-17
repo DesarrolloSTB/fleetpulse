@@ -37,9 +37,9 @@ public enum Plan {
         return maxVehicles.isEmpty() || vehicleCount < maxVehicles.getAsInt();
     }
 
-    /** Fleet and Business need a Coban as the main device; Personal may use any (US-03 #4). */
+    /** Fleet and Business need a GT06 tracker as the main device; Personal may use any (US-03 #4). */
     public boolean acceptsMainDevice(String deviceType) {
-        return this == PERSONAL || "COBAN".equals(deviceType);
+        return this == PERSONAL || "GT06".equals(deviceType);
     }
 
     /** Only Fleet and Business have drivers and vehicle owners; Personal has one user (US-04 #5). */

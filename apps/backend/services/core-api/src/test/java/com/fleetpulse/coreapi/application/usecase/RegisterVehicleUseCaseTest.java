@@ -28,8 +28,8 @@ class RegisterVehicleUseCaseTest {
     private final FakeRegistry registry = new FakeRegistry();
 
     @Test
-    void savesACobanVehicleInTheAccountOfTheAdmin() {
-        VehicleSummary saved = useCase(Plan.FLEET).register("admin", vehicle("PBA-1", "111", "COBAN", OWN_USER));
+    void savesAGt06VehicleInTheAccountOfTheAdmin() {
+        VehicleSummary saved = useCase(Plan.FLEET).register("admin", vehicle("PBA-1", "111", "GT06", OWN_USER));
 
         assertThat(saved.plate()).isEqualTo("PBA-1");
         assertThat(saved.device().installationStatus()).isEqualTo("PENDING");
@@ -52,7 +52,7 @@ class RegisterVehicleUseCaseTest {
     void fleetAccountCannotAddA26thVehicle() {
         registry.count = 25;
 
-        assertThatThrownBy(() -> useCase(Plan.FLEET).register("admin", vehicle("PBA-1", "111", "COBAN", null)))
+        assertThatThrownBy(() -> useCase(Plan.FLEET).register("admin", vehicle("PBA-1", "111", "GT06", null)))
                 .isInstanceOfSatisfying(VehicleRegistrationRejected.class, rejection -> {
                     assertThat(rejection.reason()).isEqualTo(Reason.PLAN_LIMIT_REACHED);
                     assertThat(rejection.details()).containsEntry("maxVehicles", 25);
@@ -64,7 +64,7 @@ class RegisterVehicleUseCaseTest {
     void businessAccountCannotAddA101stVehicle() {
         registry.count = 100;
 
-        assertThatThrownBy(() -> useCase(Plan.BUSINESS).register("admin", vehicle("PBA-1", "111", "COBAN", null)))
+        assertThatThrownBy(() -> useCase(Plan.BUSINESS).register("admin", vehicle("PBA-1", "111", "GT06", null)))
                 .isInstanceOfSatisfying(VehicleRegistrationRejected.class, rejection -> {
                     assertThat(rejection.reason()).isEqualTo(Reason.PLAN_LIMIT_REACHED);
                     assertThat(rejection.details()).containsEntry("maxVehicles", 100);
@@ -73,7 +73,7 @@ class RegisterVehicleUseCaseTest {
     }
 
     @Test
-    void fleetAccountNeedsACoban() {
+    void fleetAccountNeedsAGt06() {
         assertRejected(Plan.FLEET, vehicle("PBA-1", "111", "PHONE", null), Reason.DEVICE_NOT_ALLOWED);
     }
 
@@ -82,20 +82,20 @@ class RegisterVehicleUseCaseTest {
         registry.plates.add("PBA-1");
         registry.imeis.add("222");
 
-        assertRejected(Plan.FLEET, vehicle("PBA-1", "111", "COBAN", null), Reason.PLATE_TAKEN);
-        assertRejected(Plan.FLEET, vehicle("PBA-2", "222", "COBAN", null), Reason.IMEI_TAKEN);
+        assertRejected(Plan.FLEET, vehicle("PBA-1", "111", "GT06", null), Reason.PLATE_TAKEN);
+        assertRejected(Plan.FLEET, vehicle("PBA-2", "222", "GT06", null), Reason.IMEI_TAKEN);
     }
 
     @Test
     void driverFromAnotherAccountIsRejected() {
-        assertRejected(Plan.FLEET, vehicle("PBA-1", "111", "COBAN", UUID.randomUUID()), Reason.UNKNOWN_USER);
+        assertRejected(Plan.FLEET, vehicle("PBA-1", "111", "GT06", UUID.randomUUID()), Reason.UNKNOWN_USER);
     }
 
     @Test
     void userWithoutAccountIsRejected() {
         RegisterVehicleUseCase useCase = new RegisterVehicleUseCase(subject -> Optional.empty(), registry);
 
-        assertThatThrownBy(() -> useCase.register("nobody", vehicle("PBA-1", "111", "COBAN", null)))
+        assertThatThrownBy(() -> useCase.register("nobody", vehicle("PBA-1", "111", "GT06", null)))
                 .isInstanceOfSatisfying(VehicleRegistrationRejected.class,
                         rejection -> assertThat(rejection.reason()).isEqualTo(Reason.NO_ACCOUNT));
     }

@@ -84,17 +84,17 @@ class VehicleShareLinksTests {
 
         jdbc.sql("INSERT INTO vehicle VALUES (?, ?, 'A-001', 'Hino', ?, NULL)")
                 .params(VEHICLE_A1, ACCOUNT_A, DRIVER_OK).update();
-        jdbc.sql("INSERT INTO gps_device VALUES (?, '111111111111111', 'COBAN', 'BOUGHT', 'INSTALLED')")
+        jdbc.sql("INSERT INTO gps_device VALUES (?, '111111111111111', 'GT06', 'BOUGHT', 'INSTALLED')")
                 .param(VEHICLE_A1).update();
 
         jdbc.sql("INSERT INTO vehicle VALUES (?, ?, 'B-001', 'Hino', NULL, NULL)")
                 .params(VEHICLE_B1, ACCOUNT_B).update();
-        jdbc.sql("INSERT INTO gps_device VALUES (?, '222222222222222', 'COBAN', 'BOUGHT', 'INSTALLED')")
+        jdbc.sql("INSERT INTO gps_device VALUES (?, '222222222222222', 'GT06', 'BOUGHT', 'INSTALLED')")
                 .param(VEHICLE_B1).update();
 
         jdbc.sql("INSERT INTO vehicle VALUES (?, ?, 'RO-001', 'Hino', NULL, NULL)")
                 .params(VEHICLE_RO, ACCOUNT_RO).update();
-        jdbc.sql("INSERT INTO gps_device VALUES (?, '333333333333333', 'COBAN', 'BOUGHT', 'INSTALLED')")
+        jdbc.sql("INSERT INTO gps_device VALUES (?, '333333333333333', 'GT06', 'BOUGHT', 'INSTALLED')")
                 .param(VEHICLE_RO).update();
     }
 
@@ -148,7 +148,7 @@ class VehicleShareLinksTests {
         UUID v2 = UUID.randomUUID();
         jdbc.sql("INSERT INTO vehicle VALUES (?, ?, 'A-002', 'Hino', ?, NULL)")
                 .params(v2, ACCOUNT_A, DRIVER_NO).update();
-        jdbc.sql("INSERT INTO gps_device VALUES (?, '444444444444444', 'COBAN', 'BOUGHT', 'INSTALLED')")
+        jdbc.sql("INSERT INTO gps_device VALUES (?, '444444444444444', 'GT06', 'BOUGHT', 'INSTALLED')")
                 .param(v2).update();
 
         mvc.perform(post("/api/v1/vehicles/" + v2 + "/share-links")
