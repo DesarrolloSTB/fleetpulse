@@ -4,13 +4,14 @@ import com.fleetpulse.coreapi.application.port.out.PhoneLinkPort;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
+import java.security.SecureRandom;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class JdbcPhoneLinkAdapter implements PhoneLinkPort {
+    private static final SecureRandom RANDOM = new SecureRandom();
     private final JdbcClient jdbc;
 
     public JdbcPhoneLinkAdapter(JdbcClient jdbc) {
@@ -33,7 +34,7 @@ public class JdbcPhoneLinkAdapter implements PhoneLinkPort {
         }
         jdbc.sql("DELETE FROM gps_device WHERE vehicle_id = ?").param(vehicleId).update();
         for (int attempt = 0; attempt < 5; attempt++) {
-            String imei = String.format(Locale.ROOT, "%015d", ThreadLocalRandom.current().nextLong(1_000_000_000_000_000L));
+            String imei = String.format(Locale.ROOT, "%015d", RANDOM.nextLong(1_000_000_000_000_000L));
             UUID deviceId = UUID.randomUUID();
             int inserted = jdbc.sql("""
                     INSERT INTO gps_device (id, vehicle_id, imei, type, installation_status)
