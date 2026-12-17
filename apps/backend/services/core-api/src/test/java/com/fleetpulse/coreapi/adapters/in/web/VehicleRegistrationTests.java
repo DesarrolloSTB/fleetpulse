@@ -1,9 +1,11 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -14,6 +16,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -30,6 +34,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mongodb.MongoDBContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * FTW-116, FTW-192: POST and PUT /api/v1/vehicles against the real PostgreSQL schema.
@@ -188,6 +193,45 @@ class VehicleRegistrationTests {
                 vehicle("A-001", "PICKUP", "350000000000003", "GT06", null))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("IMEI_TAKEN"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PERSONAL", "FLEET", "BUSINESS"})
+    void relinkingReplacesThePreviousPhoneAndStoresOnlyTheTokenDigest(String plan) throws Exception {
+        jdbc.sql("UPDATE account SET plan = ? WHERE id = ?").params(plan, fixtures.accountA).update();
+        var link = post("/api/v1/vehicles/{id}/phone", fixtures.vehicleA1)
+                .header("Authorization", "Bearer " + token("driver-a", "DRIVER"));
+        var json = new JsonMapper();
+        var first = json.readTree(mvc.perform(link).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString());
+        var second = json.readTree(mvc.perform(link).andExpect(status().isCreated())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andReturn().getResponse().getContentAsString());
+        String credential = second.get("trackerToken").asString();
+        assertThat(credential).isNotEqualTo(first.get("trackerToken").asString());
+        String imei = second.get("deviceId").asString();
+        assertThat(imei).matches("[0-9]{15}");
+        assertThat(jdbc.sql("""
+                SELECT count(*) FROM gps_device d JOIN phone_tracker_link l ON l.device_id = d.id
+                WHERE d.vehicle_id = ? AND d.imei = ? AND d.type = 'PHONE'
+                  AND l.linked_by = ? AND l.token_digest = digest(?, 'sha256')
+                """).params(fixtures.vehicleA1, imei, fixtures.driverA, credential).query(Integer.class).single())
+                .isEqualTo(1);
+        assertThat(jdbc.sql("SELECT count(*) FROM phone_tracker_link").query(Integer.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void linkingRequiresLoginVehicleAccessAndAWritableAccount() throws Exception {
+        var link = "/api/v1/vehicles/{id}/phone";
+        mvc.perform(post(link, fixtures.vehicleA1)).andExpect(status().isUnauthorized());
+        mvc.perform(post(link, fixtures.vehicleA2).header("Authorization", "Bearer " + token("driver-a", "DRIVER")))
+                .andExpect(status().isNotFound());
+        mvc.perform(post(link, fixtures.vehicleA1).header("Authorization", "Bearer " + token("admin-b", "ACCOUNT_ADMIN")))
+                .andExpect(status().isNotFound());
+        jdbc.sql("UPDATE account SET status = 'READ_ONLY' WHERE id = ?").param(fixtures.accountA).update();
+        mvc.perform(post(link, fixtures.vehicleA1).header("Authorization", "Bearer " + token("owner-a", "VEHICLE_OWNER")))
+                .andExpect(status().isForbidden());
+        assertThat(jdbc.sql("SELECT count(*) FROM phone_tracker_link").query(Integer.class).single()).isZero();
     }
 
     private ResultActions postAs(String subject, String role, String body) throws Exception {

@@ -69,6 +69,43 @@ vehicle:
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
 
+phone:
+  parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
+  post:
+    tags: [Vehicles]
+    operationId: linkVehiclePhone
+    summary: Link this phone to a visible vehicle
+    description: Replace the active device and revoke its previous credentials. Return the new token once.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    responses:
+      '201':
+        description: Phone linked
+        headers:
+          Cache-Control:
+            schema: { type: string, enum: [no-store] }
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceId, trackerToken]
+              properties:
+                deviceId: { type: string, pattern: '^[0-9]{15}$' }
+                trackerToken: { type: string, minLength: 1, description: Credential for the X-Tracker-Token header. }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+  delete:
+    tags: [Vehicles]
+    operationId: unlinkVehiclePhone
+    summary: Revoke the active phone link for a visible vehicle
+    description: If the vehicle has no linked phone, leave its current device unchanged and return 204.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
 live:
   parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
   get:

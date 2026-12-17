@@ -1,10 +1,12 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.VehiclesApi;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.LinkVehiclePhone201Response;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLink;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLinkInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
+import com.fleetpulse.coreapi.application.usecase.LinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase.ShareLinkRejected;
@@ -20,6 +22,7 @@ import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -36,15 +39,19 @@ class VehiclesController implements VehiclesApi {
     private final UpdateVehicleUseCase updateVehicle;
     private final ManageVehicleShareLinksUseCase shareLinks;
 
+    private final LinkVehiclePhoneUseCase phones;
+
     VehiclesController(
             ListVisibleVehiclesUseCase listVisibleVehicles,
             RegisterVehicleUseCase registerVehicle,
             UpdateVehicleUseCase updateVehicle,
-            ManageVehicleShareLinksUseCase shareLinks) {
+            ManageVehicleShareLinksUseCase shareLinks,
+            LinkVehiclePhoneUseCase phones) {
         this.listVisibleVehicles = listVisibleVehicles;
         this.registerVehicle = registerVehicle;
         this.updateVehicle = updateVehicle;
         this.shareLinks = shareLinks;
+        this.phones = phones;
     }
 
     @Override
@@ -92,6 +99,13 @@ class VehiclesController implements VehiclesApi {
             case PLATE_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The plate is already registered");
             case IMEI_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The IMEI is already registered");
         };
+    }
+
+    @Override
+    public ResponseEntity<LinkVehiclePhone201Response> linkVehiclePhone(UUID vehicleId) {
+        var credential = phones.link(CurrentUser.subject(), vehicleId).orElseThrow(VehicleNotFoundException::new);
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
+                .body(new LinkVehiclePhone201Response(credential.deviceId(), credential.trackerToken()));
     }
 
     @Override

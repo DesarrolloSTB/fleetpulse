@@ -82,8 +82,11 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
             throw new UserManagementRejected(UserManagementRejected.Reason.EMAIL_TAKEN);
         }
         String column = assignmentColumn(user.role());
-        jdbc.sql("UPDATE vehicle SET " + column + " = NULL WHERE account_id = :account AND " + column + " = :id")
-                .param("account", accountId).param("id", userId).update();
+        String unassign = "UPDATE vehicle SET " + column + " = NULL WHERE account_id = :account AND " + column + " = :id";
+        // Clearing a retained assignment would revoke its phone credential.
+        var removed = user.vehicleIds().isEmpty() ? jdbc.sql(unassign)
+                : jdbc.sql(unassign + " AND id NOT IN (:retained)").param("retained", user.vehicleIds());
+        removed.param("account", accountId).param("id", userId).update();
         assignVehicles(userId, accountId, user.role(), user.vehicleIds());
         return new ManagedUser(userId, user.name(), user.email(), user.role(),
                 user.canStopEngine(), user.canShareLinks(), user.vehicleIds());
