@@ -65,6 +65,8 @@ paths:
   # Devices: position ingestion
   /v1/tracker/{imei}/positions:
     $ref: paths/devices.yaml#/trackerPositions
+  /v1/tracker/{imei}/stop:
+    $ref: paths/devices.yaml#/trackerStop
   /osmand:
     $ref: paths/devices.yaml#/osmand
 
