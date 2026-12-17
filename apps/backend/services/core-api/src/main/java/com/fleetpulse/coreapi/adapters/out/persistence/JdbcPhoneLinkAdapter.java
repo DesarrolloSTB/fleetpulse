@@ -1,0 +1,50 @@
+package com.fleetpulse.coreapi.adapters.out.persistence;
+
+import com.fleetpulse.coreapi.application.port.out.PhoneLinkPort;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+@Repository
+public class JdbcPhoneLinkAdapter implements PhoneLinkPort {
+    private final JdbcClient jdbc;
+
+    public JdbcPhoneLinkAdapter(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    @Transactional
+    public Optional<String> link(String subject, UUID vehicleId, byte[] tokenDigest) {
+        // Lock the vehicle before replacing its device so reassignment and relinking serialize.
+        var userId = jdbc.sql("""
+                SELECT p.id FROM vehicle v JOIN user_profile p ON p.account_id = v.account_id
+                WHERE v.id = :vehicle AND p.keycloak_id = :subject
+                  AND (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'DRIVER' AND v.driver_id = p.id)
+                       OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id))
+                FOR UPDATE OF v
+                """).param("vehicle", vehicleId).param("subject", subject).query(UUID.class).optional();
+        if (userId.isEmpty()) {
+            return Optional.empty();
+        }
+        jdbc.sql("DELETE FROM gps_device WHERE vehicle_id = ?").param(vehicleId).update();
+        for (int attempt = 0; attempt < 5; attempt++) {
+            String imei = String.format(Locale.ROOT, "%015d", ThreadLocalRandom.current().nextLong(1_000_000_000_000_000L));
+            UUID deviceId = UUID.randomUUID();
+            int inserted = jdbc.sql("""
+                    INSERT INTO gps_device (id, vehicle_id, imei, type, ownership, installation_status)
+                    VALUES (?, ?, ?, 'PHONE', 'CUSTOMER', 'INSTALLED') ON CONFLICT (imei) DO NOTHING
+                    """).params(deviceId, vehicleId, imei).update();
+            if (inserted == 1) {
+                jdbc.sql("INSERT INTO phone_tracker_link (device_id, linked_by, token_digest) VALUES (?, ?, ?)")
+                        .params(deviceId, userId.get(), tokenDigest).update();
+                return Optional.of(imei);
+            }
+        }
+        throw new IllegalStateException("Could not allocate a unique phone tracker ID");
+    }
+}
