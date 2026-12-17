@@ -1,6 +1,6 @@
 ---
 import { formatGpsPrice, formatMoney, planUrl } from "../lib/format";
-import type { GpsOption, Plan, SectionHeader as Header, SiteSetting } from "../lib/types";
+import type { GpsOption, Plan, SectionHeader as Header } from "../lib/types";
 import Icon from "./Icon.astro";
 import SectionHeader from "./SectionHeader.astro";
 
@@ -9,10 +9,8 @@ interface Props {
   plans: Plan[];
   gpsTitle?: string | null;
   gpsOptions: GpsOption[];
-  /** Gives the app URL for "Choose plan" (site-setting signInUrl). */
-  site: SiteSetting | null;
 }
-const { header, plans, gpsTitle, gpsOptions, site } = Astro.props;
+const { header, plans, gpsTitle, gpsOptions } = Astro.props;
 const gpsIcon = (o: GpsOption) => (o.billing === "free" ? "smartphone" : o.billing === "once" ? "shield" : "route");
 ---
 
@@ -42,7 +40,7 @@ const gpsIcon = (o: GpsOption) => (o.billing === "free" ? "smartphone" : o.billi
                 ))}
               </ul>
               {p.ctaLabel && (
-                <a class:list={["btn", p.highlighted ? "btn--primary" : "btn--outline"]} href={planUrl(p.slug, site)}>
+                <a class:list={["btn", p.highlighted ? "btn--primary" : "btn--outline"]} href={planUrl(p.slug)}>
                   {p.ctaLabel}
                 </a>
               )}
