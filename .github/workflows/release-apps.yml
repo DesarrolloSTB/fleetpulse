@@ -18,6 +18,7 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'turbo.json'
+      - 'VERSION'
       - '.github/workflows/release-apps.yml'
   workflow_dispatch:
 
