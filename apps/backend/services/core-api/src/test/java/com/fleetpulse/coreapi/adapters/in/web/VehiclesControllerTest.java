@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
@@ -25,10 +26,10 @@ import org.springframework.web.server.ResponseStatusException;
 class VehiclesControllerTest {
 
     private final VehiclesController controller = new VehiclesController(new ListVisibleVehiclesUseCase(
-            subject -> List.of(new VehicleSummary(UUID.randomUUID(), "A-001", "Hilux", null, null,
-                    new GpsDeviceInfo("111", "PHONE", "BOUGHT", "INSTALLED"))),
+            subject -> List.of(new VehicleSummary(UUID.randomUUID(), "A-001", VehicleType.PICKUP, "Hilux", null, null,
+                    new GpsDeviceInfo("111", "PHONE", "INSTALLED"))),
             (id, now) -> Optional.empty(),
-            Clock.systemUTC()), null);
+            Clock.systemUTC()), null, null, null, null);
 
     @AfterEach
     void clearSecurityContext() {

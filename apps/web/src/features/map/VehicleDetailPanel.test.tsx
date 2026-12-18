@@ -1,0 +1,109 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Role } from "../../model/user";
+import { fetchShareLinks } from "../../services/shareLinkService";
+import type { VehicleRow } from "../vehicles/vehicleRow";
+import { VehicleDetailPanel } from "./VehicleDetailPanel";
+
+vi.mock("../../services/shareLinkService", () => ({
+  fetchShareLinks: vi.fn(),
+  createShareLink: vi.fn(),
+  revokeShareLink: vi.fn(),
+}));
+
+const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
+  id: "1",
+  plate: "PBA-1234",
+  model: "Toyota Hilux",
+  deviceType: "GT06",
+  status: "online",
+  speed: "43 km/h",
+  lastPosition: "10/12/26, 10:05 AM",
+  position: [-2.19, -79.88],
+  ignition: null,
+  ...over,
+});
+
+function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true) {
+  vi.mocked(fetchShareLinks).mockResolvedValue([]);
+  const onClose = vi.fn();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <VehicleDetailPanel
+        row={row(over)}
+        role={role}
+        canShareLinks={canShareLinks}
+        accessToken="t"
+        onClose={onClose}
+      />
+    </QueryClientProvider>,
+  );
+  return { onClose };
+}
+
+describe("VehicleDetailPanel", () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it("shows the vehicle with its status and its data", () => {
+    renderPanel();
+
+    expect(screen.getByRole("heading", { name: "PBA-1234" })).toBeTruthy();
+    const facts = screen.getAllByRole("definition").map((dd) => dd.textContent);
+    expect(facts).toEqual(["Toyota Hilux", "GT06", "43 km/h", "10/12/26, 10:05 AM", "Not available"]);
+    expect(screen.getByText("Online").closest(".fp-badge--online")?.textContent).toBe("●Online");
+  });
+
+  it.each([
+    [true, "On"],
+    [false, "Off"],
+    [null, "Not available"],
+  ])("shows the engine %s as %s", (ignition, text) => {
+    renderPanel({ ignition });
+
+    expect(screen.getByText("Engine").nextElementSibling?.textContent).toBe(text);
+  });
+
+  it("closes the panel with its close button", () => {
+    const { onClose } = renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("enables Share for a user who may share links and keeps the others as placeholders", () => {
+    renderPanel();
+
+    expect(screen.getByRole("button", { name: "Share" }).hasAttribute("disabled")).toBe(false);
+    for (const name of ["History", "Alerts", "Statistics"]) {
+      expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(true);
+    }
+  });
+
+  it("hides Share when /v1/me says the user may not share links", () => {
+    renderPanel({}, "ACCOUNT_ADMIN", false);
+
+    expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Alerts" })).toBeTruthy();
+  });
+
+  it("opens the share dialog of the vehicle", async () => {
+    renderPanel();
+
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+
+    expect(await screen.findByRole("dialog", { name: "Share PBA-1234" })).toBeTruthy();
+  });
+
+  it("hides History and Statistics from a driver but keeps its Share", () => {
+    renderPanel({}, "DRIVER");
+
+    expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Alerts" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "History" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Statistics" })).toBeNull();
+  });
+});

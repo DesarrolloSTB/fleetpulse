@@ -1,0 +1,95 @@
+import { useState } from "react";
+import { StatusBadge } from "@fleetpulse/ui";
+import type { Role } from "../../model/user";
+import { engineText, type VehicleRow } from "../vehicles/vehicleRow";
+import { ShareDialog } from "./ShareDialog";
+
+export interface VehicleDetailPanelProps {
+  row: VehicleRow;
+  /** From GET /v1/me (FTW-182). */
+  role: Role | null;
+  /** From GET /v1/me (FTW-180): gates the Share button of the dialog (FTW-181). */
+  canShareLinks: boolean;
+  accessToken: string;
+  onClose: () => void;
+}
+
+interface PanelAction {
+  label: string;
+  /** Hidden for a driver: those screens list the whole account. */
+  hiddenForDriver?: boolean;
+}
+
+// Placeholders of the Figma summary menu; each one arrives with its own task.
+const ACTIONS: readonly PanelAction[] = [
+  { label: "History", hiddenForDriver: true },
+  { label: "Alerts" },
+  { label: "Statistics", hiddenForDriver: true },
+];
+
+// View: summary of the selected vehicle (Figma "Web · 5 Vehicle detail – Summary"). Read only,
+// except Share, which opens the share dialog when the user may share links (FTW-181).
+export function VehicleDetailPanel({ row, role, canShareLinks, accessToken, onClose }: VehicleDetailPanelProps) {
+  const [sharing, setSharing] = useState(false);
+  const actions = ACTIONS.filter((action) => !(action.hiddenForDriver && role === "DRIVER"));
+  return (
+    <aside className="fp-vehicle-panel" aria-label={`Vehicle ${row.plate}`}>
+      <header className="fp-vehicle-panel__head">
+        <h2 className="fp-vehicle-panel__title">{row.plate}</h2>
+        <StatusBadge status={row.status} />
+        <button type="button" className="fp-vehicle-panel__close" aria-label="Close" onClick={onClose}>
+          ×
+        </button>
+      </header>
+      <dl className="fp-vehicle-panel__facts">
+        <div>
+          <dt>Model</dt>
+          <dd>{row.model}</dd>
+        </div>
+        <div>
+          <dt>Device</dt>
+          <dd>{row.deviceType}</dd>
+        </div>
+        <div>
+          <dt>Speed</dt>
+          <dd>{row.speed}</dd>
+        </div>
+        <div>
+          <dt>Last position</dt>
+          <dd>{row.lastPosition}</dd>
+        </div>
+        <div>
+          <dt>Engine</dt>
+          <dd>{engineText(row.ignition)}</dd>
+        </div>
+      </dl>
+      <ul className="fp-vehicle-panel__menu">
+        {/* Only with "Can share links" (GET /v1/me); the API checks it again. */}
+        {canShareLinks && (
+          <li>
+            <button type="button" className="fp-vehicle-panel__action" onClick={() => setSharing(true)}>
+              Share
+            </button>
+          </li>
+        )}
+        {actions.map((action) => (
+          <li key={action.label}>
+            {/* Disabled until its task lands: Sprint 5 (FTW-189). */}
+            <button type="button" className="fp-vehicle-panel__action" disabled>
+              {action.label}
+            </button>
+            <span className="fp-vehicle-panel__soon">Coming soon</span>
+          </li>
+        ))}
+      </ul>
+      {sharing && (
+        <ShareDialog
+          vehicleId={row.id}
+          plate={row.plate}
+          accessToken={accessToken}
+          onClose={() => setSharing(false)}
+        />
+      )}
+    </aside>
+  );
+}

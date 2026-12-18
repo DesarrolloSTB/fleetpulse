@@ -3,6 +3,7 @@ package com.fleetpulse.gpsgateway.adapters.out.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
+import com.fleetpulse.gpsgateway.domain.device.Plan;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,10 +31,13 @@ public class JdbcDeviceDirectoryTests {
 
     /** One vehicle with one tracker, IMEI {@link #IMEI}. */
     public static void seedDevice(JdbcClient jdbc) {
+        jdbc.sql("CREATE TABLE account (id UUID, plan VARCHAR)").update();
         jdbc.sql("CREATE TABLE vehicle (id UUID, account_id UUID)").update();
-        jdbc.sql("CREATE TABLE gps_device (vehicle_id UUID, imei VARCHAR)").update();
+        jdbc.sql("CREATE TABLE gps_device (id UUID PRIMARY KEY, vehicle_id UUID, imei VARCHAR, type VARCHAR)").update();
+        jdbc.sql("CREATE TABLE phone_tracker_link (device_id UUID PRIMARY KEY, token_digest VARBINARY)").update();
+        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET')").params(ACCOUNT).update();
         jdbc.sql("INSERT INTO vehicle VALUES (?, ?)").params(VEHICLE, ACCOUNT).update();
-        jdbc.sql("INSERT INTO gps_device VALUES (?, ?)").params(VEHICLE, IMEI).update();
+        jdbc.sql("INSERT INTO gps_device VALUES (?, ?, ?, 'PHONE')").params(UUID.randomUUID(), VEHICLE, IMEI).update();
     }
 
     @AfterEach
@@ -43,7 +47,18 @@ public class JdbcDeviceDirectoryTests {
 
     @Test
     void findsTheVehicleAndAccountOfARegisteredImei() {
-        assertThat(directory.findByImei(IMEI)).contains(new DeviceIdentity(VEHICLE, ACCOUNT));
+        assertThat(directory.findByImei(IMEI)).contains(new DeviceIdentity(VEHICLE, ACCOUNT, Plan.FLEET, "PHONE"));
+    }
+
+    @Test
+    void linkedPhoneIsExcludedFromImeiLookupEvenAfterRevocation() {
+        JdbcClient jdbc = JdbcClient.create(database);
+        jdbc.sql("INSERT INTO phone_tracker_link SELECT id, ? FROM gps_device WHERE imei = ?")
+                .params(new byte[32], IMEI).update();
+        assertThat(directory.findByImei(IMEI)).isEmpty();
+
+        jdbc.sql("UPDATE phone_tracker_link SET token_digest = NULL").update();
+        assertThat(directory.findByImei(IMEI)).isEmpty();
     }
 
     @Test

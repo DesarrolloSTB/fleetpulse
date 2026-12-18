@@ -12,20 +12,34 @@ export interface PositionMessage {
   lng: number;
   speed?: number;
   online?: boolean;
+  /** Engine on/off (FTW-172). Absent when the device does not report it. */
+  ignition?: boolean;
 }
 
 export const POLL_MILLIS = 15_000;
 
 /** Puts one position into the cached vehicle list. */
 function applyPosition(vehicles: Vehicle[] | undefined, message: PositionMessage): Vehicle[] | undefined {
-  return vehicles?.map((vehicle) =>
-    vehicle.id !== message.vehicleId
-      ? vehicle
-      : {
-          ...vehicle,
-          live: { lat: message.lat, lon: message.lng, speed: message.speed, online: message.online ?? true, recordedAt: message.time },
-        },
-  );
+  return vehicles?.map((vehicle) => {
+    if (vehicle.id !== message.vehicleId) return vehicle;
+    const online = message.online ?? true;
+    // A device that does not report the engine must not erase the state already known.
+    const ignition = message.ignition ?? vehicle.live?.ignition;
+    // Same rule as core-api (FTW-195). A late position says nothing about now: keep the status.
+    const status = online ? (ignition === false ? "PARKED" : "ONLINE") : vehicle.live?.status;
+    return {
+      ...vehicle,
+      live: {
+        lat: message.lat,
+        lon: message.lng,
+        speed: message.speed,
+        online,
+        status,
+        recordedAt: message.time,
+        ignition,
+      },
+    };
+  });
 }
 
 // View model of the live feed: it writes into the ["vehicles"] cache, so the list and the map move together.
@@ -62,12 +76,11 @@ export function useLivePositions(accessToken: string, vehicleIds: string[]): boo
     };
   }, [accessToken, ids, queryClient]);
 
-  // Fallback while the socket is down: read the list again every 15 s.
+  // Also with the socket open: a vehicle that stops reporting sends no message (FTW-195).
   useEffect(() => {
-    if (connected) return;
     const timer = setInterval(() => void queryClient.invalidateQueries({ queryKey: ["vehicles"] }), POLL_MILLIS);
     return () => clearInterval(timer);
-  }, [connected, queryClient]);
+  }, [queryClient]);
 
   return connected;
 }

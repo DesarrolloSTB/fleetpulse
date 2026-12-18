@@ -11,6 +11,7 @@ import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
 import com.fleetpulse.coreapi.application.usecase.ResolvePublicTrackUseCase;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -47,8 +48,8 @@ class PublicTrackTests {
         @Primary
         ResolvePublicTrackUseCase fixedClockUseCase(ShareLinkPort shareLinks) {
             // Speed and heading unknown: the JSON must leave them out.
-            LiveStatePort liveState = (id, now) -> Optional.of(new LiveState(-0.22, -78.49, null, null,
-                    Instant.parse("2026-12-10T17:58:00Z"), true));
+            LiveStatePort liveState = (id, now) -> Optional.of(new LiveState(-0.22, -78.49, null, null, null,
+                    Instant.parse("2026-12-10T17:58:00Z"), true, VehicleStatus.ONLINE));
             return new ResolvePublicTrackUseCase(shareLinks, liveState,
                     Clock.fixed(JdbcShareLinkAdapterTests.EXPIRES.minusSeconds(60), ZoneOffset.UTC));
         }

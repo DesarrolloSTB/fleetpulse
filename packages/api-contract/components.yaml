@@ -51,22 +51,29 @@ schemas:
     type: object
     properties:
       code: { $ref: '#/schemas/PlanCode' }
-      monthlyPrice: { type: number }
+      phoneMonthlyPrice: { type: number }
+      gpsMonthlyPrice: { type: number }
       maxVehicles: { type: integer }
       historyDays: { type: integer, enum: [7, 30, 90] }
   SignupInput:
     type: object
-    required: [accountName, plan, adminName, email]
+    required: [accountName, plan, adminName, email, password, gpsVehicles, phoneVehicles]
     properties:
-      accountName: { type: string, maxLength: 150 }
+      accountName: { type: string, minLength: 1, maxLength: 150 }
       plan: { $ref: '#/schemas/PlanCode' }
-      adminName: { type: string, maxLength: 150 }
-      email: { type: string, format: email }
+      adminName: { type: string, minLength: 1, maxLength: 150 }
+      email: { type: string, format: email, maxLength: 255 }
+      password: { type: string, minLength: 8, maxLength: 128 }
+      gpsVehicles: { type: integer, minimum: 0 }
+      phoneVehicles: { type: integer, minimum: 0 }
+      contactPhone: { type: string, maxLength: 30, nullable: true }
+      city: { type: string, maxLength: 100, nullable: true }
   SignupResult:
     type: object
+    required: [accountId]
     properties:
       accountId: { type: string, format: uuid }
-      checkoutUrl: { type: string, format: uri }
+      checkoutUrl: { type: string, format: uri, nullable: true }
   PaymentEvent:
     type: object
     required: [eventId, accountId, status]
@@ -75,11 +82,12 @@ schemas:
       accountId: { type: string, format: uuid }
       status: { type: string, enum: [PAID, FAILED] }
       amount: { type: number }
+  AccountStatus: { type: string, enum: [PENDING_PAYMENT, ACTIVE, GRACE, READ_ONLY, CANCELED] }
   Subscription:
     type: object
     properties:
       plan: { $ref: '#/schemas/PlanCode' }
-      status: { type: string, enum: [ACTIVE, GRACE, READ_ONLY, CANCELED] }
+      status: { $ref: '#/schemas/AccountStatus' }
       graceUntil: { type: string, format: date-time, nullable: true }
       maxVehicles: { type: integer }
       historyDays: { type: integer }
@@ -100,6 +108,10 @@ schemas:
         type: boolean
         default: false
         description: Driver may request an engine stop without approval (US-04 #2). Only for DRIVER.
+      canShareLinks:
+        type: boolean
+        default: true
+        description: Driver or vehicle owner may create and revoke share links for their vehicles.
       vehicleIds:
         type: array
         items: { type: string, format: uuid }
@@ -119,21 +131,34 @@ schemas:
     required: [temporaryPassword]
     properties:
       temporaryPassword: { type: string }
+  Me:
+    type: object
+    required: [userId, name, role, plan, accountStatus, canShareLinks]
+    properties:
+      userId: { type: string, format: uuid }
+      name: { type: string }
+      role: { $ref: '#/schemas/Role' }
+      plan: { $ref: '#/schemas/PlanCode' }
+      accountStatus: { $ref: '#/schemas/AccountStatus' }
+      canShareLinks: { type: boolean }
 
   # Vehicles and positions
+  VehicleType:
+    type: string
+    enum: [CAR, PICKUP, TRUCK, BUS, MOTORCYCLE]
   GpsDevice:
     type: object
-    required: [imei, type, ownership]
+    required: [type]
     properties:
-      imei: { type: string, minLength: 1, maxLength: 20 }
-      type: { type: string, enum: [COBAN, PHONE, OSMAND] }
-      ownership: { type: string, enum: [BOUGHT, RENTED, CUSTOMER] }
+      imei: { type: string, minLength: 1, maxLength: 20, nullable: true }
+      type: { type: string, enum: [GT06, PHONE, OSMAND] }
       installationStatus: { type: string, enum: [PENDING, INSTALLED], readOnly: true }
   VehicleInput:
     type: object
-    required: [plate, model, device]
+    required: [plate, type, model, device]
     properties:
       plate: { type: string, minLength: 1, maxLength: 20 }
+      type: { $ref: '#/schemas/VehicleType' }
       model: { type: string, minLength: 1, maxLength: 100 }
       driverId: { type: string, format: uuid, nullable: true }
       ownerId: { type: string, format: uuid, nullable: true }
@@ -159,7 +184,16 @@ schemas:
     allOf:
       - type: object
         properties:
-          online: { type: boolean }
+          online:
+            type: boolean
+            description: The last position is less than 30 seconds old. Kept for old clients; use `status`.
+          status:
+            type: string
+            enum: [ONLINE, PARKED, NO_SIGNAL]
+            description: PARKED is the engine off with data of the last 10 minutes (FTW-195).
+          ignition:
+            type: boolean
+            description: Engine on or off as reported by the device (FTW-172). Absent when the device does not report it.
       - $ref: '#/schemas/Position'
   ShareLinkInput:
     type: object

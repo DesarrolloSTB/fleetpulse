@@ -1,0 +1,112 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { User } from "../../model/user";
+import { ApiError } from "../../services/apiClient";
+import { createUser, fetchUsers, resetUserPassword, updateUser } from "../../services/userService";
+import { UsersPage } from "./UsersPage";
+
+vi.mock("../../services/userService", () => ({
+  fetchUsers: vi.fn(),
+  createUser: vi.fn(),
+  updateUser: vi.fn(),
+  resetUserPassword: vi.fn(),
+}));
+vi.mock("../vehicles/useVehicleList", () => ({
+  useVehicleList: () => ({
+    data: [
+      { id: "v1", plate: "PBA-1234", driverId: "u1" },
+      { id: "v2", plate: "GYE-5521" },
+    ],
+  }),
+}));
+
+const luis: User = { id: "u1", name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", canStopEngine: false, canShareLinks: false, vehicleIds: ["v1"] };
+const andres: User = { id: "u2", name: "Andrés Paz", email: "andres@gmail.com", role: "VEHICLE_OWNER", canStopEngine: false, canShareLinks: false, vehicleIds: ["v1", "v2"] };
+
+function renderPage(users: Promise<User[]>) {
+  vi.mocked(fetchUsers).mockReturnValue(users);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <UsersPage accessToken="t" />
+    </QueryClientProvider>,
+  );
+}
+
+describe("UsersPage", () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it("shows the users with role and vehicle plates", async () => {
+    renderPage(Promise.resolve([luis, andres]));
+    expect(screen.getByRole("status").textContent).toBe("Loading users…");
+    expect(await screen.findByText("andres@gmail.com")).toBeTruthy();
+    expect(screen.getByText("Vehicle owner")).toBeTruthy();
+    expect(screen.getByText("PBA-1234, GYE-5521")).toBeTruthy();
+  });
+
+  it("shows the empty state", async () => {
+    renderPage(Promise.resolve([]));
+    expect(await screen.findByText("No users yet.")).toBeTruthy();
+  });
+
+  it("explains that a Personal plan has no users", async () => {
+    renderPage(Promise.reject(new ApiError(403, "PLAN_NOT_ALLOWED")));
+    expect((await screen.findByRole("alert")).textContent).toContain("Your plan has no other users.");
+  });
+
+  it("creates a driver with a vehicle and shows the temporary password once", async () => {
+    vi.mocked(createUser).mockResolvedValue({ ...luis, temporaryPassword: "Tq7-mX4p" });
+    renderPage(Promise.resolve([]));
+    fireEvent.click(await screen.findByRole("button", { name: "Add user" }));
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: " Luis Mena " } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "luis@fleet.ec" } });
+    fireEvent.change(screen.getByLabelText("Assigned vehicle"), { target: { value: "v1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create user" }));
+
+    expect((await screen.findByText("Tq7-mX4p")).tagName).toBe("CODE");
+    expect(createUser).toHaveBeenCalledWith("t", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", canShareLinks: false, vehicleIds: ["v1"] });
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByText("Tq7-mX4p")).toBeNull();
+  });
+
+  it("edits a user without changing the role and resets the password", async () => {
+    vi.mocked(updateUser).mockResolvedValue(luis);
+    vi.mocked(resetUserPassword).mockResolvedValue({ temporaryPassword: "Zx9-new" });
+    renderPage(Promise.resolve([luis]));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    expect((screen.getByLabelText(/^Role/) as HTMLSelectElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "Edit user" })).toBeNull());
+    expect(updateUser).toHaveBeenCalledWith("t", "u1", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", canShareLinks: false, vehicleIds: ["v1"] });
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
+    expect(await screen.findByText("Zx9-new")).toBeTruthy();
+  });
+
+  // FTW-193: a vehicle has one driver, so the admin sees who drives it before choosing it.
+  it("shows the current driver beside each plate", async () => {
+    renderPage(Promise.resolve([luis]));
+    fireEvent.click(await screen.findByRole("button", { name: "Add user" }));
+    const options = screen.getByLabelText("Assigned vehicle").querySelectorAll("option");
+    expect(Array.from(options, (option) => option.textContent)).toEqual(["No vehicle", "PBA-1234 (Luis Mena)", "GYE-5521"]);
+  });
+
+  it("shows the API error when the email is taken", async () => {
+    vi.mocked(createUser).mockRejectedValue(new ApiError(409, "EMAIL_TAKEN"));
+    renderPage(Promise.resolve([]));
+    fireEvent.click(await screen.findByRole("button", { name: "Add user" }));
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "VEHICLE_OWNER" } });
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Ana" } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ana@fleet.ec" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create user" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe("This email is already used.");
+    expect(createUser).toHaveBeenCalledWith("t", { name: "Ana", email: "ana@fleet.ec", role: "VEHICLE_OWNER", canShareLinks: false, vehicleIds: [] });
+  });
+});

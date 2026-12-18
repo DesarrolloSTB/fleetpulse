@@ -19,10 +19,10 @@ describe("loadLandingContent", () => {
     expect(c.page?.pricingHeader?.title).toBe("One price per vehicle, every month");
     expect(c.plans.map((p) => p.slug)).toEqual(["personal", "fleet", "business"]);
     expect(c.problems).toHaveLength(3);
-    expect(c.features).toHaveLength(6);
+    expect(c.features).toHaveLength(5);
     expect(c.audiences.map((a) => a.role)).toEqual(["company", "personal-owner", "customer"]);
     expect(c.platforms).toHaveLength(3);
-    expect(c.gpsOptions.map((o) => o.billing)).toEqual(["free", "once", "monthly"]);
+    expect(c.gpsOptions.map((o) => o.billing)).toEqual(["free", "once"]);
     expect(c.faqs).toHaveLength(3);
     expect(calls).toHaveLength(10);
     expect(calls.some((u) => u.includes("populate[footerColumns][populate][links]=true"))).toBe(true);
@@ -36,7 +36,7 @@ describe("loadLandingContent", () => {
     expect(c.errors.sort()).toEqual(["hero", "plans"]);
     expect(c.hero).toBeNull();
     expect(c.plans).toEqual([]);
-    expect(c.features).toHaveLength(6);
+    expect(c.features).toHaveLength(5);
     error.mockRestore();
   });
 });

@@ -44,6 +44,11 @@ spring:
                 allow-credentials: true
                 max-age: 3600
 
+          # The gateway checks the origin of a WebSocket apart from CORS. Without this list only the
+          # same origin can connect: not the desktop app, the Android app or the local web.
+          websocket:
+            allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4321,http://localhost:5173}
+
           default-filters:
             - name: RequestRateLimiter
               args:
@@ -54,6 +59,10 @@ spring:
 
           # Order matters: public routes with their own limit come before /api/**.
           routes:
+            - id: signup
+              uri: ${CORE_API_URI:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/signup
             - id: track
               uri: ${CORE_API_URI:http://localhost:8081}
               predicates:
@@ -90,6 +99,8 @@ fleetpulse:
         - /actuator/health
         - /actuator/info
         - /healthz
+        - /api/v1/plans
+        - /api/v1/signup
         - /api/public/**
         - /api/osmand
         - /api/osmand/**
@@ -102,6 +113,7 @@ fleetpulse:
     window-seconds: 60
     default-rate: 20
     routes:
+      signup: 5
       track: 5
       track-root: 5
       osmand: 60

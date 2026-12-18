@@ -28,7 +28,7 @@ export function isExternal(url: string | null | undefined): boolean {
 export type LinkEnv = { APP_URL?: string; APK_URL?: string; CMS_URL?: string };
 
 /**
- * The CMS stores app links as paths (`/app/`, `/app/?plan=fleet`): in QA and PROD Caddy serves the
+ * The CMS stores app links as paths (`/app/`, `/app/signup?plan=fleet`): in QA and PROD Caddy serves the
  * fleet app on /app/ of the same domain. When APP_URL is set (local development, where the fleet
  * app runs on another port), those paths are sent to APP_URL instead.
  */
@@ -58,10 +58,9 @@ export function apkUrl(site: Pick<SiteSetting, "androidDownloadUrl"> | null, env
   return safeUrl(site?.androidDownloadUrl || env.APK_URL || "https://github.com/sampedro2002/fleetpulse/releases");
 }
 
-/** Link of a "Choose plan" button: the app with the chosen plan (the checkout itself is FTW-83). */
-export function planUrl(slug: string, site: Pick<SiteSetting, "signInUrl"> | null, env: LinkEnv = runtimeEnv()): string {
-  const base = site?.signInUrl || "/app/";
-  return appLink(`${base}${base.includes("?") ? "&" : "?"}plan=${encodeURIComponent(slug)}`, env);
+/** Link of a "Choose plan" button: the sign-up page of the app with the chosen plan, never the login (FTW-185). */
+export function planUrl(slug: string, env: LinkEnv = runtimeEnv()): string {
+  return appLink(`/app/signup?plan=${encodeURIComponent(slug)}`, env);
 }
 
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };

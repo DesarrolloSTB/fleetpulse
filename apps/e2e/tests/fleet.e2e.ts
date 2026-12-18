@@ -7,8 +7,8 @@ const vehicle = {
   id: "v1",
   plate: "PBA-1234",
   model: "Toyota Hilux",
-  device: { imei: "359710045678901", type: "COBAN", ownership: "BOUGHT" },
-  live: { online: true, lat: -0.18, lon: -78.47, speed: 40, recordedAt: "2026-12-10T15:00:00Z" },
+  device: { imei: "359710045678901", type: "GT06", ownership: "BOUGHT" },
+  live: { online: true, status: "ONLINE", ignition: true, lat: -0.18, lon: -78.47, speed: 40, recordedAt: new Date().toISOString() },
 };
 
 const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -42,6 +42,9 @@ async function mockBackend(page: Page) {
   await page.route(`${REALM}/protocol/openid-connect/token`, (route) =>
     route.fulfill({ json: { access_token: "e2e-token", id_token: idToken, token_type: "Bearer", expires_in: 300 } }),
   );
+  await page.route(`${ORIGIN}/api/v1/me`, (route) =>
+    route.fulfill({ json: { userId: "u1", name: "Ana Operator", role: "ACCOUNT_ADMIN", plan: "FLEET", accountStatus: "ACTIVE", canShareLinks: true } }),
+  );
   await page.route(`${ORIGIN}/api/v1/vehicles`, (route) => route.fulfill({ json: [vehicle] }));
   await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
   await page.routeWebSocket(`ws://localhost:5173/ws`, (ws) =>
@@ -61,7 +64,6 @@ async function mockBackend(page: Page) {
 test.beforeEach(async ({ page }) => {
   await mockBackend(page);
   await page.goto("./");
-  await page.getByRole("button", { name: "Sign in" }).click();
 });
 
 test("login with Keycloak shows the user", async ({ page }) => {
@@ -79,10 +81,24 @@ test("vehicle list shows the vehicles of the API", async ({ page }) => {
 test("live map shows the vehicle and moves with STOMP updates", async ({ page }) => {
   const map = page.getByRole("region", { name: "Live map" });
   await expect(map.getByText("Live", { exact: true })).toBeVisible();
+  // The plate is in the hover card of the marker (FTW-178).
+  await map.locator(".fp-marker").hover();
   await expect(map.getByText("PBA-1234")).toBeVisible();
   // Retry: the list reload done on connect can land after the first update.
   await expect(async () => {
     sendPosition();
     await expect(page.getByRole("listitem").filter({ hasText: "PBA-1234" })).toContainText("72 km/h", { timeout: 500 });
   }).toPass();
+});
+
+test("selecting a vehicle opens its panel, and Escape closes it", async ({ page }) => {
+  const list = page.getByRole("complementary", { name: "Vehicle list" });
+  await list.getByRole("button", { name: /PBA-1234/ }).click();
+
+  const panel = page.getByRole("complementary", { name: "Vehicle PBA-1234" });
+  await expect(panel).toContainText("Toyota Hilux");
+  await expect(panel).toContainText("Engine");
+
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
 });

@@ -3,13 +3,27 @@ package com.fleetpulse.coreapi.adapters.out.persistence;
 import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class JdbcVehicleCatalogAdapter implements VehicleCatalogPort {
+    private static final String VISIBLE_SELECT = """
+            SELECT v.id, v.plate, v.type AS vehicle_type, v.model, v.driver_id, v.owner_id,
+                   d.imei, d.type, d.installation_status
+            FROM user_profile p
+            JOIN vehicle v ON v.account_id = p.account_id
+            JOIN gps_device d ON d.vehicle_id = v.id
+            WHERE p.keycloak_id = :subject
+              AND (p.role = 'ACCOUNT_ADMIN'
+                   OR (p.role = 'DRIVER' AND v.driver_id = p.id)
+                   OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id))
+            """;
+
     private final JdbcClient jdbc;
 
     public JdbcVehicleCatalogAdapter(JdbcClient jdbc) {
@@ -18,29 +32,37 @@ public class JdbcVehicleCatalogAdapter implements VehicleCatalogPort {
 
     @Override
     public List<VehicleSummary> findVisibleTo(String subject) {
-        return jdbc.sql("""
-                SELECT v.id, v.plate, v.model, v.driver_id, v.owner_id,
-                       d.imei, d.type, d.ownership, d.installation_status
-                FROM user_profile p
-                JOIN vehicle v ON v.account_id = p.account_id
-                JOIN gps_device d ON d.vehicle_id = v.id
-                WHERE p.keycloak_id = :subject
-                  AND (p.role = 'ACCOUNT_ADMIN'
-                       OR (p.role = 'DRIVER' AND v.driver_id = p.id)
-                       OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id))
-                ORDER BY v.plate
-                """).param("subject", subject).query(VehicleRow.class).list().stream()
-                .map(row -> new VehicleSummary(
-                        row.id(),
-                        row.plate(),
-                        row.model(),
-                        row.driverId(),
-                        row.ownerId(),
-                        new GpsDeviceInfo(row.imei(), row.type(), row.ownership(), row.installationStatus())))
+        return jdbc.sql(VISIBLE_SELECT + " ORDER BY v.plate")
+                .param("subject", subject)
+                .query(VehicleRow.class)
+                .list()
+                .stream()
+                .map(JdbcVehicleCatalogAdapter::toSummary)
                 .toList();
     }
 
-    record VehicleRow(UUID id, String plate, String model, UUID driverId, UUID ownerId,
-                      String imei, String type, String ownership, String installationStatus) {
+    @Override
+    public Optional<VehicleSummary> findVisibleById(String subject, UUID vehicleId) {
+        return jdbc.sql(VISIBLE_SELECT + " AND v.id = :vehicleId")
+                .param("subject", subject)
+                .param("vehicleId", vehicleId)
+                .query(VehicleRow.class)
+                .optional()
+                .map(JdbcVehicleCatalogAdapter::toSummary);
+    }
+
+    private static VehicleSummary toSummary(VehicleRow row) {
+        return new VehicleSummary(
+                row.id(),
+                row.plate(),
+                VehicleType.valueOf(row.vehicleType()),
+                row.model(),
+                row.driverId(),
+                row.ownerId(),
+                new GpsDeviceInfo(row.imei(), row.type(), row.installationStatus()));
+    }
+
+    record VehicleRow(UUID id, String plate, String vehicleType, String model, UUID driverId, UUID ownerId,
+                      String imei, String type, String installationStatus) {
     }
 }

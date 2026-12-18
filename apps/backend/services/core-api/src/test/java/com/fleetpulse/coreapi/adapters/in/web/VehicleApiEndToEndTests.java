@@ -77,7 +77,7 @@ class VehicleApiEndToEndTests {
         String fiveSecondsAgo = Instant.now().minusSeconds(5).toString();
         RedisFixtures.writeLiveState(redis, fixtures.vehicleA1, Map.of(
                 "lat", "-0.224167", "lng", "-78.493333", "speed", "47.2",
-                "heading", "180", "last_seen", fiveSecondsAgo));
+                "heading", "180", "ignition", "true", "last_seen", fiveSecondsAgo));
 
         getVehiclesAs("admin-a")
                 .andExpect(status().isOk())
@@ -92,6 +92,8 @@ class VehicleApiEndToEndTests {
                 .andExpect(jsonPath("$[0].live.lon").value(-78.493333))
                 .andExpect(jsonPath("$[0].live.speed").value(47.2))
                 .andExpect(jsonPath("$[0].live.online").value(true))
+                .andExpect(jsonPath("$[0].live.status").value("ONLINE"))
+                .andExpect(jsonPath("$[0].live.ignition").value(true))
                 .andExpect(jsonPath("$[1].plate").value("A-002"))
                 .andExpect(jsonPath("$[1].device.installationStatus").value("PENDING"))
                 .andExpect(jsonPath("$[1].live").doesNotHaveJsonPath());

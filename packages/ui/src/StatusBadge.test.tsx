@@ -7,6 +7,7 @@ describe("StatusBadge", () => {
 
   it.each([
     ["online", "●", "Online"],
+    ["parked", "■", "Parked"],
     ["offline", "○", "Offline"],
     ["no-data", "–", "No data"],
     ["alert", "!", "Alert"],

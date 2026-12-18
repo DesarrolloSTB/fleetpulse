@@ -4,14 +4,22 @@ import com.fleetpulse.coreapi.application.port.out.AccountPort;
 import com.fleetpulse.coreapi.application.port.out.ChannelAccessPort;
 import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
+import com.fleetpulse.coreapi.application.port.out.PhoneLinkPort;
+import com.fleetpulse.coreapi.application.port.out.SignupPort;
 import com.fleetpulse.coreapi.application.port.out.UserDirectoryPort;
+import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
 import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
 import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
 import com.fleetpulse.coreapi.application.usecase.AuthorizeChannelSubscriptionUseCase;
 import com.fleetpulse.coreapi.application.usecase.CheckWriteAccessUseCase;
+import com.fleetpulse.coreapi.application.usecase.GetMeUseCase;
+import com.fleetpulse.coreapi.application.usecase.LinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageUsersUseCase;
+import com.fleetpulse.coreapi.application.usecase.PurgePendingAccountsUseCase;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
+import com.fleetpulse.coreapi.application.usecase.SignupUseCase;
+import com.fleetpulse.coreapi.application.usecase.UpdateVehicleUseCase;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -44,8 +52,33 @@ class VehicleConfiguration {
     }
 
     @Bean
+    UpdateVehicleUseCase updateVehicleUseCase(AccountPort accounts, VehicleRegistryPort registry) {
+        return new UpdateVehicleUseCase(accounts, registry);
+    }
+
+    @Bean
     ManageUsersUseCase manageUsersUseCase(AccountPort accounts, IdentityProviderPort identity,
                                           UserDirectoryPort directory) {
         return new ManageUsersUseCase(accounts, identity, directory);
+    }
+
+    @Bean
+    LinkVehiclePhoneUseCase linkVehiclePhoneUseCase(PhoneLinkPort phones) {
+        return new LinkVehiclePhoneUseCase(phones);
+    }
+
+    @Bean
+    GetMeUseCase getMeUseCase(UserProfilePort profiles) {
+        return new GetMeUseCase(profiles);
+    }
+
+    @Bean
+    SignupUseCase signupUseCase(SignupPort signupPort, IdentityProviderPort identity) {
+        return new SignupUseCase(signupPort, identity);
+    }
+
+    @Bean
+    PurgePendingAccountsUseCase purgePendingAccountsUseCase(SignupPort signupPort, IdentityProviderPort identity) {
+        return new PurgePendingAccountsUseCase(signupPort, identity, Clock.systemUTC());
     }
 }

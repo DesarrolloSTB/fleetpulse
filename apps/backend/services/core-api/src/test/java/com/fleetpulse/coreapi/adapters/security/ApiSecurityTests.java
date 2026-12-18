@@ -61,6 +61,7 @@ class ApiSecurityTests {
     @Test
     void protectsEveryApiRouteNotOnlyTheVehicleList() throws Exception {
         mvc.perform(get("/api/v1/anything-new")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/me")).andExpect(status().isUnauthorized());
         mvc.perform(get(ME)).andExpect(status().isUnauthorized());
     }
 
@@ -70,6 +71,7 @@ class ApiSecurityTests {
         // tracking link has its controller since FTW-73: PublicTrackTests calls it without a token.
         mvc.perform(get("/api/osmand")).andExpect(status().isNotFound());
         mvc.perform(get("/api/positions")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/plans")).andExpect(status().isOk());
     }
 
     @Test

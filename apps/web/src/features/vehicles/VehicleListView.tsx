@@ -10,12 +10,26 @@ export interface VehicleListViewProps {
   rows: VehicleRow[];
   onRetry: () => void;
   onSignIn: () => void;
+  /** Cards only: the vehicle whose panel is open, and what to do when a card is picked. */
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
+  /** Table only: given to the account admin, it adds an Edit button to each row (FTW-193). */
+  onEdit?: (id: string) => void;
 }
 
 const COLUMNS = ["Plate", "Model", "Device type", "Status", "Speed", "Last position"];
 
 // View: only draws the state it receives from useVehicleList.
-export function VehicleListView({ variant, state, rows, onRetry, onSignIn }: VehicleListViewProps) {
+export function VehicleListView({
+  variant,
+  state,
+  rows,
+  onRetry,
+  onSignIn,
+  selectedId = null,
+  onSelect,
+  onEdit,
+}: VehicleListViewProps) {
   if (state === "loading") {
     // Skeleton rows instead of a spinner, as in the Figma loading state.
     return (
@@ -67,17 +81,25 @@ export function VehicleListView({ variant, state, rows, onRetry, onSignIn }: Veh
     return (
       <ul className="fp-vehicle-cards">
         {rows.map((row) => (
-          <li key={row.id} className="fp-vehicle-card">
-            <span className="fp-vehicle-card__line">
-              <strong>{row.plate}</strong>
-              <StatusBadge status={row.status} />
-            </span>
-            <span className="fp-vehicle-card__line fp-vehicle-card__meta">
-              <span>
-                {row.model} · {row.speed}
+          <li key={row.id}>
+            {/* A button, so the keyboard selects the vehicle the same way as a click (FTW-178). */}
+            <button
+              type="button"
+              className="fp-vehicle-card"
+              aria-pressed={row.id === selectedId}
+              onClick={() => onSelect?.(row.id)}
+            >
+              <span className="fp-vehicle-card__line">
+                <strong>{row.plate}</strong>
+                <StatusBadge status={row.status} />
               </span>
-              <span>{row.lastPosition}</span>
-            </span>
+              <span className="fp-vehicle-card__line fp-vehicle-card__meta">
+                <span>
+                  {row.model} · {row.speed}
+                </span>
+                <span>{row.lastPosition}</span>
+              </span>
+            </button>
           </li>
         ))}
       </ul>
@@ -94,6 +116,11 @@ export function VehicleListView({ variant, state, rows, onRetry, onSignIn }: Veh
               {column}
             </th>
           ))}
+          {onEdit && (
+            <th scope="col">
+              <span className="fp-sr-only">Actions</span>
+            </th>
+          )}
         </tr>
       </thead>
       <tbody>
@@ -104,12 +131,20 @@ export function VehicleListView({ variant, state, rows, onRetry, onSignIn }: Veh
             <td data-label="Model">{row.model}</td>
             <td data-label="Device type">
               <span className="fp-tag">{row.deviceType}</span>
+              {row.pending && <span className="fp-tag fp-tag--pending">{row.pending}</span>}
             </td>
             <td data-label="Status">
               <StatusBadge status={row.status} />
             </td>
             <td data-label="Speed">{row.speed}</td>
             <td data-label="Last position">{row.lastPosition}</td>
+            {onEdit && (
+              <td>
+                <Button type="button" variant="secondary" onClick={() => onEdit(row.id)}>
+                  Edit
+                </Button>
+              </td>
+            )}
           </tr>
         ))}
       </tbody>

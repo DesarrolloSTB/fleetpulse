@@ -1,0 +1,69 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { VehicleRow } from "./vehicleRow";
+import { MyVehiclePage, type MyVehiclePageProps } from "./MyVehiclePage";
+
+// jsdom cannot draw Leaflet: the map is tested in LiveMapView.test.tsx.
+vi.mock("../map/LiveMapView", () => ({
+  LiveMapView: ({ selectedId }: { selectedId: string }) => <p>{`map follows ${selectedId}`}</p>,
+}));
+
+const row: VehicleRow = {
+  id: "v1",
+  plate: "PBA-1234",
+  model: "Hino 500",
+  deviceType: "GT06",
+  status: "online",
+  speed: "62 km/h",
+  lastPosition: "12/17/26, 10:05 AM",
+  position: [-0.18, -78.47],
+  ignition: true,
+};
+
+function renderPage(props: Partial<MyVehiclePageProps> = {}) {
+  render(
+    <MyVehiclePage
+      state="ready"
+      rows={[row]}
+      connected
+      driverName="Luis Mena"
+      canShareLinks
+      onRetry={vi.fn()}
+      onSignIn={vi.fn()}
+      {...props}
+    />,
+  );
+}
+
+describe("MyVehiclePage", () => {
+  afterEach(cleanup);
+
+  it("shows the assigned vehicle and the map follows it", () => {
+    renderPage();
+    expect(screen.getByRole("heading", { name: "PBA-1234" })).toBeTruthy();
+    expect(screen.getByText("Hino 500 · Luis Mena")).toBeTruthy();
+    expect(screen.getByText("62 km/h")).toBeTruthy();
+    expect(screen.getByText("On")).toBeTruthy();
+    expect(screen.getByText("12/17/26, 10:05 AM")).toBeTruthy();
+    expect(screen.getByText("map follows v1")).toBeTruthy();
+    // SOS keeps its place but does nothing until FTW-187.
+    expect((screen.getByRole("button", { name: "SOS" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("says No vehicle assigned when the driver has no vehicle, and refreshes", () => {
+    const onRetry = vi.fn();
+    renderPage({ state: "empty", rows: [], onRetry });
+    expect(screen.getByRole("heading", { name: "No vehicle assigned" })).toBeTruthy();
+    expect(screen.queryByText(/map follows/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("shows Share only when the driver can share links", () => {
+    renderPage();
+    expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
+    cleanup();
+    renderPage({ canShareLinks: false });
+    expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
+  });
+});

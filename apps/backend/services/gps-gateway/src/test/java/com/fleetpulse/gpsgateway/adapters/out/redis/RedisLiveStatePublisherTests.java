@@ -1,0 +1,143 @@
+package com.fleetpulse.gpsgateway.adapters.out.redis;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
+import com.fleetpulse.gpsgateway.domain.device.Plan;
+import com.fleetpulse.gpsgateway.domain.position.Position;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.listener.PatternTopic;
+import org.springframework.data.redis.listener.RedisMessageListenerContainer;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import tools.jackson.databind.json.JsonMapper;
+
+/** The adapter against a real Redis, with the same image as infra/compose.yaml. */
+@Testcontainers(disabledWithoutDocker = true)
+class RedisLiveStatePublisherTests {
+    @Container
+    private static final GenericContainer<?> REDIS =
+            new GenericContainer<>("redis:7.4.12-alpine").withExposedPorts(6379);
+    private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+
+    private final DeviceIdentity device =
+            new DeviceIdentity(UUID.randomUUID(), UUID.randomUUID(), Plan.PERSONAL, "GT06");
+    private final BlockingQueue<String> messages = new LinkedBlockingQueue<>();
+    private final RedisMessageListenerContainer listener = new RedisMessageListenerContainer();
+    private LettuceConnectionFactory connection;
+    private StringRedisTemplate redis;
+    private RedisLiveStatePublisher publisher;
+
+    @BeforeEach
+    void connect() {
+        connection = new LettuceConnectionFactory(REDIS.getHost(), REDIS.getFirstMappedPort());
+        connection.afterPropertiesSet();
+        connection.start();
+        redis = new StringRedisTemplate(connection);
+        publisher = new RedisLiveStatePublisher(redis, JsonMapper.builder().build());
+        listener.setConnectionFactory(connection);
+        listener.addMessageListener((message, pattern) -> messages.add(
+                new String(message.getChannel(), StandardCharsets.UTF_8) + " "
+                        + new String(message.getBody(), StandardCharsets.UTF_8)), new PatternTopic("*"));
+        listener.afterPropertiesSet();
+        listener.start();
+    }
+
+    @AfterEach
+    void disconnect() throws Exception {
+        listener.destroy();
+        connection.destroy();
+    }
+
+    @Test
+    void savesTheStateAndPublishesItOnBothChannels() throws Exception {
+        publisher.publish(device, position(NOW, 36.0, true));
+
+        assertThat(state()).isEqualTo(Map.of("lat", "-0.18", "lng", "-78.46", "speed", "36.0",
+                "heading", "49.0", "ignition", "true", "last_seen", NOW.toString()));
+        String json = """
+                {"type":"position","vehicleId":"%s","time":"%s","lat":-0.18,"lng":-78.46,\
+                "speed":36.0,"ignition":true,"online":true}""".formatted(device.vehicleId(), NOW);
+        assertThat(nextMessage()).isEqualTo("vehicle." + device.vehicleId() + ".position " + json);
+        assertThat(nextMessage()).isEqualTo("account." + device.accountId() + ".positions " + json);
+    }
+
+    @Test
+    void aLatePositionDoesNotMoveTheMarker() throws Exception {
+        publisher.publish(device, position(NOW, 36.0, true));
+        Map<String, String> before = state();
+        nextMessage();
+        nextMessage();
+
+        publisher.publish(device, position(NOW.minusSeconds(60), 10.0, false));
+
+        assertThat(state()).isEqualTo(before);
+        assertThat(messages.poll(300, TimeUnit.MILLISECONDS)).isNull();
+    }
+
+    @Test
+    void aPositionWithoutSpeedOrIgnitionKeepsOnlyTheIgnition() {
+        publisher.publish(device, position(NOW.minusSeconds(5), 36.0, true));
+        publisher.publish(device, position(NOW, null, null));
+
+        assertThat(state()).containsEntry("ignition", "true").doesNotContainKey("speed");
+    }
+
+    @Test
+    void aNewIgnitionIsPublishedWithTheLastPosition() throws Exception {
+        publisher.publish(device, position(NOW.minusSeconds(600), 0.0, true));
+        nextMessage();
+        nextMessage();
+
+        publisher.publishIgnition(device, true);
+        publisher.publishIgnition(device, false);
+
+        assertThat(state()).containsEntry("ignition", "false").containsEntry("lat", "-0.18");
+        assertThat(nextMessage()).contains("\"ignition\":false", "\"online\":false", "\"lat\":-0.18");
+    }
+
+    @Test
+    void theSameIgnitionOnlySavesTheTimeOfTheData() throws Exception {
+        publisher.publish(device, position(NOW.minusSeconds(600), 0.0, false));
+        nextMessage();
+        nextMessage();
+
+        publisher.publishIgnition(device, false);
+
+        assertThat(Instant.parse(state().get("last_data"))).isAfterOrEqualTo(NOW);
+        assertThat(state()).containsEntry("last_seen", NOW.minusSeconds(600).toString());
+        assertThat(messages.poll(300, TimeUnit.MILLISECONDS)).isNull();
+    }
+
+    @Test
+    void anIgnitionBeforeTheFirstPositionIsNotSaved() {
+        publisher.publishIgnition(device, true);
+
+        assertThat(state()).isEmpty();
+    }
+
+    private Map<String, String> state() {
+        return redis.<String, String>opsForHash().entries("vehicle:" + device.vehicleId() + ":state");
+    }
+
+    private String nextMessage() throws InterruptedException {
+        return messages.poll(5, TimeUnit.SECONDS);
+    }
+
+    private static Position position(Instant recordedAt, Double speed, Boolean ignition) {
+        return new Position("111", -0.18, -78.46, recordedAt, speed, 49.0, ignition);
+    }
+}

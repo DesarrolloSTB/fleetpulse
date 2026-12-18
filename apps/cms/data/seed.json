@@ -47,7 +47,7 @@
         "placeholder": "How do you track your fleet today?"
       },
       "formSubmitLabel": "Send message",
-      "footerText": "GPS fleet tracking for freight companies: live map, alerts, customer links and remote commands.",
+      "footerText": "GPS fleet tracking for freight companies: live map, alerts, customer links.",
       "footerColumns": [
         {
           "title": "Product",
@@ -148,7 +148,7 @@
       "pricingHeader": {
         "eyebrow": "Plans",
         "title": "One price per vehicle, every month",
-        "subtitle": "Pay by card. Change or cancel your plan at any time. Prices in US dollars."
+        "subtitle": "Pay by card. Change or cancel your plan at any time. Prices in US dollars, plus IVA."
       },
       "gpsOptionsTitle": "How will we track your vehicle?",
       "finalCtaTitle": "Ready to see your fleet live?",
@@ -217,12 +217,6 @@
       },
       {
         "order": 5,
-        "icon": "lock",
-        "title": "Remote commands",
-        "description": "Stop the engine and lock the doors, with safety checks."
-      },
-      {
-        "order": 6,
         "icon": "sparkles",
         "title": "AI assistant",
         "description": "Ask questions about your fleet and get a daily report."
@@ -282,7 +276,7 @@
         "order": 1,
         "name": "Personal",
         "slug": "personal",
-        "pricePerVehicle": 8,
+        "pricePerVehicle": 4,
         "currency": "USD",
         "highlighted": false,
         "ctaLabel": "Choose plan",
@@ -291,7 +285,7 @@
             "text": "Up to 3 vehicles"
           },
           {
-            "text": "Use your phone or a GPS device"
+            "text": "Phone $4 or GPS $8 per vehicle per month"
           },
           {
             "text": "Live map, alerts and SOS"
@@ -308,14 +302,17 @@
         "order": 2,
         "name": "Fleet",
         "slug": "fleet",
-        "pricePerVehicle": 12,
+        "pricePerVehicle": 8,
         "currency": "USD",
         "highlighted": true,
         "badge": "Most popular",
         "ctaLabel": "Choose plan",
         "features": [
           {
-            "text": "Up to 50 vehicles"
+            "text": "Up to 25 vehicles"
+          },
+          {
+            "text": "Phone $8 or GPS $12 per vehicle per month"
           },
           {
             "text": "Account admin, vehicle owners and drivers"
@@ -335,13 +332,16 @@
         "order": 3,
         "name": "Business",
         "slug": "business",
-        "pricePerVehicle": 18,
+        "pricePerVehicle": 11,
         "currency": "USD",
         "highlighted": false,
         "ctaLabel": "Choose plan",
         "features": [
           {
-            "text": "No vehicle limit"
+            "text": "Up to 100 vehicles"
+          },
+          {
+            "text": "Phone $11 or GPS $15 per vehicle per month"
           },
           {
             "text": "Everything in Fleet"
@@ -364,31 +364,23 @@
         "name": "Use my phone",
         "price": 0,
         "billing": "free",
-        "personalOnly": true,
-        "description": "Personal plan only. The Android app sends the location. It cannot stop the engine or lock the doors."
+        "personalOnly": false,
+        "description": "Every plan. The Android app sends the location while sharing is on."
       },
       {
         "order": 2,
         "name": "Buy the GPS installed",
-        "price": 79,
+        "price": 89,
         "billing": "once",
         "personalOnly": false,
-        "description": "Coban GPS103 with relay, installation and setup. You provide the SIM card."
-      },
-      {
-        "order": 3,
-        "name": "Rent the GPS",
-        "price": 6,
-        "billing": "monthly",
-        "personalOnly": false,
-        "description": "Same as buying it, plus the SIM card with mobile data. Paid every month."
+        "description": "WanWay GS10G with installation, setup and 1 year of warranty. It is yours. The SIM card is in the monthly price."
       }
     ],
     "faq": [
       {
         "order": 1,
         "question": "Can I use my phone instead of a GPS device?",
-        "answer": "Yes, in the Personal plan. The phone sends its location, but it cannot stop the engine."
+        "answer": "Yes, in every plan. You choose the phone or a GPS for each vehicle."
       },
       {
         "order": 2,

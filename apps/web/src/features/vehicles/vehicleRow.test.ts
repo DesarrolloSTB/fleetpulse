@@ -6,27 +6,41 @@ const base: Vehicle = {
   id: "7f1c2b9e-0000-4000-8000-000000000001",
   plate: "PBA-1234",
   model: "Toyota Hilux",
-  device: { imei: "359710045678901", type: "COBAN", ownership: "BOUGHT" },
+  type: "TRUCK",
+  device: { imei: "359710045678901", type: "GT06" },
 };
 
 describe("toVehicleRow", () => {
   it("maps an online vehicle with speed and last position", () => {
     const row = toVehicleRow(
-      { ...base, live: { online: true, lat: -2.19, lon: -79.88, speed: 42.6, recordedAt: "2026-12-02T15:30:00Z" } },
+      { ...base, live: { status: "ONLINE", lat: -2.19, lon: -79.88, speed: 42.6, recordedAt: "2026-12-02T15:30:00Z" } },
       "en-US",
     );
     expect(row).toMatchObject({
       plate: "PBA-1234",
       model: "Toyota Hilux",
-      deviceType: "COBAN",
+      deviceType: "GT06",
       status: "online",
       speed: "43 km/h",
     });
     expect(row.lastPosition).not.toBe("Never reported");
   });
 
-  it("shows Offline when the device is not online", () => {
-    const row = toVehicleRow({ ...base, live: { online: false, lat: 0, lon: 0, recordedAt: "2026-12-01T10:00:00Z" } });
+  it("says the GPS is pending until it has an IMEI or a phone id (FTW-193)", () => {
+    const pending = (type: "GT06" | "PHONE") =>
+      toVehicleRow({ ...base, device: { type, installationStatus: "PENDING" } }).pending;
+    expect(pending("GT06")).toBe("GPS installation pending");
+    expect(pending("PHONE")).toBe("Phone not linked");
+    expect(toVehicleRow({ ...base, device: { ...base.device, installationStatus: "INSTALLED" } }).pending).toBeUndefined();
+  });
+
+  it("shows Parked when core-api says the vehicle is parked", () => {
+    const row = toVehicleRow({ ...base, live: { status: "PARKED", lat: 0, lon: 0, recordedAt: "2026-12-01T10:00:00Z" } });
+    expect(row.status).toBe("parked");
+  });
+
+  it("shows Offline when the vehicle has no signal", () => {
+    const row = toVehicleRow({ ...base, live: { status: "NO_SIGNAL", lat: 0, lon: 0, recordedAt: "2026-12-01T10:00:00Z" } });
     expect(row.status).toBe("offline");
     expect(row.speed).toBe("—");
   });
@@ -42,5 +56,13 @@ describe("toVehicleRow", () => {
     const row = toVehicleRow({ ...base, live: { online: true, lat: 0, lon: 0, speed: 0, recordedAt: "not-a-date" } });
     expect(row.lastPosition).toBe("—");
     expect(row.speed).toBe("0 km/h");
+  });
+
+  it("maps the engine state, and leaves it empty when the device does not report it", () => {
+    const live = { online: true, lat: 0, lon: 0, recordedAt: "2026-12-10T10:00:00Z" };
+    expect(toVehicleRow({ ...base, live: { ...live, ignition: true } }).ignition).toBe(true);
+    expect(toVehicleRow({ ...base, live: { ...live, ignition: false } }).ignition).toBe(false);
+    expect(toVehicleRow({ ...base, live }).ignition).toBeNull();
+    expect(toVehicleRow(base).ignition).toBeNull();
   });
 });

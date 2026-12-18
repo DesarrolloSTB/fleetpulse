@@ -1,0 +1,137 @@
+import { useState, type FormEvent } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@fleetpulse/ui";
+import type { Vehicle, VehicleInput } from "../../model/vehicle";
+import { ApiError } from "../../services/apiClient";
+import { createVehicle, updateVehicle } from "../../services/vehicleService";
+
+export interface AddVehicleFormProps {
+  accessToken: string;
+  /** The vehicle to edit; without it the form adds a new vehicle. */
+  vehicle?: Vehicle;
+  onClose: () => void;
+}
+
+const VEHICLE_TYPES = [
+  { value: "CAR", label: "Car" },
+  { value: "PICKUP", label: "Pickup" },
+  { value: "TRUCK", label: "Truck" },
+  { value: "BUS", label: "Bus" },
+  { value: "MOTORCYCLE", label: "Motorcycle" },
+];
+
+const DEVICE_TYPES = [
+  { value: "GT06", label: "WanWay GS10G" },
+  { value: "PHONE", label: "Phone" },
+];
+
+function errorMessage(error: unknown): string {
+  const code = error instanceof ApiError ? error.code : undefined;
+  switch (code) {
+    case "PLATE_TAKEN":
+      return "This plate is already registered.";
+    case "IMEI_TAKEN":
+      return "This IMEI is already registered. Check the digits on the device label.";
+    case "PLAN_LIMIT_REACHED":
+      return `Your plan allows ${String((error as ApiError).details?.maxVehicles)} vehicles. Change your plan to add more.`;
+    case "ACCOUNT_READ_ONLY":
+      return "Your account is read-only until the payment is made.";
+    default:
+      return "Could not save the vehicle. Try again.";
+  }
+}
+
+// View: side panel of Figma screen 11b, to add or edit (FTW-193). On success it refreshes the list and closes.
+export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleFormProps) {
+  const queryClient = useQueryClient();
+  const [type, setType] = useState(vehicle?.device.type ?? "GT06");
+  const mutation = useMutation({
+    mutationFn: (input: VehicleInput) =>
+      vehicle?.id ? updateVehicle(accessToken, vehicle.id, input) : createVehicle(accessToken, input),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["vehicles"] });
+      onClose();
+    },
+  });
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const value = (name: string) => String(form.get(name)).trim();
+    // PUT replaces the driver and the owner, so the edit sends the ones the vehicle has.
+    // The phone id comes from the Android app (FTW-194): an edit keeps it while the GPS stays a phone.
+    mutation.mutate({
+      plate: value("plate"),
+      type: value("vehicleType") as VehicleInput["type"],
+      model: value("model"),
+      driverId: vehicle?.driverId,
+      ownerId: vehicle?.ownerId,
+      device: {
+        imei: type === "PHONE" ? (vehicle?.device.type === "PHONE" ? vehicle.device.imei : null) : value("imei") || null,
+        type: type as VehicleInput["device"]["type"],
+      },
+    });
+  }
+
+  const title = vehicle ? "Edit vehicle" : "Add vehicle";
+  return (
+    <form className="fp-panel" aria-label={title} onSubmit={submit}>
+      <h2 className="fp-panel__title">{title}</h2>
+      <label>
+        Plate
+        <input name="plate" required maxLength={20} defaultValue={vehicle?.plate} />
+      </label>
+      <label>
+        Type
+        <select name="vehicleType" defaultValue={vehicle?.type}>
+          {VEHICLE_TYPES.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Model
+        <input name="model" required maxLength={100} defaultValue={vehicle?.model} />
+      </label>
+      <label>
+        GPS device
+        <select value={type} onChange={(event) => setType(event.target.value as typeof type)}>
+          {DEVICE_TYPES.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {type === "PHONE" ? (
+        <small>Log in to the Android app on that phone and press Use this phone as GPS.</small>
+      ) : (
+        <label>
+          IMEI of the GPS device (optional)
+          <input
+            name="imei"
+            maxLength={20}
+            inputMode="numeric"
+            defaultValue={vehicle?.device.type === "GT06" ? (vehicle.device.imei ?? "") : ""}
+          />
+        </label>
+      )}
+      {type !== "PHONE" && <small>Leave it empty until the technician installs the GPS.</small>}
+      {mutation.isError && (
+        <p className="fp-panel__error" role="alert">
+          {errorMessage(mutation.error)}
+        </p>
+      )}
+      <div className="fp-panel__actions">
+        <Button type="button" variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={mutation.isPending}>
+          {vehicle ? "Save" : "Add vehicle"}
+        </Button>
+      </div>
+    </form>
+  );
+}

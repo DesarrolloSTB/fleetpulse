@@ -4,9 +4,11 @@
 export class ApiError extends Error {
   constructor(
     readonly status: number,
-    message = `API request failed with status ${status}`,
+    /** `code` and `details` of the API error body, for example IMEI_TAKEN or { maxVehicles: 25 }. */
+    readonly code?: string,
+    readonly details?: Record<string, unknown>,
   ) {
-    super(message);
+    super(`API request failed with status ${status}`);
     this.name = "ApiError";
   }
 }
@@ -23,15 +25,41 @@ export function liveUrl(): string {
   return baseUrl.replace(/^http/, "ws").replace(/\/api$/, "/ws");
 }
 
-export async function apiGet<T>(path: string, accessToken: string): Promise<T> {
+export function apiGet<T>(path: string, accessToken: string): Promise<T> {
+  return request<T>("GET", path, accessToken);
+}
+
+export function apiPost<T>(path: string, accessToken: string, body: unknown): Promise<T> {
+  return request<T>("POST", path, accessToken, body);
+}
+
+export function apiPut<T>(path: string, accessToken: string, body: unknown): Promise<T> {
+  return request<T>("PUT", path, accessToken, body);
+}
+
+export function apiDelete<T>(path: string, accessToken: string): Promise<T> {
+  return request<T>("DELETE", path, accessToken);
+}
+
+async function request<T>(method: string, path: string, accessToken: string, body?: unknown): Promise<T> {
   const url = `${baseUrl}${path}`;
-  const response = await fetch(url, {
-    headers: { Accept: "application/json", Authorization: `Bearer ${accessToken}` },
-  });
+  const headers: Record<string, string> = { Accept: "application/json" };
+  // Public calls (sign-up) have no token.
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  const init: RequestInit = { headers };
+  if (method !== "GET") init.method = method;
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    init.body = JSON.stringify(body);
+  }
+  const response = await fetch(url, init);
   if (!response.ok) {
     // Never log the token.
-    console.error(`[api] GET ${url} -> ${response.status}`);
-    throw new ApiError(response.status);
+    console.error(`[api] ${method} ${url} -> ${response.status}`);
+    const error = (await response.json().catch(() => ({}))) as { code?: string; details?: Record<string, unknown> };
+    throw new ApiError(response.status, error.code, error.details);
   }
+  // 204 (delete) has no body to parse.
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }

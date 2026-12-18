@@ -1,0 +1,127 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Role } from "../../model/user";
+import { fetchShareLinks } from "../../services/shareLinkService";
+import type { VehicleRow } from "../vehicles/vehicleRow";
+import { LiveMapPage } from "./LiveMapPage";
+
+vi.mock("../../services/shareLinkService", () => ({
+  fetchShareLinks: vi.fn(),
+  createShareLink: vi.fn(),
+  revokeShareLink: vi.fn(),
+}));
+
+// jsdom cannot draw Leaflet: the map is tested in LiveMapView.test.tsx.
+vi.mock("./LiveMapView", () => ({
+  LiveMapView: ({ rows, onSelect }: { rows: VehicleRow[]; onSelect: (id: string) => void }) => (
+    <div>
+      {rows.map((row) => (
+        <button key={row.id} type="button" onClick={() => onSelect(row.id)}>
+          {`marker ${row.plate}`}
+        </button>
+      ))}
+    </div>
+  ),
+}));
+
+const row = (id: string, plate: string, status: VehicleRow["status"]): VehicleRow => ({
+  id,
+  plate,
+  model: "Toyota Hilux",
+  deviceType: "GT06",
+  status,
+  speed: "43 km/h",
+  lastPosition: "10/12/26, 10:05 AM",
+  position: [-2.19, -79.88],
+  ignition: null,
+});
+
+const rows = [row("1", "PBA-1234", "online"), row("2", "PBB-5678", "offline"), row("3", "PCC-90", "no-data"), row("4", "PDD-12", "parked")];
+
+function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
+  vi.mocked(fetchShareLinks).mockResolvedValue([]);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <LiveMapPage
+        state="ready"
+        rows={rows}
+        connected
+        role={role}
+        canShareLinks
+        accessToken="t"
+        query={query}
+        onRetry={vi.fn()}
+        onSignIn={vi.fn()}
+      />
+    </QueryClientProvider>,
+  );
+}
+
+const list = () => screen.getByRole("complementary", { name: "Vehicle list" });
+const cards = () => within(list()).queryAllByRole("listitem").map((item) => item.textContent);
+const plates = () => cards().map((text) => text?.match(/^[A-Z]{3}-\d+/)?.[0]);
+const card = (plate: string) => within(list()).getByRole("button", { name: new RegExp(plate) });
+
+describe("LiveMapPage", () => {
+  afterEach(cleanup);
+
+  it("opens the panel of the vehicle whose card is clicked", () => {
+    renderPage();
+
+    fireEvent.click(card("PBA-1234"));
+
+    expect(screen.getByRole("heading", { name: "PBA-1234" })).toBeTruthy();
+    expect(card("PBA-1234").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("opens the panel of the vehicle whose marker is clicked", () => {
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "marker PBB-5678" }));
+
+    expect(screen.getByRole("heading", { name: "PBB-5678" })).toBeTruthy();
+  });
+
+  it("clears the selection with Escape and with the close button", () => {
+    renderPage();
+
+    fireEvent.click(card("PBA-1234"));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("heading", { name: "PBA-1234" })).toBeNull();
+
+    fireEvent.click(card("PBA-1234"));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("heading", { name: "PBA-1234" })).toBeNull();
+  });
+
+  it("filters the list by plate", () => {
+    renderPage("ACCOUNT_ADMIN", " pbb");
+
+    expect(plates()).toEqual(["PBB-5678"]);
+  });
+
+  it("filters the list by signal", () => {
+    renderPage();
+
+    const filter = within(list()).getByRole("combobox", { name: "Signal filter" });
+    fireEvent.change(filter, { target: { value: "online" } });
+    expect(plates()).toEqual(["PBA-1234"]);
+
+    fireEvent.change(filter, { target: { value: "no-signal" } });
+    expect(plates()).toEqual(["PBB-5678", "PCC-90"]);
+
+    fireEvent.change(filter, { target: { value: "parked" } });
+    expect(plates()).toEqual(["PDD-12"]);
+  });
+
+  it("hides History and Statistics from a driver", () => {
+    renderPage("DRIVER");
+
+    fireEvent.click(card("PBA-1234"));
+
+    expect(screen.queryByRole("button", { name: "History" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Statistics" })).toBeNull();
+  });
+});

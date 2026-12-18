@@ -11,6 +11,7 @@ import com.fleetpulse.coreapi.domain.account.Plan;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -19,21 +20,41 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** FTW-116: rules of US-03 #1 to #4 with an in-memory registry. */
+/** FTW-116, FTW-192: rules of US-03 #1 to #4 with an in-memory registry. */
 class RegisterVehicleUseCaseTest {
 
     private static final UUID ACCOUNT = UUID.randomUUID();
+    private static final UUID OTHER_ACCOUNT = UUID.randomUUID();
     private static final UUID OWN_USER = UUID.randomUUID();
 
     private final FakeRegistry registry = new FakeRegistry();
 
     @Test
-    void savesACobanVehicleInTheAccountOfTheAdmin() {
-        VehicleSummary saved = useCase(Plan.FLEET).register("admin", vehicle("PBA-1", "111", "COBAN", OWN_USER));
+    void savesAGt06VehicleWithImeiAsInstalled() {
+        VehicleSummary saved = useCase(Plan.FLEET).register("admin", vehicle("PBA-1", "111", "GT06", OWN_USER));
 
         assertThat(saved.plate()).isEqualTo("PBA-1");
-        assertThat(saved.device().installationStatus()).isEqualTo("PENDING");
+        assertThat(saved.type()).isEqualTo(VehicleType.TRUCK);
+        assertThat(saved.device().installationStatus()).isEqualTo("INSTALLED");
         assertThat(registry.saved).containsExactly(saved);
+    }
+
+    @Test
+    void savesAVehicleWithoutImeiAsPending() {
+        VehicleSummary saved = useCase(Plan.FLEET).register("admin", vehicle("PBA-2", null, "GT06", null));
+
+        assertThat(saved.device().imei()).isNull();
+        assertThat(saved.device().installationStatus()).isEqualTo("PENDING");
+    }
+
+    @Test
+    void allPlansAcceptPhoneDevices() {
+        assertThat(useCase(Plan.PERSONAL).register("admin", vehicle("PBA-1", null, "PHONE", null))
+                .device().type()).isEqualTo("PHONE");
+        assertThat(useCase(Plan.FLEET).register("admin", vehicle("PBA-2", null, "PHONE", null))
+                .device().type()).isEqualTo("PHONE");
+        assertThat(useCase(Plan.BUSINESS).register("admin", vehicle("PBA-3", null, "PHONE", null))
+                .device().type()).isEqualTo("PHONE");
     }
 
     @Test
@@ -49,29 +70,51 @@ class RegisterVehicleUseCaseTest {
     }
 
     @Test
-    void fleetAccountNeedsACoban() {
-        assertRejected(Plan.FLEET, vehicle("PBA-1", "111", "PHONE", null), Reason.DEVICE_NOT_ALLOWED);
+    void fleetAccountCannotAddA26thVehicle() {
+        registry.count = 25;
+
+        assertThatThrownBy(() -> useCase(Plan.FLEET).register("admin", vehicle("PBA-1", "111", "GT06", null)))
+                .isInstanceOfSatisfying(VehicleRegistrationRejected.class, rejection -> {
+                    assertThat(rejection.reason()).isEqualTo(Reason.PLAN_LIMIT_REACHED);
+                    assertThat(rejection.details()).containsEntry("maxVehicles", 25);
+                });
+        assertThat(registry.saved).isEmpty();
     }
 
     @Test
-    void plateAndImeiMustBeNew() {
-        registry.plates.add("PBA-1");
+    void businessAccountCannotAddA101stVehicle() {
+        registry.count = 100;
+
+        assertThatThrownBy(() -> useCase(Plan.BUSINESS).register("admin", vehicle("PBA-1", "111", "GT06", null)))
+                .isInstanceOfSatisfying(VehicleRegistrationRejected.class, rejection -> {
+                    assertThat(rejection.reason()).isEqualTo(Reason.PLAN_LIMIT_REACHED);
+                    assertThat(rejection.details()).containsEntry("maxVehicles", 100);
+                });
+        assertThat(registry.saved).isEmpty();
+    }
+
+    @Test
+    void plateInSameAccountAndImeiAnywhereMustBeNew() {
+        registry.accountPlates.add(ACCOUNT + ":PBA-1");
+        registry.accountPlates.add(OTHER_ACCOUNT + ":PBA-OTHER");
         registry.imeis.add("222");
 
-        assertRejected(Plan.FLEET, vehicle("PBA-1", "111", "COBAN", null), Reason.PLATE_TAKEN);
-        assertRejected(Plan.FLEET, vehicle("PBA-2", "222", "COBAN", null), Reason.IMEI_TAKEN);
+        assertRejected(Plan.FLEET, vehicle("PBA-1", "111", "GT06", null), Reason.PLATE_TAKEN);
+        assertRejected(Plan.FLEET, vehicle("PBA-2", "222", "GT06", null), Reason.IMEI_TAKEN);
+        assertThat(useCase(Plan.FLEET).register("admin", vehicle("PBA-OTHER", "333", "GT06", null)).plate())
+                .isEqualTo("PBA-OTHER");
     }
 
     @Test
     void driverFromAnotherAccountIsRejected() {
-        assertRejected(Plan.FLEET, vehicle("PBA-1", "111", "COBAN", UUID.randomUUID()), Reason.UNKNOWN_USER);
+        assertRejected(Plan.FLEET, vehicle("PBA-1", "111", "GT06", UUID.randomUUID()), Reason.UNKNOWN_USER);
     }
 
     @Test
     void userWithoutAccountIsRejected() {
         RegisterVehicleUseCase useCase = new RegisterVehicleUseCase(subject -> Optional.empty(), registry);
 
-        assertThatThrownBy(() -> useCase.register("nobody", vehicle("PBA-1", "111", "COBAN", null)))
+        assertThatThrownBy(() -> useCase.register("nobody", vehicle("PBA-1", "111", "GT06", null)))
                 .isInstanceOfSatisfying(VehicleRegistrationRejected.class,
                         rejection -> assertThat(rejection.reason()).isEqualTo(Reason.NO_ACCOUNT));
     }
@@ -89,12 +132,12 @@ class RegisterVehicleUseCaseTest {
     }
 
     private static NewVehicle vehicle(String plate, String imei, String type, UUID driverId) {
-        return new NewVehicle(plate, "Hino", driverId, null, imei, type, "BOUGHT");
+        return new NewVehicle(plate, VehicleType.TRUCK, "Hino", driverId, null, imei, type);
     }
 
     private static final class FakeRegistry implements VehicleRegistryPort {
         int count;
-        final Set<String> plates = new HashSet<>();
+        final Set<String> accountPlates = new HashSet<>();
         final Set<String> imeis = new HashSet<>();
         final List<VehicleSummary> saved = new ArrayList<>();
 
@@ -104,8 +147,13 @@ class RegisterVehicleUseCaseTest {
         }
 
         @Override
-        public boolean plateExists(String plate) {
-            return plates.contains(plate);
+        public boolean plateExistsInAccount(UUID accountId, String plate) {
+            return accountPlates.contains(accountId + ":" + plate);
+        }
+
+        @Override
+        public boolean plateExistsInAccountExcluding(UUID accountId, String plate, UUID excludeVehicleId) {
+            return false;
         }
 
         @Override
@@ -114,16 +162,32 @@ class RegisterVehicleUseCaseTest {
         }
 
         @Override
+        public boolean imeiExistsExcluding(String imei, UUID excludeVehicleId) {
+            return false;
+        }
+
+        @Override
         public boolean isUserOfAccount(UUID userId, UUID accountId) {
             return OWN_USER.equals(userId) && ACCOUNT.equals(accountId);
         }
 
         @Override
+        public boolean existsInAccount(UUID vehicleId, UUID accountId) {
+            return false;
+        }
+
+        @Override
         public VehicleSummary save(UUID accountId, NewVehicle v) {
-            VehicleSummary summary = new VehicleSummary(UUID.randomUUID(), v.plate(), v.model(), v.driverId(),
-                    v.ownerId(), new GpsDeviceInfo(v.imei(), v.deviceType(), v.ownership(), v.installationStatus()));
+            VehicleSummary summary = new VehicleSummary(UUID.randomUUID(), v.plate(), v.type(), v.model(),
+                    v.driverId(), v.ownerId(),
+                    new GpsDeviceInfo(v.imei(), v.deviceType(), v.installationStatus()));
             saved.add(summary);
             return summary;
+        }
+
+        @Override
+        public VehicleSummary update(UUID accountId, UUID vehicleId, NewVehicle v) {
+            throw new UnsupportedOperationException();
         }
     }
 }

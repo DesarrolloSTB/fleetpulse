@@ -1,38 +1,27 @@
 package com.fleetpulse.gpsgateway.application.usecase;
 
-import com.fleetpulse.gpsgateway.application.port.out.FindDeviceByImeiPort;
-import com.fleetpulse.gpsgateway.application.port.out.PublishPositionPort;
-import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.time.Clock;
 import java.time.Instant;
 
+/** Position of a phone in the OsmAnd format. After reading it, it follows the same rules as a tracker. */
 public class IngestOsmandPositionUseCase {
-    private final FindDeviceByImeiPort devices;
-    private final PublishPositionPort positions;
+    private final IngestTrackerDataUseCase tracker;
     private final Clock clock;
 
-    public IngestOsmandPositionUseCase(
-            FindDeviceByImeiPort devices,
-            PublishPositionPort positions,
-            Clock clock) {
-        this.devices = devices;
-        this.positions = positions;
+    public IngestOsmandPositionUseCase(IngestTrackerDataUseCase tracker, Clock clock) {
+        this.tracker = tracker;
         this.clock = clock;
     }
 
-    public Position execute(
+    public void execute(
             String imei,
             double lat,
             double lon,
             long unixTimestamp,
             Double speedKnots,
             Double bearing) {
-        Position position = Position.fromOsmand(
-                imei, lat, lon, unixTimestamp, speedKnots, bearing, Instant.now(clock));
-        DeviceIdentity device = devices.findByImei(position.imei())
-                .orElseThrow(() -> new UnknownImeiException(position.imei()));
-        positions.publish(device, position);
-        return position;
+        tracker.position(Position.fromOsmand(
+                imei, lat, lon, unixTimestamp, speedKnots, bearing, Instant.now(clock)));
     }
 }

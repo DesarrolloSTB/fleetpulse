@@ -25,6 +25,12 @@ const { title, description, site, page = null } = Astro.props;
     <meta property="og:title" content={title} />
     {description && <meta property="og:description" content={description} />}
     <meta name="theme-color" content="#0b1530" />
+    <script is:inline>
+      // Light or dark before the first paint (FTW-136). Same key as the Keycloak login page.
+      const saved = localStorage.getItem("fleetpulse-theme");
+      const dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

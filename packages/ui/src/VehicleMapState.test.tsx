@@ -7,6 +7,7 @@ describe("VehicleMapState", () => {
 
   it.each([
     ["normal", "●", "Normal"],
+    ["parked", "■", "Parked"],
     ["no-signal", "○", "No signal"],
     ["speeding", "▲", "Speeding"],
     ["engine-on", "▶", "Engine on"],

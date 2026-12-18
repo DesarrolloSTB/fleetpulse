@@ -36,7 +36,7 @@ ElastiCache, Atlas. Those are the documented 6.2 evolution
 - Today the **public entry point is Caddy on the EC2 host** (Elastic IP), and
   Caddy terminates TLS on 80/443. DNS points at the Elastic IP.
 - The `app` security group currently allows **80 and 443 from `0.0.0.0/0`** and
-  **5001 from `var.gps_cidr_blocks`** (default `0.0.0.0/0`). SSH (22) is allowed
+  **5023 from `var.gps_cidr_blocks`** (default `0.0.0.0/0`). SSH (22) is allowed
   **only from `var.admin_cidr`**.
 - The checks in section 9 are written for that topology. Section 9.2b describes
   the ALB variant: once the ALB exists, port 80 on the instance must be reachable
@@ -54,7 +54,7 @@ Re-run these local checks before every `apply`. None of them talks to AWS.
 | Formatting | `terraform fmt -check -recursive infra/terraform` | exit 0 |
 | QA schema | `cd infra/terraform/envs/qa && terraform init -backend=false && terraform validate` | `Success! The configuration is valid.` |
 | PROD schema | `cd infra/terraform/envs/prod && terraform init -backend=false && terraform validate` | `Success! The configuration is valid.` |
-| Compose ports | review the `ports:` blocks of `infra/compose.qa.yaml` / `.prod.yaml` | only `caddy` (80, 443) and `gps-gateway` (5001) publish; postgres, mongodb, redis and keycloak use `expose` only |
+| Compose ports | review the `ports:` blocks of `infra/compose.qa.yaml` / `.prod.yaml` | only `caddy` (80, 443) and `gps-gateway` (5023) publish; postgres, mongodb, redis and keycloak use `expose` only |
 
 `expose:` publishes nothing on the host; it only documents the port inside the
 Docker network. A service is reachable from the internet only if it has a
@@ -67,8 +67,8 @@ Verified state at the time of writing (FTW-40, part B):
   `expose` only.
 - `caddy`: `80:80`, `443:443`, `443:443/udp` (TLS + ACME).
 - `gps-gateway`: `expose` 8082 inside the network plus
-  `${COBAN_BIND_ADDRESS:-0.0.0.0}:5001:5001` for GPS devices (see 9.2).
-- EC2 security group: 80/443 from `0.0.0.0/0`, 5001 from `var.gps_cidr_blocks`,
+  `${GPS_TCP_BIND_ADDRESS:-0.0.0.0}:5023:5023` for GPS devices (see 9.2).
+- EC2 security group: 80/443 from `0.0.0.0/0`, 5023 from `var.gps_cidr_blocks`,
   22 from `var.admin_cidr` only. No ALB exists yet, so the "80 only from the ALB
   security group" rule (FTW-52) cannot be enforced today; see 9.2b.
 
@@ -485,14 +485,14 @@ done
 # expected: every line says closed
 ```
 
-Port 80/443 is the intended entry point today (Caddy). Port 5001 is open to
+Port 80/443 is the intended entry point today (Caddy). Port 5023 is open to
 `var.gps_cidr_blocks`; if that is `0.0.0.0/0`, devices everywhere can reach it and
 the check must be read accordingly — narrow it to the operator ranges.
 
 On the host, confirm that only the expected listeners exist:
 
 ```bash
-sudo ss -ltnp | grep -E ':(80|443|5001)\b'   # only caddy (80/443) and gps-gateway (5001)
+sudo ss -ltnp | grep -E ':(80|443|5023)\b'   # only caddy (80/443) and gps-gateway (5023)
 docker compose -f infra/compose.qa.yaml port postgres 5432   # expected: no output
 docker compose -f infra/compose.qa.yaml ps --format 'table {{.Name}}\t{{.Ports}}'
 # expected: only caddy and gps-gateway show 0.0.0.0:...; the rest show the exposed port only
@@ -564,7 +564,7 @@ Checklist to close the deployment:
 - [ ] `https://<host>/healthz` returns `ok`.
 - [ ] `/api/v1/vehicles` returns 401 without a token.
 - [ ] `5432`, `27017`, `6379`, `8080`, `8081`, `8082` are closed from the internet.
-- [ ] Only `caddy` (80/443) and `gps-gateway` (5001) publish ports on the host.
+- [ ] Only `caddy` (80/443) and `gps-gateway` (5023) publish ports on the host.
 - [ ] Login through Keycloak works and the vehicle list loads.
 - [ ] Three team members can reach the host (SSM or SSH from `admin_cidr`).
 - [ ] `.env` is mode `600`, contains fresh secrets and is not in git.
@@ -580,7 +580,7 @@ Checklist to close the deployment:
 | `502` from Caddy | upstream not healthy yet | `docker compose ps`, then `logs core-api` / `logs api-gateway` |
 | Login loops or `invalid_redirect_uri` | callback missing in Keycloak | add `https://<host>/app/callback` to `fleetpulse-web` |
 | `core-api` exits at start | `CORS_ALLOWED_ORIGINS` empty or wrong `PUBLIC_HOSTNAME` | fix `.env`; the app refuses to start without it |
-| GPS data never arrives | 5001 blocked for the device network | add the operator CIDR to `gps_cidr_blocks` and re-apply |
+| GPS data never arrives | 5023 blocked for the device network | add the operator CIDR to `gps_cidr_blocks` and re-apply |
 | `terraform init` cannot reach the bucket | wrong account/profile or missing state bucket | `aws sts get-caller-identity`, recreate the bucket (section 4) |
 
 ---

@@ -28,6 +28,10 @@ const href = (url: string) => (url.startsWith("#") ? `/${url}` : appLink(url));
     }
 
     <div class="header__actions">
+      <button class="header__theme" type="button" id="theme-toggle" aria-label="Switch light or dark mode">
+        <Icon name="moon" class="header__moon" />
+        <Icon name="sun" class="header__sun" />
+      </button>
       {
         site?.signInLabel && (
           <a class="btn btn--outline btn--sm" href={signInUrl(site)} data-testid="sign-in">
@@ -60,12 +64,20 @@ const href = (url: string) => (url.startsWith("#") ? `/${url}` : appLink(url));
   </div>
 </header>
 
+<script is:inline>
+  document.getElementById("theme-toggle").addEventListener("click", () => {
+    const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("fleetpulse-theme", theme);
+  });
+</script>
+
 <style>
   .header {
     position: sticky;
     top: 0;
     z-index: 20;
-    background: rgba(255, 255, 255, 0.92);
+    background: color-mix(in srgb, var(--color-surface-card) 92%, transparent);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--color-border-default);
   }
@@ -92,6 +104,21 @@ const href = (url: string) => (url.startsWith("#") ? `/${url}` : appLink(url));
     display: flex;
     gap: 12px;
   }
+  .header__theme {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--color-border-default);
+    border-radius: 10px;
+    background: none;
+    color: var(--color-text-primary);
+    cursor: pointer;
+  }
+  :global([data-theme="dark"] .header__moon),
+  :global([data-theme="light"] .header__sun) {
+    display: none;
+  }
   .header__mobile {
     display: none;
     position: relative;
@@ -112,7 +139,7 @@ const href = (url: string) => (url.startsWith("#") ? `/${url}` : appLink(url));
     display: grid;
     gap: 12px;
     padding: 20px;
-    background: #fff;
+    background: var(--color-surface-card);
     border: 1px solid var(--color-border-default);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-card);
@@ -124,8 +151,11 @@ const href = (url: string) => (url.startsWith("#") ? `/${url}` : appLink(url));
   }
   @media (max-width: 900px) {
     .header__nav,
-    .header__actions {
+    .header__actions .btn {
       display: none;
+    }
+    .header__actions {
+      margin-left: auto;
     }
     .header__mobile {
       display: block;

@@ -1,61 +1,140 @@
 import { useState } from "react";
-import { LoginView } from "./auth/LoginView";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@fleetpulse/ui";
 import { useSession } from "./auth/useSession";
-import { AppShell, TopBar, type Page } from "./shell/AppShell";
-import { LiveMapView } from "./features/map/LiveMapView";
+import type { Me } from "./model/user";
+import type { Vehicle } from "./model/vehicle";
+import { fetchMe } from "./services/userService";
+import bellIcon from "./assets/bell.svg";
+import { AppShell, TopBar, menuFor, type Page } from "./shell/AppShell";
+import { PhoneShell } from "./shell/PhoneShell";
+import { AccountPage } from "./features/account/AccountPage";
+import { PaymentPending, SignupLayout } from "./features/signup/SignupPage";
+import { LiveMapPage } from "./features/map/LiveMapPage";
 import { useLivePositions } from "./features/map/useLivePositions";
+import { UsersPage } from "./features/users/UsersPage";
+import { AddVehicleForm } from "./features/vehicles/AddVehicleForm";
+import { MyVehiclePage } from "./features/vehicles/MyVehiclePage";
 import { VehicleListView } from "./features/vehicles/VehicleListView";
 import { useVehicleList } from "./features/vehicles/useVehicleList";
 
 interface VehiclesPageProps {
   page: Page;
+  title: string;
   accessToken: string;
+  me: Me;
   onSignIn: () => void;
 }
 
+const ROLES: Record<Me["role"], string> = {
+  ACCOUNT_ADMIN: "Account admin",
+  VEHICLE_OWNER: "Vehicle owner",
+  DRIVER: "Driver",
+};
+const PLANS: Record<Me["plan"], string> = { PERSONAL: "Personal", FLEET: "Fleet", BUSINESS: "Business" };
+
 // Figma operator app screens 4 (Live map) and 11 (Vehicles), both fed by the same hooks.
-function VehiclesPage({ page, accessToken, onSignIn }: VehiclesPageProps) {
+function VehiclesPage({ page, title, accessToken, me, onSignIn }: VehiclesPageProps) {
+  const [editing, setEditing] = useState<Vehicle | "new" | null>(null);
+  const [query, setQuery] = useState("");
   const vehicles = useVehicleList(accessToken);
   const connected = useLivePositions(accessToken, vehicles.rows.map((row) => row.id));
+  const isAdmin = me.role === "ACCOUNT_ADMIN";
   const total = vehicles.rows.length;
   const online = vehicles.rows.filter((row) => row.status === "online").length;
   const list = (
     <VehicleListView
-      variant={page === "map" ? "cards" : "table"}
+      variant="table"
       state={vehicles.state}
       rows={vehicles.rows}
       onRetry={vehicles.retry}
       onSignIn={onSignIn}
+      onEdit={isAdmin ? (id) => setEditing(vehicles.data.find((vehicle) => vehicle.id === id) ?? null) : undefined}
     />
   );
 
+  if (me.role === "DRIVER") {
+    return (
+      <MyVehiclePage
+        state={vehicles.state}
+        rows={vehicles.rows}
+        connected={connected}
+        driverName={me.name}
+        canShareLinks={me.canShareLinks}
+        onRetry={vehicles.retry}
+        onSignIn={onSignIn}
+      />
+    );
+  }
   if (page === "vehicles") {
     return (
       <>
-        <TopBar title="Vehicles">
+        <TopBar title={title}>
           <span className="fp-topbar__count">{total} vehicles</span>
+          {/* Only the account admin can add and edit vehicles (FTW-175, FTW-193); the API checks it again. */}
+          {isAdmin && (
+            <Button type="button" onClick={() => setEditing("new")}>
+              Add vehicle
+            </Button>
+          )}
         </TopBar>
         <div className="fp-content">{list}</div>
+        {editing && (
+          <AddVehicleForm
+            // A new key resets the form when another vehicle is opened.
+            key={editing === "new" ? "new" : editing.id}
+            accessToken={accessToken}
+            vehicle={editing === "new" ? undefined : editing}
+            onClose={() => setEditing(null)}
+          />
+        )}
       </>
     );
   }
   return (
     <>
-      <TopBar title="Live map">
-        <span className="fp-counter">
-          <strong>{total}</strong> vehicles
-        </span>
-        <span className="fp-counter fp-counter--online">
-          <strong>{online}</strong> online
-        </span>
+      <TopBar title={title}>
+        <input
+          type="search"
+          className="fp-input fp-topbar__search"
+          aria-label="Search by plate"
+          placeholder="Search plate"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        {/* Fleet counters only for the account admin of Fleet or Business (FTW-182). */}
+        {isAdmin && me.plan !== "PERSONAL" && (
+          <>
+            <span className="fp-counter">
+              <strong>{total}</strong> vehicles
+            </span>
+            <span className="fp-counter fp-counter--online">
+              <strong>{online}</strong> online
+            </span>
+            {/* Trips and alerts come with their tasks: shown as in Figma, with no data yet. */}
+            <span className="fp-counter fp-counter--trip">
+              <strong>0</strong> on trip
+            </span>
+            <span className="fp-counter fp-counter--alert">
+              <strong>0</strong> alerts
+            </span>
+            <button type="button" className="fp-bell" aria-label="Notifications" disabled>
+              <span className="fp-icon" style={{ maskImage: `url("${bellIcon}")` }} aria-hidden="true" />
+            </button>
+          </>
+        )}
       </TopBar>
-      <div className="fp-livemap">
-        <aside className="fp-livemap__list" aria-label="Vehicle list">
-          <h2 className="fp-livemap__heading">Vehicles ({total})</h2>
-          {list}
-        </aside>
-        <LiveMapView rows={vehicles.rows} connected={connected} />
-      </div>
+      <LiveMapPage
+        state={vehicles.state}
+        rows={vehicles.rows}
+        connected={connected}
+        role={me.role}
+        canShareLinks={me.canShareLinks}
+        accessToken={accessToken}
+        query={query}
+        onRetry={vehicles.retry}
+        onSignIn={onSignIn}
+      />
     </>
   );
 }
@@ -63,21 +142,103 @@ function VehiclesPage({ page, accessToken, onSignIn }: VehiclesPageProps) {
 export function App() {
   const session = useSession();
   const [page, setPage] = useState<Page>("map");
+  // Role, plan and account status are read once after login (FTW-182).
+  const me = useQuery({
+    queryKey: ["me"],
+    queryFn: () => fetchMe(session.accessToken ?? ""),
+    enabled: session.accessToken !== null,
+    // Role and plan do not change during the session: no refetch on focus or remount.
+    staleTime: Infinity,
+  });
 
-  if (session.status === "loading") {
+  if (session.status === "error") {
+    return (
+      <main className="fp-splash">
+        <div>
+          <p role="alert">Sign in failed: {session.error}</p>
+          <Button type="button" onClick={session.signIn}>
+            Try again
+          </Button>
+        </div>
+      </main>
+    );
+  }
+  // Only when the first load fails: a later failed refetch keeps the data already on screen.
+  if (me.isLoadingError) {
+    return (
+      <main className="fp-splash">
+        <div>
+          <p role="alert">Could not load your account.</p>
+          <Button type="button" onClick={() => void me.refetch()}>
+            Try again
+          </Button>
+          <Button type="button" variant="secondary" onClick={session.signOut}>
+            Logout
+          </Button>
+        </div>
+      </main>
+    );
+  }
+  // The login page is Keycloak's (FTW-136); the app only waits for the redirect and for /v1/me.
+  if (session.status !== "signedIn" || session.accessToken === null || !me.data) {
     return (
       <p className="fp-splash" role="status">
-        Loading…
+        Signing in…
       </p>
     );
   }
-  if (session.status !== "signedIn" || session.accessToken === null) {
-    return <LoginView onSignIn={session.signIn} error={session.error} />;
+
+  // Unpaid account (FTW-184): no menu and no map, only the payment screen (FTW-185).
+  if (me.data.accountStatus === "PENDING_PAYMENT") {
+    return (
+      <SignupLayout step={3}>
+        <PaymentPending>
+          <Button type="button" variant="secondary" onClick={session.signOut}>
+            Logout
+          </Button>
+        </PaymentPending>
+      </SignupLayout>
+    );
   }
 
+  const menu = menuFor(me.data);
+  // A page that is not in the menu of the user cannot be opened: it falls back to the home page.
+  const current = menu.find((item) => item.id === page) ?? menu[0];
+  const currentPage = current.id ?? menu[0].id;
+
+  const content =
+    currentPage === "account" ? (
+      <AccountPage accessToken={session.accessToken} name={me.data.name} onSignOut={session.signOut} />
+    ) : currentPage === "users" ? (
+      <UsersPage accessToken={session.accessToken} />
+    ) : (
+      <VehiclesPage
+        page={currentPage}
+        title={current.label}
+        accessToken={session.accessToken}
+        me={me.data}
+        onSignIn={session.signIn}
+      />
+    );
+
+  // The driver app keeps the phone layout of the Figma owner-driver file on every screen size (FTW-183).
+  if (me.data.role === "DRIVER") {
+    return (
+      <PhoneShell title={current.label} menu={menu} page={currentPage} onNavigate={setPage}>
+        {content}
+      </PhoneShell>
+    );
+  }
   return (
-    <AppShell page={page} onNavigate={setPage} userName={session.userName} onSignOut={session.signOut}>
-      <VehiclesPage page={page} accessToken={session.accessToken} onSignIn={session.signIn} />
+    <AppShell
+      menu={menu}
+      page={currentPage}
+      onNavigate={setPage}
+      userName={session.userName}
+      userDetail={`${ROLES[me.data.role]} · ${PLANS[me.data.plan]}`}
+      onSignOut={session.signOut}
+    >
+      {content}
     </AppShell>
   );
 }

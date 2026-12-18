@@ -9,6 +9,13 @@ export const POLL_MS = 5000;
 
 type Track = components["schemas"]["PublicTrack"];
 
+// core-api decides the status (FTW-195); this page only shows it.
+const SIGNAL = {
+  ONLINE: { text: "Online", state: "normal" },
+  PARKED: { text: "Parked", state: "parked" },
+  NO_SIGNAL: { text: "No signal", state: "no-signal" },
+} as const;
+
 const MESSAGES: Record<number, string> = {
   404: "This tracking link does not exist.",
   410: "This tracking link is no longer available.",
@@ -55,6 +62,7 @@ export function App() {
 
   if (!token) return <main><p role="alert">Open the tracking link you received.</p></main>;
   const live = track?.live;
+  const signal = SIGNAL[live?.status ?? "NO_SIGNAL"];
   const at: [number, number] | undefined = live && [live.lat, live.lon];
 
   return (
@@ -64,7 +72,7 @@ export function App() {
       {track && !at && <p>Waiting for the first position…</p>}
       {live && (
         <p role="status">
-          {live.online ? "Online" : "No signal"} · {Math.round(live.speed ?? 0)} km/h · updated{" "}
+          {signal.text} · {Math.round(live.speed ?? 0)} km/h · updated{" "}
           {new Date(live.recordedAt).toLocaleTimeString()}
         </p>
       )}
@@ -76,7 +84,7 @@ export function App() {
           />
           <CircleMarker center={at} radius={10}>
             <Tooltip permanent>
-              <VehicleMapState state={live?.online ? "normal" : "no-signal"} label={track.plate} />
+              <VehicleMapState state={signal.state} label={track.plate} />
             </Tooltip>
           </CircleMarker>
           <Follow at={at} />

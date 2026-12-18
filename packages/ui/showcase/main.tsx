@@ -20,6 +20,7 @@ function Showcase() {
       <Card title="StatusBadge">
         <div style={{ display: "flex", gap: 24 }}>
           <StatusBadge status="online" />
+          <StatusBadge status="parked" />
           <StatusBadge status="offline" />
           <StatusBadge status="no-data" />
           <StatusBadge status="alert" />
@@ -31,6 +32,7 @@ function Showcase() {
       <Card title="VehicleMapState">
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
           <VehicleMapState state="normal" />
+          <VehicleMapState state="parked" />
           <VehicleMapState state="no-signal" />
           <VehicleMapState state="speeding" label="115 km/h" />
           <VehicleMapState state="engine-on" />

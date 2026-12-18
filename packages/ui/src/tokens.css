@@ -39,6 +39,7 @@
 
   /* Map states (FTW-65, WCAG 2.1 AA >= 4.5:1 on --color-bg-page and --color-bg-subtle) */
   --color-map-normal: #15803d;
+  --color-map-parked: #6d28d9;
   --color-map-no-signal: #475569;
   --color-map-speeding: #c2410c;
   --color-map-engine-on: #2563eb;
