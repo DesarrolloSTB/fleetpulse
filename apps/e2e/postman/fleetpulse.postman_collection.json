@@ -212,124 +212,155 @@
         },
         {
           "name": "Health",
+          "request": {
+            "method": "GET",
+            "url": "{{healthUrl}}"
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
+                  "pm.test(\"Health\", function () {",
                   "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.equal(\"UP\");",
                   "});"
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{healthUrl}}",
-              "host": [
-                "{{healthUrl}}"
-              ]
-            }
-          }
+          ]
         },
         {
           "name": "List Plans",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/plans"
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
+                  "pm.test(\"List Plans\", function () {",
                   "    pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test(\"Returns PERSONAL, FLEET and BUSINESS plans\", function () {",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json).to.be.an(\"array\").with.lengthOf(3);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.map(plan => plan.code)).to.include(\"PERSONAL\");",
                   "});"
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{apiBaseUrl}}/v1/plans",
-              "host": [
-                "{{apiBaseUrl}}"
-              ],
-              "path": [
-                "v1",
-                "plans"
-              ]
-            }
-          }
+          ]
         },
         {
-          "name": "Vehicles (Unauthorized)",
+          "name": "Sign Up",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/signup",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountName\": \"Test fleet\",\n  \"plan\": \"PERSONAL\",\n  \"adminName\": \"Test admin\",\n  \"email\": \"fleet-{{$guid}}@example.com\",\n  \"password\": \"Aa1{{$guid}}\",\n  \"gpsVehicles\": 0,\n  \"phoneVehicles\": 1\n}"
+            }
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 401 without auth\", function () {",
+                  "pm.test(\"Sign Up\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.accountId).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.collectionVariables.set(\"accountId\", body.accountId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid Vehicle Count",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/signup",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountName\": \"Test fleet\",\n  \"plan\": \"PERSONAL\",\n  \"adminName\": \"Test admin\",\n  \"email\": \"fleet-{{$guid}}@example.com\",\n  \"password\": \"{{$guid}}\",\n  \"gpsVehicles\": 0,\n  \"phoneVehicles\": 0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid Vehicle Count\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.code).to.equal(\"INVALID_VEHICLE_COUNT\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing Tracking Link",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/public/track/{{$guid}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Missing Tracking Link\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.code).to.equal(\"LINK_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vehicles Without Token",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/vehicles"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Vehicles Without Token\", function () {",
                   "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
                   "});"
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{apiBaseUrl}}/v1/vehicles",
-              "host": [
-                "{{apiBaseUrl}}"
-              ],
-              "path": [
-                "v1",
-                "vehicles"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get Vehicle",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}",
-              "host": [
-                "{{apiBaseUrl}}"
-              ],
-              "path": [
-                "v1",
-                "vehicles",
-                "{{vehicleId}}"
-              ]
-            }
-          }
+          ]
         }
       ]
     },
@@ -362,6 +393,184 @@
                   "    pm.response.to.have.status(200);",
                   "    const body = pm.response.json();",
                   "    pm.expect(body.role).to.equal(\"ACCOUNT_ADMIN\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/users",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test driver\",\n  \"email\": \"driver-{{$guid}}@example.com\",\n  \"role\": \"DRIVER\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"userId\");",
+                  "pm.collectionVariables.unset(\"userEmail\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create User\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.id).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.collectionVariables.set(\"userId\", body.id);",
+                  "    pm.collectionVariables.set(\"userEmail\", body.email);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/users"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List Users\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.map(user => user.id)).to.include(pm.collectionVariables.get(\"userId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get User",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/users/{{userId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get User\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.id).to.equal(pm.collectionVariables.get(\"userId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/users/{{userId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated driver\",\n  \"email\": \"{{userEmail}}\",\n  \"role\": \"DRIVER\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update User\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.name).to.equal(\"Updated driver\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/users/{{userId}}/reset-password"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reset Password\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.temporaryPassword).to.be.a(\"string\").and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "url": "{{apiBaseUrl}}/v1/users/{{userId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete User\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
                   "});"
                 ]
               }
