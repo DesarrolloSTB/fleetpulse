@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
 import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
+import com.fleetpulse.coreapi.application.usecase.PaymentGatewayException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -114,6 +115,21 @@ class SignupControllerTests {
                         .content(vehicleBody))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("ACCOUNT_READ_ONLY"));
+    }
+
+    @Test
+    void stripeFailureKeepsThePendingAccountWithoutCheckoutUrl() throws Exception {
+        when(gateway.createCheckout(any())).thenThrow(new PaymentGatewayException("Stripe down"));
+
+        mvc.perform(post("/api/v1/signup").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"accountName":"Acme","plan":"PERSONAL","adminName":"Ana","email":"ana@acme.test",
+                         "password":"password123","gpsVehicles":0,"phoneVehicles":1}
+                        """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.accountId").isNotEmpty())
+                .andExpect(jsonPath("$.checkoutUrl").doesNotExist());
+        assertThat(jdbc.sql("SELECT status FROM account").query(String.class).single())
+                .isEqualTo("PENDING_PAYMENT");
     }
 
     @Test

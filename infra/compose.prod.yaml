@@ -176,6 +176,9 @@ services:
       # core-api does not start without it.
       CORS_ALLOWED_ORIGINS: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env},http://tauri.localhost,tauri://localhost"
       KEYCLOAK_BACKEND_SECRET: "${KEYCLOAK_BACKEND_SECRET:?Define KEYCLOAK_BACKEND_SECRET in .env}"
+      # Stripe test keys (FTW-77). Optional: without them checkouts answer 503.
+      STRIPE_SECRET_KEY: "${STRIPE_SECRET_KEY:-}"
+      STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET:-}"
       N8N_WEBHOOK_URL: http://n8n:5678/webhook
       AWS_REGION: "${AWS_REGION:-us-east-1}"
       DYNAMODB_ENDPOINT: ""
