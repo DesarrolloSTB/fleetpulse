@@ -20,6 +20,14 @@ class VehicleStatusTest {
             "false, 600, NO_SIGNAL",
     })
     void followsTheTableOfTheSpec(Boolean ignition, long secondsOld, VehicleStatus expected) {
-        assertThat(VehicleStatus.of(NOW.minusSeconds(secondsOld), ignition, NOW)).isEqualTo(expected);
+        Instant position = NOW.minusSeconds(secondsOld);
+        assertThat(VehicleStatus.of(position, position, null, ignition, NOW)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-1, true, ONLINE", "-1, false, PARKED", "0, false, PARKED", "1, false, TRACKING_STOPPED"})
+    void comparesStopToPositionEvenWhenEngineDataIsNewer(long offset, Boolean ignition, VehicleStatus expected) {
+        Instant position = NOW.minusSeconds(5);
+        assertThat(VehicleStatus.of(position, NOW, position.plusSeconds(offset), ignition, NOW)).isEqualTo(expected);
     }
 }
