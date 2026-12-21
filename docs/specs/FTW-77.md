@@ -97,7 +97,7 @@ Confluence 1.4, 2.1, 4.6, 7.1, 8.1.
 
 | Endpoint | Who | Result |
 | --- | --- | --- |
-| `POST /v1/signup` | Visitor | Creates the `PENDING_PAYMENT` account and returns `checkoutUrl` |
+| `POST /v1/signup` | Visitor | Creates the `PENDING_PAYMENT` account and returns `checkoutUrl`. If Stripe fails, the account stays and there is no `checkoutUrl`: the admin asks for it with `PUT /v1/account/subscription` |
 | `GET /v1/account/subscription` | Account admin | Plan, status, `graceUntil`, limits, paid vehicle counts |
 | `PUT /v1/account/subscription` | Account admin | Asks for a new checkout (`PENDING_PAYMENT`), upgrades and returns `checkoutUrl` (the difference), increases paid vehicles, downgrades checked against the vehicle limit (409 if it does not fit), or `cancel: true` cancels at period end |
 | `POST /v1/webhooks/payments` | Stripe | 204 when applied or already applied; 400 when the signature is missing or wrong; nothing changes |
@@ -133,9 +133,12 @@ A daily job:
 - Existing databases receive the same changes through `infra/db/postgres/upgrade-sprint-4.sql`,
   safe for existing rows.
 
-**Configuration:** `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and the Stripe price IDs per
-plan, read from AWS Secrets Manager in QA and PROD and from `.env` locally (`.env.example` only
-has empty names). No key is committed and tests use a stub gateway.
+**Configuration:** `STRIPE_SECRET_KEY` (test key) and `STRIPE_WEBHOOK_SECRET`. QA and PROD read
+them from SSM `SecureString` parameters `/fleetpulse/<env>/env/STRIPE_SECRET_KEY` and
+`/fleetpulse/<env>/env/STRIPE_WEBHOOK_SECRET`, created by hand; local runs read `.env`
+(`.env.example` only has empty names). Without them the API starts and a checkout answers
+`503 PAYMENT_UNAVAILABLE`. The return URLs come from `PUBLIC_BASE_URL`. The Stripe endpoint is
+`https://<host>/api/v1/webhooks/payments`. No key is committed and tests use a stub gateway.
 
 **Open question:** for the SIM deactivation email, no mail port exists in `core-api` yet. Left
 open in the handoff; not built in this task.

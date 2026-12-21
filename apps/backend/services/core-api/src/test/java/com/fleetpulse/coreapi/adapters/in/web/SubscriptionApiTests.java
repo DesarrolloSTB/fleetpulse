@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
+import com.fleetpulse.coreapi.application.usecase.PaymentGatewayException;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -165,6 +166,16 @@ class SubscriptionApiTests {
                 .andExpect(jsonPath("$.code").value("PLAN_LIMIT_REACHED"))
                 .andExpect(jsonPath("$.details.registered").value(10))
                 .andExpect(jsonPath("$.details.removeFirst").value(9));
+    }
+
+    @Test
+    void stripeFailureReturns503SoTheAdminCanTryAgain() throws Exception {
+        when(gateway.createCheckout(any())).thenThrow(new PaymentGatewayException("Stripe down"));
+
+        mvc.perform(put(PATH).with(as("pending-admin", "ACCOUNT_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("PAYMENT_UNAVAILABLE"));
     }
 
     @Test

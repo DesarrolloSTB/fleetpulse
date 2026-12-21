@@ -81,7 +81,7 @@ class PublicTrackController implements PublicApi {
         SignupUseCase.Result result = signupUseCase.signup(command);
         log.info("Account signed up accountId={} plan={}", result.accountId(), command.plan());
         return ResponseEntity.status(HttpStatus.CREATED).body(new SignupResult(result.accountId())
-                .checkoutUrl(URI.create(result.checkoutUrl())));
+                .checkoutUrl(result.checkoutUrl() == null ? null : URI.create(result.checkoutUrl())));
     }
 
     /** {@code no-store}: the body is a live location, so no shared cache may keep or replay it. */

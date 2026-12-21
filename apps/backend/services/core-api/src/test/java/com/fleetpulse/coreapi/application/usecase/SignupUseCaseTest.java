@@ -58,9 +58,28 @@ class SignupUseCaseTest {
     }
 
     @Test
-    void deletesTheAccountAndKeycloakUserWhenCheckoutFails() {
+    void keepsThePendingAccountWithoutCheckoutUrlWhenStripeFails() {
         PaymentGateway failing = mock();
-        when(failing.createCheckout(any())).thenThrow(new IllegalStateException("Stripe down"));
+        when(failing.createCheckout(any())).thenThrow(new PaymentGatewayException("Stripe down"));
+        SignupUseCase failingUseCase = new SignupUseCase(signupPort, identity,
+                new StartCheckoutUseCase(failing));
+        UUID accountId = UUID.randomUUID();
+        when(identity.createAdminUser("Ana", "a@acme.test", "secret123")).thenReturn("kc-2");
+        when(signupPort.createPendingAccount(any(), any())).thenReturn(accountId);
+
+        SignupUseCase.Result result = failingUseCase.signup(new SignupCommand(
+                "Acme", Plan.PERSONAL, "Ana", "a@acme.test", "secret123", 0, 1, null, null));
+
+        assertThat(result.accountId()).isEqualTo(accountId);
+        assertThat(result.checkoutUrl()).isNull();
+        verify(signupPort, never()).deleteAccount(any());
+        verify(identity, never()).deleteUser(any());
+    }
+
+    @Test
+    void deletesTheAccountAndKeycloakUserOnAnUnexpectedError() {
+        PaymentGateway failing = mock();
+        when(failing.createCheckout(any())).thenThrow(new IllegalStateException("Unexpected"));
         SignupUseCase failingUseCase = new SignupUseCase(signupPort, identity,
                 new StartCheckoutUseCase(failing));
         UUID accountId = UUID.randomUUID();
@@ -70,7 +89,7 @@ class SignupUseCaseTest {
 
         assertThatThrownBy(() -> failingUseCase.signup(new SignupCommand(
                 "Acme", Plan.PERSONAL, "Ana", "a@acme.test", "secret123", 0, 1, null, null)))
-                .hasMessage("Stripe down");
+                .hasMessage("Unexpected");
         verify(signupPort).deleteAccount(accountId);
         verify(identity).deleteUser("kc-2");
     }

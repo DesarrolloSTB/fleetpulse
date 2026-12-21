@@ -17,13 +17,13 @@ record StripeProperties(
             mode = "test";
         }
         if (successUrl == null || successUrl.isBlank()) {
-            successUrl = "http://localhost:5173/account/subscription?checkout=success";
+            successUrl = "http://localhost:5173/app/account/subscription?checkout=success";
         }
         if (cancelUrl == null || cancelUrl.isBlank()) {
-            cancelUrl = "http://localhost:5173/account/subscription?checkout=cancel";
+            cancelUrl = "http://localhost:5173/app/account/subscription?checkout=cancel";
         }
         if (portalReturnUrl == null || portalReturnUrl.isBlank()) {
-            portalReturnUrl = "http://localhost:5173/account/subscription";
+            portalReturnUrl = "http://localhost:5173/app/account/subscription";
         }
     }
 }
