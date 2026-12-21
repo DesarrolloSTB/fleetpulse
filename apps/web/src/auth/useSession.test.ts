@@ -1,3 +1,4 @@
+import { phoneGpsService } from "../services/phoneGpsService";
 import { describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useSession } from "./useSession";
@@ -12,6 +13,8 @@ const auth = vi.hoisted(() => ({
 }));
 const useAutoSignin = vi.hoisted(() => vi.fn());
 vi.mock("react-oidc-context", () => ({ useAuth: () => auth, useAutoSignin }));
+
+vi.mock("../services/phoneGpsService");
 
 const session = () => renderHook(() => useSession()).result.current;
 
@@ -37,6 +40,21 @@ describe("useSession", () => {
     auth.isAuthenticated = true;
     auth.user = { access_token: "t", profile: { preferred_username: "ana" } };
     expect(session()).toMatchObject({ status: "signedIn", userName: "ana", accessToken: "t" });
+  });
+
+  it("waits for phone cleanup before redirecting even if cleanup fails", async () => {
+    vi.mocked(phoneGpsService.isAvailable).mockReturnValueOnce(true);
+    let fail!: () => void;
+    vi.mocked(phoneGpsService.clearSession).mockImplementationOnce(() => new Promise((_, reject) => {
+      fail = () => reject(new Error("Cleanup failed"));
+    }));
+    const logout = session().signOut();
+    expect(phoneGpsService.clearSession).toHaveBeenCalledOnce();
+    expect(auth.signoutRedirect).not.toHaveBeenCalled();
+    fail();
+    await logout;
+    expect(auth.signoutRedirect).toHaveBeenCalledOnce();
+    auth.signoutRedirect.mockClear();
   });
 
   it("calls the Keycloak redirects", () => {

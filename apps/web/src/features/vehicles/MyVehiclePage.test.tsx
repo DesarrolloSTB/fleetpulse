@@ -8,6 +8,8 @@ vi.mock("../map/LiveMapView", () => ({
   LiveMapView: ({ selectedId }: { selectedId: string }) => <p>{`map follows ${selectedId}`}</p>,
 }));
 
+vi.mock("./usePhoneGps", () => ({ usePhoneGps: () => ({ available: false }) }));
+
 const row: VehicleRow = {
   id: "v1",
   plate: "PBA-1234",

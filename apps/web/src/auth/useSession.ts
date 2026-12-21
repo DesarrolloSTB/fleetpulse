@@ -1,4 +1,5 @@
 import { useAuth, useAutoSignin } from "react-oidc-context";
+import { phoneGpsService } from "../services/phoneGpsService";
 
 // View model of the session: hides react-oidc-context from the views.
 export type SessionStatus = "loading" | "signedOut" | "signedIn" | "error";
@@ -30,7 +31,10 @@ export function useSession(): Session {
     accessToken: accessToken ?? null,
     error: auth.error?.message ?? null,
     signIn: () => void auth.signinRedirect(),
-    signOut: () => void auth.signoutRedirect(),
+    signOut: async () => {
+      if (phoneGpsService.isAvailable()) await phoneGpsService.clearSession().catch(() => undefined);
+      await auth.signoutRedirect();
+    },
   };
 }
 

@@ -20,6 +20,10 @@ export function setApiBaseUrl(url: string): void {
   baseUrl = url.replace(/\/+$/, "");
 }
 
+export function getApiBaseUrl(): string {
+  return baseUrl;
+}
+
 /** STOMP endpoint of FTW-60: same host as the API, with /ws instead of /api. */
 export function liveUrl(): string {
   return baseUrl.replace(/^http/, "ws").replace(/\/api$/, "/ws");
