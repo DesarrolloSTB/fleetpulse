@@ -1,0 +1,104 @@
+package com.fleetpulse.coreapi.application.usecase;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
+import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort;
+import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort.SavedSos;
+import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort.VehicleSosContext;
+import com.fleetpulse.coreapi.domain.account.Plan;
+import com.fleetpulse.coreapi.domain.sos.SendSosCommand;
+import com.fleetpulse.coreapi.domain.sos.SosAlert;
+import com.fleetpulse.coreapi.domain.vehicle.LiveState;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class SendSosUseCaseTest {
+    private static final Instant NOW = Instant.parse("2026-12-21T18:00:00Z");
+    private static final UUID ACCOUNT = UUID.randomUUID();
+    private static final UUID VEHICLE = UUID.randomUUID();
+    private static final UUID DRIVER = UUID.randomUUID();
+    private static final UUID OWNER = UUID.randomUUID();
+    private static final UUID ADMIN = UUID.randomUUID();
+
+    private final SosRepositoryPort sosRepo = mock();
+    private final LiveStatePort liveState = mock();
+    private final SendSosUseCase useCase = new SendSosUseCase(
+            sosRepo, liveState, Clock.fixed(NOW, ZoneOffset.UTC));
+
+    @Test
+    void rejectsDriverOnAnotherVehicleAndFleetAdmin() {
+        when(sosRepo.findVehicleContext("other-driver", VEHICLE)).thenReturn(Optional.of(
+                new VehicleSosContext(UUID.randomUUID(), ACCOUNT, "DRIVER", Plan.FLEET, VEHICLE, DRIVER, OWNER, "A-001")));
+        assertThatThrownBy(() -> useCase.send("other-driver", VEHICLE, new SendSosCommand(null, -0.2, -78.5, null)))
+                .isInstanceOfSatisfying(SosRejectedException.class,
+                        r -> assertThat(r.reason()).isEqualTo(SosRejectedException.Reason.SOS_NOT_ALLOWED));
+
+        when(sosRepo.findVehicleContext("fleet-admin", VEHICLE)).thenReturn(Optional.of(
+                new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.FLEET, VEHICLE, DRIVER, OWNER, "A-001")));
+        assertThatThrownBy(() -> useCase.send("fleet-admin", VEHICLE, new SendSosCommand(null, -0.2, -78.5, null)))
+                .isInstanceOfSatisfying(SosRejectedException.class,
+                        r -> assertThat(r.reason()).isEqualTo(SosRejectedException.Reason.SOS_NOT_ALLOWED));
+    }
+
+    @Test
+    void allowsOwnerOnOwnVehicleAndPersonalAdminAndUsesLastKnownPositionFallback() {
+        when(sosRepo.findVehicleContext("owner", VEHICLE)).thenReturn(Optional.of(
+                new VehicleSosContext(OWNER, ACCOUNT, "VEHICLE_OWNER", Plan.FLEET, VEHICLE, DRIVER, OWNER, "A-001")));
+        when(liveState.findLiveState(VEHICLE, NOW)).thenReturn(Optional.of(
+                new LiveState(-0.18, -78.48, 40.0, 90.0, true, NOW, true, VehicleStatus.ONLINE)));
+        SosAlert expected = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
+                NOW, NOW, NOW, null, -0.18, -78.48, null, null);
+        when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.18, -78.48, NOW, NOW))
+                .thenReturn(new SavedSos(expected, true));
+
+        var result = useCase.send("owner", VEHICLE, new SendSosCommand(null, null, null, null));
+        assertThat(result.created()).isTrue();
+        assertThat(result.alert()).isEqualTo(expected);
+
+        when(sosRepo.findVehicleContext("personal-admin", VEHICLE)).thenReturn(Optional.of(
+                new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, null, null, "P-001")));
+        Instant clientTime = Instant.parse("2026-12-21T17:30:00Z");
+        UUID clientId = UUID.randomUUID();
+        SosAlert personalAlert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, null,
+                clientTime, clientTime, NOW, null, -0.22, -78.51, null, null);
+        when(sosRepo.saveSos(ACCOUNT, VEHICLE, clientId, -0.22, -78.51, clientTime, NOW))
+                .thenReturn(new SavedSos(personalAlert, true));
+
+        var personalResult = useCase.send("personal-admin", VEHICLE,
+                new SendSosCommand(clientId, -0.22, -78.51, clientTime));
+        assertThat(personalResult.alert().sentAt()).isEqualTo(clientTime);
+        assertThat(personalResult.alert().receivedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void returnsExistingAlertOnDuplicateClientIdAndValidatesPartialPosition() {
+        when(sosRepo.findVehicleContext("driver", VEHICLE)).thenReturn(Optional.of(
+                new VehicleSosContext(DRIVER, ACCOUNT, "DRIVER", Plan.FLEET, VEHICLE, DRIVER, OWNER, "A-001")));
+        assertThatThrownBy(() -> useCase.send("driver", VEHICLE, new SendSosCommand(null, -0.2, null, null)))
+                .isInstanceOfSatisfying(SosRejectedException.class,
+                        r -> assertThat(r.reason()).isEqualTo(SosRejectedException.Reason.INVALID_POSITION));
+
+        UUID clientId = UUID.randomUUID();
+        SosAlert existing = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
+                NOW, NOW, NOW, null, -0.2, -78.5, null, null);
+        when(sosRepo.findByClientId(clientId)).thenReturn(Optional.of(existing));
+
+        var retry = useCase.send("driver", VEHICLE, new SendSosCommand(clientId, -0.2, -78.5, NOW));
+        assertThat(retry.created()).isFalse();
+        assertThat(retry.alert()).isEqualTo(existing);
+        verify(sosRepo, never()).saveSos(any(), any(), eq(clientId), any(Double.class), any(Double.class), any(), any());
+    }
+}

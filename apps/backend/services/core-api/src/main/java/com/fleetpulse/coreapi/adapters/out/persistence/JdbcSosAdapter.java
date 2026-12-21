@@ -1,0 +1,194 @@
+package com.fleetpulse.coreapi.adapters.out.persistence;
+
+import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort;
+import com.fleetpulse.coreapi.domain.account.Plan;
+import com.fleetpulse.coreapi.domain.sos.SosAlert;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+@Repository
+public class JdbcSosAdapter implements SosRepositoryPort {
+    private static final JsonMapper JSON = new JsonMapper();
+
+    private static final String ALERT_SELECT = """
+            SELECT a.id, v.account_id, a.vehicle_id, v.owner_id, a.started_at,
+                   COALESCE(s.sent_at, a.started_at) AS sent_at,
+                   COALESCE(s.received_at, s.raised_at, a.started_at) AS received_at,
+                   a.closed_at,
+                   CAST(s.position AS TEXT) AS position_json,
+                   s.attend_note, s.attended_by
+            FROM alert a
+            JOIN vehicle v ON v.id = a.vehicle_id
+            LEFT JOIN sos_event s ON s.alert_id = a.id
+            """;
+
+    private final JdbcClient jdbc;
+
+    public JdbcSosAdapter(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public Optional<VehicleSosContext> findVehicleContext(String subject, UUID vehicleId) {
+        return jdbc.sql("""
+                SELECT p.id AS caller_user_id, p.account_id, p.role AS caller_role, a.plan AS account_plan,
+                       v.id AS vehicle_id, v.driver_id, v.owner_id, v.plate
+                FROM user_profile p
+                JOIN account a ON a.id = p.account_id
+                JOIN vehicle v ON v.account_id = p.account_id
+                WHERE p.keycloak_id = :subject AND v.id = :vehicleId
+                """)
+                .param("subject", subject)
+                .param("vehicleId", vehicleId)
+                .query((row, n) -> new VehicleSosContext(
+                        row.getObject("caller_user_id", UUID.class),
+                        row.getObject("account_id", UUID.class),
+                        row.getString("caller_role"),
+                        Plan.valueOf(row.getString("account_plan")),
+                        row.getObject("vehicle_id", UUID.class),
+                        row.getObject("driver_id", UUID.class),
+                        row.getObject("owner_id", UUID.class),
+                        row.getString("plate")))
+                .optional();
+    }
+
+    @Override
+    public Optional<SosAlert> findByClientId(UUID clientId) {
+        return jdbc.sql(ALERT_SELECT + " WHERE s.client_id = :clientId")
+                .param("clientId", clientId)
+                .query(this::mapAlert)
+                .optional();
+    }
+
+    @Override
+    @Transactional
+    public SavedSos saveSos(UUID accountId, UUID vehicleId, @Nullable UUID clientId,
+                            double lat, double lon, Instant sentAt, Instant receivedAt) {
+        UUID alertId = UUID.randomUUID();
+        UUID sosId = UUID.randomUUID();
+        String positionJson = "{\"lat\":" + lat + ",\"lon\":" + lon + "}";
+
+        jdbc.sql("""
+                INSERT INTO alert (id, vehicle_id, type, value, started_at)
+                VALUES (:id, :vehicleId, 'SOS', NULL, :startedAt)
+                """)
+                .param("id", alertId)
+                .param("vehicleId", vehicleId)
+                .param("startedAt", Timestamp.from(sentAt))
+                .update();
+
+        int inserted = jdbc.sql("""
+                INSERT INTO sos_event (id, alert_id, vehicle_id, client_id, source, raised_at, sent_at, received_at, position)
+                VALUES (:id, :alertId, :vehicleId, :clientId, 'APP', :raisedAt, :sentAt, :receivedAt, CAST(:position AS jsonb))
+                ON CONFLICT (client_id) WHERE client_id IS NOT NULL DO NOTHING
+                """)
+                .param("id", sosId)
+                .param("alertId", alertId)
+                .param("vehicleId", vehicleId)
+                .param("clientId", clientId)
+                .param("raisedAt", Timestamp.from(receivedAt))
+                .param("sentAt", Timestamp.from(sentAt))
+                .param("receivedAt", Timestamp.from(receivedAt))
+                .param("position", positionJson)
+                .update();
+
+        if (inserted == 0 && clientId != null) {
+            jdbc.sql("DELETE FROM alert WHERE id = :id").param("id", alertId).update();
+            return new SavedSos(findByClientId(clientId).orElseThrow(), false);
+        }
+
+        UUID ownerId = jdbc.sql("SELECT owner_id FROM vehicle WHERE id = :id")
+                .param("id", vehicleId).query(UUID.class).optional().orElse(null);
+        return new SavedSos(new SosAlert(alertId, accountId, vehicleId, ownerId,
+                sentAt, sentAt, receivedAt, null, lat, lon, null, null), true);
+    }
+
+    @Override
+    public Optional<UUID> findAdminUserId(String subject, UUID accountId) {
+        return jdbc.sql("""
+                SELECT id FROM user_profile
+                WHERE keycloak_id = :subject AND account_id = :accountId AND role = 'ACCOUNT_ADMIN'
+                """)
+                .param("subject", subject)
+                .param("accountId", accountId)
+                .query(UUID.class)
+                .optional();
+    }
+
+    @Override
+    public Optional<SosAlert> findAlertInAccount(UUID accountId, UUID alertId) {
+        return jdbc.sql(ALERT_SELECT + " WHERE a.id = :alertId AND v.account_id = :accountId AND a.type = 'SOS'")
+                .param("alertId", alertId)
+                .param("accountId", accountId)
+                .query(this::mapAlert)
+                .optional();
+    }
+
+    @Override
+    @Transactional
+    public Optional<SosAlert> attendAlert(UUID accountId, UUID alertId, UUID attendedByUserId,
+                                          String note, Instant attendedAt) {
+        int updated = jdbc.sql("""
+                UPDATE alert a
+                SET closed_at = :closedAt
+                FROM vehicle v
+                WHERE a.id = :alertId AND v.id = a.vehicle_id AND v.account_id = :accountId
+                  AND a.type = 'SOS' AND a.closed_at IS NULL
+                """)
+                .param("closedAt", Timestamp.from(attendedAt))
+                .param("alertId", alertId)
+                .param("accountId", accountId)
+                .update();
+        if (updated == 0) {
+            return Optional.empty();
+        }
+        jdbc.sql("""
+                UPDATE sos_event
+                SET attended_by = :attendedBy, attended_at = :attendedAt, attend_note = :note
+                WHERE alert_id = :alertId
+                """)
+                .param("attendedBy", attendedByUserId)
+                .param("attendedAt", Timestamp.from(attendedAt))
+                .param("note", note)
+                .param("alertId", alertId)
+                .update();
+        return findAlertInAccount(accountId, alertId);
+    }
+
+    private SosAlert mapAlert(ResultSet row, int index) throws SQLException {
+        Double lat = null;
+        Double lon = null;
+        String posJson = row.getString("position_json");
+        if (posJson != null && !posJson.isBlank()) {
+            JsonNode tree = JSON.readTree(posJson);
+            if (tree.hasNonNull("lat") && tree.hasNonNull("lon")) {
+                lat = tree.get("lat").asDouble();
+                lon = tree.get("lon").asDouble();
+            }
+        }
+        Timestamp closed = row.getTimestamp("closed_at");
+        return new SosAlert(
+                row.getObject("id", UUID.class),
+                row.getObject("account_id", UUID.class),
+                row.getObject("vehicle_id", UUID.class),
+                row.getObject("owner_id", UUID.class),
+                row.getTimestamp("started_at").toInstant(),
+                row.getTimestamp("sent_at").toInstant(),
+                row.getTimestamp("received_at").toInstant(),
+                closed == null ? null : closed.toInstant(),
+                lat,
+                lon,
+                row.getString("attend_note"),
+                row.getObject("attended_by", UUID.class));
+    }
+}

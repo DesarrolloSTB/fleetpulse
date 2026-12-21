@@ -1,9 +1,11 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.VehiclesApi;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.Alert;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.LinkVehiclePhone201Response;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLink;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLinkInput;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.SosInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
 import com.fleetpulse.coreapi.application.usecase.LinkVehiclePhoneUseCase;
@@ -11,6 +13,8 @@ import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase.ShareLinkRejected;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
+import com.fleetpulse.coreapi.application.usecase.SendSosUseCase;
+import com.fleetpulse.coreapi.application.usecase.SosRejectedException;
 import com.fleetpulse.coreapi.application.usecase.UnlinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.UpdateVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected;
@@ -42,6 +46,7 @@ class VehiclesController implements VehiclesApi {
 
     private final LinkVehiclePhoneUseCase phones;
     private final UnlinkVehiclePhoneUseCase phoneUnlinks;
+    private final SendSosUseCase sendSos;
 
     VehiclesController(
             ListVisibleVehiclesUseCase listVisibleVehicles,
@@ -49,13 +54,15 @@ class VehiclesController implements VehiclesApi {
             UpdateVehicleUseCase updateVehicle,
             ManageVehicleShareLinksUseCase shareLinks,
             LinkVehiclePhoneUseCase phones,
-            UnlinkVehiclePhoneUseCase phoneUnlinks) {
+            UnlinkVehiclePhoneUseCase phoneUnlinks,
+            SendSosUseCase sendSos) {
         this.listVisibleVehicles = listVisibleVehicles;
         this.registerVehicle = registerVehicle;
         this.updateVehicle = updateVehicle;
         this.shareLinks = shareLinks;
         this.phones = phones;
         this.phoneUnlinks = phoneUnlinks;
+        this.sendSos = sendSos;
     }
 
     @Override
@@ -172,6 +179,21 @@ class VehiclesController implements VehiclesApi {
                 .url(URI.create("/track/" + link.token()))
                 .expiresAt(link.expiresAt().atOffset(ZoneOffset.UTC))
                 .revoked(link.revoked());
+    }
+
+    @Override
+    public ResponseEntity<Alert> sendSos(UUID vehicleId, SosInput sosInput) {
+        String subject = CurrentUser.subject();
+        var result = sendSos.send(subject, vehicleId, SosMapper.toCommand(sosInput));
+        log.info("SOS {} user={} vehicle={} alert={}",
+                result.created() ? "opened" : "replayed", subject, vehicleId, result.alert().id());
+        HttpStatus status = result.created() ? HttpStatus.CREATED : HttpStatus.OK;
+        return ResponseEntity.status(status).body(SosMapper.toAlert(result.alert()));
+    }
+
+    @ExceptionHandler(SosRejectedException.class)
+    ResponseEntity<ErrorResponse> sosRejected(SosRejectedException rejection) {
+        return SosMapper.toErrorResponse(rejection);
     }
 
     @ExceptionHandler(VehicleNotFoundException.class)
