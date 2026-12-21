@@ -1,6 +1,7 @@
 package com.fleetpulse.gpsgateway.adapters.in.web;
 
 import com.fleetpulse.gpsgateway.application.usecase.IngestPhonePositionsUseCase;
+import com.fleetpulse.gpsgateway.application.usecase.RecordPhoneStopUseCase;
 import com.fleetpulse.gpsgateway.application.usecase.TrackerUnauthorizedException;
 import com.fleetpulse.gpsgateway.domain.position.InvalidPositionException;
 import com.fleetpulse.gpsgateway.domain.position.Position;
@@ -19,16 +20,19 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Positions from the Android phone tracker, contract {@code paths/devices.yaml#/trackerPositions}. */
+/** Positions and stop time from the Android phone tracker, contract {@code paths/devices.yaml}. */
 @RestController
 public class TrackerController {
     public static final String PATH = "/api/v1/tracker/{imei}/positions";
+    public static final String STOP_PATH = "/api/v1/tracker/{imei}/stop";
     private static final String TOKEN_HEADER = "X-Tracker-Token";
 
     private final IngestPhonePositionsUseCase ingest;
+    private final RecordPhoneStopUseCase stop;
 
-    public TrackerController(IngestPhonePositionsUseCase ingest) {
+    public TrackerController(IngestPhonePositionsUseCase ingest, RecordPhoneStopUseCase stop) {
         this.ingest = ingest;
+        this.stop = stop;
     }
 
     @PostMapping(PATH)
@@ -41,6 +45,14 @@ public class TrackerController {
         }
         ingest.execute(imei, token, positions);
         return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping(STOP_PATH)
+    ResponseEntity<Void> stop(@PathVariable String imei,
+                              @RequestHeader(value = TOKEN_HEADER, required = false) @Nullable String token,
+                              @RequestBody @Nullable StopRequest body) {
+        stop.execute(imei, token, body == null ? null : body.stoppedAt());
+        return ResponseEntity.noContent().build();
     }
 
     private static Position toPosition(String imei, @Nullable PositionRequest input) {
@@ -75,5 +87,8 @@ public class TrackerController {
 
     record PositionRequest(@Nullable Double lat, @Nullable Double lon, @Nullable Double speed,
                            @Nullable Double heading, @Nullable Instant recordedAt) {
+    }
+
+    record StopRequest(@Nullable Instant stoppedAt) {
     }
 }

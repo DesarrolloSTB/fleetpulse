@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fleetpulse.gpsgateway.adapters.out.persistence.JdbcDeviceDirectoryTests;
 import com.fleetpulse.gpsgateway.application.port.out.PublishIgnitionPort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishPositionPort;
+import com.fleetpulse.gpsgateway.application.port.out.RecordStopPort;
 import com.fleetpulse.gpsgateway.application.port.out.SavePositionPort;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.nio.charset.StandardCharsets;
@@ -50,6 +51,8 @@ class TrackerPositionsTests {
     private PublishIgnitionPort ignitions;
     @MockitoBean
     private SavePositionPort history;
+    @MockitoBean
+    private RecordStopPort stops;
 
     @BeforeAll
     void seedDatabase() throws Exception {

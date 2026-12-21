@@ -2,6 +2,7 @@ package com.fleetpulse.gpsgateway.adapters.out.redis;
 
 import com.fleetpulse.gpsgateway.application.port.out.PublishIgnitionPort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishPositionPort;
+import com.fleetpulse.gpsgateway.application.port.out.RecordStopPort;
 import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.time.Duration;
@@ -20,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
  * forwards to the web. A tracker sends its packets one after another, so read and then write is enough.
  */
 @Component
-class RedisLiveStatePublisher implements PublishPositionPort, PublishIgnitionPort {
+class RedisLiveStatePublisher implements PublishPositionPort, PublishIgnitionPort, RecordStopPort {
     /** Same rule as core-api: online means a position less than 30 seconds old. */
     private static final Duration ONLINE_WINDOW = Duration.ofSeconds(30);
 
@@ -57,6 +58,25 @@ class RedisLiveStatePublisher implements PublishPositionPort, PublishIgnitionPor
             }
         }
         send(device, state);
+    }
+
+    /** A late stop does not override a newer position or a newer stop. */
+    @Override
+    public void recordStop(DeviceIdentity device, Instant stoppedAt) {
+        String key = stateKey(device.vehicleId());
+        Map<String, String> state = hashes.entries(key);
+        if (state.isEmpty()) {
+            return;
+        }
+        String lastSeen = state.get("last_seen");
+        if (lastSeen != null && Instant.parse(lastSeen).isAfter(stoppedAt)) {
+            return;
+        }
+        String lastStop = state.get("stopped_at");
+        if (lastStop != null && Instant.parse(lastStop).isAfter(stoppedAt)) {
+            return;
+        }
+        hashes.put(key, "stopped_at", stoppedAt.toString());
     }
 
     /** Without a first position there is nothing to show: that position will bring the ignition. */
