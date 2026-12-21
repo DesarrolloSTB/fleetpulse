@@ -140,8 +140,43 @@ class SosControllerIntegrationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"lat\":-0.21,\"lon\":-78.5}"))
                 .andExpect(status().isCreated());
+        // Placeholder mail adapter is not configured yet, so no unusable share link is created.
         assertThat(jdbc.sql("SELECT COUNT(*) FROM share_link WHERE vehicle_id = ?")
-                .param(fixtures.vehicleA2).query(Integer.class).single()).isEqualTo(1);
+                .param(fixtures.vehicleA2).query(Integer.class).single()).isZero();
+    }
+
+    @Test
+    void sameClientIdAcrossTwoAccountsCreatesTwoSeparateAlerts() throws Exception {
+        UUID sharedClientId = UUID.randomUUID();
+        String body = """
+                {"clientId":"%s","lat":-0.22,"lon":-78.51}
+                """.formatted(sharedClientId);
+
+        String a = mvc.perform(post("/api/v1/vehicles/{id}/sos", fixtures.vehicleA1)
+                        .with(as("driver-a", "DRIVER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String b = mvc.perform(post("/api/v1/vehicles/{id}/sos", fixtures.vehicleB1)
+                        .with(as("admin-b", "ACCOUNT_ADMIN")) // Fleet admin -> 403; make accountB PERSONAL
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isForbidden())
+                .andReturn().getResponse().getContentAsString();
+
+        jdbc.sql("UPDATE account SET plan = 'PERSONAL' WHERE id = ?").param(fixtures.accountB).update();
+        String b2 = mvc.perform(post("/api/v1/vehicles/{id}/sos", fixtures.vehicleB1)
+                        .with(as("admin-b", "ACCOUNT_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.vehicleId").value(fixtures.vehicleB1.toString()))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(JSON.readTree(a).get("id").asString())
+                .isNotEqualTo(JSON.readTree(b2).get("id").asString());
+        assertThat(b).contains("SOS_NOT_ALLOWED");
     }
 
     private static RequestPostProcessor as(String subject, String role) {

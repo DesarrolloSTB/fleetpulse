@@ -27,6 +27,7 @@ import java.util.UUID;
 public class SendSosUseCase {
     private static final System.Logger LOG = System.getLogger(SendSosUseCase.class.getName());
     private static final Duration EMERGENCY_LINK_TTL = Duration.ofHours(24);
+    private static final Duration MAX_CLOCK_SKEW = Duration.ofMinutes(5);
 
     private final SosRepositoryPort sosRepo;
     private final LiveStatePort liveState;
@@ -59,15 +60,23 @@ public class SendSosUseCase {
         }
         validatePosition(command);
 
+        Instant receivedAt = clock.instant();
+        SavedSos saved = findOrCreate(context, vehicleId, command, receivedAt);
+        deliverPendingNotifications(context, saved, receivedAt);
+        return new Result(saved.alert(), saved.created());
+    }
+
+    private SavedSos findOrCreate(VehicleSosContext context, UUID vehicleId,
+                                  SendSosCommand command, Instant receivedAt) {
         if (command.clientId() != null) {
-            Optional<SosAlert> existing = sosRepo.findByClientId(command.clientId());
+            Optional<SavedSos> existing = sosRepo.findByClientId(vehicleId, command.clientId());
             if (existing.isPresent()) {
-                return new Result(existing.get(), false);
+                return existing.get();
             }
         }
-
-        Instant receivedAt = clock.instant();
-        Instant sentAt = command.sentAt() != null ? command.sentAt() : receivedAt;
+        Instant sentAt = (command.sentAt() == null || command.sentAt().isAfter(receivedAt.plus(MAX_CLOCK_SKEW)))
+                ? receivedAt
+                : command.sentAt();
         double lat;
         double lon;
         if (command.lat() != null && command.lon() != null) {
@@ -79,29 +88,38 @@ public class SendSosUseCase {
             lat = live.lat();
             lon = live.lon();
         }
-
-        SavedSos saved = sosRepo.saveSos(context.accountId(), vehicleId, command.clientId(),
+        return sosRepo.saveSos(context.accountId(), vehicleId, command.clientId(),
                 lat, lon, sentAt, receivedAt);
-        if (saved.created()) {
-            alertPublisher.publishSos(saved.alert());
-            if (context.accountPlan() == Plan.PERSONAL) {
-                notifyEmergencyContact(context, saved.alert(), receivedAt);
+    }
+
+    private void deliverPendingNotifications(VehicleSosContext context, SavedSos saved, Instant receivedAt) {
+        if (!saved.published()) {
+            try {
+                alertPublisher.publishSos(saved.alert());
+                sosRepo.markPublished(saved.alert().id(), receivedAt);
+            } catch (RuntimeException ex) {
+                LOG.log(System.Logger.Level.WARNING,
+                        "SOS Redis publish failed alert=" + saved.alert().id() + " cause=" + ex.getClass().getSimpleName());
             }
         }
-        return new Result(saved.alert(), saved.created());
+        if (context.accountPlan() == Plan.PERSONAL && !saved.contactNotified() && emergencyEmail.isConfigured()) {
+            notifyEmergencyContact(context, saved.alert(), receivedAt);
+        }
     }
 
     private void notifyEmergencyContact(VehicleSosContext context, SosAlert alert, Instant receivedAt) {
         emergencyContacts.findByAccountId(context.accountId()).ifPresent(contact -> {
             try {
-                String token = UUID.randomUUID().toString().replace("-", "");
+                String token = ManageVehicleShareLinksUseCase.randomToken();
                 VehicleShareLink link = shareLinks.save(
                         context.vehicleId(), token, receivedAt.plus(EMERGENCY_LINK_TTL));
                 emergencyEmail.sendSosAlert(contact, context.plate(), "/track/" + link.token(), alert.sentAt());
+                sosRepo.markContactNotified(alert.id(), receivedAt);
             } catch (RuntimeException ex) {
-                // A failed email must never lose the SOS.
+                // Never log contact email, tracking link, or exception message that may contain them.
                 LOG.log(System.Logger.Level.WARNING,
-                        "Emergency contact notification failed for alert=" + alert.id(), ex);
+                        "Emergency contact notification failed alert=" + alert.id()
+                                + " cause=" + ex.getClass().getSimpleName());
             }
         });
     }

@@ -28,7 +28,9 @@ public class JdbcSosAdapter implements SosRepositoryPort {
                    COALESCE(s.received_at, s.raised_at, a.started_at) AS received_at,
                    a.closed_at,
                    CAST(s.position AS TEXT) AS position_json,
-                   s.attend_note, s.attended_by
+                   s.attend_note, s.attended_by,
+                   (s.published_at IS NOT NULL) AS published,
+                   (s.contact_notified_at IS NOT NULL) AS contact_notified
             FROM alert a
             JOIN vehicle v ON v.id = a.vehicle_id
             LEFT JOIN sos_event s ON s.alert_id = a.id
@@ -65,10 +67,11 @@ public class JdbcSosAdapter implements SosRepositoryPort {
     }
 
     @Override
-    public Optional<SosAlert> findByClientId(UUID clientId) {
-        return jdbc.sql(ALERT_SELECT + " WHERE s.client_id = :clientId")
+    public Optional<SavedSos> findByClientId(UUID vehicleId, UUID clientId) {
+        return jdbc.sql(ALERT_SELECT + " WHERE s.vehicle_id = :vehicleId AND s.client_id = :clientId")
+                .param("vehicleId", vehicleId)
                 .param("clientId", clientId)
-                .query(this::mapAlert)
+                .query(this::mapSavedSos)
                 .optional();
     }
 
@@ -92,7 +95,7 @@ public class JdbcSosAdapter implements SosRepositoryPort {
         int inserted = jdbc.sql("""
                 INSERT INTO sos_event (id, alert_id, vehicle_id, client_id, source, raised_at, sent_at, received_at, position)
                 VALUES (:id, :alertId, :vehicleId, :clientId, 'APP', :raisedAt, :sentAt, :receivedAt, CAST(:position AS jsonb))
-                ON CONFLICT (client_id) WHERE client_id IS NOT NULL DO NOTHING
+                ON CONFLICT (vehicle_id, client_id) WHERE client_id IS NOT NULL DO NOTHING
                 """)
                 .param("id", sosId)
                 .param("alertId", alertId)
@@ -106,13 +109,29 @@ public class JdbcSosAdapter implements SosRepositoryPort {
 
         if (inserted == 0 && clientId != null) {
             jdbc.sql("DELETE FROM alert WHERE id = :id").param("id", alertId).update();
-            return new SavedSos(findByClientId(clientId).orElseThrow(), false);
+            return findByClientId(vehicleId, clientId).orElseThrow();
         }
 
         UUID ownerId = jdbc.sql("SELECT owner_id FROM vehicle WHERE id = :id")
                 .param("id", vehicleId).query(UUID.class).optional().orElse(null);
         return new SavedSos(new SosAlert(alertId, accountId, vehicleId, ownerId,
-                sentAt, sentAt, receivedAt, null, lat, lon, null, null), true);
+                sentAt, sentAt, receivedAt, null, lat, lon, null, null), true, false, false);
+    }
+
+    @Override
+    public void markPublished(UUID alertId, Instant publishedAt) {
+        jdbc.sql("UPDATE sos_event SET published_at = :at WHERE alert_id = :alertId AND published_at IS NULL")
+                .param("at", Timestamp.from(publishedAt))
+                .param("alertId", alertId)
+                .update();
+    }
+
+    @Override
+    public void markContactNotified(UUID alertId, Instant notifiedAt) {
+        jdbc.sql("UPDATE sos_event SET contact_notified_at = :at WHERE alert_id = :alertId AND contact_notified_at IS NULL")
+                .param("at", Timestamp.from(notifiedAt))
+                .param("alertId", alertId)
+                .update();
     }
 
     @Override
@@ -165,6 +184,11 @@ public class JdbcSosAdapter implements SosRepositoryPort {
                 .param("alertId", alertId)
                 .update();
         return findAlertInAccount(accountId, alertId);
+    }
+
+    private SavedSos mapSavedSos(ResultSet row, int index) throws SQLException {
+        return new SavedSos(mapAlert(row, index), false,
+                row.getBoolean("published"), row.getBoolean("contact_notified"));
     }
 
     private SosAlert mapAlert(ResultSet row, int index) throws SQLException {

@@ -81,9 +81,12 @@ WHERE role = 'ACCOUNT_ADMIN'
 -- FTW-186: SOS idempotency, sent/received timestamps, attend note, and emergency contact.
 ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS alert_id UUID REFERENCES alert (id) ON DELETE CASCADE;
 ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS client_id UUID;
-CREATE UNIQUE INDEX IF NOT EXISTS idx_sos_event_client_id ON sos_event (client_id) WHERE client_id IS NOT NULL;
+DROP INDEX IF EXISTS idx_sos_event_client_id;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sos_event_vehicle_client ON sos_event (vehicle_id, client_id) WHERE client_id IS NOT NULL;
 ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS received_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ;
+ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS contact_notified_at TIMESTAMPTZ;
 ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS attend_note VARCHAR(500);
 
 CREATE TABLE IF NOT EXISTS emergency_contact (
