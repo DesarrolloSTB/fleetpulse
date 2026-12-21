@@ -108,6 +108,23 @@ class VehicleRegistrationTests {
     }
 
     @Test
+    void paidVehicleLimitRejectsANewVehicleUntilThePaidCountIncreases() throws Exception {
+        jdbc.sql("UPDATE account SET phone_vehicles = 3, gps_vehicles = 0 WHERE id = ?")
+                .param(fixtures.accountA).update();
+
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "CAR", null, "PHONE", null))
+                .andExpect(status().isPaymentRequired())
+                .andExpect(jsonPath("$.code").value("PLAN_LIMIT_REACHED"))
+                .andExpect(jsonPath("$.details.maxVehicles").value(3));
+
+        jdbc.sql("UPDATE account SET phone_vehicles = 4 WHERE id = ?")
+                .param(fixtures.accountA).update();
+
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "CAR", null, "PHONE", null))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void samePlateInSameAccountOrDuplicateImeiGets409WhileSamePlateInAnotherAccountIsAccepted() throws Exception {
         postAs("admin-a", "ACCOUNT_ADMIN", vehicle("A-001", "TRUCK", "350000000000099", "GT06", null))
                 .andExpect(status().isConflict())
