@@ -1,0 +1,52 @@
+package com.fleetpulse.gpsgateway.adapters.out.persistence;
+
+import com.fleetpulse.gpsgateway.application.port.out.TrackerTokenPort;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** Checks the token of a linked phone against the digest stored in {@code phone_tracker_link}. */
+@Repository
+public class JdbcTrackerTokenAdapter implements TrackerTokenPort {
+    private final JdbcClient jdbc;
+
+    public JdbcTrackerTokenAdapter(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public Optional<UUID> findVehicleId(String deviceId, @Nullable String token) {
+        if (token == null || token.isBlank()) {
+            return Optional.empty();
+        }
+        byte[] digest = sha256(token);
+        return jdbc.sql("""
+                SELECT d.vehicle_id, l.token_digest
+                FROM gps_device d
+                JOIN phone_tracker_link l ON l.device_id = d.id
+                WHERE d.imei = :deviceId
+                  AND d.type = 'PHONE'
+                  AND l.token_digest IS NOT NULL
+                """).param("deviceId", deviceId).query((rs, row) ->
+                        new Candidate(rs.getObject("vehicle_id", UUID.class), rs.getBytes("token_digest")))
+                .optional()
+                .filter(candidate -> MessageDigest.isEqual(candidate.digest(), digest))
+                .map(Candidate::vehicleId);
+    }
+
+    private static byte[] sha256(String token) {
+        try {
+            return MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.US_ASCII));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
+    }
+
+    private record Candidate(UUID vehicleId, byte[] digest) {
+    }
+}
