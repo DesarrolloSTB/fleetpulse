@@ -1,0 +1,22 @@
+import { useEffect, useState } from "react";
+import type { Page } from "./AppShell";
+
+const pageOf = (state: unknown): Page => (state as { page?: Page } | null)?.page ?? "map";
+
+/** Current page, kept in the browser history: Back returns to the previous page, also in the Android app (FTW-217). */
+export function usePage() {
+  const [page, setPage] = useState<Page>(() => pageOf(window.history.state));
+
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => setPage(pageOf(event.state));
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const navigate = (next: Page) => {
+    if (next === page) return;
+    window.history.pushState({ page: next }, "");
+    setPage(next);
+  };
+  return [page, navigate] as const;
+}
