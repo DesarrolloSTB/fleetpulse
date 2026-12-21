@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.fleetpulse.coreapi.application.port.out.MainAdminPort;
 import com.fleetpulse.coreapi.application.port.out.SubscriptionPort;
+import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
 import com.fleetpulse.coreapi.domain.account.AccountStatus;
 import com.fleetpulse.coreapi.domain.account.Plan;
 import com.fleetpulse.coreapi.domain.account.Subscription;
@@ -24,9 +25,10 @@ class ManageSubscriptionUseCaseTest {
 
     private final SubscriptionPort subscriptions = mock();
     private final MainAdminPort mainAdmins = mock();
+    private final VehicleRegistryPort registry = mock();
     private final StubPaymentGateway gateway = new StubPaymentGateway();
     private final ManageSubscriptionUseCase useCase = new ManageSubscriptionUseCase(
-            subscriptions, new StartCheckoutUseCase(gateway), gateway,
+            subscriptions, new StartCheckoutUseCase(gateway), gateway, registry,
             new RequireMainAdminUseCase(mainAdmins));
     private final UUID accountId = UUID.randomUUID();
 
@@ -169,6 +171,45 @@ class ManageSubscriptionUseCaseTest {
 
         assertThat(result.checkoutUrl()).isNotBlank();
         assertThat(result.subscription().status()).isEqualTo(AccountStatus.READ_ONLY);
+        verify(subscriptions, never()).save(any());
+    }
+
+    @Test
+    void payingForFewerVehiclesThanRegisteredIsRejectedWithWhatToRemove() {
+        Subscription active = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 8);
+        when(subscriptions.findBySubject("admin-a")).thenReturn(Optional.of(active));
+        when(registry.countByAccount(accountId)).thenReturn(10);
+
+        assertThatThrownBy(() -> useCase.update("admin-a", change(Plan.PERSONAL, 1, 0, false)))
+                .isInstanceOfSatisfying(SubscriptionRejected.class, rejected -> {
+                    assertThat(rejected.reason()).isEqualTo(SubscriptionRejected.Reason.PLAN_LIMIT_REACHED);
+                    assertThat(rejected.details()).containsEntry("registered", 10)
+                            .containsEntry("vehicles", 1)
+                            .containsEntry("removeFirst", 9);
+                });
+        verify(subscriptions, never()).save(any());
+    }
+
+    @Test
+    void activeAccountWithoutAStripeSubscriptionPaysWithASubscriptionCheckout() {
+        Subscription legacy = new Subscription(accountId, Plan.FLEET, AccountStatus.ACTIVE, null,
+                2, 8, null, null, null);
+        when(subscriptions.findBySubject("legacy")).thenReturn(Optional.of(legacy));
+        when(subscriptions.findAdminEmail("legacy")).thenReturn(Optional.of("ana@acme.test"));
+
+        var result = useCase.update("legacy", change(Plan.BUSINESS, null, null, false));
+
+        // Review 4: an account from before Stripe has no subscription to differ against; it must
+        // start a subscription checkout, not a one-time payment.
+        assertThat(result.checkoutUrl()).isNotBlank();
+        assertThat(gateway.checkouts).singleElement().satisfies(request -> {
+            assertThat(request.subscription()).isTrue();
+            assertThat(request.customerEmail()).isEqualTo("ana@acme.test");
+            assertThat(request.plan()).isEqualTo(Plan.BUSINESS);
+            assertThat(request.phoneVehicles()).isEqualTo(2);
+            assertThat(request.gpsVehicles()).isEqualTo(8);
+            assertThat(request.amount()).isEqualByComparingTo("854");
+        });
         verify(subscriptions, never()).save(any());
     }
 

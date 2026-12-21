@@ -26,4 +26,14 @@ public class StartCheckoutUseCase {
         return gateway.createCheckout(new CheckoutRequest(accountId, stripeCustomerId, null, plan,
                 phoneVehicles, gpsVehicles, difference, false));
     }
+
+    /**
+     * Subscription checkout for an account that has no Stripe subscription yet (an account from
+     * before Stripe, FTW-77 review 4): it must pay a subscription, not a one-time difference.
+     */
+    public String forSubscription(UUID accountId, String customerId, String email, Plan plan,
+                                  int phoneVehicles, int gpsVehicles) {
+        return gateway.createCheckout(new CheckoutRequest(accountId, customerId, email, plan,
+                phoneVehicles, gpsVehicles, plan.firstMonthPrice(phoneVehicles, gpsVehicles), true));
+    }
 }

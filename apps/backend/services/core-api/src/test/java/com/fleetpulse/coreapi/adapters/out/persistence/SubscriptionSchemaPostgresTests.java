@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
+import java.nio.file.Files;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -48,6 +49,52 @@ class SubscriptionSchemaPostgresTests {
                                    last_event_at = NOW()
                 WHERE id = ?
                 """).param(accountId).update();
+    }
+
+    @Test
+    void backfillCountsRegisteredVehiclesOnceForLegacyAccounts() throws Exception {
+        UUID legacy = UUID.randomUUID();
+        jdbc.sql("INSERT INTO account (id, name, plan, status) VALUES (?, 'Legacy', 'FLEET', 'ACTIVE')")
+                .param(legacy).update();
+        seedVehicle(legacy, "PHONE");
+        seedVehicle(legacy, "PHONE");
+        seedVehicle(legacy, "GT06");
+        seedVehicle(legacy, "OSMAND");
+        seedVehicle(legacy, null); // a vehicle without a device is not paid
+
+        UUID paid = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO account (id, name, plan, status, phone_vehicles, gps_vehicles)
+                VALUES (?, 'Paid', 'FLEET', 'ACTIVE', 5, 0)
+                """).param(paid).update();
+        seedVehicle(paid, "PHONE");
+
+        String upgrade = Files.readString(FleetPulseContainers.upgradeSql());
+        jdbc.sql(upgrade).update();
+        jdbc.sql(upgrade).update(); // the migration can run more than once
+
+        var legacyCounts = jdbc.sql("SELECT phone_vehicles, gps_vehicles FROM account WHERE id = ?")
+                .param(legacy).query().singleRow();
+        assertThat(legacyCounts.get("phone_vehicles")).isEqualTo(2);
+        assertThat(legacyCounts.get("gps_vehicles")).isEqualTo(2);
+        var paidCounts = jdbc.sql("SELECT phone_vehicles, gps_vehicles FROM account WHERE id = ?")
+                .param(paid).query().singleRow();
+        assertThat(paidCounts.get("phone_vehicles")).isEqualTo(5);
+        assertThat(paidCounts.get("gps_vehicles")).isEqualTo(0);
+    }
+
+    private static void seedVehicle(UUID accountId, String deviceType) {
+        UUID vehicleId = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO vehicle (id, account_id, plate, type, model, engine_state, doors_state)
+                VALUES (?, ?, ?, 'TRUCK', 'Hino', 'OFF', 'LOCKED')
+                """).params(vehicleId, accountId, "PBA-" + vehicleId.toString().substring(0, 6)).update();
+        if (deviceType != null) {
+            jdbc.sql("""
+                    INSERT INTO gps_device (id, vehicle_id, type, installation_status)
+                    VALUES (?, ?, ?, 'INSTALLED')
+                    """).params(UUID.randomUUID(), vehicleId, deviceType).update();
+        }
     }
 
     @Test

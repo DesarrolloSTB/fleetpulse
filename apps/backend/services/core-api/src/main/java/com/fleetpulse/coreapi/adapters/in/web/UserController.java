@@ -175,8 +175,8 @@ class UserController implements AccountApi {
                     "Vehicle count must be at least 1 and within the plan limit");
             case PLAN_LIMIT_REACHED -> ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(
                     code,
-                    "Paid vehicles do not fit this plan; remove " + rejection.details().get("removeFirst")
-                            + " vehicles first",
+                    "Paid vehicles must fit the plan and cover the registered vehicles; remove "
+                            + rejection.details().get("removeFirst") + " vehicles first",
                     rejection.details()));
             case CANCELED -> error(HttpStatus.CONFLICT, code, "The subscription is canceled");
         };

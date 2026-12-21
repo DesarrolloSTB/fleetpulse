@@ -7,6 +7,7 @@ import static com.fleetpulse.coreapi.application.usecase.SubscriptionRejected.Re
 
 import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.port.out.SubscriptionPort;
+import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
 import com.fleetpulse.coreapi.domain.account.AccountStatus;
 import com.fleetpulse.coreapi.domain.account.Plan;
 import com.fleetpulse.coreapi.domain.account.Subscription;
@@ -22,13 +23,16 @@ public class ManageSubscriptionUseCase {
     private final SubscriptionPort subscriptions;
     private final StartCheckoutUseCase startCheckout;
     private final PaymentGateway gateway;
+    private final VehicleRegistryPort registry;
     private final RequireMainAdminUseCase requireMainAdmin;
 
     public ManageSubscriptionUseCase(SubscriptionPort subscriptions, StartCheckoutUseCase startCheckout,
-                                     PaymentGateway gateway, RequireMainAdminUseCase requireMainAdmin) {
+                                     PaymentGateway gateway, VehicleRegistryPort registry,
+                                     RequireMainAdminUseCase requireMainAdmin) {
         this.subscriptions = subscriptions;
         this.startCheckout = startCheckout;
         this.gateway = gateway;
+        this.registry = registry;
         this.requireMainAdmin = requireMainAdmin;
     }
 
@@ -74,10 +78,24 @@ public class ManageSubscriptionUseCase {
                     "vehicles", total,
                     "removeFirst", total - newPlan.maxVehicles().getAsInt()));
         }
+        // Review 3: the paid counts must also cover the REGISTERED vehicles, or the account keeps
+        // vehicles nobody pays for.
+        int registered = registry.countByAccount(current.accountId());
+        if (total < registered) {
+            throw new SubscriptionRejected(PLAN_LIMIT_REACHED, Map.of(
+                    "registered", registered,
+                    "vehicles", total,
+                    "removeFirst", registered - total));
+        }
         BigDecimal difference = current.differenceTo(newPlan, newPhone, newGps);
         if (difference.signum() > 0) {
-            String url = startCheckout.forChange(current.accountId(), current.stripeCustomerId(),
-                    newPlan, newPhone, newGps, difference);
+            // Review 4: an account from before Stripe has no subscription to differ against; it
+            // starts a subscription checkout, not a one-time payment.
+            String url = current.stripeSubscriptionId() != null
+                    ? startCheckout.forChange(current.accountId(), current.stripeCustomerId(),
+                            newPlan, newPhone, newGps, difference)
+                    : startCheckout.forSubscription(current.accountId(), current.stripeCustomerId(),
+                            subscriptions.findAdminEmail(subject).orElse(null), newPlan, newPhone, newGps);
             return new Result(current, url);
         }
         Subscription updated = new Subscription(current.accountId(), newPlan, current.status(),
