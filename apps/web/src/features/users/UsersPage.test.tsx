@@ -117,8 +117,8 @@ describe("UsersPage", () => {
     vi.mocked(createUser).mockRejectedValue(new ApiError(400, "PHONE_REQUIRED"));
     renderPage(Promise.resolve([andres, mainAdmin]));
 
-    const editButtons = await screen.findAllByRole("button", { name: "Edit" });
-    fireEvent.click(editButtons[0]);
+    const [editOwner] = await screen.findAllByRole("button", { name: "Edit" });
+    fireEvent.click(editOwner!);
     expect((screen.getByLabelText("Phone") as HTMLInputElement).value).toBe("+593998887777");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(screen.queryByRole("form", { name: "Edit user" })).toBeNull());
@@ -131,7 +131,8 @@ describe("UsersPage", () => {
       vehicleIds: ["v1", "v2"],
     });
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[1]);
+    const [, editAdmin] = screen.getAllByRole("button", { name: "Edit" });
+    fireEvent.click(editAdmin!);
     expect((screen.getByLabelText(/^Role/) as HTMLSelectElement).value).toBe("ACCOUNT_ADMIN");
     expect(screen.queryByLabelText("Vehicles")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
