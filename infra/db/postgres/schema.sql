@@ -23,7 +23,10 @@ CREATE TABLE IF NOT EXISTS account (
     phone_vehicles INT NOT NULL DEFAULT 0,
     contact_phone VARCHAR(30),
     city VARCHAR(100),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    stripe_customer_id VARCHAR(255),
+    stripe_subscription_id VARCHAR(255),
+    last_event_at TIMESTAMPTZ
 );
 
 -- 2. User profiles linked to Keycloak via keycloak_id (sub)
@@ -221,4 +224,5 @@ CREATE INDEX IF NOT EXISTS idx_sos_vehicle_raised ON sos_event (vehicle_id, rais
 CREATE INDEX IF NOT EXISTS idx_engine_request_vehicle ON engine_request (vehicle_id, status);
 CREATE INDEX IF NOT EXISTS idx_vehicle_command_vehicle_created ON vehicle_command (vehicle_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_payment_account ON payment (account_id, paid_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_gateway_id ON payment (gateway_id);
 CREATE INDEX IF NOT EXISTS idx_knowledge_chunk_account ON knowledge_chunk (account_id);

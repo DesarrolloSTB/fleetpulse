@@ -67,4 +67,10 @@ CREATE OR REPLACE TRIGGER revoke_reassigned_phone
 AFTER UPDATE OF driver_id, owner_id ON vehicle
 FOR EACH ROW EXECUTE FUNCTION revoke_reassigned_phone();
 
+-- FTW-77: Stripe customer/subscription ids, event ordering and webhook idempotency.
+ALTER TABLE account ADD COLUMN IF NOT EXISTS stripe_customer_id VARCHAR(255);
+ALTER TABLE account ADD COLUMN IF NOT EXISTS stripe_subscription_id VARCHAR(255);
+ALTER TABLE account ADD COLUMN IF NOT EXISTS last_event_at TIMESTAMPTZ;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_gateway_id ON payment (gateway_id);
+
 COMMIT;
