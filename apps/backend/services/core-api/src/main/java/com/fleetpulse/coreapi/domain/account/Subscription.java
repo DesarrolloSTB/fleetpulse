@@ -88,10 +88,17 @@ public record Subscription(
         return plan.monthlyPrice(phoneVehicles, gpsVehicles);
     }
 
-    /** Difference to pay when moving to another plan or more vehicles; zero or negative: none. */
+    /**
+     * Difference to pay when moving to another plan or more vehicles (FTW-77 review 2): the
+     * increase of the monthly price plus the $89 GPS device for each added GPS vehicle. A lower
+     * monthly price or GPS count never refunds: the difference is at least zero.
+     */
     public java.math.BigDecimal differenceTo(Plan newPlan, int newPhoneVehicles, int newGpsVehicles) {
-        return newPlan.firstMonthPrice(newPhoneVehicles, newGpsVehicles)
-                .subtract(plan.firstMonthPrice(phoneVehicles, gpsVehicles));
+        java.math.BigDecimal monthly = newPlan.monthlyPrice(newPhoneVehicles, newGpsVehicles)
+                .subtract(plan.monthlyPrice(phoneVehicles, gpsVehicles));
+        java.math.BigDecimal devices = Plan.GPS_DEVICE_PRICE.multiply(java.math.BigDecimal.valueOf(
+                Math.max(0, newGpsVehicles - gpsVehicles)));
+        return monthly.max(java.math.BigDecimal.ZERO).add(devices);
     }
 
     private boolean isStale(Instant eventAt) {
