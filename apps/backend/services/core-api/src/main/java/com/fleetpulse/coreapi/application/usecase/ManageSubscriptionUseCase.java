@@ -16,18 +16,20 @@ import java.util.Map;
 /**
  * Reads and changes the subscription of the account of the admin (FTW-77, US-18). A higher plan or
  * more paid vehicles pay the difference at checkout; a lower plan or fewer vehicles apply at once.
- * Only the endpoints' ACCOUNT_ADMIN role guards this today; FTW-201 wires the main-admin check.
+ * Only the main account admin may use it (FTW-201): a second admin gets 403.
  */
 public class ManageSubscriptionUseCase {
     private final SubscriptionPort subscriptions;
     private final StartCheckoutUseCase startCheckout;
     private final PaymentGateway gateway;
+    private final RequireMainAdminUseCase requireMainAdmin;
 
     public ManageSubscriptionUseCase(SubscriptionPort subscriptions, StartCheckoutUseCase startCheckout,
-                                     PaymentGateway gateway) {
+                                     PaymentGateway gateway, RequireMainAdminUseCase requireMainAdmin) {
         this.subscriptions = subscriptions;
         this.startCheckout = startCheckout;
         this.gateway = gateway;
+        this.requireMainAdmin = requireMainAdmin;
     }
 
     public record Change(Plan plan, Integer phoneVehicles, Integer gpsVehicles, boolean cancel) {
@@ -37,6 +39,7 @@ public class ManageSubscriptionUseCase {
     }
 
     public Subscription get(String subject) {
+        requireMainAdmin.require(subject);
         return subscriptions.findBySubject(subject)
                 .orElseThrow(() -> new SubscriptionRejected(NO_ACCOUNT));
     }
