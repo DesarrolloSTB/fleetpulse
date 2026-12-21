@@ -29,6 +29,7 @@ tasks.processResources {
 
 dependencies {
     swaggerUi("org.webjars:swagger-ui:5.32.0") { isTransitive = false }
+    implementation(project(":libs:sentry-privacy"))
     implementation("org.springframework.cloud:spring-cloud-starter-gateway-server-webflux")
     implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
     implementation("org.springframework.boot:spring-boot-starter-data-redis-reactive")
