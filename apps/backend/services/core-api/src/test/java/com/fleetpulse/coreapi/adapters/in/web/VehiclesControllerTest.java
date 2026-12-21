@@ -30,7 +30,7 @@ class VehiclesControllerTest {
                     UUID.randomUUID(), "Carlos", "+593991112222", null,
                     new GpsDeviceInfo("111", "PHONE", "INSTALLED"))),
             (id, now) -> Optional.empty(),
-            Clock.systemUTC()), null, null, null, null, null, null);
+            Clock.systemUTC()), null, null, null, null, null, null, null);
 
     @AfterEach
     void clearSecurityContext() {

@@ -13,6 +13,7 @@ import com.fleetpulse.coreapi.application.port.out.UserDirectoryPort;
 import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
 import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
 import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
+import com.fleetpulse.coreapi.application.usecase.AttendSosUseCase;
 import com.fleetpulse.coreapi.application.usecase.AuthorizeChannelSubscriptionUseCase;
 import com.fleetpulse.coreapi.application.usecase.CheckWriteAccessUseCase;
 import com.fleetpulse.coreapi.application.usecase.GetMeUseCase;
@@ -102,5 +103,10 @@ class VehicleConfiguration {
     SendSosUseCase sendSosUseCase(SosRepositoryPort sosRepo, LiveStatePort liveState,
                                   AlertPublisherPort alertPublisher) {
         return new SendSosUseCase(sosRepo, liveState, alertPublisher, Clock.systemUTC());
+    }
+
+    @Bean
+    AttendSosUseCase attendSosUseCase(AccountPort accounts, SosRepositoryPort sosRepo) {
+        return new AttendSosUseCase(accounts, sosRepo, Clock.systemUTC());
     }
 }
