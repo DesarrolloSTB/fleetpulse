@@ -22,8 +22,9 @@
   "failureFactor": 5,
   "passwordPolicy": "length(8) and upperCase(1) and lowerCase(1) and digits(1) and notUsername(undefined) and passwordHistory(3)",
   "accessTokenLifespan": 300,
-  "ssoSessionIdleTimeout": 2592000,
-  "ssoSessionMaxLifespan": 2592000,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "offlineSessionIdleTimeout": 2592000,
   "revokeRefreshToken": true,
   "refreshTokenMaxReuse": 0,
   "roles": {
@@ -56,8 +57,6 @@
       "protocol": "openid-connect",
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "client.session.idle.timeout": "1800",
-        "client.session.max.lifespan": "36000",
         "post.logout.redirect.uris": "http://localhost:5173/*##https://qa.fleetpulse.systems/*##https://fleetpulse.systems/*##https://${env.PUBLIC_HOSTNAME:localhost}/*"
       },
       "redirectUris": [
@@ -119,8 +118,6 @@
       "protocol": "openid-connect",
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "client.session.idle.timeout": "2592000",
-        "client.session.max.lifespan": "2592000",
         "post.logout.redirect.uris": "http://tauri.localhost/*##tauri://localhost/*##http://localhost:1420/*"
       },
       "redirectUris": [
