@@ -100,7 +100,7 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
       "clientAuthenticatorType": "client-secret",
-      "secret": "${env.KEYCLOAK_BACKEND_SECRET}",
+      "secret": "${KEYCLOAK_BACKEND_SECRET}",
       "fullScopeAllowed": false,
       "protocol": "openid-connect"
     },
