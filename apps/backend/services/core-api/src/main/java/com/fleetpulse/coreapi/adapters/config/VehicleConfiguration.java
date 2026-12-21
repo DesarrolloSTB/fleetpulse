@@ -4,6 +4,7 @@ import com.fleetpulse.coreapi.application.port.out.AccountPort;
 import com.fleetpulse.coreapi.application.port.out.ChannelAccessPort;
 import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
+import com.fleetpulse.coreapi.application.port.out.MainAdminPort;
 import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.port.out.PhoneLinkPort;
 import com.fleetpulse.coreapi.application.port.out.SignupPort;
@@ -23,6 +24,7 @@ import com.fleetpulse.coreapi.application.usecase.ManageSubscriptionUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageUsersUseCase;
 import com.fleetpulse.coreapi.application.usecase.PurgePendingAccountsUseCase;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
+import com.fleetpulse.coreapi.application.usecase.RequireMainAdminUseCase;
 import com.fleetpulse.coreapi.application.usecase.SignupUseCase;
 import com.fleetpulse.coreapi.application.usecase.StartCheckoutUseCase;
 import com.fleetpulse.coreapi.application.usecase.UnlinkVehiclePhoneUseCase;
@@ -116,5 +118,10 @@ class VehicleConfiguration {
     @Bean
     PurgePendingAccountsUseCase purgePendingAccountsUseCase(SignupPort signupPort, IdentityProviderPort identity) {
         return new PurgePendingAccountsUseCase(signupPort, identity, Clock.systemUTC());
+    }
+
+    @Bean
+    RequireMainAdminUseCase requireMainAdminUseCase(MainAdminPort mainAdmins) {
+        return new RequireMainAdminUseCase(mainAdmins);
     }
 }

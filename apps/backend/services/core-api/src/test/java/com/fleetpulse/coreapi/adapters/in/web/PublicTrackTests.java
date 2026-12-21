@@ -72,6 +72,8 @@ class PublicTrackTests {
                 .andExpect(jsonPath("$.live.recordedAt").value("2026-12-10T17:58:00Z"))
                 .andExpect(jsonPath("$.live.online").value(true))
                 .andExpect(jsonPath("$.live.speed").doesNotExist())
+                .andExpect(jsonPath("$.driverName").doesNotExist())
+                .andExpect(jsonPath("$.driverPhone").doesNotExist())
                 .andExpect(header().string("Cache-Control", "no-store"));
     }
 
