@@ -1,3 +1,12 @@
 [default]
-description = "Allows linking the phone to a vehicle and checking the phone GPS status."
-permissions = ["allow-status", "allow-link", "allow-unlink"]
+description = "Allows phone GPS permissions, vehicle linking, and tracking controls."
+permissions = [
+    "allow-status",
+    "allow-link",
+    "allow-unlink",
+    "allow-start",
+    "allow-stop",
+    "allow-clear-session",
+    "allow-check-permissions",
+    "allow-request-permissions",
+]

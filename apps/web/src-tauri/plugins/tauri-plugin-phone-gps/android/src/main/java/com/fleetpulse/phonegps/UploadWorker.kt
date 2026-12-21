@@ -23,6 +23,10 @@ class UploadWorker(context: Context, params: WorkerParameters) : Worker(context,
         private const val WORK_NAME = "phone-gps-upload"
         private const val BACKOFF_SECONDS = 30L
 
+        fun cancel(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME).result.get()
+        }
+
         fun schedule(context: Context) {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)

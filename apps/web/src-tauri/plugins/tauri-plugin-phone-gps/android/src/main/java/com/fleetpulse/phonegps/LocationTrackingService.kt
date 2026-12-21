@@ -5,6 +5,8 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.ResultReceiver
+import androidx.core.content.IntentCompat
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
 import java.io.IOException
@@ -24,6 +26,10 @@ class LocationTrackingService : Service() {
         } else if (updates == null) {
             val plate = intent?.takeIf { it.action == ACTION_START }?.getStringExtra(EXTRA_PLATE)
             startTracking(plate)
+        }
+        intent?.let { IntentCompat.getParcelableExtra(it, EXTRA_REPLY, ResultReceiver::class.java) }?.let { reply ->
+            val collecting = updates != null
+            TrackingUpdates.executor.execute { reply.send(if (collecting) 1 else 0, null) }
         }
         return START_STICKY
     }
@@ -104,6 +110,7 @@ class LocationTrackingService : Service() {
     companion object {
         const val ACTION_START = "com.fleetpulse.phonegps.action.START"
         const val ACTION_STOP = "com.fleetpulse.phonegps.action.STOP"
+        const val EXTRA_REPLY = "reply"
         const val EXTRA_PLATE = "plate"
     }
 }

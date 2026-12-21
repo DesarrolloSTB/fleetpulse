@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use tauri::{
     plugin::{Builder, TauriPlugin},
     AppHandle, Manager, Runtime,
@@ -39,50 +40,21 @@ pub struct PhoneGps<R: Runtime> {
 }
 
 impl<R: Runtime> PhoneGps<R> {
-    async fn status(&self) -> Result<Status, String> {
+    async fn call<T: serde::de::DeserializeOwned>(
+        &self,
+        name: &str,
+        args: impl Serialize,
+    ) -> Result<T, String> {
         #[cfg(target_os = "android")]
         {
             self.handle
-                .run_mobile_plugin_async("status", ())
+                .run_mobile_plugin_async(name, args)
                 .await
                 .map_err(|error| error.to_string())
         }
         #[cfg(not(target_os = "android"))]
         {
-            Ok(Status {
-                state: "unsupported".to_string(),
-                linked: false,
-                plate: None,
-            })
-        }
-    }
-
-    async fn link(&self, args: LinkArgs) -> Result<Status, String> {
-        #[cfg(target_os = "android")]
-        {
-            self.handle
-                .run_mobile_plugin_async("link", args)
-                .await
-                .map_err(|error| error.to_string())
-        }
-        #[cfg(not(target_os = "android"))]
-        {
-            let _ = args;
-            Err("Only Android can be linked as a phone GPS".to_string())
-        }
-    }
-
-    async fn unlink(&self, jwt: String) -> Result<Status, String> {
-        #[cfg(target_os = "android")]
-        {
-            self.handle
-                .run_mobile_plugin_async("unlink", UnlinkArgs { jwt })
-                .await
-                .map_err(|error| error.to_string())
-        }
-        #[cfg(not(target_os = "android"))]
-        {
-            let _ = jwt;
+            let _ = (name, args);
             Err("Only Android can be linked as a phone GPS".to_string())
         }
     }
@@ -90,7 +62,17 @@ impl<R: Runtime> PhoneGps<R> {
 
 #[tauri::command]
 async fn status<R: Runtime>(app: AppHandle<R>) -> Result<Status, String> {
-    app.state::<PhoneGps<R>>().status().await
+    #[cfg(target_os = "android")]
+    return app.state::<PhoneGps<R>>().call("status", ()).await;
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Ok(Status {
+            state: "unsupported".into(),
+            linked: false,
+            plate: None,
+        })
+    }
 }
 
 #[tauri::command]
@@ -107,17 +89,54 @@ async fn link<R: Runtime>(
         jwt,
         api_base_url,
     };
-    app.state::<PhoneGps<R>>().link(args).await
+    app.state::<PhoneGps<R>>().call("link", args).await
 }
 
 #[tauri::command]
 async fn unlink<R: Runtime>(app: AppHandle<R>, jwt: String) -> Result<Status, String> {
-    app.state::<PhoneGps<R>>().unlink(jwt).await
+    app.state::<PhoneGps<R>>().call("unlink", UnlinkArgs { jwt }).await
+}
+
+#[tauri::command]
+async fn start<R: Runtime>(app: AppHandle<R>) -> Result<Status, String> {
+    app.state::<PhoneGps<R>>().call("start", ()).await
+}
+
+#[tauri::command]
+async fn stop<R: Runtime>(app: AppHandle<R>) -> Result<Status, String> {
+    app.state::<PhoneGps<R>>().call("stop", ()).await
+}
+
+#[tauri::command]
+async fn clear_session<R: Runtime>(app: AppHandle<R>) -> Result<Status, String> {
+    app.state::<PhoneGps<R>>().call("clearSession", ()).await
+}
+
+#[tauri::command]
+async fn check_permissions<R: Runtime>(app: AppHandle<R>) -> Result<BTreeMap<String, String>, String> {
+    app.state::<PhoneGps<R>>().call("checkPermissions", ()).await
+}
+
+#[derive(Serialize)]
+struct PermissionArgs {
+    permissions: Option<Vec<String>>,
+}
+
+#[tauri::command]
+async fn request_permissions<R: Runtime>(
+    app: AppHandle<R>,
+    permissions: Option<Vec<String>>,
+) -> Result<BTreeMap<String, String>, String> {
+    app.state::<PhoneGps<R>>()
+        .call("requestPermissions", PermissionArgs { permissions })
+        .await
 }
 
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("phone-gps")
-        .invoke_handler(tauri::generate_handler![status, link, unlink])
+        .invoke_handler(tauri::generate_handler![
+            status, link, unlink, start, stop, clear_session, check_permissions, request_permissions
+        ])
         .setup(|app, _api| {
             #[cfg(target_os = "android")]
             let phone_gps = PhoneGps {
