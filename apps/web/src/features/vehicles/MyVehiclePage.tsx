@@ -7,6 +7,7 @@ import historyIcon from "../../assets/history.svg";
 import powerIcon from "../../assets/power.svg";
 import routeIcon from "../../assets/route.svg";
 import { LiveMapView } from "../map/LiveMapView";
+import { PhoneGpsControls } from "./PhoneGpsControls";
 import type { VehicleListState } from "./useVehicleList";
 import { VehicleListView } from "./VehicleListView";
 import { engineText, type VehicleRow } from "./vehicleRow";
@@ -79,6 +80,7 @@ export function MyVehiclePage({ state, rows, connected, driverName, canShareLink
             </div>
             <StatusBadge status={row.status} />
           </header>
+          <PhoneGpsControls key={row.id} vehicleId={row.id} plate={row.plate} />
           <dl className="fp-mycard__facts">
             {facts.map((fact) => (
               <div key={fact.label} className="fp-mycard__fact">
