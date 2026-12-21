@@ -112,6 +112,17 @@ services:
       core-api:
         condition: service_healthy
 
+  n8n:
+    environment:
+      DB_POSTGRESDB_HOST: "${DB_HOST:?Define DB_HOST}"
+      # Encrypted, without checking the RDS certificate, like Keycloak (sslmode=require).
+      DB_POSTGRESDB_SSL_ENABLED: "true"
+      DB_POSTGRESDB_SSL_REJECT_UNAUTHORIZED: "false"
+    # The editor is never public: reach it with SSM port forwarding.
+    ports:
+      - "127.0.0.1:5678:5678"
+    depends_on: !reset {}
+
   cms:
     environment:
       DATABASE_HOST: "${DB_HOST:?Define DB_HOST}"
