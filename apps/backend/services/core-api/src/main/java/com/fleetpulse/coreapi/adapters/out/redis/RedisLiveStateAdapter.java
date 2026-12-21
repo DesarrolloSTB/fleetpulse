@@ -29,11 +29,14 @@ public class RedisLiveStateAdapter implements LiveStatePort {
             return Optional.empty();
         }
         Instant recordedAt = Instant.parse(hash.get("last_seen"));
-        boolean online = recordedAt.isAfter(now.minus(ONLINE_WINDOW));
+        String stop = hash.get("stopped_at");
+        Instant stoppedAt = stop == null ? null : Instant.parse(stop);
         Boolean ignition = optionalBoolean(hash.get("ignition"));
         // Time of the last engine packet (FTW-195): it can be newer than the last position.
         String lastData = hash.get("last_data");
         Instant engineAt = lastData == null ? recordedAt : Instant.parse(lastData);
+        VehicleStatus status = VehicleStatus.of(recordedAt, engineAt, stoppedAt, ignition, now);
+        boolean stopped = status == VehicleStatus.TRACKING_STOPPED;
         return Optional.of(new LiveState(
                 Double.parseDouble(hash.get("lat")),
                 Double.parseDouble(hash.get("lng")),
@@ -41,8 +44,9 @@ public class RedisLiveStateAdapter implements LiveStatePort {
                 optionalNumber(hash.get("heading")),
                 ignition,
                 recordedAt,
-                online,
-                VehicleStatus.of(engineAt.isAfter(recordedAt) ? engineAt : recordedAt, ignition, now)));
+                !stopped && recordedAt.isAfter(now.minus(ONLINE_WINDOW)),
+                status,
+                stopped ? stoppedAt : null));
     }
 
     private static Double optionalNumber(String value) {
