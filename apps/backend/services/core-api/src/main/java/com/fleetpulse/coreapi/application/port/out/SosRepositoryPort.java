@@ -1,7 +1,8 @@
 package com.fleetpulse.coreapi.application.port.out;
 
-import com.fleetpulse.coreapi.domain.account.Plan;
+import com.fleetpulse.coreapi.domain.sos.SavedSos;
 import com.fleetpulse.coreapi.domain.sos.SosAlert;
+import com.fleetpulse.coreapi.domain.sos.VehicleSosContext;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -9,20 +10,6 @@ import org.jspecify.annotations.Nullable;
 
 /** Persistence port for SOS alerts and events (FTW-186). */
 public interface SosRepositoryPort {
-
-    record VehicleSosContext(
-            UUID callerUserId,
-            UUID accountId,
-            String callerRole,
-            Plan accountPlan,
-            UUID vehicleId,
-            @Nullable UUID driverId,
-            @Nullable UUID ownerId,
-            String plate) {
-    }
-
-    record SavedSos(SosAlert alert, boolean created) {
-    }
 
     Optional<VehicleSosContext> findVehicleContext(String subject, UUID vehicleId);
 
