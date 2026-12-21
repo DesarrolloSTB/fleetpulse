@@ -21,6 +21,7 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-mongodb")
+    testImplementation("org.testcontainers:testcontainers-postgresql")
     testRuntimeOnly("com.h2database:h2")
 }
 
@@ -30,4 +31,7 @@ tasks.test {
     val mongoInit = rootDir.resolve("../../infra/db/mongo/10-init-mongo.js")
     inputs.file(mongoInit).withPropertyName("mongoInit")
     systemProperty("fleetpulse.mongo-init", mongoInit.absolutePath)
+    val schema = rootDir.resolve("../../infra/db/postgres/schema.sql")
+    inputs.file(schema).withPropertyName("postgresSchema")
+    systemProperty("fleetpulse.schema-sql", schema.absolutePath)
 }

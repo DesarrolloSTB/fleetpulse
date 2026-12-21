@@ -79,6 +79,10 @@ spring:
               uri: ${GPS_GATEWAY_UPSTREAM:http://localhost:8082}
               predicates:
                 - Path=/api/osmand/**
+            - id: tracker
+              uri: ${GPS_GATEWAY_UPSTREAM:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/tracker/**
             - id: api
               uri: ${CORE_API_URI:http://localhost:8081}
               predicates:
@@ -104,6 +108,7 @@ fleetpulse:
         - /api/public/**
         - /api/osmand
         - /api/osmand/**
+        - /api/v1/tracker/**
         - /api/positions
         # Browsers cannot send Authorization in WebSocket handshakes;
         # core-api checks the Keycloak token on the STOMP CONNECT frame instead.
@@ -118,6 +123,7 @@ fleetpulse:
       track-root: 5
       osmand: 60
       osmand-sub: 60
+      tracker: 60
       api: 60
       ws: 60
       assistant: 30

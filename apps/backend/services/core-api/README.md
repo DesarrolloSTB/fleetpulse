@@ -84,10 +84,12 @@ fail its definition of done.
    answer CORS. With two copies of `Access-Control-Allow-Origin` the browser rejects the answer
    with a CORS error, which is exactly what the definition of done forbids.
 
-Still to do in later tasks: the contract also marks `/v1/plans`, `/v1/signup`,
-`/v1/webhooks/payments` and `/v1/tracker/{imei}/positions` as public. They are not open yet in
-the gateway or in core-api (the endpoints do not exist). The task that builds them must add them
-to both public lists. Rules per endpoint with `@PreAuthorize` come with FTW-94.
+Still to do in later tasks: the contract also marks `/v1/plans`, `/v1/signup` and
+`/v1/webhooks/payments` as public. They are not open yet in the gateway or in core-api (the
+endpoints do not exist). The task that builds them must add them to both public lists. The
+`/api/v1/tracker/**` route already exists: the API gateway sends it to gps-gateway without a
+Keycloak token, and gps-gateway checks the tracker token. Rules per endpoint with `@PreAuthorize`
+come with FTW-94.
 
 ## Run it locally
 

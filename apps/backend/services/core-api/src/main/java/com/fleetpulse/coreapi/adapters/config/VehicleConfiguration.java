@@ -19,6 +19,7 @@ import com.fleetpulse.coreapi.application.usecase.ManageUsersUseCase;
 import com.fleetpulse.coreapi.application.usecase.PurgePendingAccountsUseCase;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.SignupUseCase;
+import com.fleetpulse.coreapi.application.usecase.UnlinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.UpdateVehicleUseCase;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
@@ -65,6 +66,11 @@ class VehicleConfiguration {
     @Bean
     LinkVehiclePhoneUseCase linkVehiclePhoneUseCase(PhoneLinkPort phones) {
         return new LinkVehiclePhoneUseCase(phones);
+    }
+
+    @Bean
+    UnlinkVehiclePhoneUseCase unlinkVehiclePhoneUseCase(PhoneLinkPort phones) {
+        return new UnlinkVehiclePhoneUseCase(phones);
     }
 
     @Bean
