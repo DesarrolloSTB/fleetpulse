@@ -9,7 +9,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
+import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.port.out.SignupPort;
+import com.fleetpulse.coreapi.support.StubPaymentGateway;
 import com.fleetpulse.coreapi.application.usecase.SignupRejected.Reason;
 import com.fleetpulse.coreapi.domain.account.PendingAccountUser;
 import com.fleetpulse.coreapi.domain.account.Plan;
@@ -27,21 +29,50 @@ class SignupUseCaseTest {
 
     private final SignupPort signupPort = mock();
     private final IdentityProviderPort identity = mock();
-    private final SignupUseCase useCase = new SignupUseCase(signupPort, identity);
+    private final StubPaymentGateway gateway = new StubPaymentGateway();
+    private final SignupUseCase useCase = new SignupUseCase(signupPort, identity,
+            new StartCheckoutUseCase(gateway));
 
     @Test
-    void createsPendingAccountAndKeycloakAdminUser() {
+    void createsPendingAccountKeycloakAdminUserAndFirstMonthCheckout() {
         UUID accountId = UUID.randomUUID();
         when(signupPort.emailExists("admin@acme.test")).thenReturn(false);
         when(identity.createAdminUser("Ana", "admin@acme.test", "secret123")).thenReturn("kc-1");
         when(signupPort.createPendingAccount(any(), any())).thenReturn(accountId);
 
-        UUID result = useCase.signup(new SignupCommand(
+        SignupUseCase.Result result = useCase.signup(new SignupCommand(
                 "Acme", Plan.FLEET, "Ana", "admin@acme.test", "secret123",
-                2, 1, "0991234567", "Quito"));
+                8, 2, "0991234567", "Quito"));
 
-        assertThat(result).isEqualTo(accountId);
+        assertThat(result.accountId()).isEqualTo(accountId);
+        assertThat(result.checkoutUrl()).startsWith("https://checkout.stripe.test/session/");
+        assertThat(gateway.checkouts).singleElement().satisfies(request -> {
+            assertThat(request.accountId()).isEqualTo(accountId);
+            assertThat(request.plan()).isEqualTo(Plan.FLEET);
+            assertThat(request.phoneVehicles()).isEqualTo(2);
+            assertThat(request.gpsVehicles()).isEqualTo(8);
+            assertThat(request.amount()).isEqualByComparingTo("824");
+            assertThat(request.subscription()).isTrue();
+        });
         verify(identity).createAdminUser("Ana", "admin@acme.test", "secret123");
+    }
+
+    @Test
+    void deletesTheAccountAndKeycloakUserWhenCheckoutFails() {
+        PaymentGateway failing = mock();
+        when(failing.createCheckout(any())).thenThrow(new IllegalStateException("Stripe down"));
+        SignupUseCase failingUseCase = new SignupUseCase(signupPort, identity,
+                new StartCheckoutUseCase(failing));
+        UUID accountId = UUID.randomUUID();
+        when(signupPort.emailExists("a@acme.test")).thenReturn(false);
+        when(identity.createAdminUser("Ana", "a@acme.test", "secret123")).thenReturn("kc-2");
+        when(signupPort.createPendingAccount(any(), any())).thenReturn(accountId);
+
+        assertThatThrownBy(() -> failingUseCase.signup(new SignupCommand(
+                "Acme", Plan.PERSONAL, "Ana", "a@acme.test", "secret123", 0, 1, null, null)))
+                .hasMessage("Stripe down");
+        verify(signupPort).deleteAccount(accountId);
+        verify(identity).deleteUser("kc-2");
     }
 
     @Test

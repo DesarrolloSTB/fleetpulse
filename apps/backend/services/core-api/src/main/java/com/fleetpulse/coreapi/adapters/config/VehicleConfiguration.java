@@ -4,6 +4,7 @@ import com.fleetpulse.coreapi.application.port.out.AccountPort;
 import com.fleetpulse.coreapi.application.port.out.ChannelAccessPort;
 import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
+import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.port.out.PhoneLinkPort;
 import com.fleetpulse.coreapi.application.port.out.SignupPort;
 import com.fleetpulse.coreapi.application.port.out.UserDirectoryPort;
@@ -19,6 +20,7 @@ import com.fleetpulse.coreapi.application.usecase.ManageUsersUseCase;
 import com.fleetpulse.coreapi.application.usecase.PurgePendingAccountsUseCase;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.SignupUseCase;
+import com.fleetpulse.coreapi.application.usecase.StartCheckoutUseCase;
 import com.fleetpulse.coreapi.application.usecase.UnlinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.UpdateVehicleUseCase;
 import java.time.Clock;
@@ -79,8 +81,14 @@ class VehicleConfiguration {
     }
 
     @Bean
-    SignupUseCase signupUseCase(SignupPort signupPort, IdentityProviderPort identity) {
-        return new SignupUseCase(signupPort, identity);
+    StartCheckoutUseCase startCheckoutUseCase(PaymentGateway paymentGateway) {
+        return new StartCheckoutUseCase(paymentGateway);
+    }
+
+    @Bean
+    SignupUseCase signupUseCase(SignupPort signupPort, IdentityProviderPort identity,
+                                StartCheckoutUseCase startCheckout) {
+        return new SignupUseCase(signupPort, identity, startCheckout);
     }
 
     @Bean

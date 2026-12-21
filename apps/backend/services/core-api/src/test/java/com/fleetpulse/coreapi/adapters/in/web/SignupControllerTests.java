@@ -1,6 +1,7 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
+import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -40,6 +42,8 @@ class SignupControllerTests {
     private JwtDecoder decoder;
     @MockitoBean
     private IdentityProviderPort identity;
+    @MockitoBean
+    private PaymentGateway gateway;
 
     @BeforeAll
     void createTables() {
@@ -63,6 +67,7 @@ class SignupControllerTests {
         jdbc.sql("DELETE FROM user_profile").update();
         jdbc.sql("DELETE FROM account").update();
         when(identity.createAdminUser(anyString(), anyString(), anyString())).thenReturn("kc-new-admin");
+        when(gateway.createCheckout(any())).thenReturn("https://checkout.stripe.test/session");
     }
 
     @Test
@@ -83,7 +88,8 @@ class SignupControllerTests {
 
         mvc.perform(post("/api/v1/signup").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.accountId").isNotEmpty());
+                .andExpect(jsonPath("$.accountId").isNotEmpty())
+                .andExpect(jsonPath("$.checkoutUrl").value("https://checkout.stripe.test/session"));
 
         String status = jdbc.sql("SELECT status FROM account").query(String.class).single();
         assertThat(status).isEqualTo("PENDING_PAYMENT");

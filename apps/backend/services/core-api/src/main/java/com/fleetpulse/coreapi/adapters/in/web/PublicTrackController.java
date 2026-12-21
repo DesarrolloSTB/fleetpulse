@@ -13,6 +13,7 @@ import com.fleetpulse.coreapi.application.usecase.SignupRejected;
 import com.fleetpulse.coreapi.application.usecase.SignupUseCase;
 import com.fleetpulse.coreapi.domain.account.SignupCommand;
 import com.fleetpulse.coreapi.domain.tracking.ShareLink;
+import java.net.URI;
 import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
@@ -67,9 +68,10 @@ class PublicTrackController implements PublicApi {
                 input.getPhoneVehicles(),
                 input.getContactPhone(),
                 input.getCity());
-        UUID accountId = signupUseCase.signup(command);
-        log.info("Account signed up accountId={} plan={}", accountId, command.plan());
-        return ResponseEntity.status(HttpStatus.CREATED).body(new SignupResult(accountId));
+        SignupUseCase.Result result = signupUseCase.signup(command);
+        log.info("Account signed up accountId={} plan={}", result.accountId(), command.plan());
+        return ResponseEntity.status(HttpStatus.CREATED).body(new SignupResult(result.accountId())
+                .checkoutUrl(URI.create(result.checkoutUrl())));
     }
 
     /** {@code no-store}: the body is a live location, so no shared cache may keep or replay it. */

@@ -18,13 +18,20 @@ import java.util.UUID;
 public class SignupUseCase {
     private final SignupPort signupPort;
     private final IdentityProviderPort identity;
+    private final StartCheckoutUseCase startCheckout;
 
-    public SignupUseCase(SignupPort signupPort, IdentityProviderPort identity) {
+    public SignupUseCase(SignupPort signupPort, IdentityProviderPort identity,
+                         StartCheckoutUseCase startCheckout) {
         this.signupPort = signupPort;
         this.identity = identity;
+        this.startCheckout = startCheckout;
     }
 
-    public UUID signup(SignupCommand command) {
+    /** The new account and the Checkout URL of its first month. */
+    public record Result(UUID accountId, String checkoutUrl) {
+    }
+
+    public Result signup(SignupCommand command) {
         if (command.gpsVehicles() < 0 || command.phoneVehicles() < 0) {
             throw new SignupRejected(INVALID_VEHICLE_COUNT);
         }
@@ -51,6 +58,7 @@ public class SignupUseCase {
             throw rejected;
         }
 
+        UUID accountId = null;
         try {
             SignupCommand normalized = new SignupCommand(
                     command.accountName().trim(),
@@ -62,8 +70,18 @@ public class SignupUseCase {
                     command.phoneVehicles(),
                     trimToNull(command.contactPhone()),
                     trimToNull(command.city()));
-            return signupPort.createPendingAccount(normalized, keycloakId);
+            accountId = signupPort.createPendingAccount(normalized, keycloakId);
+            String checkoutUrl = startCheckout.forSignup(accountId, normalizedEmail, command.plan(),
+                    command.phoneVehicles(), command.gpsVehicles());
+            return new Result(accountId, checkoutUrl);
         } catch (RuntimeException failure) {
+            if (accountId != null) {
+                try {
+                    signupPort.deleteAccount(accountId);
+                } catch (RuntimeException cleanupFailure) {
+                    failure.addSuppressed(cleanupFailure);
+                }
+            }
             try {
                 identity.deleteUser(keycloakId);
             } catch (RuntimeException cleanupFailure) {
