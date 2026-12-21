@@ -25,7 +25,7 @@ search:
   post:
     tags: [Assistant]
     operationId: searchAssistant
-    summary: Semantic search with pgvector (Business plan)
+    summary: "Not implemented yet: Semantic search with pgvector (Business plan)"
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
