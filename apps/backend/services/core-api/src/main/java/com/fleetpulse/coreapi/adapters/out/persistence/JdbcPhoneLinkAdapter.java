@@ -22,13 +22,7 @@ public class JdbcPhoneLinkAdapter implements PhoneLinkPort {
     @Transactional
     public Optional<String> link(String subject, UUID vehicleId, byte[] tokenDigest) {
         // Lock the vehicle before replacing its device so reassignment and relinking serialize.
-        var userId = jdbc.sql("""
-                SELECT p.id FROM vehicle v JOIN user_profile p ON p.account_id = v.account_id
-                WHERE v.id = :vehicle AND p.keycloak_id = :subject
-                  AND (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'DRIVER' AND v.driver_id = p.id)
-                       OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id))
-                FOR UPDATE OF v
-                """).param("vehicle", vehicleId).param("subject", subject).query(UUID.class).optional();
+        var userId = lockVisibleUser(subject, vehicleId);
         if (userId.isEmpty()) {
             return Optional.empty();
         }
@@ -47,5 +41,29 @@ public class JdbcPhoneLinkAdapter implements PhoneLinkPort {
             }
         }
         throw new IllegalStateException("Could not allocate a unique phone tracker ID");
+    }
+
+    @Override
+    @Transactional
+    public boolean unlink(String subject, UUID vehicleId) {
+        if (lockVisibleUser(subject, vehicleId).isEmpty()) {
+            return false;
+        }
+        jdbc.sql("""
+                UPDATE phone_tracker_link l SET token_digest = NULL
+                FROM gps_device d
+                WHERE d.id = l.device_id AND d.vehicle_id = :vehicle AND d.type = 'PHONE'
+                """).param("vehicle", vehicleId).update();
+        return true;
+    }
+
+    private Optional<UUID> lockVisibleUser(String subject, UUID vehicleId) {
+        return jdbc.sql("""
+                SELECT p.id FROM vehicle v JOIN user_profile p ON p.account_id = v.account_id
+                WHERE v.id = :vehicle AND p.keycloak_id = :subject
+                  AND (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'DRIVER' AND v.driver_id = p.id)
+                       OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id))
+                FOR UPDATE OF v
+                """).param("vehicle", vehicleId).param("subject", subject).query(UUID.class).optional();
     }
 }

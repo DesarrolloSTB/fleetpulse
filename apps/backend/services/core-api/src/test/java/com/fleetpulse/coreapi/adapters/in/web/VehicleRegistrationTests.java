@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.adapters.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -232,6 +233,48 @@ class VehicleRegistrationTests {
         mvc.perform(post(link, fixtures.vehicleA1).header("Authorization", "Bearer " + token("owner-a", "VEHICLE_OWNER")))
                 .andExpect(status().isForbidden());
         assertThat(jdbc.sql("SELECT count(*) FROM phone_tracker_link").query(Integer.class).single()).isZero();
+    }
+
+    @Test
+    void unlinkingRevokesThePhoneLinkAndARepeatedUnlinkReturns204() throws Exception {
+        var path = "/api/v1/vehicles/{id}/phone";
+        mvc.perform(post(path, fixtures.vehicleA1).header("Authorization", "Bearer " + token("driver-a", "DRIVER")))
+                .andExpect(status().isCreated());
+        mvc.perform(delete(path, fixtures.vehicleA1).header("Authorization", "Bearer " + token("driver-a", "DRIVER")))
+                .andExpect(status().isNoContent());
+        assertThat(jdbc.sql("""
+                SELECT count(*) FROM phone_tracker_link l JOIN gps_device d ON d.id = l.device_id
+                WHERE d.vehicle_id = ? AND l.token_digest IS NULL AND d.type = 'PHONE'
+                """).param(fixtures.vehicleA1).query(Integer.class).single()).isEqualTo(1);
+        mvc.perform(delete(path, fixtures.vehicleA1).header("Authorization", "Bearer " + token("driver-a", "DRIVER")))
+                .andExpect(status().isNoContent());
+        assertThat(jdbc.sql("SELECT count(*) FROM gps_device WHERE vehicle_id = ?").param(fixtures.vehicleA1)
+                .query(Integer.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void unlinkingKeepsAReplacementHardwareDevice() throws Exception {
+        var path = "/api/v1/vehicles/{id}/phone";
+        String admin = "Bearer " + token("admin-a", "ACCOUNT_ADMIN");
+        mvc.perform(delete(path, fixtures.vehicleA2).header("Authorization", admin))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete(path, fixtures.vehicleA2).header("Authorization", admin))
+                .andExpect(status().isNoContent());
+        assertThat(jdbc.sql("SELECT type FROM gps_device WHERE vehicle_id = ?").param(fixtures.vehicleA2)
+                .query(String.class).single()).isEqualTo("GT06");
+        assertThat(jdbc.sql("SELECT imei FROM gps_device WHERE vehicle_id = ?").param(fixtures.vehicleA2)
+                .query(String.class).single()).isEqualTo("350000000000002");
+    }
+
+    @Test
+    void unlinkingRequiresLoginAndVehicleAccess() throws Exception {
+        var path = "/api/v1/vehicles/{id}/phone";
+        mvc.perform(delete(path, fixtures.vehicleA1)).andExpect(status().isUnauthorized());
+        mvc.perform(delete(path, fixtures.vehicleA2).header("Authorization", "Bearer " + token("driver-a", "DRIVER")))
+                .andExpect(status().isNotFound());
+        mvc.perform(delete(path, fixtures.vehicleA1)
+                        .header("Authorization", "Bearer " + token("admin-b", "ACCOUNT_ADMIN")))
+                .andExpect(status().isNotFound());
     }
 
     private ResultActions postAs(String subject, String role, String body) throws Exception {

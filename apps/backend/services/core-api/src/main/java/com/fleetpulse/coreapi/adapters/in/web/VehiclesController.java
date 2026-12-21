@@ -11,6 +11,7 @@ import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase.ShareLinkRejected;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
+import com.fleetpulse.coreapi.application.usecase.UnlinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.UpdateVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected;
 import com.fleetpulse.coreapi.domain.tracking.VehicleShareLink;
@@ -40,18 +41,21 @@ class VehiclesController implements VehiclesApi {
     private final ManageVehicleShareLinksUseCase shareLinks;
 
     private final LinkVehiclePhoneUseCase phones;
+    private final UnlinkVehiclePhoneUseCase phoneUnlinks;
 
     VehiclesController(
             ListVisibleVehiclesUseCase listVisibleVehicles,
             RegisterVehicleUseCase registerVehicle,
             UpdateVehicleUseCase updateVehicle,
             ManageVehicleShareLinksUseCase shareLinks,
-            LinkVehiclePhoneUseCase phones) {
+            LinkVehiclePhoneUseCase phones,
+            UnlinkVehiclePhoneUseCase phoneUnlinks) {
         this.listVisibleVehicles = listVisibleVehicles;
         this.registerVehicle = registerVehicle;
         this.updateVehicle = updateVehicle;
         this.shareLinks = shareLinks;
         this.phones = phones;
+        this.phoneUnlinks = phoneUnlinks;
     }
 
     @Override
@@ -106,6 +110,16 @@ class VehiclesController implements VehiclesApi {
         var credential = phones.link(CurrentUser.subject(), vehicleId).orElseThrow(VehicleNotFoundException::new);
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
                 .body(new LinkVehiclePhone201Response(credential.deviceId(), credential.trackerToken()));
+    }
+
+    @Override
+    public ResponseEntity<Void> unlinkVehiclePhone(UUID vehicleId) {
+        String subject = CurrentUser.subject();
+        if (!phoneUnlinks.unlink(subject, vehicleId)) {
+            throw new VehicleNotFoundException();
+        }
+        log.info("Phone unlinked user={} vehicle={}", subject, vehicleId);
+        return ResponseEntity.noContent().build();
     }
 
     @Override
