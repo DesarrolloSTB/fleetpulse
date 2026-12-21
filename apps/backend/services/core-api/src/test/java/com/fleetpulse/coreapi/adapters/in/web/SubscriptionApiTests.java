@@ -150,6 +150,24 @@ class SubscriptionApiTests {
     }
 
     @Test
+    void payingForFewerVehiclesThanRegisteredIsRejectedWith409() throws Exception {
+        UUID accountId = jdbc.sql("SELECT account_id FROM user_profile WHERE keycloak_id = 'admin-a'")
+                .query(UUID.class).single();
+        for (int i = 0; i < 10; i++) {
+            jdbc.sql("INSERT INTO vehicle (id, account_id) VALUES (?, ?)")
+                    .params(UUID.randomUUID(), accountId).update();
+        }
+
+        mvc.perform(put(PATH).with(as("admin-a", "ACCOUNT_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"plan\":\"PERSONAL\",\"phoneVehicles\":1,\"gpsVehicles\":0}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PLAN_LIMIT_REACHED"))
+                .andExpect(jsonPath("$.details.registered").value(10))
+                .andExpect(jsonPath("$.details.removeFirst").value(9));
+    }
+
+    @Test
     void cancelCallsTheGatewayAndKeepsTheAccountActiveUntilThePeriodEnds() throws Exception {
         mvc.perform(put(PATH).with(as("admin-a", "ACCOUNT_ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"cancel\":true}"))
