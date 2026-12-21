@@ -6,12 +6,13 @@ import type { VehicleRow } from "../vehicles/vehicleRow";
 import { LiveMapView } from "./LiveMapView";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
 
-export type SignalFilter = "all" | "online" | "parked" | "no-signal";
+export type SignalFilter = "all" | "online" | "parked" | "stopped" | "no-signal";
 
 const FILTERS: readonly { id: SignalFilter; label: string }[] = [
   { id: "all", label: "All statuses" },
   { id: "online", label: "Online" },
   { id: "parked", label: "Parked" },
+  { id: "stopped", label: "Tracking stopped" },
   { id: "no-signal", label: "No signal" },
 ];
 

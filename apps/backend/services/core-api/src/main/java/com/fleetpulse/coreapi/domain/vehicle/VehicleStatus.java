@@ -6,14 +6,18 @@ import org.jspecify.annotations.Nullable;
 
 /** What the screens show about the signal of a vehicle (FTW-195). Only core-api decides it. */
 public enum VehicleStatus {
-    ONLINE, PARKED, NO_SIGNAL;
+    ONLINE, PARKED, NO_SIGNAL, TRACKING_STOPPED;
 
     private static final Duration ONLINE_WINDOW = Duration.ofSeconds(30);
     /** Two reports of a parked tracker, which sends one every 5 minutes. */
     private static final Duration PARKED_WINDOW = Duration.ofMinutes(10);
 
-    /** Parked goes first: if not, each report of a parked vehicle would show it online for 30 seconds. */
-    public static VehicleStatus of(Instant lastData, @Nullable Boolean ignition, Instant now) {
+    public static VehicleStatus of(Instant recordedAt, Instant engineAt, @Nullable Instant stoppedAt,
+            @Nullable Boolean ignition, Instant now) {
+        if (stoppedAt != null && stoppedAt.isAfter(recordedAt)) {
+            return TRACKING_STOPPED;
+        }
+        Instant lastData = engineAt.isAfter(recordedAt) ? engineAt : recordedAt;
         if (Boolean.FALSE.equals(ignition) && lastData.isAfter(now.minus(PARKED_WINDOW))) {
             return PARKED;
         }
