@@ -1,6 +1,7 @@
 package com.fleetpulse.coreapi.adapters.config;
 
 import com.fleetpulse.coreapi.application.port.out.AccountPort;
+import com.fleetpulse.coreapi.application.port.out.AlertPublisherPort;
 import com.fleetpulse.coreapi.application.port.out.ChannelAccessPort;
 import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
@@ -98,7 +99,8 @@ class VehicleConfiguration {
     }
 
     @Bean
-    SendSosUseCase sendSosUseCase(SosRepositoryPort sosRepo, LiveStatePort liveState) {
-        return new SendSosUseCase(sosRepo, liveState, Clock.systemUTC());
+    SendSosUseCase sendSosUseCase(SosRepositoryPort sosRepo, LiveStatePort liveState,
+                                  AlertPublisherPort alertPublisher) {
+        return new SendSosUseCase(sosRepo, liveState, alertPublisher, Clock.systemUTC());
     }
 }
