@@ -15,6 +15,7 @@ import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
 import com.fleetpulse.coreapi.application.usecase.AuthorizeChannelSubscriptionUseCase;
 import com.fleetpulse.coreapi.application.usecase.CheckWriteAccessUseCase;
 import com.fleetpulse.coreapi.application.usecase.GetMeUseCase;
+import com.fleetpulse.coreapi.application.usecase.HandlePaymentEventUseCase;
 import com.fleetpulse.coreapi.application.usecase.LinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageSubscriptionUseCase;
@@ -98,6 +99,12 @@ class VehicleConfiguration {
                                                         StartCheckoutUseCase startCheckout,
                                                         PaymentGateway paymentGateway) {
         return new ManageSubscriptionUseCase(subscriptions, startCheckout, paymentGateway);
+    }
+
+    @Bean
+    HandlePaymentEventUseCase handlePaymentEventUseCase(PaymentGateway paymentGateway,
+                                                          SubscriptionPort subscriptions) {
+        return new HandlePaymentEventUseCase(paymentGateway, subscriptions);
     }
 
     @Bean
