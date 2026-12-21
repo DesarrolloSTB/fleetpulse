@@ -6,6 +6,7 @@ import com.fleetpulse.coreapi.domain.account.CheckoutRequest;
 import com.fleetpulse.coreapi.domain.account.PaymentNotification;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /** Test double for Stripe: no network, no keys, records what the use cases ask for. */
 public class StubPaymentGateway implements PaymentGateway {
@@ -38,10 +39,10 @@ public class StubPaymentGateway implements PaymentGateway {
     }
 
     @Override
-    public PaymentNotification verifyWebhook(String payload, String signatureHeader) {
+    public Optional<PaymentNotification> verifyWebhook(String payload, String signatureHeader) {
         if (webhookEvent == null || signatureHeader == null || signatureHeader.isBlank()) {
             throw new PaymentWebhookRejected(PaymentWebhookRejected.Reason.INVALID_SIGNATURE);
         }
-        return webhookEvent;
+        return Optional.of(webhookEvent);
     }
 }

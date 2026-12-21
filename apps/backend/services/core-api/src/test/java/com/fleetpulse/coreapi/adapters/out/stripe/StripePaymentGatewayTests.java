@@ -50,7 +50,7 @@ class StripePaymentGatewayTests {
         UUID accountId = UUID.randomUUID();
         String payload = checkoutPayload(accountId, "cs_1", 82400);
 
-        PaymentNotification event = gateway.verifyWebhook(payload, sign(payload, WEBHOOK_SECRET));
+        PaymentNotification event = gateway.verifyWebhook(payload, sign(payload, WEBHOOK_SECRET)).orElseThrow();
 
         assertThat(event.eventId()).isEqualTo("evt_checkout_1");
         assertThat(event.type()).isEqualTo(PaymentNotification.Type.CHECKOUT_SESSION_COMPLETED);
@@ -83,7 +83,7 @@ class StripePaymentGatewayTests {
         StripePaymentGateway gateway = new StripePaymentGateway(
                 properties("test", "", WEBHOOK_SECRET));
         String failed = invoicePayload("evt_failed", "invoice.payment_failed", "cus_1", "sub_1", 11200);
-        PaymentNotification failedEvent = gateway.verifyWebhook(failed, sign(failed, WEBHOOK_SECRET));
+        PaymentNotification failedEvent = gateway.verifyWebhook(failed, sign(failed, WEBHOOK_SECRET)).orElseThrow();
         assertThat(failedEvent.type()).isEqualTo(PaymentNotification.Type.INVOICE_PAYMENT_FAILED);
         assertThat(failedEvent.stripeSubscriptionId()).isEqualTo("sub_1");
         assertThat(failedEvent.stripeCustomerId()).isEqualTo("cus_1");
@@ -94,7 +94,7 @@ class StripePaymentGatewayTests {
                  "created":1766000000,"livemode":false,"type":"customer.subscription.deleted",
                  "data":{"object":{"id":"sub_9","object":"subscription","customer":"cus_9"}}}
                 """;
-        PaymentNotification deletedEvent = gateway.verifyWebhook(deleted, sign(deleted, WEBHOOK_SECRET));
+        PaymentNotification deletedEvent = gateway.verifyWebhook(deleted, sign(deleted, WEBHOOK_SECRET)).orElseThrow();
         assertThat(deletedEvent.type()).isEqualTo(PaymentNotification.Type.CUSTOMER_SUBSCRIPTION_DELETED);
         assertThat(deletedEvent.stripeSubscriptionId()).isEqualTo("sub_9");
         assertThat(deletedEvent.stripeCustomerId()).isEqualTo("cus_9");
@@ -102,7 +102,9 @@ class StripePaymentGatewayTests {
     }
 
     @Test
-    void rejectsAnUnsupportedEventTypeWithInvalidEvent() {
+    void anUnsupportedEventTypeWithAValidSignatureIsIgnored() {
+        // Review 6: Stripe sends other types and retries every error; with a valid signature an
+        // unused type maps to an empty notification so the webhook answers 204 and changes nothing.
         StripePaymentGateway gateway = new StripePaymentGateway(
                 properties("test", "", WEBHOOK_SECRET));
         String payload = """
@@ -110,10 +112,7 @@ class StripePaymentGatewayTests {
                  "type":"customer.created","data":{"object":{}}}
                 """;
 
-        assertThatThrownBy(() -> gateway.verifyWebhook(payload, sign(payload, WEBHOOK_SECRET)))
-                .isInstanceOfSatisfying(PaymentWebhookRejected.class,
-                        rejected -> assertThat(rejected.reason())
-                                .isEqualTo(PaymentWebhookRejected.Reason.INVALID_EVENT));
+        assertThat(gateway.verifyWebhook(payload, sign(payload, WEBHOOK_SECRET))).isEmpty();
     }
 
     static String checkoutPayload(UUID accountId, String sessionId, long amountCents) {

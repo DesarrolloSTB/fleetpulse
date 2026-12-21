@@ -101,14 +101,36 @@ class SubscriptionTest {
     }
 
     @Test
-    void lateOutOfOrderEventDoesNotMoveTheAccountBackwards() {
+    void lateFailureDoesNotMoveTheAccountBackwardsButALateCheckoutStillApplies() {
         Subscription active = subscription(Plan.FLEET, AccountStatus.ACTIVE, null, 2, 8)
                 .paymentConfirmed(DAY_0.plusSeconds(60));
 
         Subscription lateFailure = active.paymentFailed(DAY_0.plusSeconds(60), DAY_0.plusSeconds(30));
         assertThat(lateFailure).isEqualTo(active);
+        // Review 5: a late checkout.session.completed still applies what was paid even when a
+        // newer event already changed the status; the event watermark never moves backwards.
         Subscription lateCheckout = active.checkoutCompleted(Plan.PERSONAL, 1, 0, null, null, DAY_0);
-        assertThat(lateCheckout).isEqualTo(active);
+        assertThat(lateCheckout.plan()).isEqualTo(Plan.PERSONAL);
+        assertThat(lateCheckout.phoneVehicles()).isEqualTo(1);
+        assertThat(lateCheckout.gpsVehicles()).isZero();
+        assertThat(lateCheckout.status()).isEqualTo(AccountStatus.ACTIVE);
+        assertThat(lateCheckout.lastEventAt()).isEqualTo(DAY_0.plusSeconds(60));
+    }
+
+    @Test
+    void aLateCheckoutReactivatesAGraceAccountAndCanceledStaysTerminal() {
+        Subscription grace = new Subscription(ACCOUNT, Plan.FLEET, AccountStatus.GRACE,
+                DAY_0.plusSeconds(60), 2, 8, null, null, DAY_0.plusSeconds(60));
+
+        Subscription reactivated = grace.checkoutCompleted(Plan.FLEET, 2, 8, "cus_1", "sub_1", DAY_0);
+        assertThat(reactivated.status()).isEqualTo(AccountStatus.ACTIVE);
+        assertThat(reactivated.graceUntil()).isNull();
+        assertThat(reactivated.stripeSubscriptionId()).isEqualTo("sub_1");
+        assertThat(reactivated.lastEventAt()).isEqualTo(DAY_0.plusSeconds(60));
+
+        Subscription canceled = subscription(Plan.FLEET, AccountStatus.CANCELED, null, 2, 8);
+        assertThat(canceled.checkoutCompleted(Plan.FLEET, 2, 8, "cus_1", "sub_1", DAY_0))
+                .isEqualTo(canceled);
     }
 
     @Test

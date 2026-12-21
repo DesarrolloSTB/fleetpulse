@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
@@ -91,7 +92,7 @@ class StripePaymentGateway implements PaymentGateway {
     }
 
     @Override
-    public PaymentNotification verifyWebhook(String payload, String signatureHeader) {
+    public Optional<PaymentNotification> verifyWebhook(String payload, String signatureHeader) {
         String secret = properties.webhookSecret();
         if (secret == null || secret.isBlank() || signatureHeader == null || signatureHeader.isBlank()) {
             throw new PaymentWebhookRejected(PaymentWebhookRejected.Reason.INVALID_SIGNATURE);
@@ -103,7 +104,9 @@ class StripePaymentGateway implements PaymentGateway {
             throw new PaymentWebhookRejected(PaymentWebhookRejected.Reason.INVALID_SIGNATURE, e);
         }
         try {
-            return toNotification(event);
+            // An event type FleetPulse does not use maps to null: the webhook answers 204 and
+            // changes nothing instead of making Stripe retry a 400 forever (FTW-77 review 6).
+            return Optional.ofNullable(toNotification(event));
         } catch (RuntimeException e) {
             throw new PaymentWebhookRejected(PaymentWebhookRejected.Reason.INVALID_EVENT, e);
         }
@@ -115,8 +118,11 @@ class StripePaymentGateway implements PaymentGateway {
             case "invoice.paid" -> PaymentNotification.Type.INVOICE_PAID;
             case "invoice.payment_failed" -> PaymentNotification.Type.INVOICE_PAYMENT_FAILED;
             case "customer.subscription.deleted" -> PaymentNotification.Type.CUSTOMER_SUBSCRIPTION_DELETED;
-            default -> throw new IllegalArgumentException("Unsupported Stripe event type");
+            default -> null;
         };
+        if (type == null) {
+            return null;
+        }
         String rawJson = event.getDataObjectDeserializer().getRawJson();
         JsonNode object = rawJson == null || rawJson.isBlank()
                 ? JSON.createObjectNode() : JSON.readTree(rawJson);
