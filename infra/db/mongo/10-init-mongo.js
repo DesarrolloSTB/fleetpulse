@@ -64,6 +64,12 @@ fleetDb.positions.createIndex(
   { name: "idx_positions_account_vehicle_time" }
 );
 
+// One point per vehicle and capture time: a retried point must not duplicate the history
+fleetDb.positions.createIndex(
+  { vehicleId: 1, time: 1 },
+  { name: "uniq_positions_vehicle_time", unique: true }
+);
+
 // Geospatial queries
 fleetDb.positions.createIndex(
   { location: "2dsphere" },

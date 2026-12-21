@@ -173,8 +173,9 @@ terraform apply
    a fixed private IP, `10.20.0.10` QA / `10.20.0.11` PROD, data on a separate
    encrypted EBS volume, port 27017 open only to that environment's replicas),
    runs `infra/db/mongo/10-init-mongo.js` and `20-init-users.js` on first boot, and
-   writes `MONGODB_URI` (application user) to SSM. It is a single instance,
-   not a replica set. To use MongoDB Atlas instead, set in `terraform.tfvars`:
+   writes `MONGODB_URI` (application user) to SSM. An existing database gets the FTW-194 unique
+   point index with `mongosh "<root uri>" --file infra/db/mongo/upgrade-ftw-194.js`. It is a single
+   instance, not a replica set. To use MongoDB Atlas instead, set in `terraform.tfvars`:
 
    ```hcl
    mongo_mode        = "atlas"

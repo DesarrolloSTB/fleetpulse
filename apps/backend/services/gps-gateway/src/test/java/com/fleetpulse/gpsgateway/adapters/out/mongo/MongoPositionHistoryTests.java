@@ -8,6 +8,7 @@ import com.fleetpulse.gpsgateway.domain.position.Position;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
@@ -71,12 +72,39 @@ class MongoPositionHistoryTests {
         assertThat(find(phone)).containsEntry("ignition", null).containsEntry("source", "PHONE");
     }
 
+    @Test
+    void savesTheSamePointOnceWhenThePhoneRetriesIt() {
+        DeviceIdentity phone = device("PHONE");
+        Position point = new Position("333", -0.18, -78.46, TIME, 12.0, 90.0, null);
+
+        save(phone, point);
+        save(phone, point);
+
+        assertThat(positions(phone)).hasSize(1);
+    }
+
+    @Test
+    void savesTwoDocumentsWithDifferentCaptureTimes() {
+        DeviceIdentity phone = device("PHONE");
+
+        save(phone, new Position("444", -0.18, -78.46, TIME, null, null, null));
+        save(phone, new Position("444", -0.18, -78.46, TIME.plusSeconds(10), null, null, null));
+
+        assertThat(positions(phone)).hasSize(2);
+    }
+
     private void save(DeviceIdentity device, Position position) {
         new MongoPositionHistory(mongo).save(device, position, device.plan().expiryOf(position.recordedAt()));
     }
 
     private Document find(DeviceIdentity device) {
         return mongo.getCollection("positions").find(new Document("vehicleId", device.vehicleId().toString())).first();
+    }
+
+    private List<Document> positions(DeviceIdentity device) {
+        return mongo.getCollection("positions")
+                .find(new Document("vehicleId", device.vehicleId().toString()))
+                .into(new ArrayList<>());
     }
 
     private static DeviceIdentity device(String type) {
