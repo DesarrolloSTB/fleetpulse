@@ -106,9 +106,18 @@ class VehicleConfiguration {
     @Bean
     EmergencyEmailPort emergencyEmailPort() {
         var log = org.slf4j.LoggerFactory.getLogger(EmergencyEmailPort.class);
-        return (contact, vehiclePlate, trackingPath, sentAt) -> log.info(
-                "Emergency email port not wired (no mail adapter yet): to={} plate={} link={} sentAt={}",
-                contact.email(), vehiclePlate, trackingPath, sentAt);
+        return new EmergencyEmailPort() {
+            @Override
+            public boolean isConfigured() {
+                return false;
+            }
+
+            @Override
+            public void sendSosAlert(com.fleetpulse.coreapi.domain.sos.EmergencyContact contact,
+                                     String vehiclePlate, String trackingPath, java.time.Instant sentAt) {
+                log.info("Emergency email port not configured (no mail adapter yet); plate={}", vehiclePlate);
+            }
+        };
     }
 
     @Bean

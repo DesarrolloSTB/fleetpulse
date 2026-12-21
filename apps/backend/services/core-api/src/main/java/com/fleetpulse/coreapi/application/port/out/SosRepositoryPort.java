@@ -13,10 +13,14 @@ public interface SosRepositoryPort {
 
     Optional<VehicleSosContext> findVehicleContext(String subject, UUID vehicleId);
 
-    Optional<SosAlert> findByClientId(UUID clientId);
+    Optional<SavedSos> findByClientId(UUID vehicleId, UUID clientId);
 
     SavedSos saveSos(UUID accountId, UUID vehicleId, @Nullable UUID clientId,
                      double lat, double lon, Instant sentAt, Instant receivedAt);
+
+    void markPublished(UUID alertId, Instant publishedAt);
+
+    void markContactNotified(UUID alertId, Instant notifiedAt);
 
     Optional<UUID> findAdminUserId(String subject, UUID accountId);
 

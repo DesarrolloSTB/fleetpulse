@@ -33,6 +33,7 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class SendSosUseCaseTest {
     private static final Instant NOW = Instant.parse("2026-12-21T18:00:00Z");
@@ -109,7 +110,7 @@ class SendSosUseCaseTest {
         UUID clientId = UUID.randomUUID();
         SosAlert existing = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
                 NOW, NOW, NOW, null, -0.2, -78.5, null, null);
-        when(sosRepo.findByClientId(clientId)).thenReturn(Optional.of(existing));
+        when(sosRepo.findByClientId(VEHICLE, clientId)).thenReturn(Optional.of(new SavedSos(existing, false, true, true)));
 
         var retry = useCase.send("driver", VEHICLE, new SendSosCommand(clientId, -0.2, -78.5, NOW));
         assertThat(retry.created()).isFalse();
@@ -126,6 +127,7 @@ class SendSosUseCaseTest {
                 NOW, NOW, NOW, null, -0.22, -78.51, null, null);
         when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW))
                 .thenReturn(new SavedSos(personalAlert, true));
+        when(emergencyEmail.isConfigured()).thenReturn(true);
         EmergencyContact contact = new EmergencyContact("Ana", "+593991112222", "ana@example.org");
         when(emergencyContacts.findByAccountId(ACCOUNT)).thenReturn(Optional.of(contact));
         when(shareLinks.save(eq(VEHICLE), anyString(), eq(NOW.plus(Duration.ofHours(24)))))
@@ -138,5 +140,76 @@ class SendSosUseCaseTest {
         assertThat(result.created()).isTrue();
         assertThat(result.alert()).isEqualTo(personalAlert);
         verify(emergencyEmail).sendSosAlert(contact, "P-001", "/track/tok24h", NOW);
+    }
+
+    @Test
+    void redisFailureStillNotifiesContactAndRetryPublishesOnceWithoutReNotifyingContact() {
+        UUID clientId = UUID.randomUUID();
+        when(sosRepo.findVehicleContext("personal-admin", VEHICLE)).thenReturn(Optional.of(
+                new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, null, null, "P-001")));
+        SosAlert alert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, null,
+                NOW, NOW, NOW, null, -0.22, -78.51, null, null);
+        when(sosRepo.findByClientId(VEHICLE, clientId))
+                .thenReturn(Optional.empty())
+                .thenReturn(Optional.of(new SavedSos(alert, false, false, true)));
+        when(sosRepo.saveSos(ACCOUNT, VEHICLE, clientId, -0.22, -78.51, NOW, NOW))
+                .thenReturn(new SavedSos(alert, true, false, false));
+        when(emergencyEmail.isConfigured()).thenReturn(true);
+        EmergencyContact contact = new EmergencyContact("Ana", "+593991112222", "ana@example.org");
+        when(emergencyContacts.findByAccountId(ACCOUNT)).thenReturn(Optional.of(contact));
+        when(shareLinks.save(eq(VEHICLE), anyString(), eq(NOW.plus(Duration.ofHours(24)))))
+                .thenReturn(new VehicleShareLink(UUID.randomUUID(), "tok24h", "VEHICLE", VEHICLE,
+                        NOW.plus(Duration.ofHours(24)), false));
+        doThrow(new IllegalStateException("Redis down"))
+                .doNothing()
+                .when(alertPublisher).publishSos(alert);
+
+        var first = useCase.send("personal-admin", VEHICLE, new SendSosCommand(clientId, -0.22, -78.51, NOW));
+        assertThat(first.created()).isTrue();
+        verify(emergencyEmail).sendSosAlert(contact, "P-001", "/track/tok24h", NOW);
+
+        // Retry after Redis recovers: publishes once, does not re-notify contact
+        var retry = useCase.send("personal-admin", VEHICLE, new SendSosCommand(clientId, -0.22, -78.51, NOW));
+        assertThat(retry.created()).isFalse();
+        verify(alertPublisher, org.mockito.Mockito.times(2)).publishSos(alert);
+        verify(emergencyEmail, org.mockito.Mockito.times(1)).sendSosAlert(any(), anyString(), anyString(), any());
+    }
+
+    @Test
+    void clampsFutureSentAtToReceivedAtAndUsesShareLinkTokenFormat() {
+        when(sosRepo.findVehicleContext("personal-admin", VEHICLE)).thenReturn(Optional.of(
+                new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, null, null, "P-001")));
+        Instant future = NOW.plus(Duration.ofHours(2));
+        SosAlert alert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, null,
+                NOW, NOW, NOW, null, -0.22, -78.51, null, null);
+        when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW))
+                .thenReturn(new SavedSos(alert, true));
+        when(emergencyEmail.isConfigured()).thenReturn(true);
+        EmergencyContact contact = new EmergencyContact("Ana", "+593991112222", "ana@example.org");
+        when(emergencyContacts.findByAccountId(ACCOUNT)).thenReturn(Optional.of(contact));
+        ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
+        when(shareLinks.save(eq(VEHICLE), tokenCaptor.capture(), eq(NOW.plus(Duration.ofHours(24)))))
+                .thenReturn(new VehicleShareLink(UUID.randomUUID(), "tok", "VEHICLE", VEHICLE,
+                        NOW.plus(Duration.ofHours(24)), false));
+
+        useCase.send("personal-admin", VEHICLE, new SendSosCommand(null, -0.22, -78.51, future));
+        verify(sosRepo).saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW);
+        // 24-byte Base64 URL-safe without padding = 32 chars with [A-Za-z0-9_-]
+        assertThat(tokenCaptor.getValue()).matches("[A-Za-z0-9_-]{32}");
+    }
+
+    @Test
+    void doesNotCreateShareLinkWhenMailIsNotConfigured() {
+        when(sosRepo.findVehicleContext("personal-admin", VEHICLE)).thenReturn(Optional.of(
+                new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, null, null, "P-001")));
+        SosAlert alert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, null,
+                NOW, NOW, NOW, null, -0.22, -78.51, null, null);
+        when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW))
+                .thenReturn(new SavedSos(alert, true, false, false));
+        when(emergencyEmail.isConfigured()).thenReturn(false);
+
+        useCase.send("personal-admin", VEHICLE, new SendSosCommand(null, -0.22, -78.51, NOW));
+        verify(shareLinks, never()).save(any(), anyString(), any());
+        verify(sosRepo, never()).markContactNotified(any(), any());
     }
 }
