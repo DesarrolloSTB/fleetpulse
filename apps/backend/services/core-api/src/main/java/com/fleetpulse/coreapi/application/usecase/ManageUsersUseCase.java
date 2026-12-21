@@ -2,7 +2,10 @@ package com.fleetpulse.coreapi.application.usecase;
 
 import static com.fleetpulse.coreapi.application.usecase.UserManagementRejected.Reason.EMAIL_TAKEN;
 import static com.fleetpulse.coreapi.application.usecase.UserManagementRejected.Reason.ENGINE_PERMISSION_NOT_ALLOWED;
+import static com.fleetpulse.coreapi.application.usecase.UserManagementRejected.Reason.MAIN_ADMIN_PROTECTED;
 import static com.fleetpulse.coreapi.application.usecase.UserManagementRejected.Reason.NO_ACCOUNT;
+import static com.fleetpulse.coreapi.application.usecase.UserManagementRejected.Reason.ONE_VEHICLE_PER_DRIVER;
+import static com.fleetpulse.coreapi.application.usecase.UserManagementRejected.Reason.PHONE_REQUIRED;
 import static com.fleetpulse.coreapi.application.usecase.UserManagementRejected.Reason.PLAN_NOT_ALLOWED;
 import static com.fleetpulse.coreapi.application.usecase.UserManagementRejected.Reason.ROLE_NOT_ALLOWED;
 import static com.fleetpulse.coreapi.application.usecase.UserManagementRejected.Reason.UNKNOWN_VEHICLE;
@@ -40,12 +43,7 @@ public class ManageUsersUseCase {
 
     public CreatedUser create(String adminSubject, NewUser user) {
         Account account = accountManagingUsers(adminSubject);
-        if (!user.hasValidEnginePermission()) {
-            throw new UserManagementRejected(ENGINE_PERMISSION_NOT_ALLOWED);
-        }
-        if (!directory.vehiclesBelongTo(user.vehicleIds(), account.id())) {
-            throw new UserManagementRejected(UNKNOWN_VEHICLE);
-        }
+        validateUser(account.id(), user);
         if (directory.emailExists(user.email())) {
             throw new UserManagementRejected(EMAIL_TAKEN);
         }
@@ -81,12 +79,7 @@ public class ManageUsersUseCase {
         if (previous.role() != change.role()) {
             throw new UserManagementRejected(ROLE_NOT_ALLOWED);
         }
-        if (!change.hasValidEnginePermission()) {
-            throw new UserManagementRejected(ENGINE_PERMISSION_NOT_ALLOWED);
-        }
-        if (!directory.vehiclesBelongTo(change.vehicleIds(), accountId)) {
-            throw new UserManagementRejected(UNKNOWN_VEHICLE);
-        }
+        validateUser(accountId, change);
         boolean identityChanged = !previous.name().equals(change.name()) || !previous.email().equals(change.email());
         if (!previous.email().equals(change.email()) && directory.emailExists(change.email())) {
             throw new UserManagementRejected(EMAIL_TAKEN);
@@ -101,6 +94,9 @@ public class ManageUsersUseCase {
     public ManagedUser delete(String adminSubject, UUID userId) {
         UUID accountId = accountManagingUsers(adminSubject).id();
         return directory.withLockedUser(accountId, userId, entry -> {
+            if (entry.user().isMainAdmin()) {
+                throw new UserManagementRejected(MAIN_ADMIN_PROTECTED);
+            }
             directory.delete(accountId, userId);
             identity.deleteUser(entry.keycloakId());
             return entry.user();
@@ -114,6 +110,21 @@ public class ManageUsersUseCase {
             identity.resetPassword(entry.keycloakId(), password);
             return new CreatedUser(entry.user(), password);
         });
+    }
+
+    private void validateUser(UUID accountId, NewUser user) {
+        if (!user.hasValidEnginePermission()) {
+            throw new UserManagementRejected(ENGINE_PERMISSION_NOT_ALLOWED);
+        }
+        if (!user.hasValidPhone()) {
+            throw new UserManagementRejected(PHONE_REQUIRED);
+        }
+        if (!user.hasValidVehicleCount()) {
+            throw new UserManagementRejected(ONE_VEHICLE_PER_DRIVER);
+        }
+        if (!directory.vehiclesBelongTo(user.vehicleIds(), accountId)) {
+            throw new UserManagementRejected(UNKNOWN_VEHICLE);
+        }
     }
 
     private UserIdentity find(UUID accountId, UUID userId) {

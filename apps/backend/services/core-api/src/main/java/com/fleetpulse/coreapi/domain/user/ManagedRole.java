@@ -3,8 +3,9 @@ package com.fleetpulse.coreapi.domain.user;
 import java.util.Arrays;
 import java.util.Optional;
 
-/** Roles an account admin may give to the users they create (US-04). Same names as Keycloak. */
+/** Roles an account admin may give to the users they create (US-04, FTW-201). Same names as Keycloak. */
 public enum ManagedRole {
+    ACCOUNT_ADMIN,
     DRIVER,
     VEHICLE_OWNER;
 

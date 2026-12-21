@@ -97,7 +97,8 @@ class UserController implements AccountApi {
 
     @ExceptionHandler
     ResponseEntity<ErrorResponse> roleNotAllowed(UserMapper.RoleNotAllowed rejection) {
-        return error(HttpStatus.BAD_REQUEST, "ROLE_NOT_ALLOWED", "Only DRIVER and VEHICLE_OWNER users can be created");
+        return error(HttpStatus.BAD_REQUEST, "ROLE_NOT_ALLOWED",
+                "Only ACCOUNT_ADMIN, DRIVER and VEHICLE_OWNER users can be created");
     }
 
     @ExceptionHandler
@@ -109,11 +110,15 @@ class UserController implements AccountApi {
             case PLAN_NOT_ALLOWED -> error(HttpStatus.FORBIDDEN, code, "The Personal plan has no other users");
             case ENGINE_PERMISSION_NOT_ALLOWED -> error(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
                     "Only a driver can get the engine stop permission");
+            case PHONE_REQUIRED -> error(HttpStatus.BAD_REQUEST, code, "Phone is required for a driver");
+            case ONE_VEHICLE_PER_DRIVER -> error(HttpStatus.BAD_REQUEST, code,
+                    "A driver can have only one vehicle at a time");
             case UNKNOWN_VEHICLE -> error(HttpStatus.BAD_REQUEST, code, "A vehicle is not in this account");
             case USER_NOT_FOUND -> error(HttpStatus.NOT_FOUND, code, "User not found");
             case ROLE_NOT_ALLOWED -> error(HttpStatus.BAD_REQUEST, code, "The user role cannot change");
             case USER_IN_USE -> error(HttpStatus.CONFLICT, code, "User is referenced by account history");
             case EMAIL_TAKEN -> error(HttpStatus.CONFLICT, code, "The email is already used");
+            case MAIN_ADMIN_PROTECTED -> error(HttpStatus.FORBIDDEN, code, "The main admin cannot be deleted");
         };
     }
 
