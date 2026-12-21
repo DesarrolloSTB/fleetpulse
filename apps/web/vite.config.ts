@@ -9,6 +9,7 @@ export default defineConfig({
   // Web: served under /app/ by the fleet image and Caddy (FTW-47).
   // Tauri: the app is the root of its own origin (http://tauri.localhost/, FTW-89).
   base: isTauri ? "/" : "/app/",
+  define: { "import.meta.env.TAURI_ANDROID": process.env.TAURI_ENV_PLATFORM === "android" },
   plugins: [react()],
   // Vite must not watch the Rust build output of src-tauri (FTW-25 spike, EBUSY on Windows).
   server: {
