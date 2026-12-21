@@ -9,6 +9,7 @@ import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -78,6 +79,21 @@ public class JdbcSubscriptionAdapter implements SubscriptionPort {
                 .param("subject", subject)
                 .query(String.class)
                 .optional();
+    }
+
+    @Override
+    public List<Subscription> findDueForAdvance(Instant now) {
+        return jdbc.sql(SELECT_SUBSCRIPTION + """
+                WHERE a.status IN ('GRACE', 'READ_ONLY')
+                  AND a.grace_until IS NOT NULL
+                  AND a.grace_until <= :now
+                """)
+                .param("now", timestamp(now), Types.TIMESTAMP_WITH_TIMEZONE)
+                .query(SubscriptionRow.class)
+                .list()
+                .stream()
+                .map(SubscriptionRow::toSubscription)
+                .toList();
     }
 
     @Override

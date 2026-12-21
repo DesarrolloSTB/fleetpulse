@@ -87,6 +87,27 @@ class JdbcSubscriptionAdapterTests {
     }
 
     @Test
+    void findsOnlyGraceOrReadOnlyAccountsWhoseDeadlineHasBeenReached() {
+        UUID readOnly = UUID.randomUUID();
+        UUID active = UUID.randomUUID();
+        UUID future = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO account VALUES (?, 'FLEET', 'READ_ONLY', ?, 0, 1, NULL, NULL, NULL)
+                """).params(readOnly, OffsetDateTime.ofInstant(GRACE, ZoneOffset.UTC)).update();
+        jdbc.sql("""
+                INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE', NULL, 0, 1, NULL, NULL, NULL)
+                """).params(active).update();
+        jdbc.sql("""
+                INSERT INTO account VALUES (?, 'FLEET', 'GRACE', ?, 0, 1, NULL, NULL, NULL)
+                """).params(future, OffsetDateTime.ofInstant(GRACE.plusSeconds(60), ZoneOffset.UTC)).update();
+
+        assertThat(adapter.findDueForAdvance(GRACE))
+                .extracting(Subscription::accountId)
+                .containsExactlyInAnyOrder(ACCOUNT, readOnly);
+        assertThat(adapter.findDueForAdvance(GRACE.minusSeconds(1))).isEmpty();
+    }
+
+    @Test
     void applyEventSavesThePaymentOnceAndTheAccountInTheSameTransaction() {
         Subscription active = new Subscription(ACCOUNT, Plan.FLEET, AccountStatus.ACTIVE, null,
                 2, 8, "cus_1", "sub_1", EVENT.plusSeconds(60));
