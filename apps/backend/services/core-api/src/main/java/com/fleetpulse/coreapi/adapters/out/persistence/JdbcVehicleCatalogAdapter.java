@@ -13,11 +13,13 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class JdbcVehicleCatalogAdapter implements VehicleCatalogPort {
     private static final String VISIBLE_SELECT = """
-            SELECT v.id, v.plate, v.type AS vehicle_type, v.model, v.driver_id, v.owner_id,
-                   d.imei, d.type, d.installation_status
+            SELECT v.id, v.plate, v.type AS vehicle_type, v.model, v.driver_id,
+                   driver.name AS driver_name, driver.phone AS driver_phone,
+                   v.owner_id, d.imei, d.type, d.installation_status
             FROM user_profile p
             JOIN vehicle v ON v.account_id = p.account_id
             JOIN gps_device d ON d.vehicle_id = v.id
+            LEFT JOIN user_profile driver ON driver.id = v.driver_id
             WHERE p.keycloak_id = :subject
               AND (p.role = 'ACCOUNT_ADMIN'
                    OR (p.role = 'DRIVER' AND v.driver_id = p.id)
@@ -58,11 +60,14 @@ public class JdbcVehicleCatalogAdapter implements VehicleCatalogPort {
                 VehicleType.valueOf(row.vehicleType()),
                 row.model(),
                 row.driverId(),
+                row.driverName(),
+                row.driverPhone(),
                 row.ownerId(),
                 new GpsDeviceInfo(row.imei(), row.type(), row.installationStatus()));
     }
 
-    record VehicleRow(UUID id, String plate, String vehicleType, String model, UUID driverId, UUID ownerId,
+    record VehicleRow(UUID id, String plate, String vehicleType, String model, UUID driverId,
+                      String driverName, String driverPhone, UUID ownerId,
                       String imei, String type, String installationStatus) {
     }
 }
