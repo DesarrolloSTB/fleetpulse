@@ -22,7 +22,10 @@ export const POLL_MILLIS = 15_000;
 function applyPosition(vehicles: Vehicle[] | undefined, message: PositionMessage): Vehicle[] | undefined {
   return vehicles?.map((vehicle) => {
     if (vehicle.id !== message.vehicleId) return vehicle;
-    const online = message.online ?? true;
+    // A position from before the stop, or sent again, does not start the tracking (FTW-224).
+    const stoppedAt = vehicle.live?.stoppedAt;
+    const beforeStop = !!stoppedAt && Date.parse(message.time) <= Date.parse(stoppedAt);
+    const online = !beforeStop && (message.online ?? true);
     // A device that does not report the engine must not erase the state already known.
     const ignition = message.ignition ?? vehicle.live?.ignition;
     // Same rule as core-api (FTW-195). A late position says nothing about now: keep the status.
@@ -37,6 +40,7 @@ function applyPosition(vehicles: Vehicle[] | undefined, message: PositionMessage
         status,
         recordedAt: message.time,
         ignition,
+        ...(!online && stoppedAt && { stoppedAt }),
       },
     };
   });
