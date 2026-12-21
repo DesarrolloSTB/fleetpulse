@@ -3,10 +3,13 @@ package com.fleetpulse.coreapi.adapters.config;
 import com.fleetpulse.coreapi.application.port.out.AccountPort;
 import com.fleetpulse.coreapi.application.port.out.AlertPublisherPort;
 import com.fleetpulse.coreapi.application.port.out.ChannelAccessPort;
+import com.fleetpulse.coreapi.application.port.out.EmergencyContactPort;
+import com.fleetpulse.coreapi.application.port.out.EmergencyEmailPort;
 import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.MainAdminPort;
 import com.fleetpulse.coreapi.application.port.out.PhoneLinkPort;
+import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
 import com.fleetpulse.coreapi.application.port.out.SignupPort;
 import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort;
 import com.fleetpulse.coreapi.application.port.out.UserDirectoryPort;
@@ -19,6 +22,7 @@ import com.fleetpulse.coreapi.application.usecase.CheckWriteAccessUseCase;
 import com.fleetpulse.coreapi.application.usecase.GetMeUseCase;
 import com.fleetpulse.coreapi.application.usecase.LinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
+import com.fleetpulse.coreapi.application.usecase.ManageEmergencyContactUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageUsersUseCase;
 import com.fleetpulse.coreapi.application.usecase.PurgePendingAccountsUseCase;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
@@ -100,9 +104,25 @@ class VehicleConfiguration {
     }
 
     @Bean
+    EmergencyEmailPort emergencyEmailPort() {
+        var log = org.slf4j.LoggerFactory.getLogger(EmergencyEmailPort.class);
+        return (contact, vehiclePlate, trackingPath, sentAt) -> log.info(
+                "Emergency email port not wired (no mail adapter yet): to={} plate={} link={} sentAt={}",
+                contact.email(), vehiclePlate, trackingPath, sentAt);
+    }
+
+    @Bean
     SendSosUseCase sendSosUseCase(SosRepositoryPort sosRepo, LiveStatePort liveState,
-                                  AlertPublisherPort alertPublisher) {
-        return new SendSosUseCase(sosRepo, liveState, alertPublisher, Clock.systemUTC());
+                                  AlertPublisherPort alertPublisher, EmergencyContactPort emergencyContacts,
+                                  ShareLinkPort shareLinks, EmergencyEmailPort emergencyEmail) {
+        return new SendSosUseCase(sosRepo, liveState, alertPublisher, emergencyContacts,
+                shareLinks, emergencyEmail, Clock.systemUTC());
+    }
+
+    @Bean
+    ManageEmergencyContactUseCase manageEmergencyContactUseCase(AccountPort accounts, SosRepositoryPort sosRepo,
+                                                                EmergencyContactPort contacts) {
+        return new ManageEmergencyContactUseCase(accounts, sosRepo, contacts);
     }
 
     @Bean

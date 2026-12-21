@@ -3,23 +3,31 @@ package com.fleetpulse.coreapi.application.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fleetpulse.coreapi.application.port.out.AlertPublisherPort;
+import com.fleetpulse.coreapi.application.port.out.EmergencyContactPort;
+import com.fleetpulse.coreapi.application.port.out.EmergencyEmailPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
+import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
 import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort;
 import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort.SavedSos;
 import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort.VehicleSosContext;
 import com.fleetpulse.coreapi.domain.account.Plan;
+import com.fleetpulse.coreapi.domain.sos.EmergencyContact;
 import com.fleetpulse.coreapi.domain.sos.SendSosCommand;
 import com.fleetpulse.coreapi.domain.sos.SosAlert;
+import com.fleetpulse.coreapi.domain.tracking.VehicleShareLink;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
@@ -37,8 +45,12 @@ class SendSosUseCaseTest {
     private final SosRepositoryPort sosRepo = mock();
     private final LiveStatePort liveState = mock();
     private final AlertPublisherPort alertPublisher = mock();
+    private final EmergencyContactPort emergencyContacts = mock();
+    private final ShareLinkPort shareLinks = mock();
+    private final EmergencyEmailPort emergencyEmail = mock();
     private final SendSosUseCase useCase = new SendSosUseCase(
-            sosRepo, liveState, alertPublisher, Clock.fixed(NOW, ZoneOffset.UTC));
+            sosRepo, liveState, alertPublisher, emergencyContacts, shareLinks, emergencyEmail,
+            Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void rejectsDriverOnAnotherVehicleAndFleetAdmin() {
@@ -104,5 +116,27 @@ class SendSosUseCaseTest {
         assertThat(retry.alert()).isEqualTo(existing);
         verify(sosRepo, never()).saveSos(any(), any(), eq(clientId), any(Double.class), any(Double.class), any(), any());
         verify(alertPublisher, never()).publishSos(any());
+    }
+
+    @Test
+    void personalSosCreates24hShareLinkAndSurvivesFailedEmail() {
+        when(sosRepo.findVehicleContext("personal-admin", VEHICLE)).thenReturn(Optional.of(
+                new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, null, null, "P-001")));
+        SosAlert personalAlert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, null,
+                NOW, NOW, NOW, null, -0.22, -78.51, null, null);
+        when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW))
+                .thenReturn(new SavedSos(personalAlert, true));
+        EmergencyContact contact = new EmergencyContact("Ana", "+593991112222", "ana@example.org");
+        when(emergencyContacts.findByAccountId(ACCOUNT)).thenReturn(Optional.of(contact));
+        when(shareLinks.save(eq(VEHICLE), anyString(), eq(NOW.plus(Duration.ofHours(24)))))
+                .thenReturn(new VehicleShareLink(UUID.randomUUID(), "tok24h", "VEHICLE", VEHICLE,
+                        NOW.plus(Duration.ofHours(24)), false));
+        doThrow(new IllegalStateException("SMTP down"))
+                .when(emergencyEmail).sendSosAlert(contact, "P-001", "/track/tok24h", NOW);
+
+        var result = useCase.send("personal-admin", VEHICLE, new SendSosCommand(null, -0.22, -78.51, NOW));
+        assertThat(result.created()).isTrue();
+        assertThat(result.alert()).isEqualTo(personalAlert);
+        verify(emergencyEmail).sendSosAlert(contact, "P-001", "/track/tok24h", NOW);
     }
 }
