@@ -5,9 +5,11 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.Alert;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.LinkVehiclePhone201Response;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLink;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLinkInput;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.SosAttendInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.SosInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
+import com.fleetpulse.coreapi.application.usecase.AttendSosUseCase;
 import com.fleetpulse.coreapi.application.usecase.LinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase;
@@ -47,6 +49,7 @@ class VehiclesController implements VehiclesApi {
     private final LinkVehiclePhoneUseCase phones;
     private final UnlinkVehiclePhoneUseCase phoneUnlinks;
     private final SendSosUseCase sendSos;
+    private final AttendSosUseCase attendSos;
 
     VehiclesController(
             ListVisibleVehiclesUseCase listVisibleVehicles,
@@ -55,7 +58,8 @@ class VehiclesController implements VehiclesApi {
             ManageVehicleShareLinksUseCase shareLinks,
             LinkVehiclePhoneUseCase phones,
             UnlinkVehiclePhoneUseCase phoneUnlinks,
-            SendSosUseCase sendSos) {
+            SendSosUseCase sendSos,
+            AttendSosUseCase attendSos) {
         this.listVisibleVehicles = listVisibleVehicles;
         this.registerVehicle = registerVehicle;
         this.updateVehicle = updateVehicle;
@@ -63,6 +67,7 @@ class VehiclesController implements VehiclesApi {
         this.phones = phones;
         this.phoneUnlinks = phoneUnlinks;
         this.sendSos = sendSos;
+        this.attendSos = attendSos;
     }
 
     @Override
@@ -189,6 +194,14 @@ class VehiclesController implements VehiclesApi {
                 result.created() ? "opened" : "replayed", subject, vehicleId, result.alert().id());
         HttpStatus status = result.created() ? HttpStatus.CREATED : HttpStatus.OK;
         return ResponseEntity.status(status).body(SosMapper.toAlert(result.alert()));
+    }
+
+    @Override
+    public ResponseEntity<Alert> attendSos(UUID alertId, SosAttendInput sosAttendInput) {
+        String subject = CurrentUser.subject();
+        var attended = attendSos.attend(subject, alertId, sosAttendInput.getNote());
+        log.info("SOS attended admin={} alert={}", subject, alertId);
+        return ResponseEntity.ok(SosMapper.toAlert(attended));
     }
 
     @ExceptionHandler(SosRejectedException.class)
