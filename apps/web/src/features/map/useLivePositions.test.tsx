@@ -108,6 +108,23 @@ describe("useLivePositions", () => {
     expect(queryClient.getQueryData<Vehicle[]>(["vehicles"])?.[0]?.live).toMatchObject({ lat: 1, status: "NO_SIGNAL" });
   });
 
+  it.each([
+    ["older", "2026-12-10T10:04:59Z", "TRACKING_STOPPED"],
+    ["equal", "2026-12-10T10:05:00Z", "TRACKING_STOPPED"],
+    ["newer", "2026-12-10T10:05:01Z", "ONLINE"],
+  ])("sets the right status when an %s position arrives after the stop", (_, time, status) => {
+    const { queryClient } = setup();
+    const stoppedAt = "2026-12-10T10:05:00Z";
+    queryClient.setQueryData(["vehicles"], [{ ...vehicle, live: { ...vehicle.live, status: "TRACKING_STOPPED", stoppedAt } }]);
+
+    const message = { vehicleId: ID, time, lat: 1, lng: 1, online: true };
+    act(() => stomp.listeners.get(`/topic/vehicle.${ID}.position`)!({ body: JSON.stringify(message) }));
+
+    const live = queryClient.getQueryData<Vehicle[]>(["vehicles"])?.[0]?.live;
+    expect(live?.status).toBe(status);
+    expect(live?.stoppedAt).toBe(status === "ONLINE" ? undefined : stoppedAt);
+  });
+
   it.each([true, false])("polls the vehicle list with the socket connected: %s", (connected) => {
     vi.useFakeTimers();
     stomp.connectOnActivate = connected;
