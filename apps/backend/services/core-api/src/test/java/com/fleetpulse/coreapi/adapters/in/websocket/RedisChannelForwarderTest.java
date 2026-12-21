@@ -41,6 +41,17 @@ class RedisChannelForwarderTest {
                 "vehicle.*.commands", "account.*.engine-requests");
     }
 
+    @Test
+    void forwardsAccountAlertToVehicleOwnerTopicWhenOwnerIdIsPresent() {
+        byte[] json = "{\"id\":\"1\",\"vehicleId\":\"v-1\",\"ownerId\":\"o-1\",\"type\":\"SOS\"}"
+                .getBytes(StandardCharsets.UTF_8);
+
+        forwarder.onMessage(new DefaultMessage(bytes("account.a-1.alerts"), json), bytes("account.*.alerts"));
+
+        verify(stomp).send(eq("/topic/account.a-1.alerts"), org.mockito.ArgumentMatchers.<Message<byte[]>>any());
+        verify(stomp).send(eq("/topic/vehicle.v-1.alerts"), org.mockito.ArgumentMatchers.<Message<byte[]>>any());
+    }
+
     private static byte[] bytes(String text) {
         return text.getBytes(StandardCharsets.UTF_8);
     }

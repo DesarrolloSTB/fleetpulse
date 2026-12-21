@@ -20,7 +20,17 @@ class AuthorizeChannelSubscriptionUseCaseTest {
 
     private final VehicleCatalogPort catalog = subject -> List.of(
             new VehicleSummary(MY_VEHICLE, "A-001", VehicleType.TRUCK, "Hino", null, null, null));
-    private final ChannelAccessPort access = (subject, accountId) -> accountId.equals(MY_ACCOUNT);
+    private final ChannelAccessPort access = new ChannelAccessPort() {
+        @Override
+        public boolean isAccountAdmin(String subject, UUID accountId) {
+            return "admin".equals(subject) && accountId.equals(MY_ACCOUNT);
+        }
+
+        @Override
+        public boolean isVehicleOwner(String subject, UUID vehicleId) {
+            return "owner".equals(subject) && vehicleId.equals(MY_VEHICLE);
+        }
+    };
     private final AuthorizeChannelSubscriptionUseCase useCase =
             new AuthorizeChannelSubscriptionUseCase(catalog, access);
 
@@ -37,6 +47,16 @@ class AuthorizeChannelSubscriptionUseCaseTest {
         assertThat(useCase.canSubscribe("admin", "account." + MY_ACCOUNT + ".alerts")).isTrue();
         assertThat(useCase.canSubscribe("admin", "account." + MY_ACCOUNT + ".engine-requests")).isTrue();
         assertThat(useCase.canSubscribe("admin", "account." + OTHER_ACCOUNT + ".positions")).isFalse();
+    }
+
+    @Test
+    void vehicleAlertsAreOnlyForTheOwnerOfThatVehicleAndAccountAlertsOnlyForAdmin() {
+        assertThat(useCase.canSubscribe("admin", "account." + MY_ACCOUNT + ".alerts")).isTrue();
+        assertThat(useCase.canSubscribe("owner", "account." + MY_ACCOUNT + ".alerts")).isFalse();
+        assertThat(useCase.canSubscribe("owner", "vehicle." + MY_VEHICLE + ".alerts")).isTrue();
+        assertThat(useCase.canSubscribe("other-owner", "vehicle." + MY_VEHICLE + ".alerts")).isFalse();
+        assertThat(useCase.canSubscribe("owner", "vehicle." + OTHER_VEHICLE + ".alerts")).isFalse();
+        assertThat(useCase.canSubscribe("driver", "vehicle." + MY_VEHICLE + ".alerts")).isFalse();
     }
 
     @Test

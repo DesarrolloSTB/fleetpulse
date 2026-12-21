@@ -5,6 +5,7 @@ import static com.fleetpulse.coreapi.application.usecase.SosRejectedException.Re
 import static com.fleetpulse.coreapi.application.usecase.SosRejectedException.Reason.SOS_NOT_ALLOWED;
 import static com.fleetpulse.coreapi.application.usecase.SosRejectedException.Reason.VEHICLE_NOT_FOUND;
 
+import com.fleetpulse.coreapi.application.port.out.AlertPublisherPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort;
 import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort.SavedSos;
@@ -21,11 +22,14 @@ import java.util.UUID;
 public class SendSosUseCase {
     private final SosRepositoryPort sosRepo;
     private final LiveStatePort liveState;
+    private final AlertPublisherPort alertPublisher;
     private final Clock clock;
 
-    public SendSosUseCase(SosRepositoryPort sosRepo, LiveStatePort liveState, Clock clock) {
+    public SendSosUseCase(SosRepositoryPort sosRepo, LiveStatePort liveState,
+                          AlertPublisherPort alertPublisher, Clock clock) {
         this.sosRepo = sosRepo;
         this.liveState = liveState;
+        this.alertPublisher = alertPublisher;
         this.clock = clock;
     }
 
@@ -63,6 +67,9 @@ public class SendSosUseCase {
 
         SavedSos saved = sosRepo.saveSos(context.accountId(), vehicleId, command.clientId(),
                 lat, lon, sentAt, receivedAt);
+        if (saved.created()) {
+            alertPublisher.publishSos(saved.alert());
+        }
         return new Result(saved.alert(), saved.created());
     }
 

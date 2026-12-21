@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.fleetpulse.coreapi.application.port.out.AlertPublisherPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort;
 import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort.SavedSos;
@@ -35,8 +36,9 @@ class SendSosUseCaseTest {
 
     private final SosRepositoryPort sosRepo = mock();
     private final LiveStatePort liveState = mock();
+    private final AlertPublisherPort alertPublisher = mock();
     private final SendSosUseCase useCase = new SendSosUseCase(
-            sosRepo, liveState, Clock.fixed(NOW, ZoneOffset.UTC));
+            sosRepo, liveState, alertPublisher, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void rejectsDriverOnAnotherVehicleAndFleetAdmin() {
@@ -67,6 +69,7 @@ class SendSosUseCaseTest {
         var result = useCase.send("owner", VEHICLE, new SendSosCommand(null, null, null, null));
         assertThat(result.created()).isTrue();
         assertThat(result.alert()).isEqualTo(expected);
+        verify(alertPublisher).publishSos(expected);
 
         when(sosRepo.findVehicleContext("personal-admin", VEHICLE)).thenReturn(Optional.of(
                 new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, null, null, "P-001")));
@@ -100,5 +103,6 @@ class SendSosUseCaseTest {
         assertThat(retry.created()).isFalse();
         assertThat(retry.alert()).isEqualTo(existing);
         verify(sosRepo, never()).saveSos(any(), any(), eq(clientId), any(Double.class), any(Double.class), any(), any());
+        verify(alertPublisher, never()).publishSos(any());
     }
 }
