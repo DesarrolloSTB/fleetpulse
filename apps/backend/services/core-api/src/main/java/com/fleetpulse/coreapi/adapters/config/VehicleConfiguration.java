@@ -100,8 +100,9 @@ class VehicleConfiguration {
     @Bean
     ManageSubscriptionUseCase manageSubscriptionUseCase(SubscriptionPort subscriptions,
                                                         StartCheckoutUseCase startCheckout,
-                                                        PaymentGateway paymentGateway) {
-        return new ManageSubscriptionUseCase(subscriptions, startCheckout, paymentGateway);
+                                                        PaymentGateway paymentGateway,
+                                                        RequireMainAdminUseCase requireMainAdmin) {
+        return new ManageSubscriptionUseCase(subscriptions, startCheckout, paymentGateway, requireMainAdmin);
     }
 
     @Bean

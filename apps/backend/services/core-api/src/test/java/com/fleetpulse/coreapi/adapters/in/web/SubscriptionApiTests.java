@@ -57,9 +57,10 @@ class SubscriptionApiTests {
         jdbc.sql("""
                 CREATE TABLE user_profile (
                     id UUID PRIMARY KEY, account_id UUID, keycloak_id VARCHAR,
-                    email VARCHAR, role VARCHAR
+                    email VARCHAR, role VARCHAR, is_main_admin BOOLEAN
                 )
                 """).update();
+        jdbc.sql("CREATE TABLE vehicle (id UUID, account_id UUID)").update();
     }
 
     @BeforeEach
@@ -92,6 +93,27 @@ class SubscriptionApiTests {
         mvc.perform(put(PATH).with(as("driver-a", "DRIVER"))
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void secondAdminGets403WhileTheMainAdminIsAllowed() throws Exception {
+        UUID accountId = jdbc.sql("SELECT account_id FROM user_profile WHERE keycloak_id = 'admin-a'")
+                .query(UUID.class).single();
+        jdbc.sql("""
+                INSERT INTO user_profile (id, account_id, keycloak_id, email, role, is_main_admin)
+                VALUES (?, ?, 'admin-b', 'admin-b@acme.test', 'ACCOUNT_ADMIN', FALSE)
+                """).params(UUID.randomUUID(), accountId).update();
+
+        mvc.perform(get(PATH).with(as("admin-b", "ACCOUNT_ADMIN")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("MAIN_ADMIN_REQUIRED"));
+        mvc.perform(put(PATH).with(as("admin-b", "ACCOUNT_ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("MAIN_ADMIN_REQUIRED"));
+
+        mvc.perform(get(PATH).with(as("admin-a", "ACCOUNT_ADMIN")))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -142,6 +164,11 @@ class SubscriptionApiTests {
     }
 
     private void seedAccount(String plan, String status, String subject, int phone, int gps) {
+        seedAccount(plan, status, subject, phone, gps, true);
+    }
+
+    private void seedAccount(String plan, String status, String subject, int phone, int gps,
+                             boolean mainAdmin) {
         UUID accountId = UUID.randomUUID();
         boolean pending = "PENDING_PAYMENT".equals(status);
         jdbc.sql("""
@@ -151,10 +178,10 @@ class SubscriptionApiTests {
                 """).params(accountId, "Acme", plan, status, phone, gps,
                 pending ? null : "cus-" + subject, pending ? null : "sub-" + subject).update();
         jdbc.sql("""
-                INSERT INTO user_profile (id, account_id, keycloak_id, email, role)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO user_profile (id, account_id, keycloak_id, email, role, is_main_admin)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """).params(UUID.randomUUID(), accountId, subject, subject + "@acme.test",
-                "ACCOUNT_ADMIN").update();
+                "ACCOUNT_ADMIN", mainAdmin).update();
     }
 
     private static RequestPostProcessor as(String subject, String role) {

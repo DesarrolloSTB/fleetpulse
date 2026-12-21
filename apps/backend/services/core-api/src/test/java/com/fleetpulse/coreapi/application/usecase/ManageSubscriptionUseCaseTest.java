@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.fleetpulse.coreapi.application.port.out.MainAdminPort;
 import com.fleetpulse.coreapi.application.port.out.SubscriptionPort;
 import com.fleetpulse.coreapi.domain.account.AccountStatus;
 import com.fleetpulse.coreapi.domain.account.Plan;
@@ -15,16 +16,24 @@ import com.fleetpulse.coreapi.domain.account.Subscription;
 import com.fleetpulse.coreapi.support.StubPaymentGateway;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** FTW-77: GET/PUT subscription rules: checkout, difference, downgrade limit and cancel. */
 class ManageSubscriptionUseCaseTest {
 
     private final SubscriptionPort subscriptions = mock();
+    private final MainAdminPort mainAdmins = mock();
     private final StubPaymentGateway gateway = new StubPaymentGateway();
     private final ManageSubscriptionUseCase useCase = new ManageSubscriptionUseCase(
-            subscriptions, new StartCheckoutUseCase(gateway), gateway);
+            subscriptions, new StartCheckoutUseCase(gateway), gateway,
+            new RequireMainAdminUseCase(mainAdmins));
     private final UUID accountId = UUID.randomUUID();
+
+    @BeforeEach
+    void mainAdminPasses() {
+        when(mainAdmins.isMainAdmin(any())).thenReturn(true);
+    }
 
     @Test
     void getReturnsSubscriptionOrRejectsAUserWithoutAccount() {
@@ -35,6 +44,19 @@ class ManageSubscriptionUseCaseTest {
         assertThatThrownBy(() -> useCase.get("nobody"))
                 .isInstanceOfSatisfying(SubscriptionRejected.class,
                         r -> assertThat(r.reason()).isEqualTo(SubscriptionRejected.Reason.NO_ACCOUNT));
+    }
+
+    @Test
+    void aSecondAdminIsRejectedWhileTheMainAdminPasses() {
+        when(mainAdmins.isMainAdmin("admin-b")).thenReturn(false);
+        Subscription subscription = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 8);
+        when(subscriptions.findBySubject("admin-a")).thenReturn(Optional.of(subscription));
+
+        assertThatThrownBy(() -> useCase.get("admin-b"))
+                .isInstanceOf(MainAdminRequiredException.class);
+        assertThatThrownBy(() -> useCase.update("admin-b", change(null, null, null, true)))
+                .isInstanceOf(MainAdminRequiredException.class);
+        assertThat(useCase.get("admin-a")).isEqualTo(subscription);
     }
 
     @Test
