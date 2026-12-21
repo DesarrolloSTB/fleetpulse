@@ -1,6 +1,10 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -8,6 +12,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fleetpulse.coreapi.application.port.out.AlertPublisherPort;
+import com.fleetpulse.coreapi.application.usecase.SendSosUseCase;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
 import java.util.UUID;
@@ -20,6 +26,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.containers.GenericContainer;
@@ -28,7 +35,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.json.JsonMapper;
 
-@SpringBootTest
+@SpringBootTest(properties = "fleetpulse.sos.publish-retry-ms=600000")
 @AutoConfigureMockMvc
 @Testcontainers(disabledWithoutDocker = true)
 class SosControllerIntegrationTests {
@@ -42,6 +49,8 @@ class SosControllerIntegrationTests {
 
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
+    @Autowired SendSosUseCase sendSosUseCase;
+    @MockitoSpyBean AlertPublisherPort alertPublisher;
     VehicleFixtures fixtures;
 
     @BeforeEach
@@ -177,6 +186,65 @@ class SosControllerIntegrationTests {
         assertThat(JSON.readTree(a).get("id").asString())
                 .isNotEqualTo(JSON.readTree(b2).get("id").asString());
         assertThat(b).contains("SOS_NOT_ALLOWED");
+    }
+
+    @Test
+    void scheduledJobPublishesUndeliveredOpenAppSosAndSkipsDeliveredAttendedAndGt06() throws Exception {
+        // 1. APP SOS where Redis fails on initial send
+        doThrow(new IllegalStateException("Redis down")).doCallRealMethod()
+                .when(alertPublisher).publishSos(any());
+
+        String created = mvc.perform(post("/api/v1/vehicles/{id}/sos", fixtures.vehicleA1)
+                        .with(as("driver-a", "DRIVER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"lat\":-0.22,\"lon\":-78.51}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        UUID pendingAlertId = UUID.fromString(JSON.readTree(created).get("id").asString());
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM sos_event WHERE alert_id = ? AND published_at IS NULL")
+                .param(pendingAlertId).query(Integer.class).single()).isEqualTo(1);
+
+        // 2. Non-eligible rows: already delivered APP, attended APP, GT06, and alertless sos_event
+        UUID deliveredAlertId = UUID.randomUUID();
+        jdbc.sql("INSERT INTO alert (id, vehicle_id, type) VALUES (?, ?, 'SOS')")
+                .params(deliveredAlertId, fixtures.vehicleA2).update();
+        jdbc.sql("""
+                INSERT INTO sos_event (alert_id, vehicle_id, source, position, published_at)
+                VALUES (?, ?, 'APP', '{"lat":0,"lon":0}'::jsonb, NOW())
+                """).params(deliveredAlertId, fixtures.vehicleA2).update();
+
+        UUID attendedAlertId = UUID.randomUUID();
+        jdbc.sql("INSERT INTO alert (id, vehicle_id, type, closed_at) VALUES (?, ?, 'SOS', NOW())")
+                .params(attendedAlertId, fixtures.vehicleA2).update();
+        jdbc.sql("""
+                INSERT INTO sos_event (alert_id, vehicle_id, source, position)
+                VALUES (?, ?, 'APP', '{"lat":0,"lon":0}'::jsonb)
+                """).params(attendedAlertId, fixtures.vehicleA2).update();
+
+        UUID gt06AlertId = UUID.randomUUID();
+        jdbc.sql("INSERT INTO alert (id, vehicle_id, type) VALUES (?, ?, 'SOS')")
+                .params(gt06AlertId, fixtures.vehicleA2).update();
+        jdbc.sql("""
+                INSERT INTO sos_event (alert_id, vehicle_id, source, position)
+                VALUES (?, ?, 'GT06', '{"lat":0,"lon":0}'::jsonb)
+                """).params(gt06AlertId, fixtures.vehicleA2).update();
+
+        jdbc.sql("""
+                INSERT INTO sos_event (alert_id, vehicle_id, source, position)
+                VALUES (NULL, ?, 'APP', '{"lat":0,"lon":0}'::jsonb)
+                """).param(fixtures.vehicleA2).update();
+
+        // 3. Scheduled job runs: publishes only the undelivered open APP SOS
+        int published = sendSosUseCase.publishPendingAlerts(50);
+        assertThat(published).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM sos_event WHERE alert_id = ? AND published_at IS NOT NULL")
+                .param(pendingAlertId).query(Integer.class).single()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM sos_event WHERE alert_id = ? AND published_at IS NULL")
+                .param(attendedAlertId).query(Integer.class).single()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM sos_event WHERE alert_id = ? AND published_at IS NULL")
+                .param(gt06AlertId).query(Integer.class).single()).isEqualTo(1);
+        verify(alertPublisher, never()).publishSos(org.mockito.ArgumentMatchers.argThat(
+                alert -> !alert.id().equals(pendingAlertId)));
     }
 
     private static RequestPostProcessor as(String subject, String role) {

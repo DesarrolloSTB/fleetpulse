@@ -212,4 +212,20 @@ class SendSosUseCaseTest {
         verify(shareLinks, never()).save(any(), anyString(), any());
         verify(sosRepo, never()).markContactNotified(any(), any());
     }
+
+    @Test
+    void publishPendingAlertsContinuesPastOneFailingSos() {
+        SosAlert failing = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
+                NOW, NOW, NOW, null, -0.2, -78.5, null, null);
+        SosAlert succeeding = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
+                NOW, NOW, NOW, null, -0.21, -78.51, null, null);
+        when(sosRepo.findUndeliveredOpenAppSos(50)).thenReturn(java.util.List.of(failing, succeeding));
+        doThrow(new IllegalStateException("Redis down")).when(alertPublisher).publishSos(failing);
+
+        int delivered = useCase.publishPendingAlerts(50);
+
+        assertThat(delivered).isEqualTo(1);
+        verify(sosRepo, never()).markPublished(eq(failing.id()), any());
+        verify(sosRepo).markPublished(succeeding.id(), NOW);
+    }
 }
