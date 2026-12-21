@@ -62,6 +62,9 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/v1/vehicles/*").hasRole("ACCOUNT_ADMIN")
                         // x-roles of the users endpoints in the contract (FTW-117).
                         .requestMatchers("/api/v1/users", "/api/v1/users/**").hasRole("ACCOUNT_ADMIN")
+                        // x-roles of the subscription endpoints in the contract (FTW-77):
+                        // ACCOUNT_ADMIN until FTW-201 wires the main-admin check here.
+                        .requestMatchers("/api/v1/account/subscription").hasRole("ACCOUNT_ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(unauthorized)
