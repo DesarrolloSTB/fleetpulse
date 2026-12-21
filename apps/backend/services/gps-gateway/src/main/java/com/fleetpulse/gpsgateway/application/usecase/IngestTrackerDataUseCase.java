@@ -38,7 +38,16 @@ public class IngestTrackerDataUseCase {
     public void position(Position position) {
         Instant now = Instant.now(clock);
         Position valid = position.notAfter(now);
-        DeviceIdentity device = identify(valid.imei());
+        publish(identify(valid.imei()), valid, now);
+    }
+
+    /** Same as {@link #position(Position)} for a device already identified, such as a linked phone. */
+    public void position(DeviceIdentity device, Position position) {
+        Instant now = Instant.now(clock);
+        publish(device, position.notAfter(now), now);
+    }
+
+    private void publish(DeviceIdentity device, Position valid, Instant now) {
         positions.publish(device, valid);
         Instant expiresAt = device.plan().expiryOf(valid.recordedAt());
         if (expiresAt.isAfter(now)) {

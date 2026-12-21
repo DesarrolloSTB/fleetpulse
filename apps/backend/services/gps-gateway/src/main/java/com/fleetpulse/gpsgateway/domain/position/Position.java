@@ -37,8 +37,8 @@ public record Position(
         if (speedKmh != null && !Double.isFinite(speedKmh)) {
             throw new InvalidPositionException("Speed must be finite");
         }
-        if (bearing != null && !Double.isFinite(bearing)) {
-            throw new InvalidPositionException("Bearing must be finite");
+        if (bearing != null && (!Double.isFinite(bearing) || bearing < 0 || bearing > 360)) {
+            throw new InvalidPositionException("Bearing must be between 0 and 360");
         }
     }
 

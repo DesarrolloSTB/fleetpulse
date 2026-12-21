@@ -2,6 +2,8 @@ package com.fleetpulse.gpsgateway.adapters.out.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
+import com.fleetpulse.gpsgateway.domain.device.Plan;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,6 +33,7 @@ class JdbcTrackerTokenAdapterTests {
 
     private JdbcClient jdbc;
     private JdbcTrackerTokenAdapter adapter;
+    private UUID account;
     private UUID vehicle;
     private UUID driver;
     private UUID device;
@@ -44,7 +47,7 @@ class JdbcTrackerTokenAdapterTests {
         jdbc.sql("DELETE FROM vehicle").update();
         jdbc.sql("DELETE FROM user_profile").update();
         jdbc.sql("DELETE FROM account").update();
-        UUID account = UUID.randomUUID();
+        account = UUID.randomUUID();
         driver = UUID.randomUUID();
         vehicle = UUID.randomUUID();
         device = UUID.randomUUID();
@@ -69,25 +72,26 @@ class JdbcTrackerTokenAdapterTests {
 
     @Test
     void validTokenReturnsTheVehicle() {
-        assertThat(adapter.findVehicleId(DEVICE_ID, TOKEN)).contains(vehicle);
+        assertThat(adapter.findDevice(DEVICE_ID, TOKEN))
+                .contains(new DeviceIdentity(vehicle, account, Plan.FLEET, "PHONE"));
     }
 
     @Test
     void wrongTokenIsEmpty() {
-        assertThat(adapter.findVehicleId(DEVICE_ID, "wrong-token")).isEmpty();
+        assertThat(adapter.findDevice(DEVICE_ID, "wrong-token")).isEmpty();
     }
 
     @Test
     void missingTokenIsEmpty() {
-        assertThat(adapter.findVehicleId(DEVICE_ID, null)).isEmpty();
-        assertThat(adapter.findVehicleId(DEVICE_ID, "   ")).isEmpty();
+        assertThat(adapter.findDevice(DEVICE_ID, null)).isEmpty();
+        assertThat(adapter.findDevice(DEVICE_ID, "   ")).isEmpty();
     }
 
     @Test
     void revokedLinkIsEmpty() {
         jdbc.sql("UPDATE phone_tracker_link SET token_digest = NULL").update();
 
-        assertThat(adapter.findVehicleId(DEVICE_ID, TOKEN)).isEmpty();
+        assertThat(adapter.findDevice(DEVICE_ID, TOKEN)).isEmpty();
     }
 
     @Test
@@ -103,7 +107,7 @@ class JdbcTrackerTokenAdapterTests {
         assertThat(jdbc.sql("SELECT token_digest IS NULL FROM phone_tracker_link WHERE device_id = ?")
                 .param(device).query(Boolean.class).single()).isTrue();
 
-        assertThat(adapter.findVehicleId(DEVICE_ID, TOKEN)).isEmpty();
+        assertThat(adapter.findDevice(DEVICE_ID, TOKEN)).isEmpty();
     }
 
     private static byte[] sha256(String token) throws Exception {

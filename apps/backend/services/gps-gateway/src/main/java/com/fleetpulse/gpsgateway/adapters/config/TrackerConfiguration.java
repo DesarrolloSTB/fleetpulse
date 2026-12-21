@@ -4,6 +4,8 @@ import com.fleetpulse.gpsgateway.application.port.out.FindDeviceByImeiPort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishIgnitionPort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishPositionPort;
 import com.fleetpulse.gpsgateway.application.port.out.SavePositionPort;
+import com.fleetpulse.gpsgateway.application.port.out.TrackerTokenPort;
+import com.fleetpulse.gpsgateway.application.usecase.IngestPhonePositionsUseCase;
 import com.fleetpulse.gpsgateway.application.usecase.IngestTrackerDataUseCase;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
@@ -19,5 +21,11 @@ class TrackerConfiguration {
             PublishIgnitionPort ignitions,
             SavePositionPort history) {
         return new IngestTrackerDataUseCase(devices, positions, ignitions, history, Clock.systemUTC());
+    }
+
+    @Bean
+    IngestPhonePositionsUseCase ingestPhonePositionsUseCase(
+            TrackerTokenPort tokens, IngestTrackerDataUseCase tracker) {
+        return new IngestPhonePositionsUseCase(tokens, tracker, Clock.systemUTC());
     }
 }
