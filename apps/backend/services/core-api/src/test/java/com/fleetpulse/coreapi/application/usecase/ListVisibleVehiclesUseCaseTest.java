@@ -32,7 +32,7 @@ class ListVisibleVehiclesUseCaseTest {
     void attachesLiveStateWhenPresentAndLeavesNullWhenAbsent() {
         VehicleSummary withGps = vehicle("A-001");
         VehicleSummary withoutGps = vehicle("A-002");
-        LiveState live = new LiveState(-0.22, -78.49, 42.0, 180.0, true, NOW, true, VehicleStatus.ONLINE);
+        LiveState live = new LiveState(-0.22, -78.49, 42.0, 180.0, true, NOW, true, VehicleStatus.ONLINE, null);
 
         List<VehicleWithLiveState> result = useCase(
                 subject -> List.of(withGps, withoutGps),
