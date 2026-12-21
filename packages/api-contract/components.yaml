@@ -76,12 +76,26 @@ schemas:
       checkoutUrl: { type: string, format: uri, nullable: true }
   PaymentEvent:
     type: object
-    required: [eventId, accountId, status]
+    description: Stripe event as sent in the signed webhook body (verified on the raw body).
+    required: [id, type, data]
     properties:
-      eventId: { type: string }
-      accountId: { type: string, format: uuid }
-      status: { type: string, enum: [PAID, FAILED] }
-      amount: { type: number }
+      id: { type: string, example: evt_1 }
+      type:
+        type: string
+        enum:
+          - checkout.session.completed
+          - invoice.paid
+          - invoice.payment_failed
+          - customer.subscription.deleted
+      created: { type: integer, format: int64, description: Unix timestamp in seconds }
+      data:
+        type: object
+        required: [object]
+        properties:
+          object:
+            type: object
+            additionalProperties: true
+            description: Stripe Checkout Session, Invoice or Subscription with customer, subscription and metadata.
   AccountStatus: { type: string, enum: [PENDING_PAYMENT, ACTIVE, GRACE, READ_ONLY, CANCELED] }
   Subscription:
     type: object
@@ -91,10 +105,19 @@ schemas:
       graceUntil: { type: string, format: date-time, nullable: true }
       maxVehicles: { type: integer }
       historyDays: { type: integer }
+      phoneVehicles: { type: integer, description: Paid phone vehicles per month }
+      gpsVehicles: { type: integer, description: Paid GPS vehicles per month }
+      checkoutUrl:
+        type: string
+        format: uri
+        nullable: true
+        description: Stripe Checkout Session to pay the pending amount (sign up, upgrade or more vehicles)
   SubscriptionUpdate:
     type: object
     properties:
       plan: { $ref: '#/schemas/PlanCode' }
+      phoneVehicles: { type: integer, minimum: 0 }
+      gpsVehicles: { type: integer, minimum: 0 }
       cancel: { type: boolean, default: false }
   Role: { type: string, enum: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER] }
   UserInput:

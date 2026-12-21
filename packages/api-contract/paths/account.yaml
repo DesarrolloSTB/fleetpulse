@@ -28,14 +28,18 @@ subscription:
   put:
     tags: [Account]
     operationId: updateSubscription
-    summary: Change the plan or cancel
+    summary: Request a checkout, change the plan or paid vehicles, or cancel
+    description: |
+      On PENDING_PAYMENT it creates a new Checkout Session. A higher plan or more paid vehicles
+      returns a checkoutUrl to pay the difference. A lower plan is checked against the paid
+      vehicles (409 if they do not fit). cancel=true cancels at period end.
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
       content: { application/json: { schema: { $ref: '../components.yaml#/schemas/SubscriptionUpdate' } } }
     responses:
       '200':
-        description: Updated
+        description: Updated, with checkoutUrl when payment is needed
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Subscription' } } }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }

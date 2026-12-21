@@ -34,6 +34,7 @@ paymentWebhook:
     tags: [Public]
     operationId: paymentWebhook
     summary: Payment result from the payment gateway
+    description: Stripe calls this path with a Stripe-Signature header. The signature is checked on the raw body; an invalid or missing signature changes nothing.
     security: [{ paymentSignature: [] }]
     x-roles: [PAYMENT_GATEWAY]
     requestBody:
@@ -42,7 +43,6 @@ paymentWebhook:
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
-      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
 
 track:
   parameters: [{ $ref: '../components.yaml#/parameters/Token' }]
