@@ -104,6 +104,11 @@ schemas:
       name: { type: string, minLength: 1, maxLength: 150 }
       email: { type: string, format: email, minLength: 1, maxLength: 255 }
       role: { $ref: '#/schemas/Role' }
+      phone:
+        type: string
+        maxLength: 30
+        nullable: true
+        description: Contact phone. Required for DRIVER; optional for ACCOUNT_ADMIN and VEHICLE_OWNER.
       canStopEngine:
         type: boolean
         default: false
@@ -121,6 +126,10 @@ schemas:
       - type: object
         properties:
           id: { type: string, format: uuid }
+          isMainAdmin:
+            type: boolean
+            readOnly: true
+            description: True for the account admin created at sign-up. Nobody can delete the main admin.
           temporaryPassword:
             type: string
             readOnly: true
@@ -168,6 +177,8 @@ schemas:
       - type: object
         properties:
           id: { type: string, format: uuid }
+          driverName: { type: string, nullable: true, readOnly: true }
+          driverPhone: { type: string, nullable: true, readOnly: true }
           live: { $ref: '#/schemas/LiveState' }
       - $ref: '#/schemas/VehicleInput'
   Position:
