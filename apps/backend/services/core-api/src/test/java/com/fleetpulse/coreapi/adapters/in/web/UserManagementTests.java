@@ -60,7 +60,7 @@ class UserManagementTests {
     private static GenericContainer<?> keycloak() {
         try {
             String realm = Files.readString(Path.of(System.getProperty("fleetpulse.realm-file")))
-                    .replace("${env.KEYCLOAK_BACKEND_SECRET}", SECRET)
+                    .replace("${KEYCLOAK_BACKEND_SECRET}", SECRET)
                     .replace("${env.PUBLIC_HOSTNAME:localhost}", "localhost");
             return new GenericContainer<>("quay.io/keycloak/keycloak:26.0.8")
                     .withCopyToContainer(Transferable.of(realm), "/opt/keycloak/data/import/fleetpulse.json")
