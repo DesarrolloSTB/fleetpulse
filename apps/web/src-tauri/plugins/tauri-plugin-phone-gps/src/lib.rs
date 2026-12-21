@@ -39,11 +39,12 @@ pub struct PhoneGps<R: Runtime> {
 }
 
 impl<R: Runtime> PhoneGps<R> {
-    fn status(&self) -> Result<Status, String> {
+    async fn status(&self) -> Result<Status, String> {
         #[cfg(target_os = "android")]
         {
             self.handle
-                .run_mobile_plugin("status", ())
+                .run_mobile_plugin_async("status", ())
+                .await
                 .map_err(|error| error.to_string())
         }
         #[cfg(not(target_os = "android"))]
@@ -56,11 +57,12 @@ impl<R: Runtime> PhoneGps<R> {
         }
     }
 
-    fn link(&self, args: LinkArgs) -> Result<Status, String> {
+    async fn link(&self, args: LinkArgs) -> Result<Status, String> {
         #[cfg(target_os = "android")]
         {
             self.handle
-                .run_mobile_plugin("link", args)
+                .run_mobile_plugin_async("link", args)
+                .await
                 .map_err(|error| error.to_string())
         }
         #[cfg(not(target_os = "android"))]
@@ -70,11 +72,12 @@ impl<R: Runtime> PhoneGps<R> {
         }
     }
 
-    fn unlink(&self, jwt: String) -> Result<Status, String> {
+    async fn unlink(&self, jwt: String) -> Result<Status, String> {
         #[cfg(target_os = "android")]
         {
             self.handle
-                .run_mobile_plugin("unlink", UnlinkArgs { jwt })
+                .run_mobile_plugin_async("unlink", UnlinkArgs { jwt })
+                .await
                 .map_err(|error| error.to_string())
         }
         #[cfg(not(target_os = "android"))]
@@ -86,29 +89,30 @@ impl<R: Runtime> PhoneGps<R> {
 }
 
 #[tauri::command]
-fn status<R: Runtime>(app: AppHandle<R>) -> Result<Status, String> {
-    app.state::<PhoneGps<R>>().status()
+async fn status<R: Runtime>(app: AppHandle<R>) -> Result<Status, String> {
+    app.state::<PhoneGps<R>>().status().await
 }
 
 #[tauri::command]
-fn link<R: Runtime>(
+async fn link<R: Runtime>(
     app: AppHandle<R>,
     vehicle_id: String,
     plate: String,
     jwt: String,
     api_base_url: String,
 ) -> Result<Status, String> {
-    app.state::<PhoneGps<R>>().link(LinkArgs {
+    let args = LinkArgs {
         vehicle_id,
         plate,
         jwt,
         api_base_url,
-    })
+    };
+    app.state::<PhoneGps<R>>().link(args).await
 }
 
 #[tauri::command]
-fn unlink<R: Runtime>(app: AppHandle<R>, jwt: String) -> Result<Status, String> {
-    app.state::<PhoneGps<R>>().unlink(jwt)
+async fn unlink<R: Runtime>(app: AppHandle<R>, jwt: String) -> Result<Status, String> {
+    app.state::<PhoneGps<R>>().unlink(jwt).await
 }
 
 pub fn init<R: Runtime>() -> TauriPlugin<R> {

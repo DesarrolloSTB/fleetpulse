@@ -24,14 +24,14 @@ class PhoneLinkClientTest {
     }
 
     @Test
-    fun baseUrlAllowsHttpsAndLocalTestHosts() {
+    fun baseUrlAllowsHttps() {
         assertTrue(PhoneLinkClient.isAllowedBaseUrl("https://fleetpulse.example.com/api"))
-        assertTrue(PhoneLinkClient.isAllowedBaseUrl("http://10.0.2.2:8081/api"))
-        assertTrue(PhoneLinkClient.isAllowedBaseUrl("http://localhost:8081/api"))
     }
 
     @Test
     fun baseUrlRejectsPlainHttpAndLookalikeHosts() {
+        assertFalse(PhoneLinkClient.isAllowedBaseUrl("http://10.0.2.2:8081/api"))
+        assertFalse(PhoneLinkClient.isAllowedBaseUrl("http://localhost:8081/api"))
         assertFalse(PhoneLinkClient.isAllowedBaseUrl("http://fleetpulse.example.com/api"))
         assertFalse(PhoneLinkClient.isAllowedBaseUrl("http://localhost.example.com/api"))
         assertFalse(PhoneLinkClient.isAllowedBaseUrl("http://10.0.2.2.example.com/api"))

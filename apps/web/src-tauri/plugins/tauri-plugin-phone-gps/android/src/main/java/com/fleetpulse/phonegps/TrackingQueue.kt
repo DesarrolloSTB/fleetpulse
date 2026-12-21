@@ -16,22 +16,25 @@ class TrackingQueue(context: Context) {
     private val helper = QueueOpenHelper(context.applicationContext)
 
     @Synchronized
+    fun startSession(session: String) {
+        write { db ->
+            db.delete(TABLE, "kind = ? AND session <> ?", arrayOf(RowKind.STOP.name, session))
+        }
+    }
+
+    @Synchronized
     fun addPoint(session: String, point: Point) {
         write { db ->
-            supersedeOlderStops(db, session)
-            insert(db, session, RowKind.POINT, point.toJson(), point.recordedAt)
+            if (!hasStop(db, session)) {
+                insert(db, session, RowKind.POINT, point.toJson(), point.recordedAt)
+            }
         }
     }
 
     @Synchronized
     fun addStop(session: String, stoppedAt: String) {
         write { db ->
-            supersedeOlderStops(db, session)
-            val alreadyQueued = db.rawQuery(
-                "SELECT 1 FROM $TABLE WHERE session = ? AND kind = ? LIMIT 1",
-                arrayOf(session, RowKind.STOP.name),
-            ).use { it.moveToFirst() }
-            if (!alreadyQueued) {
+            if (!hasStop(db, session)) {
                 val body = JSONObject().put("stoppedAt", stoppedAt).toString()
                 insert(db, session, RowKind.STOP, body, stoppedAt)
             }
@@ -75,10 +78,11 @@ class TrackingQueue(context: Context) {
         write { db -> db.delete(TABLE, null, null) }
     }
 
-    // A newer tracking session replaces an older queued stop; its points stay.
-    private fun supersedeOlderStops(db: SQLiteDatabase, session: String) {
-        db.delete(TABLE, "kind = ? AND session <> ?", arrayOf(RowKind.STOP.name, session))
-    }
+    private fun hasStop(db: SQLiteDatabase, session: String): Boolean =
+        db.rawQuery(
+            "SELECT 1 FROM $TABLE WHERE session = ? AND kind = ? LIMIT 1",
+            arrayOf(session, RowKind.STOP.name),
+        ).use { it.moveToFirst() }
 
     private fun insert(db: SQLiteDatabase, session: String, kind: RowKind, body: String, capturedAt: String) {
         val values = ContentValues().apply {

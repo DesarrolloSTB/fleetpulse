@@ -8,6 +8,7 @@ import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import org.json.JSONObject
+import java.io.IOException
 import java.util.concurrent.Executors
 
 @InvokeArg
@@ -58,7 +59,7 @@ class PhoneGpsPlugin(activity: Activity) : Plugin(activity) {
             try {
                 val args = invoke.parseArgs(UnlinkArgs::class.java)
                 val store = LinkStore(context)
-                val current = store.load()
+                val current = store.loadTarget()
                 if (current != null) {
                     PhoneLinkClient.unlink(current.apiBaseUrl, current.vehicleId, args.jwt)
                     store.clear()
@@ -73,7 +74,11 @@ class PhoneGpsPlugin(activity: Activity) : Plugin(activity) {
     @Command
     fun status(invoke: Invoke) {
         executor.execute {
-            val current = LinkStore(context).load()
+            val current = try {
+                LinkStore(context).load()
+            } catch (_: IOException) {
+                null
+            }
             invoke.resolve(linkState(linked = current != null, plate = current?.plate))
         }
     }

@@ -59,10 +59,7 @@ object PhoneLinkClient {
         } catch (_: URISyntaxException) {
             return false
         }
-        val scheme = uri.scheme?.lowercase() ?: return false
-        val host = uri.host?.lowercase() ?: return false
-        if (scheme == "https") return true
-        return scheme == "http" && (host == "10.0.2.2" || host == "localhost")
+        return uri.host != null && uri.scheme.equals("https", ignoreCase = true)
     }
 
     private fun openConnection(

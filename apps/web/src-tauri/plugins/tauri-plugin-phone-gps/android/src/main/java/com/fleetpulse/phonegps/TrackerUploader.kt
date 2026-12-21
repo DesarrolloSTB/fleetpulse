@@ -16,7 +16,11 @@ object TrackerUploader {
         val store = LinkStore(context)
         val queue = TrackingQueue(context)
         while (true) {
-            val link = store.load()
+            val link = try {
+                store.load()
+            } catch (_: IOException) {
+                null
+            }
             if (link == null) {
                 queue.clear()
                 return DrainResult.DONE
