@@ -195,11 +195,20 @@ sos:
     tags: [Vehicles]
     operationId: sendSos
     summary: Send an SOS from a vehicle
-    x-roles: [DRIVER]
+    description: Driver (own vehicle), vehicle owner (own vehicles), or account admin in Personal plan.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    requestBody:
+      required: false
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/SosInput' } } }
     responses:
+      '200':
+        description: Existing SOS alert returned for duplicate clientId
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Alert' } } }
       '201':
         description: SOS alert opened
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Alert' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
 
@@ -208,12 +217,17 @@ sosAttend:
   post:
     tags: [Vehicles]
     operationId: attendSos
-    summary: Attend (close) an SOS
+    summary: Attend (close) an SOS with a note
     x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/SosAttendInput' } } }
     responses:
       '200':
         description: SOS closed
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Alert' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
       '409': { $ref: '../components.yaml#/responses/Conflict' }
