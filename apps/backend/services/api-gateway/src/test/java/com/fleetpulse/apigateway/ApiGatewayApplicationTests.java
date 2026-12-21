@@ -243,6 +243,23 @@ class ApiGatewayApplicationTests {
     }
 
     @Test
+    void paymentWebhookIsPublicButOtherWebhookPathsNeedToken() {
+        client.post().uri("/api/v1/webhooks/payments")
+            .header("Content-Type", "application/json")
+            .header("Stripe-Signature", "t=1,v1=abc")
+            .bodyValue("{\"id\":\"evt_1\"}")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(String.class).isEqualTo(BODY_OK);
+
+        client.post().uri("/api/v1/webhooks/other")
+            .header("Content-Type", "application/json")
+            .bodyValue("{}")
+            .exchange()
+            .expectStatus().isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
     void publicTrackDoesNotRequireToken() {
         client.get().uri("/api/public/track/anonymous")
             .exchange()

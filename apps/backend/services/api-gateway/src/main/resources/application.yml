@@ -63,6 +63,10 @@ spring:
               uri: ${CORE_API_URI:http://localhost:8081}
               predicates:
                 - Path=/api/v1/signup
+            - id: payments-webhook
+              uri: ${CORE_API_URI:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/webhooks/payments
             - id: track
               uri: ${CORE_API_URI:http://localhost:8081}
               predicates:
@@ -105,6 +109,8 @@ fleetpulse:
         - /healthz
         - /api/v1/plans
         - /api/v1/signup
+        # Stripe calls the signed webhook without a Keycloak token (FTW-77).
+        - /api/v1/webhooks/payments
         - /api/public/**
         - /api/osmand
         - /api/osmand/**
@@ -119,6 +125,7 @@ fleetpulse:
     default-rate: 20
     routes:
       signup: 5
+      payments-webhook: 120
       track: 5
       track-root: 5
       osmand: 60

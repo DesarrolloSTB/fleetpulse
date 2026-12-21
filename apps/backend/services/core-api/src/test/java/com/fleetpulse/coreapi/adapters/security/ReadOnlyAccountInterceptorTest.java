@@ -58,6 +58,8 @@ class ReadOnlyAccountInterceptorTest {
         assertThat(passes("POST", "/api/v1/sos/" + UUID.randomUUID() + "/attend")).isTrue();
         assertThat(passes("PATCH", "/api/v1/alerts/" + UUID.randomUUID())).isTrue();
         assertThat(passes("PUT", "/api/v1/account/subscription")).isTrue();
+        assertThat(passes("POST", "/api/v1/webhooks/payments")).isTrue();
+        assertThat(passes("POST", "/api/v1/webhooks/other")).isFalse();
     }
 
     private boolean passes(String method, String path) throws Exception {

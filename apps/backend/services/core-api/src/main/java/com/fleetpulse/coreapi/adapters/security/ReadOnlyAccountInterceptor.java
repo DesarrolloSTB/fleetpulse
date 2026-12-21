@@ -20,7 +20,8 @@ import org.springframework.web.util.pattern.PathPatternParser;
 /**
  * Blocks every write ({@code POST}, {@code PUT}, {@code PATCH}, {@code DELETE}) of a read-only or
  * canceled account with {@code 403 ACCOUNT_READ_ONLY} (FTW-116, US-18 #4). Reads never stop, and
- * SOS, alerts and the subscription stay open so the account can ask for help and pay.
+ * SOS, alerts, the subscription and the payment webhook stay open so the account can ask for
+ * help, pay, or receive the gateway confirmation.
  */
 class ReadOnlyAccountInterceptor implements HandlerInterceptor {
 
@@ -30,7 +31,8 @@ class ReadOnlyAccountInterceptor implements HandlerInterceptor {
             PathPatternParser.defaultInstance.parse("/api/v1/vehicles/{vehicleId}/sos"),
             PathPatternParser.defaultInstance.parse("/api/v1/sos/**"),
             PathPatternParser.defaultInstance.parse("/api/v1/alerts/**"),
-            PathPatternParser.defaultInstance.parse("/api/v1/account/subscription"));
+            PathPatternParser.defaultInstance.parse("/api/v1/account/subscription"),
+            PathPatternParser.defaultInstance.parse("/api/v1/webhooks/payments"));
 
     private final CheckWriteAccessUseCase writeAccess;
     private final ApiErrorWriter errors;

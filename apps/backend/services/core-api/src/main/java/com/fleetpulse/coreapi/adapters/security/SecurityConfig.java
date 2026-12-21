@@ -37,6 +37,8 @@ class SecurityConfig {
         "/actuator/health", "/actuator/health/**",
         "/api/v1/plans",
         "/api/v1/signup",
+        // Stripe calls the signed webhook without a Keycloak token (FTW-77).
+        "/api/v1/webhooks/payments",
         "/api/public/**", "/api/osmand", "/api/osmand/**", "/api/positions",
         "/ws", "/ws/**"
     };
