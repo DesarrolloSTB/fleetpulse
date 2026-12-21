@@ -125,19 +125,25 @@ history:
   get:
     tags: [Vehicles]
     operationId: getVehicleHistory
-    summary: "Not implemented yet: Route history by date range (US-07)"
-    description: The range must fall inside the history days of the plan (7, 30 or 90), otherwise 403.
-    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    summary: Route history by date range (US-07)
+    description: >
+      Supply offset-bearing from (inclusive) and to (exclusive), truncated to milliseconds.
+      Start within the last 7, 30 or 90 Guayaquil dates including today, or receive 403 HISTORY_OUTSIDE_PLAN.
+      Start no later than now and end no later than tomorrow's local midnight.
+      Invalid bounds return 400 INVALID_HISTORY_RANGE. Results include captures through now.
+      Above 10,000 points, 400 HISTORY_RANGE_TOO_LARGE asks you to split the interval.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER]
     parameters:
       - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
       - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
     responses:
       '200':
-        description: Positions, oldest first
+        description: Positions, oldest first, or an empty array
         content:
           application/json:
             schema: { type: array, items: { $ref: '../components.yaml#/schemas/Position' } }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
 
