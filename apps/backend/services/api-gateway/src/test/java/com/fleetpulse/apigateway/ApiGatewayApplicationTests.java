@@ -106,6 +106,13 @@ class ApiGatewayApplicationTests {
                     out.write(body);
                 }
             });
+            gpsStub.createContext("/api/v1/tracker", exchange -> {
+                byte[] body = BODY_GPS.getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, body.length);
+                try (OutputStream out = exchange.getResponseBody()) {
+                    out.write(body);
+                }
+            });
             gpsStub.start();
         }
         registry.add("GPS_GATEWAY_UPSTREAM", () -> "http://127.0.0.1:" + gpsStub.getAddress().getPort());
@@ -210,6 +217,17 @@ class ApiGatewayApplicationTests {
     @Test
     void osmandPositionsGoToGpsGatewayWithoutToken() {
         client.post().uri("/api/osmand?id=356938035643809&lat=-0.22&lon=-78.49&timestamp=1765368000")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(String.class).isEqualTo(BODY_GPS);
+    }
+
+    @Test
+    void trackerRoutesGoToGpsGatewayWithoutToken() {
+        client.post().uri("/api/v1/tracker/000000000000001/stop")
+            .header("X-Tracker-Token", "token")
+            .header("Content-Type", "application/json")
+            .bodyValue("{\"stoppedAt\":\"2026-12-20T12:00:00Z\"}")
             .exchange()
             .expectStatus().isOk()
             .expectBody(String.class).isEqualTo(BODY_GPS);
