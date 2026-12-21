@@ -35,6 +35,8 @@ tags:
 paths:
   # Operational: service health (used by fleet-service and apps/web)
   /actuator/health:
+    servers:
+      - url: /
     get:
       operationId: getHealth
       summary: Service health check

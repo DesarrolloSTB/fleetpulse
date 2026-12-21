@@ -44,6 +44,9 @@ jobs:
       - name: Set up the monorepo
         uses: ./.github/actions/setup
 
+      - name: Lint the API contract
+        run: pnpm --filter @fleetpulse/api-contract lint
+
       - name: Install Playwright Chromium
         run: pnpm --filter @fleetpulse/e2e exec playwright install --with-deps chromium
 

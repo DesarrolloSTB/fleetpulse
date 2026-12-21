@@ -62,7 +62,7 @@ vehicle:
   delete:
     tags: [Vehicles]
     operationId: deleteVehicle
-    summary: Delete a vehicle
+    summary: "Not implemented yet: Delete a vehicle"
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
@@ -111,7 +111,7 @@ live:
   get:
     tags: [Vehicles]
     operationId: getVehicleLive
-    summary: Last position and online status
+    summary: "Not implemented yet: Last position and online status"
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     responses:
       '200':
@@ -125,7 +125,7 @@ history:
   get:
     tags: [Vehicles]
     operationId: getVehicleHistory
-    summary: Route history by date range (US-07)
+    summary: "Not implemented yet: Route history by date range (US-07)"
     description: The range must fall inside the history days of the plan (7, 30 or 90), otherwise 403.
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     parameters:
@@ -194,7 +194,7 @@ sos:
   post:
     tags: [Vehicles]
     operationId: sendSos
-    summary: Send an SOS from a vehicle
+    summary: "Not implemented yet: Send an SOS from a vehicle"
     x-roles: [DRIVER]
     responses:
       '201':
@@ -208,7 +208,7 @@ sosAttend:
   post:
     tags: [Vehicles]
     operationId: attendSos
-    summary: Attend (close) an SOS
+    summary: "Not implemented yet: Attend (close) an SOS"
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '200':
@@ -222,7 +222,7 @@ alerts:
   get:
     tags: [Vehicles]
     operationId: listAlerts
-    summary: Active and past alerts
+    summary: "Not implemented yet: Active and past alerts"
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     parameters:
       - { name: active, in: query, description: Only open alerts, schema: { type: boolean } }
