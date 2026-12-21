@@ -12,5 +12,6 @@ public record LiveState(
         @Nullable Boolean ignition,
         Instant recordedAt,
         boolean online,
-        VehicleStatus status) {
+        VehicleStatus status,
+        @Nullable Instant stoppedAt) {
 }

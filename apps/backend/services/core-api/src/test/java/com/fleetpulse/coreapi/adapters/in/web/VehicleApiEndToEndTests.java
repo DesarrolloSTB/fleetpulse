@@ -93,6 +93,7 @@ class VehicleApiEndToEndTests {
                 .andExpect(jsonPath("$[0].live.speed").value(47.2))
                 .andExpect(jsonPath("$[0].live.online").value(true))
                 .andExpect(jsonPath("$[0].live.status").value("ONLINE"))
+                .andExpect(jsonPath("$[0].live.stoppedAt").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$[0].live.ignition").value(true))
                 .andExpect(jsonPath("$[1].plate").value("A-002"))
                 .andExpect(jsonPath("$[1].device.installationStatus").value("PENDING"))
