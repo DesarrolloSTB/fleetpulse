@@ -71,11 +71,14 @@ public class ManageUsersUseCase {
 
     public ManagedUser update(String adminSubject, UUID userId, NewUser change) {
         UUID accountId = accountManagingUsers(adminSubject).id();
-        return directory.withLockedUser(accountId, userId, entry -> update(accountId, entry, change));
+        return directory.withLockedUser(accountId, userId, entry -> update(adminSubject, accountId, entry, change));
     }
 
-    private ManagedUser update(UUID accountId, UserIdentity entry, NewUser change) {
+    private ManagedUser update(String adminSubject, UUID accountId, UserIdentity entry, NewUser change) {
         ManagedUser previous = entry.user();
+        if (previous.isMainAdmin() && !entry.keycloakId().equals(adminSubject)) {
+            throw new UserManagementRejected(MAIN_ADMIN_PROTECTED);
+        }
         if (previous.role() != change.role()) {
             throw new UserManagementRejected(ROLE_NOT_ALLOWED);
         }
@@ -106,6 +109,9 @@ public class ManageUsersUseCase {
     public CreatedUser resetPassword(String adminSubject, UUID userId) {
         UUID accountId = accountManagingUsers(adminSubject).id();
         return directory.withLockedUser(accountId, userId, entry -> {
+            if (entry.user().isMainAdmin() && !entry.keycloakId().equals(adminSubject)) {
+                throw new UserManagementRejected(MAIN_ADMIN_PROTECTED);
+            }
             String password = TemporaryPassword.generate();
             identity.resetPassword(entry.keycloakId(), password);
             return new CreatedUser(entry.user(), password);

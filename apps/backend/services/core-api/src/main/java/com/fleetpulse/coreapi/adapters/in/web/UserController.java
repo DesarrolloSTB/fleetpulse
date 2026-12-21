@@ -118,7 +118,8 @@ class UserController implements AccountApi {
             case ROLE_NOT_ALLOWED -> error(HttpStatus.BAD_REQUEST, code, "The user role cannot change");
             case USER_IN_USE -> error(HttpStatus.CONFLICT, code, "User is referenced by account history");
             case EMAIL_TAKEN -> error(HttpStatus.CONFLICT, code, "The email is already used");
-            case MAIN_ADMIN_PROTECTED -> error(HttpStatus.FORBIDDEN, code, "The main admin cannot be deleted");
+            case MAIN_ADMIN_PROTECTED -> error(HttpStatus.FORBIDDEN, code,
+                    "Only the main admin can modify this user, and nobody can delete the main admin");
         };
     }
 

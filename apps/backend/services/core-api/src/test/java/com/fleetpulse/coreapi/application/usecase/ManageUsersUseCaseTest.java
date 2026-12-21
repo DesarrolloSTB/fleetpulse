@@ -142,6 +142,29 @@ class ManageUsersUseCaseTest {
         verify(identity).deleteUser("kc-second");
     }
 
+    @Test
+    void onlyMainAdminCanUpdateOrResetMainAdmin() {
+        UUID mainId = UUID.randomUUID();
+        var main = new UserIdentity(new ManagedUser(mainId, "Main", "main@example.org",
+                ManagedRole.ACCOUNT_ADMIN, null, true, false, true, List.of()), "kc-main");
+        var change = new NewUser("Main", "attacker@example.org", ManagedRole.ACCOUNT_ADMIN,
+                null, false, true, List.of());
+        when(directory.withLockedUser(eq(account), eq(mainId), any())).thenAnswer(inv -> {
+            java.util.function.Function<UserIdentity, Object> fn = inv.getArgument(2);
+            return fn.apply(main);
+        });
+        when(directory.vehiclesBelongTo(List.of(), account)).thenReturn(true);
+
+        assertThatThrownBy(() -> users(Plan.FLEET).update("kc-second", mainId, change))
+                .hasMessage("MAIN_ADMIN_PROTECTED");
+        assertThatThrownBy(() -> users(Plan.FLEET).resetPassword("kc-second", mainId))
+                .hasMessage("MAIN_ADMIN_PROTECTED");
+        verifyNoInteractions(identity);
+
+        assertThat(users(Plan.FLEET).resetPassword("kc-main", mainId).temporaryPassword()).isNotBlank();
+        verify(identity).resetPassword(eq("kc-main"), anyString());
+    }
+
     private ManageUsersUseCase users(Plan plan) {
         return new ManageUsersUseCase(subject -> Optional.of(new Account(account, plan, AccountStatus.ACTIVE)),
                 identity, directory);
