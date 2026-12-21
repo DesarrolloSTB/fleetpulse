@@ -7,7 +7,7 @@ import type { VehicleRow } from "../vehicles/vehicleRow";
 const QUITO: [number, number] = [-0.18, -78.47];
 
 const markerState = (status: Status): MapState =>
-  status === "online" ? "normal" : status === "parked" ? "parked" : "no-signal";
+  status === "online" ? "normal" : status === "parked" || status === "stopped" ? status : "no-signal";
 
 type PlacedRow = VehicleRow & { position: [number, number] };
 
@@ -56,7 +56,8 @@ export function LiveMapView({ rows, connected, selectedId = null, onSelect }: Li
                 <span className="fp-marker__card">
                   <VehicleMapState state={state} label={row.plate} />
                   <span>{row.speed}</span>
-                  <span>{row.lastPosition}</span>
+                  {row.status === "stopped" && <span>Tracking stopped{row.stoppedAt && ` · ${row.stoppedAt}`}</span>}
+                  <span>Last position · {row.lastPosition}</span>
                 </span>
               </Tooltip>
             </CircleMarker>

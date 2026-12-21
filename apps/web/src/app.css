@@ -1,6 +1,7 @@
 /* Dark mode of the Figma "Dark" variables, same values as the landing (FTW-136). */
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --color-map-stopped: #dfd1c1;
   --color-brand-primary: #56709b;
   --color-brand-primary-soft: #263040;
   --color-brand-primary-tint: #2e3a4d;
@@ -623,6 +624,11 @@ body {
   fill: var(--color-map-parked);
 }
 
+.fp-marker--stopped {
+  stroke: #dfd1c1;
+  fill: #dfd1c1;
+}
+
 .fp-marker--no-signal {
   stroke: var(--color-map-no-signal);
   fill: var(--color-map-no-signal);
@@ -1052,6 +1058,10 @@ body {
 
 .fp-map .fp-map-legend .fp-map-state--parked > [aria-hidden] {
   color: #a78bfa;
+}
+
+.fp-map .fp-map-legend .fp-map-state--stopped > [aria-hidden] {
+  color: #dfd1c1;
 }
 
 .fp-map .fp-map-legend .fp-map-state--no-signal > [aria-hidden] {
