@@ -98,6 +98,8 @@ class VehiclesController implements VehiclesApi {
             case VEHICLE_NOT_FOUND -> error(HttpStatus.NOT_FOUND, rejection, "Vehicle not found");
             case UNKNOWN_USER -> error(HttpStatus.BAD_REQUEST, rejection,
                     "The driver or owner is not a user of this account");
+            case ONE_VEHICLE_PER_DRIVER -> error(HttpStatus.BAD_REQUEST, rejection,
+                    "A driver can have only one vehicle at a time");
             case PLAN_LIMIT_REACHED -> error(HttpStatus.PAYMENT_REQUIRED, rejection,
                     "The plan has no room for another vehicle; change the plan to add more");
             case PLATE_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The plate is already registered");

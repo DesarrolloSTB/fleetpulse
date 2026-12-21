@@ -126,6 +126,15 @@ class RegisterVehicleUseCaseTest {
         assertThat(registry.saved).isEmpty();
     }
 
+    @Test
+    void rejectsDriverWhoAlreadyHasAVehicle() {
+        useCase(Plan.FLEET).register("admin", vehicle("PBA-1", "111", "GT06", OWN_USER));
+
+        assertThatThrownBy(() -> useCase(Plan.FLEET).register("admin", vehicle("PBA-2", "222", "GT06", OWN_USER)))
+                .isInstanceOfSatisfying(VehicleRegistrationRejected.class,
+                        r -> assertThat(r.reason()).isEqualTo(Reason.ONE_VEHICLE_PER_DRIVER));
+    }
+
     private RegisterVehicleUseCase useCase(Plan plan) {
         Account account = new Account(ACCOUNT, plan, AccountStatus.ACTIVE);
         return new RegisterVehicleUseCase(subject -> Optional.of(account), registry);
@@ -169,6 +178,11 @@ class RegisterVehicleUseCaseTest {
         @Override
         public boolean isUserOfAccount(UUID userId, UUID accountId) {
             return OWN_USER.equals(userId) && ACCOUNT.equals(accountId);
+        }
+
+        @Override
+        public boolean driverHasAnotherVehicle(UUID driverId, UUID excludeVehicleId) {
+            return saved.stream().anyMatch(v -> driverId.equals(v.driverId()) && !v.id().equals(excludeVehicleId));
         }
 
         @Override
