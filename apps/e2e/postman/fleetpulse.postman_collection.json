@@ -861,6 +861,197 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Tracker",
+      "auth": {
+        "type": "noauth"
+      },
+      "item": [
+        {
+          "name": "Send Positions",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/tracker/{{imei}}/positions",
+            "header": [
+              {
+                "key": "X-Tracker-Token",
+                "value": "{{trackerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"lat\": 0.12,\n    \"lon\": -78.5,\n    \"recordedAt\": \"{{$isoTimestamp}}\"\n  }\n]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Send Positions\", function () {",
+                  "    pm.response.to.have.status(202);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stop Tracking",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/tracker/{{imei}}/stop",
+            "header": [
+              {
+                "key": "X-Tracker-Token",
+                "value": "{{trackerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stoppedAt\": \"{{$isoTimestamp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stop Tracking\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Phone cleanup",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Unlink Phone",
+          "request": {
+            "method": "DELETE",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/phone"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unlink Phone\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "    pm.collectionVariables.unset(\"trackerToken\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "OsmAnd",
+      "auth": {
+        "type": "noauth"
+      },
+      "item": [
+        {
+          "name": "Send OsmAnd Position",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/osmand?id={{osmandImei}}&lat=0.12&lon=-78.5&timestamp={{$timestamp}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Send OsmAnd Position\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Assistant",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Ask Assistant",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/assistant/ask",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"How many vehicles are in my fleet?\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Ask Assistant\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.answer).to.be.a(\"string\").and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
