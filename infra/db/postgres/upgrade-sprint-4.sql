@@ -73,4 +73,15 @@ ALTER TABLE account ADD COLUMN IF NOT EXISTS stripe_subscription_id VARCHAR(255)
 ALTER TABLE account ADD COLUMN IF NOT EXISTS last_event_at TIMESTAMPTZ;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_gateway_id ON payment (gateway_id);
 
+-- FTW-201: phone, multiple account admins, and main admin flag.
+ALTER TABLE user_profile ADD COLUMN IF NOT EXISTS phone VARCHAR(30);
+ALTER TABLE user_profile ADD COLUMN IF NOT EXISTS is_main_admin BOOLEAN NOT NULL DEFAULT FALSE;
+UPDATE user_profile SET is_main_admin = TRUE
+WHERE role = 'ACCOUNT_ADMIN'
+  AND NOT EXISTS (
+      SELECT 1 FROM user_profile main
+      WHERE main.account_id = user_profile.account_id
+        AND main.is_main_admin = TRUE
+  );
+
 COMMIT;

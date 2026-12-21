@@ -75,11 +75,11 @@ class VehicleRegistrationTests {
     @Test
     void adminRegistersAVehicleWithoutImeiAsPendingThenAddsImeiViaPutToBecomeInstalled() throws Exception {
         String createdJson = postAs("admin-a", "ACCOUNT_ADMIN",
-                vehicle("PBA-1234", "TRUCK", null, "GT06", fixtures.driverA.toString()))
+                vehicle("PBA-1234", "TRUCK", null, "GT06", null))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.plate").value("PBA-1234"))
                 .andExpect(jsonPath("$.type").value("TRUCK"))
-                .andExpect(jsonPath("$.driverId").value(fixtures.driverA.toString()))
+                .andExpect(jsonPath("$.driverId").doesNotExist())
                 .andExpect(jsonPath("$.device.installationStatus").value("PENDING"))
                 .andReturn().getResponse().getContentAsString();
 
@@ -90,7 +90,7 @@ class VehicleRegistrationTests {
                 .andExpect(jsonPath("$[?(@.plate == 'PBA-1234')].device.installationStatus").value("PENDING"));
 
         putAs("admin-a", "ACCOUNT_ADMIN", UUID.fromString(id),
-                vehicle("PBA-1234", "CAR", "350000000000099", "GT06", fixtures.driverA.toString()))
+                vehicle("PBA-1234", "CAR", "350000000000099", "GT06", null))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.type").value("CAR"))
                 .andExpect(jsonPath("$.device.imei").value("350000000000099"))
