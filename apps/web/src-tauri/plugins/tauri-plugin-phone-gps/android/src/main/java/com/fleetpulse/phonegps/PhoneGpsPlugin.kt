@@ -34,6 +34,8 @@ class PhoneGpsPlugin(activity: Activity) : Plugin(activity) {
             try {
                 val args = invoke.parseArgs(LinkArgs::class.java)
                 val credentials = PhoneLinkClient.link(args.apiBaseUrl, args.vehicleId, args.jwt)
+                // Queued points belong to the old link: its token is replaced, so they can never be sent.
+                TrackingQueue(context).clear()
                 LinkStore(context).save(
                     StoredLink(
                         deviceId = credentials.deviceId,
