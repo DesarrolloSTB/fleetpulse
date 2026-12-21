@@ -1,0 +1,163 @@
+package com.fleetpulse.coreapi.application.usecase;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.fleetpulse.coreapi.application.port.out.SubscriptionPort;
+import com.fleetpulse.coreapi.domain.account.AccountStatus;
+import com.fleetpulse.coreapi.domain.account.Plan;
+import com.fleetpulse.coreapi.domain.account.Subscription;
+import com.fleetpulse.coreapi.support.StubPaymentGateway;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+/** FTW-77: GET/PUT subscription rules: checkout, difference, downgrade limit and cancel. */
+class ManageSubscriptionUseCaseTest {
+
+    private final SubscriptionPort subscriptions = mock();
+    private final StubPaymentGateway gateway = new StubPaymentGateway();
+    private final ManageSubscriptionUseCase useCase = new ManageSubscriptionUseCase(
+            subscriptions, new StartCheckoutUseCase(gateway), gateway);
+    private final UUID accountId = UUID.randomUUID();
+
+    @Test
+    void getReturnsSubscriptionOrRejectsAUserWithoutAccount() {
+        Subscription subscription = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 8);
+        when(subscriptions.findBySubject("admin-a")).thenReturn(Optional.of(subscription));
+
+        assertThat(useCase.get("admin-a")).isEqualTo(subscription);
+        assertThatThrownBy(() -> useCase.get("nobody"))
+                .isInstanceOfSatisfying(SubscriptionRejected.class,
+                        r -> assertThat(r.reason()).isEqualTo(SubscriptionRejected.Reason.NO_ACCOUNT));
+    }
+
+    @Test
+    void pendingPaymentUpdateCreatesANewFirstMonthCheckoutWithoutSaving() {
+        Subscription pending = subscription(Plan.FLEET, AccountStatus.PENDING_PAYMENT, 2, 8);
+        when(subscriptions.findBySubject("pending")).thenReturn(Optional.of(pending));
+        when(subscriptions.findAdminEmail("pending")).thenReturn(Optional.of("ana@acme.test"));
+
+        var result = useCase.update("pending", change(null, null, null, false));
+
+        assertThat(result.checkoutUrl()).startsWith("https://checkout.stripe.test/");
+        assertThat(result.subscription()).isEqualTo(pending);
+        assertThat(gateway.checkouts).singleElement().satisfies(request -> {
+            assertThat(request.accountId()).isEqualTo(accountId);
+            assertThat(request.customerEmail()).isEqualTo("ana@acme.test");
+            assertThat(request.phoneVehicles()).isEqualTo(2);
+            assertThat(request.gpsVehicles()).isEqualTo(8);
+            assertThat(request.amount()).isEqualByComparingTo("824");
+            assertThat(request.subscription()).isTrue();
+        });
+        verify(subscriptions, never()).save(any());
+    }
+
+    @Test
+    void upgradePlanChargesTheDifferenceAndDoesNotSaveUntilPaid() {
+        Subscription fleet = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 8);
+        when(subscriptions.findBySubject("admin-a")).thenReturn(Optional.of(fleet));
+
+        var result = useCase.update("admin-a", change(Plan.BUSINESS, null, null, false));
+
+        assertThat(result.checkoutUrl()).isNotBlank();
+        assertThat(result.subscription().plan()).isEqualTo(Plan.FLEET);
+        assertThat(gateway.checkouts).singleElement().satisfies(request -> {
+            assertThat(request.customerId()).isEqualTo("cus_1");
+            assertThat(request.plan()).isEqualTo(Plan.BUSINESS);
+            assertThat(request.amount()).isEqualByComparingTo("30");
+            assertThat(request.subscription()).isFalse();
+        });
+        verify(subscriptions, never()).save(any());
+    }
+
+    @Test
+    void moreGpsVehiclesChargesTheDevicePlusTheMonthlyDifference() {
+        Subscription fleet = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 8);
+        when(subscriptions.findBySubject("admin-a")).thenReturn(Optional.of(fleet));
+
+        useCase.update("admin-a", change(null, null, 10, false));
+
+        assertThat(gateway.checkouts).singleElement().satisfies(request -> {
+            assertThat(request.plan()).isEqualTo(Plan.FLEET);
+            assertThat(request.phoneVehicles()).isEqualTo(2);
+            assertThat(request.gpsVehicles()).isEqualTo(10);
+            assertThat(request.amount()).isEqualByComparingTo("202");
+            assertThat(request.subscription()).isFalse();
+        });
+    }
+
+    @Test
+    void downgradeAppliesWhenVehiclesFitAndRejectsWithWhatToRemoveWhenTheyDoNot() {
+        Subscription smallFleet = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 1);
+        when(subscriptions.findBySubject("small")).thenReturn(Optional.of(smallFleet));
+
+        var applied = useCase.update("small", change(Plan.PERSONAL, null, null, false));
+        assertThat(applied.subscription().plan()).isEqualTo(Plan.PERSONAL);
+        assertThat(applied.checkoutUrl()).isNull();
+        assertThat(gateway.checkouts).isEmpty();
+        verify(subscriptions).save(applied.subscription());
+
+        Subscription bigFleet = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 8);
+        when(subscriptions.findBySubject("big")).thenReturn(Optional.of(bigFleet));
+        assertThatThrownBy(() -> useCase.update("big", change(Plan.PERSONAL, null, null, false)))
+                .isInstanceOfSatisfying(SubscriptionRejected.class, rejected -> {
+                    assertThat(rejected.reason()).isEqualTo(SubscriptionRejected.Reason.PLAN_LIMIT_REACHED);
+                    assertThat(rejected.details()).containsEntry("maxVehicles", 3)
+                            .containsEntry("vehicles", 10)
+                            .containsEntry("removeFirst", 7);
+                });
+        assertThatThrownBy(() -> useCase.update("big", change(null, 0, 0, false)))
+                .isInstanceOfSatisfying(SubscriptionRejected.class,
+                        r -> assertThat(r.reason()).isEqualTo(SubscriptionRejected.Reason.INVALID_VEHICLE_COUNT));
+    }
+
+    @Test
+    void cancelRequestsCancellationAtPeriodEndAndCanceledAccountCannotChange() {
+        Subscription active = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 8);
+        when(subscriptions.findBySubject("admin-a")).thenReturn(Optional.of(active));
+
+        var result = useCase.update("admin-a", change(null, null, null, true));
+
+        assertThat(result.subscription()).isEqualTo(active);
+        assertThat(result.checkoutUrl()).isNull();
+        assertThat(gateway.canceledSubscriptions).containsExactly("sub_1");
+        assertThat(gateway.checkouts).isEmpty();
+        verify(subscriptions, never()).save(any());
+
+        Subscription canceled = new Subscription(accountId, Plan.FLEET, AccountStatus.CANCELED, null,
+                2, 8, "cus_1", "sub_1", null);
+        when(subscriptions.findBySubject("gone")).thenReturn(Optional.of(canceled));
+        assertThatThrownBy(() -> useCase.update("gone", change(null, null, null, false)))
+                .isInstanceOfSatisfying(SubscriptionRejected.class,
+                        r -> assertThat(r.reason()).isEqualTo(SubscriptionRejected.Reason.CANCELED));
+    }
+
+    @Test
+    void readOnlyAccountCanStillPayTheDifference() {
+        Subscription readOnly = subscription(Plan.FLEET, AccountStatus.READ_ONLY, 2, 8);
+        when(subscriptions.findBySubject("ro")).thenReturn(Optional.of(readOnly));
+
+        var result = useCase.update("ro", change(Plan.BUSINESS, null, null, false));
+
+        assertThat(result.checkoutUrl()).isNotBlank();
+        assertThat(result.subscription().status()).isEqualTo(AccountStatus.READ_ONLY);
+        verify(subscriptions, never()).save(any());
+    }
+
+    private Subscription subscription(Plan plan, AccountStatus status, int phone, int gps) {
+        return new Subscription(accountId, plan, status, null, phone, gps,
+                status == AccountStatus.PENDING_PAYMENT ? null : "cus_1",
+                status == AccountStatus.PENDING_PAYMENT ? null : "sub_1", null);
+    }
+
+    private static ManageSubscriptionUseCase.Change change(
+            Plan plan, Integer phone, Integer gps, boolean cancel) {
+        return new ManageSubscriptionUseCase.Change(plan, phone, gps, cancel);
+    }
+}
