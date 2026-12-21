@@ -1,0 +1,138 @@
+package com.fleetpulse.coreapi.domain.account;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+/** FTW-77: prices (BigDecimal) and subscription state transitions (US-01, US-18). */
+class SubscriptionTest {
+
+    private static final Instant DAY_0 = Instant.parse("2026-12-01T00:00:00Z");
+    private static final UUID ACCOUNT = UUID.randomUUID();
+
+    private static Subscription subscription(Plan plan, AccountStatus status, Instant graceUntil,
+                                            int phone, int gps) {
+        return new Subscription(ACCOUNT, plan, status, graceUntil, phone, gps, null, null, null);
+    }
+
+    @Test
+    void tenGpsInFleetCost1010FirstMonthThen120() {
+        assertThat(Plan.FLEET.firstMonthPrice(0, 10)).isEqualByComparingTo("1010");
+        assertThat(Plan.FLEET.monthlyPrice(0, 10)).isEqualByComparingTo("120");
+    }
+
+    @Test
+    void eightGpsAndTwoPhoneInFleetCost824FirstMonthThen112() {
+        assertThat(Plan.FLEET.firstMonthPrice(2, 8)).isEqualByComparingTo("824");
+        assertThat(Plan.FLEET.monthlyPrice(2, 8)).isEqualByComparingTo("112");
+    }
+
+    @Test
+    void pricesUsePhoneAndGpsRatesOfEachPlanAndNeverDouble() {
+        assertThat(Plan.PERSONAL.monthlyPrice(2, 1)).isEqualTo(new BigDecimal("16"));
+        assertThat(Plan.BUSINESS.monthlyPrice(3, 4)).isEqualTo(new BigDecimal("93"));
+        assertThat(Plan.BUSINESS.firstMonthPrice(3, 4)).isEqualTo(new BigDecimal("449"));
+        assertThatThrownBy(() -> Plan.FLEET.monthlyPrice(-1, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void acceptedPaymentActivatesPendingGraceAndReadOnly() {
+        Instant event = DAY_0;
+
+        assertThat(subscription(Plan.FLEET, AccountStatus.PENDING_PAYMENT, null, 2, 8)
+                .paymentConfirmed(event).status()).isEqualTo(AccountStatus.ACTIVE);
+        assertThat(subscription(Plan.FLEET, AccountStatus.GRACE, DAY_0.plus(Subscription.GRACE_PERIOD), 2, 8)
+                .paymentConfirmed(event).graceUntil()).isNull();
+        assertThat(subscription(Plan.FLEET, AccountStatus.READ_ONLY, DAY_0.plusSeconds(60), 2, 8)
+                .paymentConfirmed(event).status()).isEqualTo(AccountStatus.ACTIVE);
+        assertThat(subscription(Plan.FLEET, AccountStatus.CANCELED, null, 2, 8)
+                .paymentConfirmed(event).status()).isEqualTo(AccountStatus.CANCELED);
+    }
+
+    @Test
+    void checkoutCompletedStoresPlanCountsAndStripeIds() {
+        Subscription paid = subscription(Plan.FLEET, AccountStatus.PENDING_PAYMENT, null, 0, 0)
+                .checkoutCompleted(Plan.FLEET, 2, 8, "cus_1", "sub_1", DAY_0);
+
+        assertThat(paid.status()).isEqualTo(AccountStatus.ACTIVE);
+        assertThat(paid.phoneVehicles()).isEqualTo(2);
+        assertThat(paid.gpsVehicles()).isEqualTo(8);
+        assertThat(paid.stripeCustomerId()).isEqualTo("cus_1");
+        assertThat(paid.stripeSubscriptionId()).isEqualTo("sub_1");
+        assertThat(paid.lastEventAt()).isEqualTo(DAY_0);
+    }
+
+    @Test
+    void failedPaymentMovesActiveToGraceForSevenDaysAndKeepsPendingPaymentPending() {
+        Instant event = DAY_0;
+
+        Subscription grace = subscription(Plan.FLEET, AccountStatus.ACTIVE, null, 2, 8)
+                .paymentFailed(event, event);
+
+        assertThat(grace.status()).isEqualTo(AccountStatus.GRACE);
+        assertThat(grace.graceUntil()).isEqualTo(event.plus(Subscription.GRACE_PERIOD));
+        assertThat(subscription(Plan.FLEET, AccountStatus.PENDING_PAYMENT, null, 2, 8)
+                .paymentFailed(event, event).status()).isEqualTo(AccountStatus.PENDING_PAYMENT);
+        assertThat(subscription(Plan.FLEET, AccountStatus.GRACE, event, 2, 8)
+                .paymentFailed(event, event).status()).isEqualTo(AccountStatus.GRACE);
+        assertThat(subscription(Plan.FLEET, AccountStatus.READ_ONLY, event, 2, 8)
+                .paymentFailed(event, event).status()).isEqualTo(AccountStatus.READ_ONLY);
+    }
+
+    @Test
+    void dailyJobMovesGraceToReadOnlyAtDay7ThenCanceledAtDay37() {
+        Subscription grace = subscription(Plan.FLEET, AccountStatus.GRACE,
+                DAY_0.plus(Subscription.GRACE_PERIOD), 2, 8);
+
+        assertThat(grace.advance(DAY_0.plus(Duration.ofDays(6))).status()).isEqualTo(AccountStatus.GRACE);
+        Subscription readOnly = grace.advance(DAY_0.plus(Duration.ofDays(7)));
+        assertThat(readOnly.status()).isEqualTo(AccountStatus.READ_ONLY);
+        assertThat(readOnly.graceUntil()).isEqualTo(DAY_0.plus(Duration.ofDays(37)));
+        assertThat(readOnly.advance(DAY_0.plus(Duration.ofDays(36))).status()).isEqualTo(AccountStatus.READ_ONLY);
+        Subscription canceled = readOnly.advance(DAY_0.plus(Duration.ofDays(37)));
+        assertThat(canceled.status()).isEqualTo(AccountStatus.CANCELED);
+        assertThat(canceled.graceUntil()).isNull();
+    }
+
+    @Test
+    void lateOutOfOrderEventDoesNotMoveTheAccountBackwards() {
+        Subscription active = subscription(Plan.FLEET, AccountStatus.ACTIVE, null, 2, 8)
+                .paymentConfirmed(DAY_0.plusSeconds(60));
+
+        Subscription lateFailure = active.paymentFailed(DAY_0.plusSeconds(60), DAY_0.plusSeconds(30));
+        assertThat(lateFailure).isEqualTo(active);
+        Subscription lateCheckout = active.checkoutCompleted(Plan.PERSONAL, 1, 0, null, null, DAY_0);
+        assertThat(lateCheckout).isEqualTo(active);
+    }
+
+    @Test
+    void deletedSubscriptionIsCanceledUnlessTheEventIsStale() {
+        Subscription canceled = subscription(Plan.FLEET, AccountStatus.ACTIVE, null, 2, 8)
+                .subscriptionDeleted(DAY_0);
+        assertThat(canceled.status()).isEqualTo(AccountStatus.CANCELED);
+
+        assertThat(activeAt(DAY_0.plusSeconds(60))
+                .subscriptionDeleted(DAY_0)).isEqualTo(activeAt(DAY_0.plusSeconds(60)));
+    }
+
+    @Test
+    void differenceToChargesOnlyTheIncrease() {
+        Subscription fleet = subscription(Plan.FLEET, AccountStatus.ACTIVE, null, 2, 8);
+
+        assertThat(fleet.differenceTo(Plan.BUSINESS, 2, 8)).isEqualByComparingTo("30");
+        assertThat(fleet.differenceTo(Plan.FLEET, 2, 10)).isEqualByComparingTo("202");
+        assertThat(fleet.firstMonthPrice()).isEqualByComparingTo("824");
+        assertThat(fleet.monthlyPrice()).isEqualByComparingTo("112");
+    }
+
+    private static Subscription activeAt(Instant eventAt) {
+        return subscription(Plan.FLEET, AccountStatus.ACTIVE, null, 2, 8)
+                .paymentConfirmed(eventAt);
+    }
+}

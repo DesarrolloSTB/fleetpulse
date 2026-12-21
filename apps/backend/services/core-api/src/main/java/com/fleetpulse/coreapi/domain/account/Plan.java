@@ -9,6 +9,9 @@ public enum Plan {
     FLEET(OptionalInt.of(25), 30, BigDecimal.valueOf(8), BigDecimal.valueOf(12)),
     BUSINESS(OptionalInt.of(100), 90, BigDecimal.valueOf(11), BigDecimal.valueOf(15));
 
+    /** Price of one GPS device, installed once (FTW-77; no rental). */
+    public static final BigDecimal GPS_DEVICE_PRICE = BigDecimal.valueOf(89);
+
     private final OptionalInt maxVehicles;
     private final int historyDays;
     private final BigDecimal phoneMonthlyPrice;
@@ -36,6 +39,21 @@ public enum Plan {
 
     public BigDecimal gpsMonthlyPrice() {
         return gpsMonthlyPrice;
+    }
+
+    /** Monthly price for the given paid phone and GPS vehicle counts (without IVA). */
+    public BigDecimal monthlyPrice(int phoneVehicles, int gpsVehicles) {
+        if (phoneVehicles < 0 || gpsVehicles < 0) {
+            throw new IllegalArgumentException("Vehicle counts cannot be negative");
+        }
+        return phoneMonthlyPrice.multiply(BigDecimal.valueOf(phoneVehicles))
+                .add(gpsMonthlyPrice.multiply(BigDecimal.valueOf(gpsVehicles)));
+    }
+
+    /** First month: monthly price plus the one-time GPS device for every paid GPS vehicle. */
+    public BigDecimal firstMonthPrice(int phoneVehicles, int gpsVehicles) {
+        return monthlyPrice(phoneVehicles, gpsVehicles)
+                .add(GPS_DEVICE_PRICE.multiply(BigDecimal.valueOf(gpsVehicles)));
     }
 
     /** True when an account that already has {@code vehicleCount} vehicles may add one more. */
