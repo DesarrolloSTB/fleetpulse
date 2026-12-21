@@ -2,7 +2,9 @@ package com.fleetpulse.coreapi.adapters.out.persistence;
 
 import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort;
 import com.fleetpulse.coreapi.domain.account.Plan;
+import com.fleetpulse.coreapi.domain.sos.SavedSos;
 import com.fleetpulse.coreapi.domain.sos.SosAlert;
+import com.fleetpulse.coreapi.domain.sos.VehicleSosContext;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
