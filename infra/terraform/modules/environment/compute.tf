@@ -277,6 +277,7 @@ resource "aws_autoscaling_group" "replicas" {
   depends_on = [
     aws_ssm_parameter.plain,
     aws_ssm_parameter.secret,
+    aws_ssm_parameter.automation,
     aws_ssm_parameter.mongodb_uri,
     aws_ssm_parameter.dockerhub_username,
     aws_ssm_parameter.dockerhub_token,
