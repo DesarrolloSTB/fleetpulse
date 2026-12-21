@@ -12,7 +12,7 @@ follows this path:
 
 ```
 browser ──HTTPS──> ALB (ACM *.fleetpulse.systems, us-east-1)
-                    ├─ host qa.fleetpulse.systems        -> tg QA   -> ASG QA   (1-3 EC2, one per AZ)
+                    ├─ host grupo1qa.programacionwebuce.net        -> tg QA   -> ASG QA   (1-3 EC2, one per AZ)
                     ├─ host fleetpulse.systems           -> tg PROD -> ASG PROD (1-3 EC2, one per AZ)
                     ├─ host www.fleetpulse.systems       -> 301 to fleetpulse.systems
                     └─ anything else                     -> 404
@@ -30,7 +30,7 @@ shared state per environment:
 
 | Layer | QA | PROD |
 | --- | --- | --- |
-| Hostname | `qa.fleetpulse.systems` | `fleetpulse.systems` (`www` redirects) |
+| Hostname | `grupo1qa.programacionwebuce.net` | `fleetpulse.systems` (`www` redirects) |
 | Branch deployed | `test` | `main` |
 | Images (public Docker Hub) | `bnsampedro/fleetpulsebackend:<svc>-qa`, `bnsampedro/fleetpulsefrontend:fleet-app-qa` | `bnsampedro/fleetpulsebackend:<svc>-prod`, `bnsampedro/fleetpulsefrontend:fleet-app-prod` |
 | Replicas | `replicas` (default 3) × `t3.medium` | same |
@@ -253,3 +253,22 @@ and the ALB keep billing.
 - `infra/db/dynamodb/command-audit-table.json` — schema of the audit table.
 - `infra/compose.aws.yaml` — compose override used by the replicas.
 - Terraform AWS provider: https://registry.terraform.io/providers/hashicorp/aws
+
+## QA domain of the course (2026-12-21)
+
+QA uses `grupo1qa.programacionwebuce.net`. The course manages its Cloudflare zone, which ends HTTPS
+and connects to our ALB over **HTTP on port 80**. That leg is not encrypted, so QA must only hold
+test users and test data. PROD does not use this path.
+
+- The ALB forwards port 80 for this host only (`http_listener_arn` in `envs/qa`). Any other host
+  still gets the redirect to HTTPS.
+- Caddy reads the `CF-Visitor` header and tells Keycloak that the browser used HTTPS.
+
+Switch an existing QA, in this order (the login works on one domain at a time):
+
+1. Apply `envs/shared` (new output `http_listener_arn`), then `envs/qa`.
+2. Merge to `test`, so the replicas get the new `Caddyfile`.
+3. On each replica delete `/opt/fleetpulse/.keycloak-clients-synced`, run `fleetpulse-sync` and
+   restart the `caddy` container. The sync then writes the new redirect URIs in Keycloak.
+4. Build the QA desktop and Android apps again: the domain is set at build time.
+5. Change the Site24x7 QA monitors to the new host.

@@ -18,6 +18,10 @@ output "alb_security_group_id" {
   value = module.network.alb_security_group_id
 }
 
+output "http_listener_arn" {
+  value = module.alb.http_listener_arn
+}
+
 output "https_listener_arn" {
   value = module.alb.https_listener_arn
 }

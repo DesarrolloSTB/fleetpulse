@@ -36,6 +36,12 @@ variable "https_listener_arn" {
   type = string
 }
 
+variable "http_listener_arn" {
+  description = "Set it to also serve the hostnames over plain HTTP, when the CDN in front connects to port 80. Null keeps the HTTPS redirect."
+  type        = string
+  default     = null
+}
+
 # --- Routing -----------------------------------------------------------------
 
 variable "hostnames" {

@@ -85,6 +85,26 @@ resource "aws_lb_listener_rule" "forward" {
   }
 }
 
+# The course Cloudflare zone ends HTTPS and connects to port 80, where the default
+# action redirects to HTTPS and loops. This leg is not encrypted.
+resource "aws_lb_listener_rule" "forward_http" {
+  count = var.http_listener_arn == null ? 0 : 1
+
+  listener_arn = var.http_listener_arn
+  priority     = var.listener_priority
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.this.arn
+  }
+
+  condition {
+    host_header {
+      values = var.hostnames
+    }
+  }
+}
+
 # www.fleetpulse.systems -> fleetpulse.systems (301), at the ALB.
 resource "aws_lb_listener_rule" "redirect" {
   count = length(var.redirect_hostnames) > 0 ? 1 : 0

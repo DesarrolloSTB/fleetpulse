@@ -24,6 +24,11 @@
 }
 
 {$SITE_ADDRESS} {
+	# A CDN may end HTTPS and reach the ALB over HTTP, and the ALB then reports "http". Keycloak
+	# needs the scheme of the browser for the issuer and the cookies.
+	@https_at_cdn header CF-Visitor *https*
+	request_header @https_at_cdn X-Forwarded-Proto https
+
 	encode zstd gzip
 
 	@health path /healthz
