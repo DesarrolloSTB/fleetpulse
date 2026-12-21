@@ -92,18 +92,35 @@ public class SendSosUseCase {
                 lat, lon, sentAt, receivedAt);
     }
 
+    public int publishPendingAlerts(int limit) {
+        int delivered = 0;
+        for (SosAlert alert : sosRepo.findUndeliveredOpenAppSos(limit)) {
+            if (publishAlert(alert, clock.instant())) {
+                delivered++;
+            }
+        }
+        return delivered;
+    }
+
     private void deliverPendingNotifications(VehicleSosContext context, SavedSos saved, Instant receivedAt) {
         if (!saved.published()) {
-            try {
-                alertPublisher.publishSos(saved.alert());
-                sosRepo.markPublished(saved.alert().id(), receivedAt);
-            } catch (RuntimeException ex) {
-                LOG.log(System.Logger.Level.WARNING,
-                        "SOS Redis publish failed alert=" + saved.alert().id() + " cause=" + ex.getClass().getSimpleName());
-            }
+            publishAlert(saved.alert(), receivedAt);
         }
         if (context.accountPlan() == Plan.PERSONAL && !saved.contactNotified() && emergencyEmail.isConfigured()) {
             notifyEmergencyContact(context, saved.alert(), receivedAt);
+        }
+    }
+
+    private boolean publishAlert(SosAlert alert, Instant at) {
+        try {
+            // Two replicas may publish the same alert: acceptable because the alert id is the same.
+            alertPublisher.publishSos(alert);
+            sosRepo.markPublished(alert.id(), at);
+            return true;
+        } catch (RuntimeException ex) {
+            LOG.log(System.Logger.Level.WARNING,
+                    "SOS Redis publish failed alert=" + alert.id() + " cause=" + ex.getClass().getSimpleName());
+            return false;
         }
     }
 

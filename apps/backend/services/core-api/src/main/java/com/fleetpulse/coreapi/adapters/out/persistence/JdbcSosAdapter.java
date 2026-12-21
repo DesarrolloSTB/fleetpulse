@@ -9,6 +9,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -124,6 +125,22 @@ public class JdbcSosAdapter implements SosRepositoryPort {
                 .param("at", Timestamp.from(publishedAt))
                 .param("alertId", alertId)
                 .update();
+    }
+
+    @Override
+    public List<SosAlert> findUndeliveredOpenAppSos(int limit) {
+        return jdbc.sql(ALERT_SELECT + """
+                WHERE s.source = 'APP'
+                  AND s.alert_id IS NOT NULL
+                  AND s.published_at IS NULL
+                  AND a.type = 'SOS'
+                  AND a.closed_at IS NULL
+                ORDER BY s.received_at ASC
+                LIMIT :limit
+                """)
+                .param("limit", limit)
+                .query(this::mapAlert)
+                .list();
     }
 
     @Override
