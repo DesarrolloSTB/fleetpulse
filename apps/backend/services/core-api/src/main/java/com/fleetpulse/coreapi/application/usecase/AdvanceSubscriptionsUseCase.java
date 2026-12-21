@@ -21,9 +21,9 @@ public class AdvanceSubscriptionsUseCase {
         List<Subscription> due = subscriptions.findDueForAdvance(now);
         int advanced = 0;
         for (Subscription subscription : due) {
-            Subscription next = subscription.advance(now);
-            if (!next.equals(subscription)) {
-                subscriptions.save(next);
+            // The row is locked and re-read inside the transaction: a payment event that arrived
+            // after the due list was read is not overwritten (FTW-77 review 5).
+            if (subscriptions.applyLockedChange(subscription.accountId(), current -> current.advance(now))) {
                 advanced++;
             }
         }

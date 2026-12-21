@@ -31,17 +31,21 @@ public record Subscription(
                 stripeCustomerId, stripeSubscriptionId, eventAt);
     }
 
-    /** A checkout session is completed, carrying the plan and paid vehicle counts. */
+    /**
+     * A checkout session is completed, carrying the plan and paid vehicle counts. A late checkout
+     * still applies what was paid even when a newer event already changed the status (FTW-77
+     * review 5), but the event watermark never moves backwards and CANCELED stays terminal.
+     */
     public Subscription checkoutCompleted(
             Plan newPlan, int newPhoneVehicles, int newGpsVehicles,
             String customerId, String subscriptionId, Instant eventAt) {
-        if (isStale(eventAt) || status == AccountStatus.CANCELED) {
+        if (status == AccountStatus.CANCELED) {
             return this;
         }
         return with(newPlan, AccountStatus.ACTIVE, null, newPhoneVehicles, newGpsVehicles,
                 customerId != null ? customerId : stripeCustomerId,
                 subscriptionId != null ? subscriptionId : stripeSubscriptionId,
-                eventAt);
+                isStale(eventAt) ? lastEventAt : eventAt);
     }
 
     /** A monthly payment failed: only an ACTIVE account enters GRACE for 7 days. */

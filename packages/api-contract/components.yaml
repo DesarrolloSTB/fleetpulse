@@ -80,13 +80,11 @@ schemas:
     required: [id, type, data]
     properties:
       id: { type: string, example: evt_1 }
+      # Any Stripe type binds: with a valid signature an unused type answers 204 and changes
+      # nothing (FTW-77 review 6), so the body must not fail validation before the handler.
       type:
         type: string
-        enum:
-          - checkout.session.completed
-          - invoice.paid
-          - invoice.payment_failed
-          - customer.subscription.deleted
+        description: Stripe event type (checkout.session.completed, invoice.paid, invoice.payment_failed, customer.subscription.deleted and others)
       created: { type: integer, format: int64, description: Unix timestamp in seconds }
       data:
         type: object

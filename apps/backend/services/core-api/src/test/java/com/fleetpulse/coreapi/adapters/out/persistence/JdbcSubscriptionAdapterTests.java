@@ -3,7 +3,7 @@ package com.fleetpulse.coreapi.adapters.out.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fleetpulse.coreapi.domain.account.AccountStatus;
-import com.fleetpulse.coreapi.domain.account.PaymentRecord;
+import com.fleetpulse.coreapi.domain.account.PaymentNotification;
 import com.fleetpulse.coreapi.domain.account.Plan;
 import com.fleetpulse.coreapi.domain.account.Subscription;
 import java.math.BigDecimal;
@@ -109,12 +109,13 @@ class JdbcSubscriptionAdapterTests {
 
     @Test
     void applyEventSavesThePaymentOnceAndTheAccountInTheSameTransaction() {
+        PaymentNotification checkout = notification("evt_checkout_1",
+                PaymentNotification.Type.CHECKOUT_SESSION_COMPLETED, EVENT.plusSeconds(60));
         Subscription active = new Subscription(ACCOUNT, Plan.FLEET, AccountStatus.ACTIVE, null,
                 2, 8, "cus_1", "sub_1", EVENT.plusSeconds(60));
-        PaymentRecord paid = new PaymentRecord(ACCOUNT, "evt_checkout_1", new BigDecimal("824.00"),
-                "USD", PaymentRecord.Status.PAID, EVENT.plusSeconds(60));
 
-        assertThat(adapter.applyEvent(paid, active)).isTrue();
+        assertThat(adapter.applyEvent(checkout, current -> current.checkoutCompleted(
+                Plan.FLEET, 2, 8, "cus_1", "sub_1", EVENT.plusSeconds(60)))).isTrue();
         assertThat(adapter.findById(ACCOUNT)).contains(active);
         var payment = jdbc.sql("SELECT gateway_id, status, amount, currency, paid_at FROM payment")
                 .query().singleRow();
@@ -123,11 +124,46 @@ class JdbcSubscriptionAdapterTests {
         assertThat((BigDecimal) payment.get("amount")).isEqualByComparingTo("824.00");
         assertThat(payment.get("currency").toString().trim()).isEqualTo("USD");
 
-        Subscription canceled = new Subscription(ACCOUNT, Plan.FLEET, AccountStatus.CANCELED, null,
-                2, 8, "cus_1", "sub_1", EVENT.plusSeconds(90));
-        assertThat(adapter.applyEvent(paid, canceled)).isFalse();
+        // A repeated event id is recorded once and never moves the account again.
+        assertThat(adapter.applyEvent(checkout, current -> new Subscription(ACCOUNT, Plan.FLEET,
+                AccountStatus.CANCELED, null, 2, 8, "cus_1", "sub_1", EVENT.plusSeconds(90)))).isFalse();
 
         assertThat(jdbc.sql("SELECT COUNT(*) FROM payment").query(Integer.class).single()).isEqualTo(1);
         assertThat(adapter.findById(ACCOUNT)).contains(active);
+    }
+
+    @Test
+    void applyEventResolvesTheAccountByStripeIdsAndTheChangeSeesTheLatestState() {
+        // The seeded account is GRACE with lastEventAt EVENT; the change runs on the locked row.
+        PaymentNotification invoice = notification("evt_invoice_1",
+                PaymentNotification.Type.INVOICE_PAID, EVENT.plusSeconds(30));
+
+        assertThat(adapter.applyEvent(invoice,
+                current -> current.paymentConfirmed(EVENT.plusSeconds(30)))).isTrue();
+
+        Subscription confirmed = adapter.findById(ACCOUNT).orElseThrow();
+        assertThat(confirmed.status()).isEqualTo(AccountStatus.ACTIVE);
+        assertThat(confirmed.lastEventAt()).isEqualTo(EVENT.plusSeconds(30));
+        var payment = jdbc.sql("SELECT status, paid_at FROM payment WHERE gateway_id = 'evt_invoice_1'")
+                .query().singleRow();
+        assertThat(payment.get("status")).isEqualTo("PAID");
+        assertThat(payment.get("paid_at")).isNotNull();
+    }
+
+    @Test
+    void applyLockedChangeMovesTheLatestStateAndReportsWhenNothingMoved() {
+        assertThat(adapter.applyLockedChange(ACCOUNT,
+                current -> current.paymentConfirmed(EVENT.plusSeconds(30)))).isTrue();
+        assertThat(adapter.findById(ACCOUNT).orElseThrow().status()).isEqualTo(AccountStatus.ACTIVE);
+
+        // A change that does not move the account saves nothing; a missing account is false.
+        assertThat(adapter.applyLockedChange(ACCOUNT, current -> current)).isFalse();
+        assertThat(adapter.applyLockedChange(UUID.randomUUID(), current -> current)).isFalse();
+    }
+
+    private static PaymentNotification notification(String eventId, PaymentNotification.Type type,
+                                                    Instant createdAt) {
+        return new PaymentNotification(eventId, type, createdAt, ACCOUNT, "cus_1", "sub_1",
+                Plan.FLEET, 2, 8, new BigDecimal("824.00"), "USD");
     }
 }

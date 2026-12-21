@@ -197,6 +197,23 @@ class PaymentWebhookTests {
     }
 
     @Test
+    void anUnsupportedEventTypeWithAValidSignatureAnswers204AndChangesNothing() throws Exception {
+        String payload = """
+                {"id":"evt_other","object":"event","api_version":"2024-06-20",
+                 "created":1766000000,"livemode":false,"type":"customer.created",
+                 "data":{"object":{}}}
+                """;
+
+        mvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content(payload)
+                        .header("Stripe-Signature", sign(payload)))
+                .andExpect(status().isNoContent());
+
+        assertThat(jdbc.sql("SELECT status FROM account WHERE id = ?").param(accountId)
+                .query(String.class).single()).isEqualTo("PENDING_PAYMENT");
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM payment").query(Integer.class).single()).isZero();
+    }
+
+    @Test
     void webhookIsPublicButOtherPaymentPathsStillNeedAToken() throws Exception {
         mvc.perform(post("/api/v1/webhooks/other").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
