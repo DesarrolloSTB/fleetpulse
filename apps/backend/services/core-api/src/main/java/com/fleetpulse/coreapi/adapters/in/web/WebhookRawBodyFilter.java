@@ -14,6 +14,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -26,6 +27,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 class WebhookRawBodyFilter extends OncePerRequestFilter {
 
     static final String RAW_BODY_ATTRIBUTE = WebhookRawBodyFilter.class.getName() + ".rawBody";
+    /** Stripe events are a few KB; the endpoint is public, so a larger body is not read in full. */
+    static final int MAX_BODY_BYTES = 256 * 1024;
     private static final String WEBHOOK_PATH = "/api/v1/webhooks/payments";
 
     @Override
@@ -37,7 +40,13 @@ class WebhookRawBodyFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
-        byte[] rawBody = request.getInputStream().readAllBytes();
+        byte[] rawBody = request.getInputStream().readNBytes(MAX_BODY_BYTES + 1);
+        if (rawBody.length > MAX_BODY_BYTES) {
+            response.setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            response.getWriter().write("{\"code\":\"PAYLOAD_TOO_LARGE\",\"message\":\"Payment event is too large\"}");
+            return;
+        }
         request.setAttribute(RAW_BODY_ATTRIBUTE, rawBody);
         chain.doFilter(new CachedBodyRequest(request, rawBody), response);
     }

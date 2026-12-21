@@ -197,6 +197,15 @@ class PaymentWebhookTests {
     }
 
     @Test
+    void bodyOverTheLimitIsRejectedBeforeTheSignatureCheck() throws Exception {
+        mvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON)
+                        .content(new byte[WebhookRawBodyFilter.MAX_BODY_BYTES + 1])
+                        .header("Stripe-Signature", "t=1,v1=deadbeef"))
+                .andExpect(status().is(413))
+                .andExpect(jsonPath("$.code").value("PAYLOAD_TOO_LARGE"));
+    }
+
+    @Test
     void webhookIsPublicButOtherPaymentPathsStillNeedAToken() throws Exception {
         mvc.perform(post("/api/v1/webhooks/other").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());

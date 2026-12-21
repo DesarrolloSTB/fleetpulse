@@ -43,6 +43,9 @@ paymentWebhook:
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '413':
+        description: The body is larger than 256 KB (PAYLOAD_TOO_LARGE)
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Error' } } }
 
 track:
   parameters: [{ $ref: '../components.yaml#/parameters/Token' }]
