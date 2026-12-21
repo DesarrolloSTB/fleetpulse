@@ -131,6 +131,20 @@ class SubscriptionTest {
         assertThat(fleet.monthlyPrice()).isEqualByComparingTo("112");
     }
 
+    @Test
+    void differenceIsTheMonthlyIncreasePlusTheOneTimeIncreaseOfGpsDevices() {
+        Subscription oneGps = subscription(Plan.FLEET, AccountStatus.ACTIVE, null, 0, 1);
+
+        // Review 2: Fleet with 1 GPS (12+89=101 first month) to 12 phones (96/month) is not free:
+        // the monthly increase is charged and the GPS device is never refunded.
+        assertThat(oneGps.differenceTo(Plan.FLEET, 12, 0)).isEqualByComparingTo("84");
+        assertThat(oneGps.differenceTo(Plan.FLEET, 0, 0)).isEqualByComparingTo("0");
+        assertThat(subscription(Plan.FLEET, AccountStatus.ACTIVE, null, 2, 8)
+                .differenceTo(Plan.FLEET, 2, 6)).isEqualByComparingTo("0");
+        assertThat(subscription(Plan.FLEET, AccountStatus.ACTIVE, null, 2, 0)
+                .differenceTo(Plan.FLEET, 5, 0)).isEqualByComparingTo("24");
+    }
+
     private static Subscription activeAt(Instant eventAt) {
         return subscription(Plan.FLEET, AccountStatus.ACTIVE, null, 2, 8)
                 .paymentConfirmed(eventAt);

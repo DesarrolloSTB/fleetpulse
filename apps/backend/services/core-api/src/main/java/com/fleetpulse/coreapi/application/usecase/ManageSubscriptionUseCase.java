@@ -74,8 +74,7 @@ public class ManageSubscriptionUseCase {
                     "vehicles", total,
                     "removeFirst", total - newPlan.maxVehicles().getAsInt()));
         }
-        BigDecimal difference = newPlan.firstMonthPrice(newPhone, newGps)
-                .subtract(current.plan().firstMonthPrice(current.phoneVehicles(), current.gpsVehicles()));
+        BigDecimal difference = current.differenceTo(newPlan, newPhone, newGps);
         if (difference.signum() > 0) {
             String url = startCheckout.forChange(current.accountId(), current.stripeCustomerId(),
                     newPlan, newPhone, newGps, difference);
