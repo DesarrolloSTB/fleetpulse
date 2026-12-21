@@ -37,15 +37,15 @@ public class JdbcTrackerTokenAdapter implements TrackerTokenPort {
                   AND d.type = 'PHONE'
                   AND l.token_digest IS NOT NULL
                 """).param("deviceId", deviceId).query((rs, row) -> new Candidate(
-                        rs.getObject("vehicle_id", UUID.class),
-                        rs.getObject("account_id", UUID.class),
-                        Plan.valueOf(rs.getString("plan")),
-                        rs.getString("type"),
-                        rs.getBytes("token_digest")))
+                        new DeviceIdentity(
+                                rs.getObject("vehicle_id", UUID.class),
+                                rs.getObject("account_id", UUID.class),
+                                Plan.valueOf(rs.getString("plan")),
+                                rs.getString("type")),
+                        MessageDigest.isEqual(rs.getBytes("token_digest"), digest)))
                 .optional()
-                .filter(candidate -> MessageDigest.isEqual(candidate.digest(), digest))
-                .map(candidate -> new DeviceIdentity(
-                        candidate.vehicleId(), candidate.accountId(), candidate.plan(), candidate.type()));
+                .filter(Candidate::tokenMatches)
+                .map(Candidate::device);
     }
 
     private static byte[] sha256(String token) {
@@ -56,6 +56,7 @@ public class JdbcTrackerTokenAdapter implements TrackerTokenPort {
         }
     }
 
-    private record Candidate(UUID vehicleId, UUID accountId, Plan plan, String type, byte[] digest) {
+    /** The digest is compared in constant time inside the row mapper, so no array is kept. */
+    private record Candidate(DeviceIdentity device, boolean tokenMatches) {
     }
 }
