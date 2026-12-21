@@ -20,6 +20,8 @@ final class UserMapper {
     static User toUser(ManagedUser user, @Nullable String temporaryPassword) {
         return new User(user.name(), user.email(), Role.fromValue(user.role().name()))
                 .id(user.id())
+                .phone(user.phone())
+                .isMainAdmin(user.isMainAdmin())
                 .canStopEngine(user.canStopEngine())
                 .canShareLinks(user.canShareLinks())
                 .vehicleIds(user.vehicleIds())
@@ -31,7 +33,8 @@ final class UserMapper {
         ManagedRole managedRole = ManagedRole.from(role).orElseThrow(() -> new RoleNotAllowed(role));
         List<UUID> vehicleIds = input.getVehicleIds() == null ? List.of() : input.getVehicleIds();
         boolean canShareLinks = input.getCanShareLinks() == null || Boolean.TRUE.equals(input.getCanShareLinks());
-        return new NewUser(input.getName(), input.getEmail(), managedRole,
+        String phone = input.getPhone() == null ? null : input.getPhone().trim();
+        return new NewUser(input.getName(), input.getEmail(), managedRole, phone,
                 Boolean.TRUE.equals(input.getCanStopEngine()), canShareLinks, vehicleIds);
     }
 

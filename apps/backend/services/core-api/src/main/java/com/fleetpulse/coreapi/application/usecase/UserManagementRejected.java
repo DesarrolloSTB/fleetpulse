@@ -4,8 +4,9 @@ package com.fleetpulse.coreapi.application.usecase;
 public class UserManagementRejected extends RuntimeException {
 
     public enum Reason {
-        NO_ACCOUNT, PLAN_NOT_ALLOWED, ENGINE_PERMISSION_NOT_ALLOWED, UNKNOWN_VEHICLE,
-        EMAIL_TAKEN, USER_NOT_FOUND, ROLE_NOT_ALLOWED, USER_IN_USE
+        NO_ACCOUNT, PLAN_NOT_ALLOWED, ENGINE_PERMISSION_NOT_ALLOWED, PHONE_REQUIRED,
+        ONE_VEHICLE_PER_DRIVER, UNKNOWN_VEHICLE, EMAIL_TAKEN, USER_NOT_FOUND,
+        ROLE_NOT_ALLOWED, USER_IN_USE, MAIN_ADMIN_PROTECTED
     }
 
     private final Reason reason;
