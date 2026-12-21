@@ -1,7 +1,9 @@
 package com.fleetpulse.coreapi.support;
 
 import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
+import com.fleetpulse.coreapi.application.usecase.PaymentWebhookRejected;
 import com.fleetpulse.coreapi.domain.account.CheckoutRequest;
+import com.fleetpulse.coreapi.domain.account.PaymentNotification;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,6 +13,7 @@ public class StubPaymentGateway implements PaymentGateway {
     public final List<CheckoutRequest> checkouts = new ArrayList<>();
     public final List<String> portals = new ArrayList<>();
     public final List<String> canceledSubscriptions = new ArrayList<>();
+    public PaymentNotification webhookEvent;
     private String nextUrl = "https://checkout.stripe.test/session";
 
     public void setCheckoutUrl(String url) {
@@ -32,5 +35,13 @@ public class StubPaymentGateway implements PaymentGateway {
     @Override
     public void cancelAtPeriodEnd(String stripeSubscriptionId) {
         canceledSubscriptions.add(stripeSubscriptionId);
+    }
+
+    @Override
+    public PaymentNotification verifyWebhook(String payload, String signatureHeader) {
+        if (webhookEvent == null || signatureHeader == null || signatureHeader.isBlank()) {
+            throw new PaymentWebhookRejected(PaymentWebhookRejected.Reason.INVALID_SIGNATURE);
+        }
+        return webhookEvent;
     }
 }
