@@ -7,6 +7,7 @@ import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.MainAdminPort;
 import com.fleetpulse.coreapi.application.port.out.PhoneLinkPort;
 import com.fleetpulse.coreapi.application.port.out.SignupPort;
+import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort;
 import com.fleetpulse.coreapi.application.port.out.UserDirectoryPort;
 import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
 import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
@@ -20,6 +21,7 @@ import com.fleetpulse.coreapi.application.usecase.ManageUsersUseCase;
 import com.fleetpulse.coreapi.application.usecase.PurgePendingAccountsUseCase;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.RequireMainAdminUseCase;
+import com.fleetpulse.coreapi.application.usecase.SendSosUseCase;
 import com.fleetpulse.coreapi.application.usecase.SignupUseCase;
 import com.fleetpulse.coreapi.application.usecase.UnlinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.UpdateVehicleUseCase;
@@ -93,5 +95,10 @@ class VehicleConfiguration {
     @Bean
     RequireMainAdminUseCase requireMainAdminUseCase(MainAdminPort mainAdmins) {
         return new RequireMainAdminUseCase(mainAdmins);
+    }
+
+    @Bean
+    SendSosUseCase sendSosUseCase(SosRepositoryPort sosRepo, LiveStatePort liveState) {
+        return new SendSosUseCase(sosRepo, liveState, Clock.systemUTC());
     }
 }
