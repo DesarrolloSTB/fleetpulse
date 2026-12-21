@@ -73,7 +73,7 @@ class UpdateVehicleUseCaseTest {
     }
 
     private UpdateVehicleUseCase useCase() {
-        Account account = new Account(ACCOUNT, Plan.FLEET, AccountStatus.ACTIVE);
+        Account account = new Account(ACCOUNT, Plan.FLEET, AccountStatus.ACTIVE, 10, 0);
         return new UpdateVehicleUseCase(subject -> Optional.of(account), registry);
     }
 

@@ -21,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** FTW-116 criteria 5 and 6: a read-only account cannot write, but reads and SOS go on. */
 class ReadOnlyAccountInterceptorTest {
 
-    private final Account readOnly = new Account(UUID.randomUUID(), Plan.FLEET, AccountStatus.READ_ONLY);
+    private final Account readOnly = new Account(UUID.randomUUID(), Plan.FLEET, AccountStatus.READ_ONLY, 10, 0);
     private final ReadOnlyAccountInterceptor interceptor = new ReadOnlyAccountInterceptor(
             new CheckWriteAccessUseCase(subject -> Optional.of(readOnly)),
             new ApiErrorWriter(JsonMapper.builder().build()));

@@ -94,6 +94,23 @@ class RegisterVehicleUseCaseTest {
     }
 
     @Test
+    void paidVehicleLimitRejectsTheEleventhVehicleUntilPaidCountIncreases() {
+        registry.count = 10;
+
+        assertThatThrownBy(() -> useCase(Plan.FLEET, 6, 4)
+                .register("admin", vehicle("PBA-11", "111", "GT06", null)))
+                .isInstanceOfSatisfying(VehicleRegistrationRejected.class, rejection -> {
+                    assertThat(rejection.reason()).isEqualTo(Reason.PLAN_LIMIT_REACHED);
+                    assertThat(rejection.details()).containsEntry("maxVehicles", 10);
+                });
+        assertThat(registry.saved).isEmpty();
+
+        assertThat(useCase(Plan.FLEET, 7, 4)
+                .register("admin", vehicle("PBA-11", "111", "GT06", null)).plate())
+                .isEqualTo("PBA-11");
+    }
+
+    @Test
     void plateInSameAccountAndImeiAnywhereMustBeNew() {
         registry.accountPlates.add(ACCOUNT + ":PBA-1");
         registry.accountPlates.add(OTHER_ACCOUNT + ":PBA-OTHER");
@@ -127,7 +144,11 @@ class RegisterVehicleUseCaseTest {
     }
 
     private RegisterVehicleUseCase useCase(Plan plan) {
-        Account account = new Account(ACCOUNT, plan, AccountStatus.ACTIVE);
+        return useCase(plan, 100, 0);
+    }
+
+    private RegisterVehicleUseCase useCase(Plan plan, int phoneVehicles, int gpsVehicles) {
+        Account account = new Account(ACCOUNT, plan, AccountStatus.ACTIVE, phoneVehicles, gpsVehicles);
         return new RegisterVehicleUseCase(subject -> Optional.of(account), registry);
     }
 

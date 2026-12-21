@@ -30,7 +30,7 @@ class CheckWriteAccessUseCaseTest {
     }
 
     private static CheckWriteAccessUseCase useCaseFor(AccountStatus status) {
-        Account account = new Account(UUID.randomUUID(), Plan.FLEET, status);
+        Account account = new Account(UUID.randomUUID(), Plan.FLEET, status, 10, 0);
         return new CheckWriteAccessUseCase(subject -> Optional.of(account));
     }
 }

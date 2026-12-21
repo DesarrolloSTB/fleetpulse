@@ -36,9 +36,14 @@ public class RegisterVehicleUseCase {
         if (!driverAndOwnerBelongTo(account, vehicle)) {
             throw new VehicleRegistrationRejected(UNKNOWN_USER);
         }
-        if (!plan.allowsAnotherVehicle(registry.countByAccount(account.id()))) {
+        int vehicleCount = registry.countByAccount(account.id());
+        if (!plan.allowsAnotherVehicle(vehicleCount)) {
             throw new VehicleRegistrationRejected(PLAN_LIMIT_REACHED,
                     Map.of("maxVehicles", plan.maxVehicles().getAsInt()));
+        }
+        if (vehicleCount >= account.paidVehicles()) {
+            throw new VehicleRegistrationRejected(PLAN_LIMIT_REACHED,
+                    Map.of("maxVehicles", account.paidVehicles()));
         }
         if (registry.plateExistsInAccount(account.id(), vehicle.plate())) {
             throw new VehicleRegistrationRejected(PLATE_TAKEN);

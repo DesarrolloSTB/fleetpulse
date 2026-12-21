@@ -20,7 +20,7 @@ public class JdbcAccountAdapter implements AccountPort {
     @Override
     public Optional<Account> findBySubject(String subject) {
         return jdbc.sql("""
-                SELECT a.id, a.plan, a.status
+                SELECT a.id, a.plan, a.status, a.phone_vehicles, a.gps_vehicles
                 FROM user_profile p
                 JOIN account a ON a.id = p.account_id
                 WHERE p.keycloak_id = :subject
@@ -28,7 +28,9 @@ public class JdbcAccountAdapter implements AccountPort {
                 .query((row, n) -> new Account(
                         row.getObject("id", UUID.class),
                         Plan.valueOf(row.getString("plan")),
-                        AccountStatus.valueOf(row.getString("status"))))
+                        AccountStatus.valueOf(row.getString("status")),
+                        row.getInt("phone_vehicles"),
+                        row.getInt("gps_vehicles")))
                 .optional();
     }
 }
