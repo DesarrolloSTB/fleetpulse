@@ -642,6 +642,62 @@ body {
   color: var(--color-text-muted);
 }
 
+/* Route history (FTW-75). */
+.fp-history,
+.fp-history__route {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fp-history__filters,
+.fp-history__player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 16px;
+}
+
+.fp-history__filters label {
+  display: flex;
+  flex: 1 1 160px;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 280px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.fp-history__map {
+  min-height: 45vh;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+}
+
+/* The canvas needs a height of its own: the parent only has a minimum. */
+.fp-history__map .fp-map__canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.fp-history__line {
+  stroke: var(--color-brand-primary);
+}
+
+.fp-history__player {
+  align-items: center;
+}
+
+.fp-history__player select {
+  width: auto;
+}
+
+.fp-history__player input {
+  flex: 1 1 200px;
+  accent-color: var(--color-brand-primary);
+}
+
 /* The map fills the rest of the screen; status and legend float on top of it (z-index above Leaflet panes). */
 .fp-map {
   position: relative;
@@ -872,6 +928,8 @@ body {
   }
 
   .fp-sidebar__nav {
+    min-width: 0;
+    overflow-x: auto;
     flex-direction: row;
     flex: 1;
   }
