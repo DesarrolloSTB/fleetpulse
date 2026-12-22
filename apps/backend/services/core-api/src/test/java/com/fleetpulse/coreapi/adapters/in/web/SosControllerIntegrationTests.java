@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.adapters.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -100,6 +101,13 @@ class SosControllerIntegrationTests {
         assertThat(jdbc.sql("SELECT COUNT(*) FROM alert WHERE vehicle_id = ? AND type = 'SOS'")
                 .param(fixtures.vehicleA1).query(Integer.class).single()).isEqualTo(1);
 
+        // The alert list keeps the position after a page reload.
+        mvc.perform(get("/api/v1/alerts?active=true").with(as("admin-a", "ACCOUNT_ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].lat").value(-0.22))
+                .andExpect(jsonPath("$[0].lon").value(-78.51))
+                .andExpect(jsonPath("$[0].positionAt").value("2026-12-21T17:00:00Z"));
+
         // Driver attending -> 403; Admin attending without note -> 400
         mvc.perform(post("/api/v1/sos/{alertId}/attend", alertId)
                         .with(as("driver-a", "DRIVER"))
@@ -122,6 +130,7 @@ class SosControllerIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.note").value("Dispatched help"))
                 .andExpect(jsonPath("$.closedAt").isNotEmpty());
+        verify(alertPublisher).publishSos(argThat(alert -> alert.id().equals(alertId) && alert.closedAt() != null));
 
         mvc.perform(post("/api/v1/vehicles/{id}/sos", fixtures.vehicleA1)
                         .with(as("driver-a", "DRIVER"))

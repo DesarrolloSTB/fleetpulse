@@ -31,6 +31,9 @@ public class SosRedisAlertPublisher implements AlertPublisherPort {
         payload.put("startedAt", alert.startedAt().toString());
         payload.put("sentAt", alert.sentAt().toString());
         payload.put("receivedAt", alert.receivedAt().toString());
+        if (alert.closedAt() != null) {
+            payload.put("closedAt", alert.closedAt().toString());
+        }
         if (alert.lat() != null && alert.lon() != null) {
             payload.put("lat", alert.lat());
             payload.put("lon", alert.lon());

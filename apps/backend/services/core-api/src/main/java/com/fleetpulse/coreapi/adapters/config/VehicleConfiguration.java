@@ -138,7 +138,8 @@ class VehicleConfiguration {
     }
 
     @Bean
-    AttendSosUseCase attendSosUseCase(AccountPort accounts, SosRepositoryPort sosRepo) {
-        return new AttendSosUseCase(accounts, sosRepo, Clock.systemUTC());
+    AttendSosUseCase attendSosUseCase(AccountPort accounts, SosRepositoryPort sosRepo,
+                                      AlertPublisherPort alertPublisher) {
+        return new AttendSosUseCase(accounts, sosRepo, alertPublisher, Clock.systemUTC());
     }
 }

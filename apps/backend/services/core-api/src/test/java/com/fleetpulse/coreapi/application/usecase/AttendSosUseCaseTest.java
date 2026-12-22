@@ -2,10 +2,13 @@ package com.fleetpulse.coreapi.application.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fleetpulse.coreapi.application.port.out.AccountPort;
+import com.fleetpulse.coreapi.application.port.out.AlertPublisherPort;
 import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort;
 import com.fleetpulse.coreapi.domain.account.Account;
 import com.fleetpulse.coreapi.domain.account.AccountStatus;
@@ -27,8 +30,9 @@ class AttendSosUseCaseTest {
 
     private final AccountPort accounts = subject -> Optional.of(new Account(ACCOUNT, Plan.FLEET, AccountStatus.ACTIVE));
     private final SosRepositoryPort sosRepo = mock();
+    private final AlertPublisherPort alertPublisher = mock();
     private final AttendSosUseCase useCase = new AttendSosUseCase(
-            accounts, sosRepo, Clock.fixed(NOW, ZoneOffset.UTC));
+            accounts, sosRepo, alertPublisher, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void adminAttendsOpenAlertWithTrimmedNote() {
@@ -38,10 +42,13 @@ class AttendSosUseCaseTest {
         when(sosRepo.findAlertInAccount(ACCOUNT, ALERT)).thenReturn(Optional.of(open));
         when(sosRepo.attendAlert(ACCOUNT, ALERT, ADMIN, "Called driver", NOW)).thenReturn(Optional.of(closed));
 
+        doThrow(new IllegalStateException("Redis down")).when(alertPublisher).publishSos(closed);
+
         SosAlert result = useCase.attend("admin", ALERT, "  Called driver  ");
         assertThat(result.closedAt()).isEqualTo(NOW);
         assertThat(result.note()).isEqualTo("Called driver");
         assertThat(result.attendedBy()).isEqualTo(ADMIN);
+        verify(alertPublisher).publishSos(closed);
     }
 
     @Test
