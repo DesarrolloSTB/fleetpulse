@@ -82,10 +82,20 @@ public class JdbcAlertAdapter implements AlertPort {
 
     private Optional<Alert> open(UUID vehicleId, AlertType type, Change change) {
         return jdbc.sql("""
-                INSERT INTO alert (vehicle_id, type, value, started_at)
-                VALUES (:vehicleId, :type, :value, :startedAt)
-                ON CONFLICT DO NOTHING
-                RETURNING *
+                WITH changed AS (
+                    INSERT INTO alert (vehicle_id, type, value, started_at)
+                    VALUES (:vehicleId, :type, :value, :startedAt)
+                    ON CONFLICT DO NOTHING
+                    RETURNING *
+                ), event_written AS (
+                    INSERT INTO outbox_event (type, account_id, data)
+                    SELECT 'AlertOpened', v.account_id,
+                           jsonb_build_object('alertId', a.id, 'vehicleId', v.id, 'plate', v.plate,
+                                              'type', a.type, 'value', a.value, 'startedAt', a.started_at,
+                                              'closedAt', a.closed_at)
+                    FROM changed a JOIN vehicle v ON v.id = a.vehicle_id
+                )
+                SELECT * FROM changed
                 """).param("vehicleId", vehicleId).param("type", type.name()).param("value", change.value())
                 .param("startedAt", change.startedAt() == null ? null : change.startedAt().atOffset(ZoneOffset.UTC))
                 .query((rs, row) -> toAlert(rs)).optional();
@@ -93,9 +103,19 @@ public class JdbcAlertAdapter implements AlertPort {
 
     private Optional<Alert> close(UUID vehicleId, AlertType type) {
         return jdbc.sql("""
-                UPDATE alert SET closed_at = NOW()
-                WHERE vehicle_id = :vehicleId AND type = :type AND closed_at IS NULL
-                RETURNING *
+                WITH changed AS (
+                    UPDATE alert SET closed_at = NOW()
+                    WHERE vehicle_id = :vehicleId AND type = :type AND closed_at IS NULL
+                    RETURNING *
+                ), event_written AS (
+                    INSERT INTO outbox_event (type, account_id, data)
+                    SELECT 'AlertClosed', v.account_id,
+                           jsonb_build_object('alertId', a.id, 'vehicleId', v.id, 'plate', v.plate,
+                                              'type', a.type, 'value', a.value, 'startedAt', a.started_at,
+                                              'closedAt', a.closed_at)
+                    FROM changed a JOIN vehicle v ON v.id = a.vehicle_id
+                )
+                SELECT * FROM changed
                 """).param("vehicleId", vehicleId).param("type", type.name())
                 .query((rs, row) -> toAlert(rs)).optional();
     }

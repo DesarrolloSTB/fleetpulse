@@ -55,6 +55,13 @@ public class JdbcSignupAdapter implements SignupPort {
                 .param("name", command.adminName())
                 .param("email", command.email())
                 .update();
+        jdbc.sql("""
+                INSERT INTO outbox_event (type, account_id, data)
+                VALUES ('AccountSignedUp', :accountId, jsonb_build_object('accountId', :accountId, 'plan', :plan))
+                """)
+                .param("accountId", accountId)
+                .param("plan", command.plan().name())
+                .update();
         return accountId;
     }
 
