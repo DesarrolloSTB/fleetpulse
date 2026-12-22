@@ -91,10 +91,10 @@ describe("App", () => {
 
   // One row per line of the FTW-182 table: home page, menu and fleet counters.
   it.each([
-    ["admin Fleet", { role: "ACCOUNT_ADMIN", plan: "FLEET" }, "Live map", ["Live map", "Vehicles", "Users", "Alerts"], true],
-    ["admin Business", { role: "ACCOUNT_ADMIN", plan: "BUSINESS" }, "Live map", ["Live map", "Vehicles", "Users", "Alerts"], true],
-    ["admin Personal", { role: "ACCOUNT_ADMIN", plan: "PERSONAL" }, "Live map", ["Live map", "Vehicles", "Alerts"], false],
-    ["vehicle owner", { role: "VEHICLE_OWNER", plan: "FLEET" }, "Live map", ["Live map", "My vehicles", "Alerts"], false],
+    ["admin Fleet", { role: "ACCOUNT_ADMIN", plan: "FLEET" }, "Live map", ["Live map", "Vehicles", "Users", "Alerts", "Route history"], true],
+    ["admin Business", { role: "ACCOUNT_ADMIN", plan: "BUSINESS" }, "Live map", ["Live map", "Vehicles", "Users", "Alerts", "Route history"], true],
+    ["admin Personal", { role: "ACCOUNT_ADMIN", plan: "PERSONAL" }, "Live map", ["Live map", "Vehicles", "Alerts", "Route history"], false],
+    ["vehicle owner", { role: "VEHICLE_OWNER", plan: "FLEET" }, "Live map", ["Live map", "My vehicles", "Alerts", "Route history"], false],
     ["driver", { role: "DRIVER", plan: "FLEET" }, "My vehicle", ["My vehicle", "Alerts", "Account"], false],
   ] as const)("%s: home, menu and counters", async (_, who, title, items, withCounters) => {
     current = signedIn;
@@ -150,7 +150,7 @@ describe("App", () => {
 
     renderApp();
     await home();
-    for (const name of ["Trips", "Saved routes", "Customers", "Route history", "Subscription"]) {
+    for (const name of ["Trips", "Saved routes", "Customers", "Subscription"]) {
       expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true);
     }
     expect((screen.getByRole("button", { name: "Alerts" }) as HTMLButtonElement).disabled).toBe(false);
