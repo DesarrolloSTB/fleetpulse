@@ -1,7 +1,7 @@
 import * as Sentry from "@sentry/react";
 
 function cleanPath(value: string) {
-  return value.replace(/[?#].*$/, "").replace(/(\/track\/)[^/\s]+/g, "$1[redacted]");
+  return value.split(/[?#]/, 1)[0]!.replace(/(\/track\/)[^/\s]+/g, "$1[redacted]");
 }
 
 export function initSentry(config?: { sentryDsn?: string; sentryEnvironment?: string }) {

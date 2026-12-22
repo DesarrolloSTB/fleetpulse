@@ -6,7 +6,6 @@ import "@fleetpulse/ui/styles.css";
 import { App } from "./App";
 
 type RuntimeConfig = {
-  apiBaseUrl?: string;
   sentryDsn?: string;
   sentryEnvironment?: string;
 };
@@ -20,7 +19,7 @@ async function start() {
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <ErrorBoundary fallback={<p role="alert">The tracking page could not load.</p>}>
-        <App apiBaseUrl={config.apiBaseUrl} />
+        <App />
       </ErrorBoundary>
     </StrictMode>
   );

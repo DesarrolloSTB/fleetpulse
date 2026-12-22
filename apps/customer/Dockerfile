@@ -18,8 +18,7 @@ RUN pnpm install --frozen-lockfile --filter @fleetpulse/customer... \
 
 FROM docker.io/nginxinc/nginx-unprivileged:1.27.4-alpine AS runtime
 
-ENV PUBLIC_API_URL="/api" \
-    PUBLIC_SENTRY_DSN="" \
+ENV PUBLIC_SENTRY_DSN="" \
     PUBLIC_SENTRY_ENVIRONMENT=""
 
 COPY --from=build /workspace/apps/customer/dist /usr/share/nginx/html

@@ -1,7 +1,9 @@
 import { screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { initSentry } from "./observability/sentry";
 
-vi.mock("./App", () => ({ App: ({ apiBaseUrl }: { apiBaseUrl?: string }) => <p>API {apiBaseUrl}</p> }));
+vi.mock("./App", () => ({ App: () => <p>Tracking page</p> }));
+vi.mock("./observability/sentry", () => ({ initSentry: vi.fn() }));
 
 beforeEach(() => {
   vi.resetModules();
@@ -11,9 +13,10 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 it("starts the page with the settings of the environment", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ apiBaseUrl: "https://qa.test/api" })));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ sentryEnvironment: "qa" })));
   await import("./main");
-  await waitFor(() => expect(screen.getByText("API https://qa.test/api")).toBeTruthy());
+  await waitFor(() => expect(screen.getByText("Tracking page")).toBeTruthy());
+  expect(initSentry).toHaveBeenCalledWith({ sentryEnvironment: "qa" });
 });
 
 it("shows a message when the settings cannot be read", async () => {
