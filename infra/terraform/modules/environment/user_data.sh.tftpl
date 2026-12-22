@@ -129,7 +129,9 @@ if [ ! -f /opt/fleetpulse/.keycloak-clients-synced ]; then
       -s "attributes.\"post.logout.redirect.uris\"=\"http://localhost:5173/*##https://$PUBLIC_HOSTNAME/*\""
     $KCADM update "clients/$BE_ID" -r fleetpulse -s "secret=$KEYCLOAK_BACKEND_SECRET"
     $KCADM update "clients/$APP_ID" -r fleetpulse \
-      -s "redirectUris=[\"tauri://localhost\",\"tauri://localhost/callback\",\"http://tauri.localhost/callback\",\"http://localhost:1420/callback\",\"fleetpulse://auth/callback\",\"https://$PUBLIC_HOSTNAME/callback\"]"
+      -s "redirectUris=[\"tauri://localhost\",\"tauri://localhost/callback\",\"https://app.fleetpulse.systems/callback\",\"http://tauri.localhost/callback\",\"http://localhost:1420/callback\",\"fleetpulse://auth/callback\",\"https://$PUBLIC_HOSTNAME/callback\"]" \
+      -s "webOrigins=[\"tauri://localhost\",\"https://app.fleetpulse.systems\",\"http://tauri.localhost\",\"http://localhost:1420\"]" \
+      -s "attributes.\"post.logout.redirect.uris\"=\"https://app.fleetpulse.systems/*##http://tauri.localhost/*##tauri://localhost/*##http://localhost:1420/*\""
     touch /opt/fleetpulse/.keycloak-clients-synced
   fi
 fi
