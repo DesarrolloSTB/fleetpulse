@@ -105,6 +105,8 @@ paths:
     $ref: paths/account.yaml#/me
   /v1/account/subscription:
     $ref: paths/account.yaml#/subscription
+  /v1/account/emergency-contact:
+    $ref: paths/account.yaml#/emergencyContact
   /v1/users:
     $ref: paths/account.yaml#/users
   /v1/users/{userId}:

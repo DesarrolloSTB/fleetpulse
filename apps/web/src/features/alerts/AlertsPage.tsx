@@ -16,6 +16,12 @@ const TYPES: Record<Alert["type"], string> = {
 const dates = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const time = (value: string) => dates.format(new Date(value));
 
+/** The position can be older than the SOS, so its time is always shown with it. */
+function location({ lat, lon, positionAt }: Alert) {
+  if (lat == null || lon == null) return "Unknown";
+  return `${lat.toFixed(5)}, ${lon.toFixed(5)}${positionAt ? ` (${time(positionAt)})` : ""}`;
+}
+
 export interface AlertsPageProps {
   accessToken: string;
   /** The driver app has its own title: the phone shell already has the heading of the page. */
@@ -76,6 +82,7 @@ export function AlertsPage({ accessToken, phone, onSignIn }: AlertsPageProps) {
                 {alert.value != null && <p className="fp-alerts__value">{alert.value}</p>}
                 <dl>
                   <div><dt>Started</dt><dd>{time(alert.startedAt)}</dd></div>
+                  {alert.type === "SOS" && <div><dt>Location</dt><dd>{location(alert)}</dd></div>}
                   {alert.closedAt && <div><dt>Ended</dt><dd>{time(alert.closedAt)}</dd></div>}
                 </dl>
               </li>

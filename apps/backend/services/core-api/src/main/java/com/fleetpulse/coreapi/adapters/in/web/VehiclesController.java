@@ -1,12 +1,16 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.VehiclesApi;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.Alert;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.LinkVehiclePhone201Response;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Position;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLink;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLinkInput;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.SosAttendInput;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.SosInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
+import com.fleetpulse.coreapi.application.usecase.AttendSosUseCase;
 import com.fleetpulse.coreapi.application.usecase.GetVehicleHistoryUseCase;
 import com.fleetpulse.coreapi.application.usecase.GetVehicleHistoryUseCase.HistoryRejected;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleUpdateInput;
@@ -15,6 +19,8 @@ import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase.ShareLinkRejected;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
+import com.fleetpulse.coreapi.application.usecase.SendSosUseCase;
+import com.fleetpulse.coreapi.application.usecase.SosRejectedException;
 import com.fleetpulse.coreapi.application.usecase.UnlinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.UpdateVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected;
@@ -51,6 +57,8 @@ class VehiclesController implements VehiclesApi {
     private final LinkVehiclePhoneUseCase phones;
     private final UnlinkVehiclePhoneUseCase phoneUnlinks;
     private final GetVehicleHistoryUseCase history;
+    private final SendSosUseCase sendSos;
+    private final AttendSosUseCase attendSos;
 
     VehiclesController(
             ListVisibleVehiclesUseCase listVisibleVehicles,
@@ -59,7 +67,9 @@ class VehiclesController implements VehiclesApi {
             ManageVehicleShareLinksUseCase shareLinks,
             LinkVehiclePhoneUseCase phones,
             UnlinkVehiclePhoneUseCase phoneUnlinks,
-            GetVehicleHistoryUseCase history) {
+            GetVehicleHistoryUseCase history,
+            SendSosUseCase sendSos,
+            AttendSosUseCase attendSos) {
         this.listVisibleVehicles = listVisibleVehicles;
         this.registerVehicle = registerVehicle;
         this.updateVehicle = updateVehicle;
@@ -67,6 +77,8 @@ class VehiclesController implements VehiclesApi {
         this.phones = phones;
         this.phoneUnlinks = phoneUnlinks;
         this.history = history;
+        this.sendSos = sendSos;
+        this.attendSos = attendSos;
     }
 
     @Override
@@ -229,6 +241,31 @@ class VehiclesController implements VehiclesApi {
                 .url(URI.create("/track/" + link.token()))
                 .expiresAt(link.expiresAt().atOffset(ZoneOffset.UTC))
                 .revoked(link.revoked());
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
+    public ResponseEntity<Alert> sendSos(UUID vehicleId, SosInput sosInput) {
+        String subject = CurrentUser.subject();
+        var result = sendSos.send(subject, vehicleId, SosMapper.toCommand(sosInput));
+        log.info("SOS {} user={} vehicle={} alert={}",
+                result.created() ? "opened" : "replayed", subject, vehicleId, result.alert().id());
+        HttpStatus status = result.created() ? HttpStatus.CREATED : HttpStatus.OK;
+        return ResponseEntity.status(status).body(SosMapper.toAlert(result.alert()));
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<Alert> attendSos(UUID alertId, SosAttendInput sosAttendInput) {
+        String subject = CurrentUser.subject();
+        var attended = attendSos.attend(subject, alertId, sosAttendInput.getNote());
+        log.info("SOS attended admin={} alert={}", subject, alertId);
+        return ResponseEntity.ok(SosMapper.toAlert(attended));
+    }
+
+    @ExceptionHandler(SosRejectedException.class)
+    ResponseEntity<ErrorResponse> sosRejected(SosRejectedException rejection) {
+        return SosMapper.toErrorResponse(rejection);
     }
 
     @ExceptionHandler(VehicleNotFoundException.class)

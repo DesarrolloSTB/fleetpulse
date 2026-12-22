@@ -135,6 +135,35 @@ resetPassword:
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
 
+emergencyContact:
+  get:
+    tags: [Account]
+    operationId: getEmergencyContact
+    summary: Emergency contact of a Personal account
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: Emergency contact
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/EmergencyContact' } } }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+  put:
+    tags: [Account]
+    operationId: setEmergencyContact
+    summary: Set the emergency contact of a Personal account
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/EmergencyContact' } } }
+    responses:
+      '200':
+        description: Saved emergency contact
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/EmergencyContact' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+
 auditEvents:
   get:
     tags: [Audit]
