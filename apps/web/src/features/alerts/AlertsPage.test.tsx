@@ -57,6 +57,19 @@ describe("AlertsPage", () => {
     expect(vi.mocked(fetchAlerts)).toHaveBeenLastCalledWith("token", undefined);
   });
 
+  it("shows where an SOS was sent, or that its location is unknown", async () => {
+    const sos: Alert = { id: "s1", vehicleId: "v1", type: "SOS", startedAt: "2026-10-12T10:00:00Z" };
+    vi.mocked(fetchAlerts).mockResolvedValue([
+      { ...sos, lat: -0.2, lon: -78.5, positionAt: "2026-10-12T09:00:00Z" },
+      { ...sos, id: "s2" },
+    ]);
+    vi.mocked(fetchVehicles).mockResolvedValue([vehicle]);
+    renderPage();
+
+    expect(await screen.findByText(/^-0\.20000, -78\.50000 \(.*2026.*\)$/)).toBeTruthy();
+    expect(screen.getByText("Unknown")).toBeTruthy();
+  });
+
   it("retries a failed request", async () => {
     vi.mocked(fetchAlerts).mockRejectedValue(new Error("network"));
     vi.mocked(fetchVehicles).mockResolvedValue([vehicle]);

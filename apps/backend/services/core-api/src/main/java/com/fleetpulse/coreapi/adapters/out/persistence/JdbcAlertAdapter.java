@@ -66,10 +66,13 @@ public class JdbcAlertAdapter implements AlertPort {
     @Override
     public List<Alert> findVisible(String subject, boolean onlyActive) {
         return jdbc.sql("""
-                SELECT a.*
+                SELECT a.*, CAST(s.position ->> 'lat' AS DOUBLE PRECISION) AS lat,
+                       CAST(s.position ->> 'lon' AS DOUBLE PRECISION) AS lon,
+                       CAST(s.position ->> 'at' AS TIMESTAMPTZ) AS position_at
                 FROM user_profile p
                 JOIN vehicle v ON v.account_id = p.account_id
                 JOIN alert a ON a.vehicle_id = v.id
+                LEFT JOIN sos_event s ON s.alert_id = a.id
                 WHERE p.keycloak_id = :subject
                   AND (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id)
                        OR (p.role = 'DRIVER' AND v.driver_id = p.id))
@@ -77,7 +80,7 @@ public class JdbcAlertAdapter implements AlertPort {
                 ORDER BY a.started_at DESC
                 LIMIT 200
                 """).param("subject", subject).param("onlyActive", onlyActive)
-                .query((rs, row) -> toAlert(rs)).list();
+                .query((rs, row) -> withPosition(toAlert(rs), rs)).list();
     }
 
     private Optional<Alert> open(UUID vehicleId, AlertType type, Change change) {
@@ -134,6 +137,12 @@ public class JdbcAlertAdapter implements AlertPort {
                 AlertType.valueOf(rs.getString("type")), rs.getString("value"),
                 rs.getObject("started_at", OffsetDateTime.class).toInstant(),
                 toInstant(rs.getObject("closed_at", OffsetDateTime.class)));
+    }
+
+    private static Alert withPosition(Alert alert, ResultSet rs) throws SQLException {
+        return new Alert(alert.id(), alert.vehicleId(), alert.type(), alert.value(), alert.startedAt(),
+                alert.closedAt(), rs.getObject("lat", Double.class), rs.getObject("lon", Double.class),
+                toInstant(rs.getObject("position_at", OffsetDateTime.class)));
     }
 
     private static @Nullable Instant toInstant(@Nullable OffsetDateTime time) {

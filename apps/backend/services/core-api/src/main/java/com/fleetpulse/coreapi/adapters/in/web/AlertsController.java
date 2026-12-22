@@ -3,6 +3,7 @@ package com.fleetpulse.coreapi.adapters.in.web;
 import com.fleetpulse.coreapi.adapters.in.web.api.AlertsApi;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Alert;
 import com.fleetpulse.coreapi.application.usecase.ListAlertsUseCase;
+import java.math.BigDecimal;
 import java.time.ZoneOffset;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,9 @@ class AlertsController implements AlertsApi {
         return new Alert(alert.id(), alert.vehicleId(), Alert.TypeEnum.valueOf(alert.type().name()),
                 alert.startedAt().atOffset(ZoneOffset.UTC))
                 .value(alert.value())
-                .closedAt(alert.closedAt() == null ? null : alert.closedAt().atOffset(ZoneOffset.UTC));
+                .closedAt(alert.closedAt() == null ? null : alert.closedAt().atOffset(ZoneOffset.UTC))
+                .lat(alert.lat() == null ? null : BigDecimal.valueOf(alert.lat()))
+                .lon(alert.lon() == null ? null : BigDecimal.valueOf(alert.lon()))
+                .positionAt(alert.positionAt() == null ? null : alert.positionAt().atOffset(ZoneOffset.UTC));
     }
 }
