@@ -11,6 +11,7 @@
     "beforeBuildCommand": "pnpm build:qa"
   },
   "app": {
+    "androidTauriProtocolHostname": "app.fleetpulse.systems",
     "windows": [
       {
         "label": "main",

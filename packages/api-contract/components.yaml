@@ -180,7 +180,26 @@ schemas:
           driverName: { type: string, nullable: true, readOnly: true }
           driverPhone: { type: string, nullable: true, readOnly: true }
           live: { $ref: '#/schemas/LiveState' }
+          watch: { type: boolean }
+          speedLimit:
+            type: integer
+            minimum: 1
+            maximum: 200
+            description: Effective speed limit in km/h; defaults to 70 for TRUCK and 90 for other types.
       - $ref: '#/schemas/VehicleInput'
+  VehicleUpdateInput:
+    allOf:
+      - $ref: '#/schemas/VehicleInput'
+      - type: object
+        properties:
+          watch:
+            type: boolean
+            description: Omit to leave the current setting unchanged.
+          speedLimit:
+            type: integer
+            minimum: 1
+            maximum: 200
+            description: Omit to leave the current setting unchanged.
   Position:
     type: object
     required: [lat, lon, recordedAt]
@@ -197,11 +216,15 @@ schemas:
         properties:
           online:
             type: boolean
-            description: The last position is less than 30 seconds old. Kept for old clients; use `status`.
+            description: True when the last position is less than 30 seconds old and tracking has no active stop.
           status:
             type: string
-            enum: [ONLINE, PARKED, NO_SIGNAL]
+            enum: [ONLINE, PARKED, NO_SIGNAL, TRACKING_STOPPED]
             description: PARKED is the engine off with data of the last 10 minutes (FTW-195).
+          stoppedAt:
+            type: string
+            format: date-time
+            description: Present only when tracking stopped after the last position.
           ignition:
             type: boolean
             description: Engine on or off as reported by the device (FTW-172). Absent when the device does not report it.
@@ -222,6 +245,7 @@ schemas:
       revoked: { type: boolean }
   Alert:
     type: object
+    required: [id, vehicleId, type, startedAt]
     properties:
       id: { type: string, format: uuid }
       vehicleId: { type: string, format: uuid }
@@ -325,10 +349,18 @@ schemas:
       conversationId: { type: string, maxLength: 64, description: Optional. Omit it to start a new conversation; send back the value of AskResult.conversationId to continue one }
   AskResult:
     type: object
-    required: [answer, conversationId]
+    required: [answer, conversationId, sources]
     properties:
       answer: { type: string }
       conversationId: { type: string, description: Conversation the answer belongs to }
+      sources:
+        type: array
+        items:
+          type: object
+          required: [source, snippet]
+          properties:
+            source: { type: string }
+            snippet: { type: string, maxLength: 200 }
   SearchInput:
     type: object
     required: [query]
@@ -342,8 +374,8 @@ schemas:
         type: array
         items:
           type: object
+          required: [source, snippet, score]
           properties:
-            type: { type: string, example: VEHICLE }
-            id: { type: string, format: uuid }
-            title: { type: string }
+            source: { type: string }
+            snippet: { type: string, maxLength: 200 }
             score: { type: number }

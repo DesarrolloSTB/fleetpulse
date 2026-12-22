@@ -8,14 +8,17 @@ import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -33,13 +36,15 @@ class JdbcVehicleCatalogAdapterPostgresTests {
     static final PostgreSQLContainer POSTGRES = FleetPulseContainers.postgres();
 
     private static JdbcClient jdbc;
+    private static DriverManagerDataSource dataSource;
     private JdbcVehicleCatalogAdapter adapter;
     private VehicleFixtures fixtures;
 
     @BeforeAll
     static void connect() {
-        jdbc = JdbcClient.create(new DriverManagerDataSource(
-                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+        dataSource = new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        jdbc = JdbcClient.create(dataSource);
     }
 
     @BeforeEach
@@ -107,5 +112,52 @@ class JdbcVehicleCatalogAdapterPostgresTests {
                 VALUES (?, 'X-001', 'TRUCK', 'Ghost', 'OFF', 'LOCKED')
                 """).param(UUID.randomUUID()).update())
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void vehicleSettingsHaveDefaultsAndSpeedLimitBounds() {
+        var settings = jdbc.sql("SELECT watch, watch_armed, speed_limit FROM vehicle WHERE id = ?")
+                .param(fixtures.vehicleA2)
+                .query((rs, rowNum) -> new Object[] {
+                    rs.getBoolean("watch"), rs.getBoolean("watch_armed"), rs.getObject("speed_limit")
+                }).single();
+
+        assertThat(settings[0]).isEqualTo(false);
+        assertThat(settings[1]).isEqualTo(false);
+        assertThat(settings[2]).isNull();
+        assertThatThrownBy(() -> jdbc.sql("UPDATE vehicle SET speed_limit = 201 WHERE id = ?")
+                .param(fixtures.vehicleA2).update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.sql("UPDATE vehicle SET speed_limit = 0 WHERE id = ?")
+                .param(fixtures.vehicleA2).update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void upgradeCanRunMoreThanOnceAndCreatesPartialUniqueAlertIndex() {
+        Path migration = FleetPulseContainers.schemaSql().resolveSibling("upgrade-ftw-197.sql");
+        jdbc.sql("DROP INDEX IF EXISTS uk_alert_open_watch_type").update();
+        jdbc.sql("ALTER TABLE vehicle DROP COLUMN IF EXISTS watch").update();
+        jdbc.sql("ALTER TABLE vehicle DROP COLUMN IF EXISTS watch_armed").update();
+        jdbc.sql("ALTER TABLE vehicle DROP COLUMN IF EXISTS speed_limit").update();
+        var upgrade = new ResourceDatabasePopulator(new FileSystemResource(migration));
+        upgrade.execute(dataSource);
+        upgrade.execute(dataSource);
+
+        for (String type : List.of("NO_SIGNAL", "ENGINE_ON", "OVER_SPEED")) {
+            jdbc.sql("INSERT INTO alert (vehicle_id, type) VALUES (?, ?)").params(fixtures.vehicleA1, type).update();
+            assertThatThrownBy(() -> jdbc.sql("INSERT INTO alert (vehicle_id, type) VALUES (?, ?)")
+                    .params(fixtures.vehicleA1, type).update())
+                    .isInstanceOf(DataIntegrityViolationException.class);
+        }
+        jdbc.sql("""
+                INSERT INTO alert (vehicle_id, type) VALUES (?, 'LOW_BATTERY')
+                """).param(fixtures.vehicleA1).update();
+        jdbc.sql("""
+                INSERT INTO alert (vehicle_id, type) VALUES (?, 'LOW_BATTERY')
+                """).param(fixtures.vehicleA1).update();
+        jdbc.sql("""
+                INSERT INTO alert (vehicle_id, type, closed_at) VALUES (?, 'OVER_SPEED', NOW())
+                """).param(fixtures.vehicleA1).update();
     }
 }

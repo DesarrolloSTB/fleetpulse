@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fleetpulse.coreapi.adapters.out.persistence.JdbcVehicleCatalogAdapterTests;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
@@ -51,11 +52,12 @@ class VehicleListTests {
     @Test
     void returnsVisibleVehiclesWithOptionalLiveState() throws Exception {
         when(decoder.decode("test-token")).thenReturn(Jwt.withTokenValue("test-token")
-                .header("alg", "RS256").subject("admin-a").build());
+                .header("alg", "RS256").subject("admin-a")
+                .claim("realm_access", Map.of("roles", List.of("ACCOUNT_ADMIN"))).build());
         when(redis.<String, String>opsForHash()).thenReturn(hashes);
         when(hashes.entries(stateKey("A-001"))).thenReturn(Map.of(
                 "lat", "-0.224167", "lng", "-78.493333", "speed", "47.2",
-                "heading", "180", "last_seen", "2026-01-01T12:00:00Z"));
+                "heading", "180", "last_seen", "2026-01-01T12:00:00Z", "stopped_at", "2026-01-01T12:01:00Z"));
         when(hashes.entries(stateKey("A-002"))).thenReturn(Map.of());
 
         mvc.perform(get("/api/v1/vehicles").header("Authorization", "Bearer test-token"))
@@ -66,6 +68,8 @@ class VehicleListTests {
                 .andExpect(jsonPath("$[0].live.lon").value(-78.493333))
                 .andExpect(jsonPath("$[0].live.speed").value(47.2))
                 .andExpect(jsonPath("$[0].live.recordedAt").value("2026-01-01T12:00:00Z"))
+                .andExpect(jsonPath("$[0].live.stoppedAt").value("2026-01-01T12:01:00Z"))
+                .andExpect(jsonPath("$[0].live.status").value("TRACKING_STOPPED"))
                 .andExpect(jsonPath("$[0].live.online").value(false))
                 .andExpect(jsonPath("$[0].live.ignition").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$[1].plate").value("A-002"))
@@ -85,7 +89,8 @@ class VehicleListTests {
     @Test
     void returnsSingleVisibleVehicleAnd404WhenNotVisible() throws Exception {
         when(decoder.decode("driver-token")).thenReturn(Jwt.withTokenValue("driver-token")
-                .header("alg", "RS256").subject("driver-a").build());
+                .header("alg", "RS256").subject("driver-a")
+                .claim("realm_access", Map.of("roles", List.of("DRIVER"))).build());
         when(redis.<String, String>opsForHash()).thenReturn(hashes);
         UUID a001 = vehicleId("A-001");
         UUID a002 = vehicleId("A-002");

@@ -73,7 +73,25 @@ class RedisLiveStateAdapterRedisTests {
 
         assertThat(state).contains(new LiveState(
                 -0.224167, -78.493333, 47.2, 180.0, true, Instant.parse("2026-12-10T11:59:45Z"), true,
-                VehicleStatus.ONLINE));
+                VehicleStatus.ONLINE, null, Instant.parse("2026-12-10T11:59:45Z")));
+    }
+
+    @Test
+    void stopEndsOnlyWhenThePhoneReportsAnotherPosition() {
+        UUID vehicle = UUID.randomUUID();
+        Instant position = NOW.minusSeconds(5);
+        Instant stop = NOW.minusSeconds(2);
+        writeState(vehicle, Map.of("lat", "1", "lng", "2", "last_seen", position.toString(),
+                "stopped_at", stop.toString(), "last_data", NOW.toString()));
+
+        assertThat(adapter.findLiveState(vehicle, NOW)).contains(new LiveState(
+                1, 2, null, null, null, position, false, VehicleStatus.TRACKING_STOPPED, stop, NOW));
+
+        for (Instant resumed : new Instant[] {stop, NOW}) {
+            writeState(vehicle, Map.of("last_seen", resumed.toString()));
+            assertThat(adapter.findLiveState(vehicle, NOW)).contains(new LiveState(
+                    1, 2, null, null, null, resumed, true, VehicleStatus.ONLINE, null, NOW));
+        }
     }
 
     /** The adapter marks a vehicle online only when its last position is under 30 seconds old. */

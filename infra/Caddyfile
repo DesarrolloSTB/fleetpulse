@@ -26,6 +26,11 @@
 {$SITE_ADDRESS} {
 	encode zstd gzip
 
+	# The public address is always HTTPS, also when Cloudflare calls the ALB on port 80 (FTW-227).
+	# Without this Keycloak builds http:// addresses and the login fails.
+	request_header X-Forwarded-Proto https
+	request_header X-Forwarded-Port 443
+
 	@health path /healthz
 	handle @health {
 		respond "ok" 200
@@ -55,6 +60,11 @@
 
 	@api path /api/*
 	handle @api {
+		reverse_proxy {$GATEWAY_UPSTREAM}
+	}
+
+	@assistant path /assistant/*
+	handle @assistant {
 		reverse_proxy {$GATEWAY_UPSTREAM}
 	}
 

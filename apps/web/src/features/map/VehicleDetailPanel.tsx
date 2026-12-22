@@ -58,6 +58,7 @@ export function VehicleDetailPanel({ row, role, canShareLinks, accessToken, onCl
           <dt>Last position</dt>
           <dd>{row.lastPosition}</dd>
         </div>
+        {row.stoppedAt && <div><dt>Tracking stopped</dt><dd>{row.stoppedAt}</dd></div>}
         <div>
           <dt>Engine</dt>
           <dd>{engineText(row.ignition)}</dd>
