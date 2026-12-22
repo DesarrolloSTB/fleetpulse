@@ -12,23 +12,30 @@ import com.fleetpulse.coreapi.application.port.out.AccountPort;
 import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
 import com.fleetpulse.coreapi.application.port.out.UserDirectoryPort;
 import com.fleetpulse.coreapi.domain.account.Account;
+import com.fleetpulse.coreapi.domain.audit.AuditEvent;
+import com.fleetpulse.coreapi.domain.audit.AuditEvent.Action;
 import com.fleetpulse.coreapi.domain.user.ManagedUser;
 import com.fleetpulse.coreapi.domain.user.NewUser;
 import com.fleetpulse.coreapi.domain.user.TemporaryPassword;
 import com.fleetpulse.coreapi.domain.user.UserIdentity;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Drivers and vehicle owners of the account of the admin (FTW-117, US-04). The account comes from
  * the admin, never from the request.
  */
 public class ManageUsersUseCase {
+    private final Consumer<AuditEvent> audit;
     private final AccountPort accounts;
     private final IdentityProviderPort identity;
     private final UserDirectoryPort directory;
 
-    public ManageUsersUseCase(AccountPort accounts, IdentityProviderPort identity, UserDirectoryPort directory) {
+    public ManageUsersUseCase(AccountPort accounts, IdentityProviderPort identity,
+            UserDirectoryPort directory,
+            Consumer<AuditEvent> audit) {
+        this.audit = audit;
         this.accounts = accounts;
         this.identity = identity;
         this.directory = directory;
@@ -51,8 +58,9 @@ public class ManageUsersUseCase {
         }
         String password = TemporaryPassword.generate();
         String keycloakId = identity.createUser(user.name(), user.email(), user.role(), password);
+        ManagedUser created;
         try {
-            return new CreatedUser(directory.save(account.id(), keycloakId, user), password);
+            created = directory.save(account.id(), keycloakId, user);
         } catch (RuntimeException e) {
             try {
                 identity.deleteUser(keycloakId);
@@ -61,6 +69,8 @@ public class ManageUsersUseCase {
             }
             throw e;
         }
+        audit.accept(AuditEvent.of(account.id(), adminSubject, Action.USER_CREATED, created.id()));
+        return new CreatedUser(created, password);
     }
 
     public List<ManagedUser> list(String adminSubject) {
@@ -73,7 +83,9 @@ public class ManageUsersUseCase {
 
     public ManagedUser update(String adminSubject, UUID userId, NewUser change) {
         UUID accountId = accountManagingUsers(adminSubject).id();
-        return directory.withLockedUser(accountId, userId, entry -> update(accountId, entry, change));
+        ManagedUser updated = directory.withLockedUser(accountId, userId, entry -> update(accountId, entry, change));
+        audit.accept(AuditEvent.of(accountId, adminSubject, Action.USER_UPDATED, userId));
+        return updated;
     }
 
     private ManagedUser update(UUID accountId, UserIdentity entry, NewUser change) {
@@ -103,6 +115,7 @@ public class ManageUsersUseCase {
         return directory.withLockedUser(accountId, userId, entry -> {
             directory.delete(accountId, userId);
             identity.deleteUser(entry.keycloakId());
+            audit.accept(AuditEvent.of(accountId, adminSubject, Action.USER_DELETED, userId));
             return entry.user();
         });
     }
@@ -112,6 +125,7 @@ public class ManageUsersUseCase {
         return directory.withLockedUser(accountId, userId, entry -> {
             String password = TemporaryPassword.generate();
             identity.resetPassword(entry.keycloakId(), password);
+            audit.accept(AuditEvent.of(accountId, adminSubject, Action.PASSWORD_RESET, userId));
             return new CreatedUser(entry.user(), password);
         });
     }

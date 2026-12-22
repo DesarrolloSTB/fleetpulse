@@ -10,10 +10,13 @@ import com.fleetpulse.coreapi.application.port.out.AccountPort;
 import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
 import com.fleetpulse.coreapi.domain.account.Account;
 import com.fleetpulse.coreapi.domain.account.Plan;
+import com.fleetpulse.coreapi.domain.audit.AuditEvent;
+import com.fleetpulse.coreapi.domain.audit.AuditEvent.Action;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /**
@@ -21,10 +24,13 @@ import java.util.stream.Stream;
  * comes from the user, never from the request, so nobody can add a vehicle to another account.
  */
 public class RegisterVehicleUseCase {
+    private final Consumer<AuditEvent> audit;
     private final AccountPort accounts;
     private final VehicleRegistryPort registry;
 
-    public RegisterVehicleUseCase(AccountPort accounts, VehicleRegistryPort registry) {
+    public RegisterVehicleUseCase(AccountPort accounts, VehicleRegistryPort registry,
+            Consumer<AuditEvent> audit) {
+        this.audit = audit;
         this.accounts = accounts;
         this.registry = registry;
     }
@@ -46,7 +52,9 @@ public class RegisterVehicleUseCase {
         if (vehicle.hasImei() && registry.imeiExists(vehicle.imei())) {
             throw new VehicleRegistrationRejected(IMEI_TAKEN);
         }
-        return registry.save(account.id(), vehicle);
+        VehicleSummary saved = registry.save(account.id(), vehicle);
+        audit.accept(AuditEvent.of(account.id(), subject, Action.VEHICLE_CREATED, saved.id()));
+        return saved;
     }
 
     private boolean driverAndOwnerBelongTo(Account account, NewVehicle vehicle) {
