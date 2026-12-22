@@ -40,13 +40,14 @@ variable "images" {
   description = "Moving tags pushed by .github/workflows/deploy.yml on every push to test. Backend images go to bnsampedro/fleetpulsebackend and the frontend apps to bnsampedro/fleetpulsefrontend."
   type        = map(string)
   default = {
-    CORE_API_IMAGE    = "docker.io/bnsampedro/fleetpulsebackend:core-api-qa"
-    GPS_GATEWAY_IMAGE = "docker.io/bnsampedro/fleetpulsebackend:gps-gateway-qa"
-    API_GATEWAY_IMAGE = "docker.io/bnsampedro/fleetpulsebackend:api-gateway-qa"
-    ASSISTANT_IMAGE   = "docker.io/bnsampedro/fleetpulsebackend:assistant-qa"
-    CMS_IMAGE         = "docker.io/bnsampedro/fleetpulsebackend:cms-qa"
-    FLEET_APP_IMAGE   = "docker.io/bnsampedro/fleetpulsefrontend:fleet-app-qa"
-    LANDING_IMAGE     = "docker.io/bnsampedro/fleetpulsefrontend:landing-app-qa"
+    CORE_API_IMAGE      = "docker.io/bnsampedro/fleetpulsebackend:core-api-qa"
+    GPS_GATEWAY_IMAGE   = "docker.io/bnsampedro/fleetpulsebackend:gps-gateway-qa"
+    API_GATEWAY_IMAGE   = "docker.io/bnsampedro/fleetpulsebackend:api-gateway-qa"
+    ASSISTANT_IMAGE     = "docker.io/bnsampedro/fleetpulsebackend:assistant-qa"
+    CMS_IMAGE           = "docker.io/bnsampedro/fleetpulsebackend:cms-qa"
+    FLEET_APP_IMAGE     = "docker.io/bnsampedro/fleetpulsefrontend:fleet-app-qa"
+    LANDING_IMAGE       = "docker.io/bnsampedro/fleetpulsefrontend:landing-app-qa"
+    CUSTOMER_PAGE_IMAGE = "docker.io/bnsampedro/fleetpulsefrontend:customer-app-qa"
   }
 }
 
