@@ -7,9 +7,10 @@ import type { Vehicle } from "./model/vehicle";
 import { fetchMe } from "./services/userService";
 import { fetchAlerts } from "./services/alertService";
 import bellIcon from "./assets/bell.svg";
-import { AppShell, TopBar, menuFor, type Page } from "./shell/AppShell";
+import { AppShell, TopBar, menuFor, type Navigate, type Page } from "./shell/AppShell";
 import { PhoneShell } from "./shell/PhoneShell";
 import { usePage } from "./shell/usePage";
+import { HistoryPage } from "./features/history/HistoryPage";
 import { AccountPage } from "./features/account/AccountPage";
 import { PaymentPending, SignupLayout } from "./features/signup/SignupPage";
 import { LiveMapPage } from "./features/map/LiveMapPage";
@@ -27,7 +28,7 @@ interface VehiclesPageProps {
   accessToken: string;
   me: Me;
   onSignIn: () => void;
-  onNavigate: (page: Page) => void;
+  onNavigate: Navigate;
 }
 
 const ROLES: Record<Me["role"], string> = {
@@ -220,6 +221,8 @@ export function App() {
   const content =
     currentPage === "alerts" ? (
       <AlertsPage accessToken={session.accessToken} phone={me.data.role === "DRIVER"} onSignIn={session.signIn} />
+    ) : currentPage === "history" ? (
+      <HistoryPage token={session.accessToken} plan={me.data.plan} initial={window.history.state?.vehicleId} />
     ) : currentPage === "account" ? (
       <AccountPage accessToken={session.accessToken} name={me.data.name} onSignOut={session.signOut} />
     ) : currentPage === "users" ? (

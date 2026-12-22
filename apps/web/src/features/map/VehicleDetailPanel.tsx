@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StatusBadge } from "@fleetpulse/ui";
 import type { Role } from "../../model/user";
-import type { Page } from "../../shell/AppShell";
+import type { Navigate } from "../../shell/AppShell";
 import { engineText, type VehicleRow } from "../vehicles/vehicleRow";
 import { ShareDialog } from "./ShareDialog";
 
@@ -12,7 +12,7 @@ export interface VehicleDetailPanelProps {
   /** From GET /v1/me (FTW-180): gates the Share button of the dialog (FTW-181). */
   canShareLinks: boolean;
   accessToken: string;
-  onNavigate: (page: Page) => void;
+  onNavigate: Navigate;
   onClose: () => void;
 }
 
@@ -24,7 +24,6 @@ interface PanelAction {
 
 // Placeholders of the Figma summary menu; each one arrives with its own task.
 const ACTIONS: readonly PanelAction[] = [
-  { label: "History", hiddenForDriver: true },
   { label: "Alerts" },
   { label: "Statistics", hiddenForDriver: true },
 ];
@@ -72,6 +71,13 @@ export function VehicleDetailPanel({ row, role, canShareLinks, accessToken, onNa
           <li>
             <button type="button" className="fp-vehicle-panel__action" onClick={() => setSharing(true)}>
               Share
+            </button>
+          </li>
+        )}
+        {(role === "VEHICLE_OWNER" || role === "ACCOUNT_ADMIN") && (
+          <li>
+            <button type="button" className="fp-vehicle-panel__action" onClick={() => onNavigate("history", row.id)}>
+              History
             </button>
           </li>
         )}
