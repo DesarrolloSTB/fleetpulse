@@ -8,6 +8,7 @@ import com.fleetpulse.coreapi.domain.sos.VehicleSosContext;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -79,10 +80,12 @@ public class JdbcSosAdapter implements SosRepositoryPort {
     @Override
     @Transactional
     public SavedSos saveSos(UUID accountId, UUID vehicleId, @Nullable UUID clientId,
-                            double lat, double lon, Instant sentAt, Instant receivedAt) {
+                            @Nullable Double lat, @Nullable Double lon, @Nullable Instant positionAt,
+                            Instant sentAt, Instant receivedAt) {
         UUID alertId = UUID.randomUUID();
         UUID sosId = UUID.randomUUID();
-        String positionJson = "{\"lat\":" + lat + ",\"lon\":" + lon + "}";
+        String positionJson = lat == null || lon == null ? null
+                : "{\"lat\":" + lat + ",\"lon\":" + lon + ",\"at\":\"" + positionAt + "\"}";
 
         jdbc.sql("""
                 INSERT INTO alert (id, vehicle_id, type, value, started_at)
@@ -105,7 +108,7 @@ public class JdbcSosAdapter implements SosRepositoryPort {
                 .param("raisedAt", Timestamp.from(receivedAt))
                 .param("sentAt", Timestamp.from(sentAt))
                 .param("receivedAt", Timestamp.from(receivedAt))
-                .param("position", positionJson)
+                .param("position", positionJson, Types.VARCHAR)
                 .update();
 
         if (inserted == 0 && clientId != null) {
@@ -116,7 +119,7 @@ public class JdbcSosAdapter implements SosRepositoryPort {
         UUID ownerId = jdbc.sql("SELECT owner_id FROM vehicle WHERE id = :id")
                 .param("id", vehicleId).query(UUID.class).optional().orElse(null);
         return new SavedSos(new SosAlert(alertId, accountId, vehicleId, ownerId,
-                sentAt, sentAt, receivedAt, null, lat, lon, null, null), true, false, false);
+                sentAt, sentAt, receivedAt, null, lat, lon, positionAt, null, null), true, false, false);
     }
 
     @Override
@@ -211,12 +214,14 @@ public class JdbcSosAdapter implements SosRepositoryPort {
     private SosAlert mapAlert(ResultSet row, int index) throws SQLException {
         Double lat = null;
         Double lon = null;
+        Instant positionAt = null;
         String posJson = row.getString("position_json");
         if (posJson != null && !posJson.isBlank()) {
             JsonNode tree = JSON.readTree(posJson);
             if (tree.hasNonNull("lat") && tree.hasNonNull("lon")) {
                 lat = tree.get("lat").asDouble();
                 lon = tree.get("lon").asDouble();
+                positionAt = tree.hasNonNull("at") ? Instant.parse(tree.get("at").asString()) : null;
             }
         }
         Timestamp closed = row.getTimestamp("closed_at");
@@ -231,6 +236,7 @@ public class JdbcSosAdapter implements SosRepositoryPort {
                 closed == null ? null : closed.toInstant(),
                 lat,
                 lon,
+                positionAt,
                 row.getString("attend_note"),
                 row.getObject("attended_by", UUID.class));
     }

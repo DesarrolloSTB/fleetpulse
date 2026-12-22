@@ -7,6 +7,11 @@ spring:
   # Generated models carry no @JsonInclude: optional fields that are null stay out of the JSON.
   jackson:
     default-property-inclusion: non_null
+  # An SOS must not wait for the 60 s default when Redis is down (FTW-186).
+  data:
+    redis:
+      timeout: 2s
+      connect-timeout: 2s
   security:
     oauth2:
       resourceserver:

@@ -33,8 +33,8 @@ class AttendSosUseCaseTest {
     @Test
     void adminAttendsOpenAlertWithTrimmedNote() {
         when(sosRepo.findAdminUserId("admin", ACCOUNT)).thenReturn(Optional.of(ADMIN));
-        SosAlert open = new SosAlert(ALERT, ACCOUNT, VEHICLE, null, NOW, NOW, NOW, null, -0.2, -78.5, null, null);
-        SosAlert closed = new SosAlert(ALERT, ACCOUNT, VEHICLE, null, NOW, NOW, NOW, NOW, -0.2, -78.5, "Called driver", ADMIN);
+        SosAlert open = new SosAlert(ALERT, ACCOUNT, VEHICLE, null, NOW, NOW, NOW, null, -0.2, -78.5, NOW, null, null);
+        SosAlert closed = new SosAlert(ALERT, ACCOUNT, VEHICLE, null, NOW, NOW, NOW, NOW, -0.2, -78.5, NOW, "Called driver", ADMIN);
         when(sosRepo.findAlertInAccount(ACCOUNT, ALERT)).thenReturn(Optional.of(open));
         when(sosRepo.attendAlert(ACCOUNT, ALERT, ADMIN, "Called driver", NOW)).thenReturn(Optional.of(closed));
 
@@ -61,7 +61,7 @@ class AttendSosUseCaseTest {
                 .isInstanceOfSatisfying(SosRejectedException.class,
                         r -> assertThat(r.reason()).isEqualTo(SosRejectedException.Reason.ALERT_NOT_FOUND));
 
-        SosAlert alreadyClosed = new SosAlert(ALERT, ACCOUNT, VEHICLE, null, NOW, NOW, NOW, NOW, -0.2, -78.5, "Done", ADMIN);
+        SosAlert alreadyClosed = new SosAlert(ALERT, ACCOUNT, VEHICLE, null, NOW, NOW, NOW, NOW, -0.2, -78.5, NOW, "Done", ADMIN);
         when(sosRepo.findAlertInAccount(ACCOUNT, ALERT)).thenReturn(Optional.of(alreadyClosed));
         assertThatThrownBy(() -> useCase.attend("admin", ALERT, "Ok"))
                 .isInstanceOfSatisfying(SosRejectedException.class,

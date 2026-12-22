@@ -260,6 +260,11 @@ schemas:
       closedAt: { type: string, format: date-time, nullable: true }
       lat: { type: number, minimum: -90, maximum: 90, nullable: true }
       lon: { type: number, minimum: -180, maximum: 180, nullable: true }
+      positionAt:
+        type: string
+        format: date-time
+        nullable: true
+        description: When the position was recorded; it can be older than the SOS. Without lat and lon the position is unknown.
       note: { type: string, maxLength: 500, nullable: true }
       attendedBy: { type: string, format: uuid, nullable: true }
   PublicTrack:

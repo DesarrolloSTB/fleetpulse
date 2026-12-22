@@ -161,7 +161,7 @@ CREATE TABLE IF NOT EXISTS sos_event (
     raised_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    position JSONB NOT NULL,
+    position JSONB,
     published_at TIMESTAMPTZ,
     contact_notified_at TIMESTAMPTZ,
     attended_by UUID REFERENCES user_profile (id),

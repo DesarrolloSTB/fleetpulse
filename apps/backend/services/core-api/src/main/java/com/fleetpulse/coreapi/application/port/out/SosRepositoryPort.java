@@ -17,7 +17,7 @@ public interface SosRepositoryPort {
     Optional<SavedSos> findByClientId(UUID vehicleId, UUID clientId);
 
     SavedSos saveSos(UUID accountId, UUID vehicleId, @Nullable UUID clientId,
-                     double lat, double lon, Instant sentAt, Instant receivedAt);
+                     @Nullable Double lat, @Nullable Double lon, @Nullable Instant positionAt, Instant sentAt, Instant receivedAt);
 
     void markPublished(UUID alertId, Instant publishedAt);
 

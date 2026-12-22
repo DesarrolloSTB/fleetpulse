@@ -39,6 +39,7 @@ final class SosMapper {
                 .closedAt(alert.closedAt() == null ? null : alert.closedAt().atOffset(ZoneOffset.UTC))
                 .lat(alert.lat() == null ? null : BigDecimal.valueOf(alert.lat()))
                 .lon(alert.lon() == null ? null : BigDecimal.valueOf(alert.lon()))
+                .positionAt(alert.positionAt() == null ? null : alert.positionAt().atOffset(ZoneOffset.UTC))
                 .note(alert.note())
                 .attendedBy(alert.attendedBy());
     }
@@ -50,7 +51,7 @@ final class SosMapper {
                 ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorResponse(code, "Resource not found"));
             case SOS_NOT_ALLOWED, CONTACT_NOT_ALLOWED ->
                 ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorResponse(code, "Action not allowed"));
-            case POSITION_REQUIRED, INVALID_POSITION, NOTE_REQUIRED ->
+            case INVALID_POSITION, NOTE_REQUIRED ->
                 ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorResponse(code, "Invalid SOS request"));
             case ALREADY_ATTENDED ->
                 ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(code, "SOS already attended"));

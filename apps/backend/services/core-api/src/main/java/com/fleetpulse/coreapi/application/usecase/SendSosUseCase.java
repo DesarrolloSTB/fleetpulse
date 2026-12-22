@@ -1,7 +1,6 @@
 package com.fleetpulse.coreapi.application.usecase;
 
 import static com.fleetpulse.coreapi.application.usecase.SosRejectedException.Reason.INVALID_POSITION;
-import static com.fleetpulse.coreapi.application.usecase.SosRejectedException.Reason.POSITION_REQUIRED;
 import static com.fleetpulse.coreapi.application.usecase.SosRejectedException.Reason.SOS_NOT_ALLOWED;
 import static com.fleetpulse.coreapi.application.usecase.SosRejectedException.Reason.VEHICLE_NOT_FOUND;
 
@@ -17,11 +16,13 @@ import com.fleetpulse.coreapi.domain.sos.SendSosCommand;
 import com.fleetpulse.coreapi.domain.sos.SosAlert;
 import com.fleetpulse.coreapi.domain.sos.VehicleSosContext;
 import com.fleetpulse.coreapi.domain.tracking.VehicleShareLink;
+import com.fleetpulse.coreapi.domain.vehicle.LiveState;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Raises an SOS alert for a vehicle (FTW-186). */
 public class SendSosUseCase {
@@ -77,19 +78,26 @@ public class SendSosUseCase {
         Instant sentAt = (command.sentAt() == null || command.sentAt().isAfter(receivedAt.plus(MAX_CLOCK_SKEW)))
                 ? receivedAt
                 : command.sentAt();
-        double lat;
-        double lon;
-        if (command.lat() != null && command.lon() != null) {
-            lat = command.lat();
-            lon = command.lon();
-        } else {
-            var live = liveState.findLiveState(vehicleId, receivedAt)
-                    .orElseThrow(() -> new SosRejectedException(POSITION_REQUIRED));
-            lat = live.lat();
-            lon = live.lon();
+        if (command.lat() != null) {
+            return sosRepo.saveSos(context.accountId(), vehicleId, command.clientId(),
+                    command.lat(), command.lon(), sentAt, sentAt, receivedAt);
         }
+        // Without a position the SOS is still saved: positionAt tells how old the last known one is.
+        LiveState live = lastKnownState(vehicleId, receivedAt);
         return sosRepo.saveSos(context.accountId(), vehicleId, command.clientId(),
-                lat, lon, sentAt, receivedAt);
+                live == null ? null : live.lat(), live == null ? null : live.lon(),
+                live == null ? null : live.recordedAt(), sentAt, receivedAt);
+    }
+
+    private @Nullable LiveState lastKnownState(UUID vehicleId, Instant now) {
+        try {
+            return liveState.findLiveState(vehicleId, now).orElse(null);
+        } catch (RuntimeException ex) {
+            LOG.log(System.Logger.Level.WARNING,
+                    "SOS without position, live state unavailable vehicle=" + vehicleId
+                            + " cause=" + ex.getClass().getSimpleName());
+            return null;
+        }
     }
 
     public int publishPendingAlerts(int limit) {

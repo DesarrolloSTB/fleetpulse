@@ -12,6 +12,7 @@ import org.springframework.messaging.simp.SimpMessageSendingOperations;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MimeTypeUtils;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -55,17 +56,19 @@ class RedisChannelForwarder implements MessageListener {
         }
     }
 
+    /** A failed send reaches the caller, which logs it. */
     private void forwardToVehicleOwner(byte[] body) {
+        JsonNode tree;
         try {
-            JsonNode tree = JSON.readTree(body);
-            if (tree.hasNonNull("ownerId") && tree.hasNonNull("vehicleId")) {
-                String vehicleChannel = "vehicle." + tree.get("vehicleId").asString() + ".alerts";
-                stomp.send("/topic/" + vehicleChannel, MessageBuilder.withPayload(body)
-                        .setHeader(MessageHeaders.CONTENT_TYPE, MimeTypeUtils.APPLICATION_JSON)
-                        .build());
-            }
-        } catch (RuntimeException ignored) {
-            // Non-JSON or unrelated alert payload: account topic already received it.
+            tree = JSON.readTree(body);
+        } catch (JacksonException notJson) {
+            return; // The account topic already received it.
+        }
+        if (tree.hasNonNull("ownerId") && tree.hasNonNull("vehicleId")) {
+            stomp.send("/topic/vehicle." + tree.get("vehicleId").asString() + ".alerts",
+                    MessageBuilder.withPayload(body)
+                            .setHeader(MessageHeaders.CONTENT_TYPE, MimeTypeUtils.APPLICATION_JSON)
+                            .build());
         }
     }
 }
