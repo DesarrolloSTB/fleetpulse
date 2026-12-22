@@ -67,7 +67,7 @@ trackPositions:
   get:
     tags: [Public]
     operationId: getPublicTrackPositions
-    summary: Path travelled since the link or trip started
+    summary: "Not implemented yet: Path travelled since the link or trip started"
     security: []
     x-roles: [PUBLIC]
     responses:
@@ -84,7 +84,7 @@ trackRoute:
   get:
     tags: [Public]
     operationId: getPublicTrackRoute
-    summary: Planned route of the trip link
+    summary: "Not implemented yet: Planned route of the trip link"
     security: []
     x-roles: [PUBLIC]
     responses:

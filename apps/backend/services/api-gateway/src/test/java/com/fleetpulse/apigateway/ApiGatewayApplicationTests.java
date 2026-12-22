@@ -21,6 +21,8 @@ import com.fleetpulse.apigateway.ratelimit.RateLimitStore;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -317,6 +319,42 @@ class ApiGatewayApplicationTests {
                 org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of("http://localhost:5173"), values))
             .expectHeader().values("Access-Control-Allow-Credentials", values ->
                 org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of("true"), values));
+    }
+
+    @Test
+    void docsRedirectToThePage() {
+        client.get().uri("/api/docs").exchange()
+            .expectStatus().isEqualTo(HttpStatus.PERMANENT_REDIRECT)
+            .expectHeader().location("/api/docs/");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "", "init.js", "swagger-ui-bundle.js", "swagger-ui.css", "openapi.yaml", "components.yaml",
+        "paths/account.yaml", "paths/assistant.yaml", "paths/devices.yaml", "paths/public.yaml",
+        "paths/trips.yaml", "paths/vehicles.yaml"
+    })
+    void docsFilesArePublic(String file) {
+        client.get().uri("/api/docs/" + file).exchange()
+            .expectStatus().isOk()
+            .expectHeader().valueEquals("Cache-Control", "no-cache")
+            .expectHeader().exists(SecurityHeadersWebFilter.CSP)
+            .expectHeader().exists(SecurityHeadersWebFilter.HSTS)
+            .expectHeader().valueEquals(SecurityHeadersWebFilter.X_CONTENT_TYPE, "nosniff")
+            .expectHeader().valueEquals(SecurityHeadersWebFilter.X_FRAME, "DENY")
+            .expectHeader().exists(SecurityHeadersWebFilter.REFERRER)
+            .expectHeader().exists(SecurityHeadersWebFilter.PERMISSIONS);
+    }
+
+    @Test
+    void missingDocsFileReturnsNotFound() {
+        client.get().uri("/api/docs/paths/missing.yaml").exchange().expectStatus().isNotFound();
+    }
+
+    @Test
+    void docsOnlyAllowAnonymousReads() {
+        client.post().uri("/api/docs/init.js").exchange().expectStatus().isUnauthorized();
+        client.get().uri("/api/v1/me").exchange().expectStatus().isUnauthorized();
     }
 
     @Test

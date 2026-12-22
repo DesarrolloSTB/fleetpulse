@@ -8,6 +8,7 @@ import { fetchMe } from "./services/userService";
 import bellIcon from "./assets/bell.svg";
 import { AppShell, TopBar, menuFor, type Page } from "./shell/AppShell";
 import { PhoneShell } from "./shell/PhoneShell";
+import { usePage } from "./shell/usePage";
 import { AccountPage } from "./features/account/AccountPage";
 import { PaymentPending, SignupLayout } from "./features/signup/SignupPage";
 import { LiveMapPage } from "./features/map/LiveMapPage";
@@ -141,7 +142,7 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn }: VehiclesPagePr
 
 export function App() {
   const session = useSession();
-  const [page, setPage] = useState<Page>("map");
+  const [page, setPage] = usePage();
   // Role, plan and account status are read once after login (FTW-182).
   const me = useQuery({
     queryKey: ["me"],

@@ -2,10 +2,14 @@ package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.VehiclesApi;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.LinkVehiclePhone201Response;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.Position;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLink;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLinkInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
+import com.fleetpulse.coreapi.application.usecase.GetVehicleHistoryUseCase;
+import com.fleetpulse.coreapi.application.usecase.GetVehicleHistoryUseCase.HistoryRejected;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleUpdateInput;
 import com.fleetpulse.coreapi.application.usecase.LinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase;
@@ -18,6 +22,7 @@ import com.fleetpulse.coreapi.domain.tracking.VehicleShareLink;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleWithLiveState;
 import java.net.URI;
 import java.security.Principal;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
@@ -26,8 +31,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /** Vehicles of the contract: list (FTW-43), register (FTW-116), and update (FTW-192). */
 @RestController
@@ -42,6 +50,7 @@ class VehiclesController implements VehiclesApi {
 
     private final LinkVehiclePhoneUseCase phones;
     private final UnlinkVehiclePhoneUseCase phoneUnlinks;
+    private final GetVehicleHistoryUseCase history;
 
     VehiclesController(
             ListVisibleVehiclesUseCase listVisibleVehicles,
@@ -49,16 +58,55 @@ class VehiclesController implements VehiclesApi {
             UpdateVehicleUseCase updateVehicle,
             ManageVehicleShareLinksUseCase shareLinks,
             LinkVehiclePhoneUseCase phones,
-            UnlinkVehiclePhoneUseCase phoneUnlinks) {
+            UnlinkVehiclePhoneUseCase phoneUnlinks,
+            GetVehicleHistoryUseCase history) {
         this.listVisibleVehicles = listVisibleVehicles;
         this.registerVehicle = registerVehicle;
         this.updateVehicle = updateVehicle;
         this.shareLinks = shareLinks;
         this.phones = phones;
         this.phoneUnlinks = phoneUnlinks;
+        this.history = history;
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER')")
+    public ResponseEntity<List<Position>> getVehicleHistory(UUID vehicleId, OffsetDateTime from, OffsetDateTime to) {
+        var points = history.execute(CurrentUser.subject(), vehicleId, from.toInstant(), to.toInstant());
+        return ResponseEntity.ok(points.stream().map(p -> new Position(p.lat(), p.lon(),
+                p.recordedAt().atOffset(ZoneOffset.UTC)).speed(p.speed()).heading(p.heading())).toList());
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ErrorResponse> missingBound(MissingServletRequestParameterException error) throws Exception {
+        if (!List.of("from", "to").contains(error.getParameterName())) throw error;
+        return invalidRange();
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ErrorResponse> malformedBound(MethodArgumentTypeMismatchException error) {
+        if (!List.of("from", "to").contains(error.getName())) throw error;
+        return invalidRange();
+    }
+
+    private ResponseEntity<ErrorResponse> invalidRange() {
+        return ResponseEntity.badRequest().body(new ErrorResponse("INVALID_HISTORY_RANGE", "Invalid history range"));
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ErrorResponse> historyRejected(HistoryRejected error) {
+        String code = error.reason.name();
+        return switch (error.reason) {
+            case INVALID_HISTORY_RANGE -> invalidRange();
+            case HISTORY_RANGE_TOO_LARGE -> ResponseEntity.badRequest().body(new ErrorResponse(code, "Split the interval"));
+            case VEHICLE_NOT_FOUND -> vehicleNotFound();
+            case NO_ACCOUNT, HISTORY_FORBIDDEN, HISTORY_OUTSIDE_PLAN -> ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(new ErrorResponse(code, "You cannot read this history"));
+        };
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<List<Vehicle>> listVehicles() {
         return ResponseEntity.ok(listVisibleVehicles.execute(CurrentUser.subject()).stream()
                 .map(VehicleMapper::toVehicle)
@@ -66,6 +114,7 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<Vehicle> getVehicle(UUID vehicleId) {
         return listVisibleVehicles.findById(CurrentUser.subject(), vehicleId)
                 .map(VehicleMapper::toVehicle)
@@ -74,6 +123,7 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
     public ResponseEntity<Vehicle> createVehicle(VehicleInput vehicleInput) {
         String subject = CurrentUser.subject();
         var saved = registerVehicle.register(subject, VehicleMapper.toNewVehicle(vehicleInput));
@@ -83,9 +133,10 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
-    public ResponseEntity<Vehicle> updateVehicle(UUID vehicleId, VehicleInput vehicleInput) {
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<Vehicle> updateVehicle(UUID vehicleId, VehicleUpdateInput vehicleInput) {
         String subject = CurrentUser.subject();
-        var updated = updateVehicle.update(subject, vehicleId, VehicleMapper.toNewVehicle(vehicleInput));
+        var updated = updateVehicle.update(subject, vehicleId, VehicleMapper.toUpdatedVehicle(vehicleInput));
         log.info("Vehicle updated user={} vehicle={}", subject, updated.id());
         return ResponseEntity.ok(VehicleMapper.toVehicle(new VehicleWithLiveState(updated, null)));
     }
@@ -104,10 +155,12 @@ class VehiclesController implements VehiclesApi {
                     "No paid slot left for another vehicle; change the plan or increase paid vehicles");
             case PLATE_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The plate is already registered");
             case IMEI_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The IMEI is already registered");
+            case WATCH_NEEDS_GPS -> error(HttpStatus.BAD_REQUEST, rejection, "Watch requires a GT06 device");
         };
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<LinkVehiclePhone201Response> linkVehiclePhone(UUID vehicleId) {
         var credential = phones.link(CurrentUser.subject(), vehicleId).orElseThrow(VehicleNotFoundException::new);
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
@@ -115,6 +168,7 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<Void> unlinkVehiclePhone(UUID vehicleId) {
         String subject = CurrentUser.subject();
         if (!phoneUnlinks.unlink(subject, vehicleId)) {
@@ -125,6 +179,7 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<List<ShareLink>> listVehicleShareLinks(UUID vehicleId) {
         List<ShareLink> links = shareLinks.list(CurrentUser.subject(), vehicleId).stream()
                 .map(VehiclesController::toShareLink)
@@ -133,6 +188,7 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<ShareLink> createVehicleShareLink(UUID vehicleId, ShareLinkInput shareLinkInput) {
         String subject = CurrentUser.subject();
         VehicleShareLink created = shareLinks.create(subject, vehicleId, shareLinkInput.getExpiresAt().toInstant());
@@ -141,6 +197,7 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<Void> revokeVehicleShareLink(UUID vehicleId, UUID linkId) {
         String subject = CurrentUser.subject();
         shareLinks.revoke(subject, vehicleId, linkId);

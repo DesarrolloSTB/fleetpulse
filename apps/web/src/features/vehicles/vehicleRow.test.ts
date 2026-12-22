@@ -39,7 +39,20 @@ describe("toVehicleRow", () => {
     expect(row.status).toBe("parked");
   });
 
-  it("shows Offline when the vehicle has no signal", () => {
+  it("keeps the coordinates and formats each stopped vehicle time separately", () => {
+    const live = { lat: -2, lon: -78, recordedAt: "2026-12-01T10:00:00Z", stoppedAt: "2026-12-02T15:15:00Z" };
+    const row = toVehicleRow({ ...base, live: { ...live, status: "TRACKING_STOPPED" } }, "en-US");
+    const format = new Intl.DateTimeFormat("en-US", { dateStyle: "short", timeStyle: "short" });
+    expect(row).toMatchObject({ status: "stopped", position: [-2, -78],
+      stoppedAt: format.format(new Date(live.stoppedAt)), lastPosition: format.format(new Date(live.recordedAt)) });
+  });
+
+  it("uses the no signal badge for an unknown status", () => {
+    const live = { lat: 0, lon: 0, recordedAt: "2026-12-01T10:00:00Z", status: "FUTURE_STATUS" };
+    expect(toVehicleRow({ ...base, live } as Vehicle).status).toBe("offline");
+  });
+
+  it("shows No signal when the vehicle has no signal", () => {
     const row = toVehicleRow({ ...base, live: { status: "NO_SIGNAL", lat: 0, lon: 0, recordedAt: "2026-12-01T10:00:00Z" } });
     expect(row.status).toBe("offline");
     expect(row.speed).toBe("—");

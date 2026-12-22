@@ -7,7 +7,7 @@
 # 3. Installs /usr/local/bin/fleetpulse-sync and a systemd timer that runs it
 #    every 5 minutes: pull the branch, rebuild .env from SSM, log in to Docker
 #    Hub when a token is set, `docker compose pull` and `up -d`. That is the whole deploy path.
-# 4. Creates the `keycloak` database and the schema on RDS (idempotent).
+# 4. Creates the `keycloak` and `n8n` databases and the schema on RDS (idempotent).
 #
 # No secret is written here: everything comes from SSM at run time.
 set -euo pipefail
@@ -49,12 +49,14 @@ git reset --quiet --hard FETCH_HEAD
 # Every /fleetpulse/<env>/env/<NAME> parameter becomes NAME=value.
 aws ssm get-parameters-by-path --region "$FP_REGION" --path "/fleetpulse/$FP_ENV/env/" \
   --with-decryption --query 'Parameters[].[Name,Value]' --output text \
-  | awk -F'\t' '{ n = $1; sub(".*/", "", n); print n "=" $2 }' > "$ENV_FILE.new"
+  | awk -F'\t' '{ n = $1; sub(".*/", "", n); if (n == "SENTRY_DSN" && $2 == "REPLACE_ME") $2 = ""; print n "=" $2 }' > "$ENV_FILE.new"
 chmod 600 "$ENV_FILE.new"
 mv "$ENV_FILE.new" "$ENV_FILE"
 
-if grep -q "=$PLACEHOLDER$" "$ENV_FILE"; then
-  echo "fleetpulse-sync: $(grep "=$PLACEHOLDER$" "$ENV_FILE" | cut -d= -f1 | tr '\n' ' ')still $PLACEHOLDER in SSM; not starting the stack."
+# n8n starts without the email settings; every other placeholder stops the stack.
+PENDING=$(grep "=$PLACEHOLDER$" "$ENV_FILE" | cut -d= -f1 | grep -vE '^(SMTP|ALERT_EMAIL)_' | tr '\n' ' ' || true)
+if [ -n "$PENDING" ]; then
+  echo "fleetpulse-sync: $${PENDING}still $PLACEHOLDER in SSM; not starting the stack."
   exit 0
 fi
 
@@ -87,6 +89,11 @@ if [ ! -f /opt/fleetpulse/.db-ready ]; then
     < "$REPO/infra/db/postgres/schema.sql"
   touch /opt/fleetpulse/.db-ready
 fi
+
+# FTW-66: n8n keeps its flows in its own database. Outside .db-ready, so running replicas get it too.
+echo "SELECT 'CREATE DATABASE n8n' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'n8n')\gexec" \
+  | docker run --rm -i -e PGPASSWORD="$POSTGRES_PASSWORD" postgres:16-alpine \
+      psql -h "$DB_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1
 
 # Render Keycloak realm import file with resolved SSM values: Keycloak 26 does not
 # expand $${env.*} placeholders on its own during --import-realm.
@@ -129,7 +136,9 @@ if [ ! -f /opt/fleetpulse/.keycloak-clients-synced ]; then
       -s "attributes.\"post.logout.redirect.uris\"=\"http://localhost:5173/*##https://$PUBLIC_HOSTNAME/*\""
     $KCADM update "clients/$BE_ID" -r fleetpulse -s "secret=$KEYCLOAK_BACKEND_SECRET"
     $KCADM update "clients/$APP_ID" -r fleetpulse \
-      -s "redirectUris=[\"tauri://localhost\",\"tauri://localhost/callback\",\"http://tauri.localhost/callback\",\"http://localhost:1420/callback\",\"fleetpulse://auth/callback\",\"https://$PUBLIC_HOSTNAME/callback\"]"
+      -s "redirectUris=[\"tauri://localhost\",\"tauri://localhost/callback\",\"https://app.fleetpulse.systems/callback\",\"http://tauri.localhost/callback\",\"http://localhost:1420/callback\",\"fleetpulse://auth/callback\",\"https://$PUBLIC_HOSTNAME/callback\"]" \
+      -s "webOrigins=[\"tauri://localhost\",\"https://app.fleetpulse.systems\",\"http://tauri.localhost\",\"http://localhost:1420\"]" \
+      -s "attributes.\"post.logout.redirect.uris\"=\"https://app.fleetpulse.systems/*##http://tauri.localhost/*##tauri://localhost/*##http://localhost:1420/*\""
     touch /opt/fleetpulse/.keycloak-clients-synced
   fi
 fi

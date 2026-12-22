@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
+import com.fleetpulse.coreapi.support.AccessRecords;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
 import java.io.IOException;
@@ -60,7 +61,7 @@ class UserManagementTests {
     private static GenericContainer<?> keycloak() {
         try {
             String realm = Files.readString(Path.of(System.getProperty("fleetpulse.realm-file")))
-                    .replace("${env.KEYCLOAK_BACKEND_SECRET}", SECRET)
+                    .replace("${KEYCLOAK_BACKEND_SECRET}", SECRET)
                     .replace("${env.PUBLIC_HOSTNAME:localhost}", "localhost");
             return new GenericContainer<>("quay.io/keycloak/keycloak:26.0.8")
                     .withCopyToContainer(Transferable.of(realm), "/opt/keycloak/data/import/fleetpulse.json")
@@ -138,10 +139,12 @@ class UserManagementTests {
         String url = PATH + "/" + fixtures.driverA;
         var other = as("admin-b", "ACCOUNT_ADMIN");
         String driver = body("driver@example.org", "DRIVER", false, fixtures.vehicleB1);
+        var before = AccessRecords.read(jdbc);
         mvc.perform(get(url).with(other)).andExpect(status().isNotFound());
         mvc.perform(put(url).with(other).contentType(MediaType.APPLICATION_JSON).content(driver)).andExpect(status().isNotFound());
         mvc.perform(delete(url).with(other)).andExpect(status().isNotFound());
         mvc.perform(post(url + "/reset-password").with(other)).andExpect(status().isNotFound());
+        assertThat(AccessRecords.read(jdbc)).isEqualTo(before);
         mvc.perform(delete(PATH + "/" + fixtures.adminA).with(admin())).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("MAIN_ADMIN_PROTECTED"));
         mvc.perform(put(url).with(admin()).contentType(MediaType.APPLICATION_JSON).content(driver))

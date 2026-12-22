@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Client } from "@stomp/stompjs";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Vehicle } from "../../model/vehicle";
@@ -22,7 +22,10 @@ export const POLL_MILLIS = 15_000;
 function applyPosition(vehicles: Vehicle[] | undefined, message: PositionMessage): Vehicle[] | undefined {
   return vehicles?.map((vehicle) => {
     if (vehicle.id !== message.vehicleId) return vehicle;
-    const online = message.online ?? true;
+    // A position from before the stop, or sent again, does not start the tracking (FTW-224).
+    const stoppedAt = vehicle.live?.stoppedAt;
+    const beforeStop = !!stoppedAt && Date.parse(message.time) <= Date.parse(stoppedAt);
+    const online = !beforeStop && (message.online ?? true);
     // A device that does not report the engine must not erase the state already known.
     const ignition = message.ignition ?? vehicle.live?.ignition;
     // Same rule as core-api (FTW-195). A late position says nothing about now: keep the status.
@@ -37,6 +40,7 @@ function applyPosition(vehicles: Vehicle[] | undefined, message: PositionMessage
         status,
         recordedAt: message.time,
         ignition,
+        ...(!online && stoppedAt && { stoppedAt }),
       },
     };
   });
@@ -47,12 +51,19 @@ export function useLivePositions(accessToken: string, vehicleIds: string[]): boo
   const queryClient = useQueryClient();
   const [connected, setConnected] = useState(false);
   const ids = vehicleIds.join(",");
+  // Keycloak renews the token every few minutes: the open socket stays, only a new connection needs it (FTW-217).
+  const token = useRef(accessToken);
+  useEffect(() => {
+    token.current = accessToken;
+  }, [accessToken]);
 
   useEffect(() => {
     if (ids === "") return;
     const client = new Client({
       brokerURL: liveUrl(),
-      connectHeaders: { Authorization: `Bearer ${accessToken}` },
+      beforeConnect: () => {
+        client.connectHeaders = { Authorization: `Bearer ${token.current}` };
+      },
       heartbeatIncoming: 10_000,
       heartbeatOutgoing: 10_000,
       reconnectDelay: 5_000,
@@ -74,7 +85,7 @@ export function useLivePositions(accessToken: string, vehicleIds: string[]): boo
       setConnected(false);
       void client.deactivate();
     };
-  }, [accessToken, ids, queryClient]);
+  }, [ids, queryClient]);
 
   // Also with the socket open: a vehicle that stops reporting sends no message (FTW-195).
   useEffect(() => {

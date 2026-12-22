@@ -9,6 +9,7 @@ import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.RedisFixtures;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -85,6 +86,8 @@ class VehicleApiEndToEndTests {
                 .andExpect(jsonPath("$[0].id").value(fixtures.vehicleA1.toString()))
                 .andExpect(jsonPath("$[0].plate").value("A-001"))
                 .andExpect(jsonPath("$[0].model").value("Hilux"))
+                .andExpect(jsonPath("$[0].watch").value(false))
+                .andExpect(jsonPath("$[0].speedLimit").isNumber())
                 .andExpect(jsonPath("$[0].driverId").value(fixtures.driverA.toString()))
                 .andExpect(jsonPath("$[0].device.imei").value("350000000000001"))
                 .andExpect(jsonPath("$[0].device.type").value("PHONE"))
@@ -93,6 +96,7 @@ class VehicleApiEndToEndTests {
                 .andExpect(jsonPath("$[0].live.speed").value(47.2))
                 .andExpect(jsonPath("$[0].live.online").value(true))
                 .andExpect(jsonPath("$[0].live.status").value("ONLINE"))
+                .andExpect(jsonPath("$[0].live.stoppedAt").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$[0].live.ignition").value(true))
                 .andExpect(jsonPath("$[1].plate").value("A-002"))
                 .andExpect(jsonPath("$[1].device.installationStatus").value("PENDING"))
@@ -143,7 +147,8 @@ class VehicleApiEndToEndTests {
     /** Calls the endpoint with a token whose subject is the given Keycloak user id. */
     private ResultActions getVehiclesAs(String subject) throws Exception {
         when(decoder.decode("e2e-token")).thenReturn(Jwt.withTokenValue("e2e-token")
-                .header("alg", "RS256").subject(subject).build());
+                .header("alg", "RS256").subject(subject)
+                .claim("realm_access", Map.of("roles", List.of(subject.equals("driver-a") ? "DRIVER" : "ACCOUNT_ADMIN"))).build());
         return mvc.perform(get("/api/v1/vehicles").header("Authorization", "Bearer e2e-token"));
     }
 }

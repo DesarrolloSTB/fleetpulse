@@ -5,6 +5,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -47,7 +49,8 @@ class MeAndPlansTests {
     @Test
     void returnsAuthenticatedUserProfile() throws Exception {
         when(decoder.decode("driver-token")).thenReturn(Jwt.withTokenValue("driver-token")
-                .header("alg", "RS256").subject("driver-sub").build());
+                .header("alg", "RS256").subject("driver-sub")
+                .claim("realm_access", Map.of("roles", List.of("DRIVER"))).build());
 
         mvc.perform(get("/api/v1/me").header("Authorization", "Bearer driver-token"))
                 .andExpect(status().isOk())
@@ -62,7 +65,8 @@ class MeAndPlansTests {
     @Test
     void returns404WhenUserProfileDoesNotExist() throws Exception {
         when(decoder.decode("unknown-token")).thenReturn(Jwt.withTokenValue("unknown-token")
-                .header("alg", "RS256").subject("unknown-sub").build());
+                .header("alg", "RS256").subject("unknown-sub")
+                .claim("realm_access", Map.of("roles", List.of("DRIVER"))).build());
 
         mvc.perform(get("/api/v1/me").header("Authorization", "Bearer unknown-token"))
                 .andExpect(status().isNotFound())

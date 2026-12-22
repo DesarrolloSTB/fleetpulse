@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: core-api
+  # The alert check (every 5 s) must not wait for a slow job, like sending events to n8n.
+  task:
+    scheduling:
+      pool:
+        size: 3
   # Generated models carry no @JsonInclude: optional fields that are null stay out of the JSON.
   jackson:
     default-property-inclusion: non_null
