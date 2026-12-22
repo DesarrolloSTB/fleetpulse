@@ -49,6 +49,9 @@ CREATE TABLE IF NOT EXISTS vehicle (
     model VARCHAR(100) NOT NULL,
     engine_state VARCHAR(20) NOT NULL CHECK (engine_state IN ('ON', 'OFF', 'BLOCKED')),
     doors_state VARCHAR(20) NOT NULL CHECK (doors_state IN ('LOCKED', 'UNLOCKED')),
+    watch BOOLEAN NOT NULL DEFAULT FALSE,
+    watch_armed BOOLEAN NOT NULL DEFAULT FALSE,
+    speed_limit SMALLINT CHECK (speed_limit BETWEEN 1 AND 200),
     UNIQUE (account_id, plate)
 );
 
@@ -217,6 +220,8 @@ CREATE INDEX IF NOT EXISTS idx_trip_vehicle_status ON trip (vehicle_id, status);
 CREATE INDEX IF NOT EXISTS idx_trip_customer ON trip (customer_id);
 CREATE INDEX IF NOT EXISTS idx_share_link_expires ON share_link (expires_at) WHERE revoked = FALSE;
 CREATE INDEX IF NOT EXISTS idx_alert_vehicle_open ON alert (vehicle_id, started_at DESC) WHERE closed_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uk_alert_open_watch_type ON alert (vehicle_id, type)
+    WHERE closed_at IS NULL AND type IN ('NO_SIGNAL', 'ENGINE_ON', 'OVER_SPEED');
 CREATE INDEX IF NOT EXISTS idx_sos_vehicle_raised ON sos_event (vehicle_id, raised_at DESC);
 CREATE INDEX IF NOT EXISTS idx_engine_request_vehicle ON engine_request (vehicle_id, status);
 CREATE INDEX IF NOT EXISTS idx_vehicle_command_vehicle_created ON vehicle_command (vehicle_id, created_at DESC);

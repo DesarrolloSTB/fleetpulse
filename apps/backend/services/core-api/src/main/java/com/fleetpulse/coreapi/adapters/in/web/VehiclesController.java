@@ -9,6 +9,7 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
 import com.fleetpulse.coreapi.application.usecase.GetVehicleHistoryUseCase;
 import com.fleetpulse.coreapi.application.usecase.GetVehicleHistoryUseCase.HistoryRejected;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleUpdateInput;
 import com.fleetpulse.coreapi.application.usecase.LinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase;
@@ -127,9 +128,9 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
-    public ResponseEntity<Vehicle> updateVehicle(UUID vehicleId, VehicleInput vehicleInput) {
+    public ResponseEntity<Vehicle> updateVehicle(UUID vehicleId, VehicleUpdateInput vehicleInput) {
         String subject = CurrentUser.subject();
-        var updated = updateVehicle.update(subject, vehicleId, VehicleMapper.toNewVehicle(vehicleInput));
+        var updated = updateVehicle.update(subject, vehicleId, VehicleMapper.toUpdatedVehicle(vehicleInput));
         log.info("Vehicle updated user={} vehicle={}", subject, updated.id());
         return ResponseEntity.ok(VehicleMapper.toVehicle(new VehicleWithLiveState(updated, null)));
     }
@@ -146,6 +147,7 @@ class VehiclesController implements VehiclesApi {
                     "The plan has no room for another vehicle; change the plan to add more");
             case PLATE_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The plate is already registered");
             case IMEI_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The IMEI is already registered");
+            case WATCH_NEEDS_GPS -> error(HttpStatus.BAD_REQUEST, rejection, "Watch requires a GT06 device");
         };
     }
 

@@ -29,7 +29,8 @@ public class JdbcVehicleCatalogAdapterTests {
         jdbc.sql("CREATE TABLE user_profile (id UUID, account_id INT, keycloak_id VARCHAR, role VARCHAR)").update();
         jdbc.sql("""
                 CREATE TABLE vehicle (id UUID, account_id INT, plate VARCHAR, type VARCHAR, model VARCHAR,
-                                      driver_id UUID, owner_id UUID)
+                                      driver_id UUID, owner_id UUID,
+                                      watch BOOLEAN, speed_limit SMALLINT)
                 """).update();
         jdbc.sql("""
                 CREATE TABLE gps_device (vehicle_id UUID, imei VARCHAR, type VARCHAR,
@@ -91,7 +92,7 @@ public class JdbcVehicleCatalogAdapterTests {
 
     private static void insertVehicle(JdbcClient jdbc, int account, String plate, UUID driver, UUID owner) {
         UUID id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO vehicle VALUES (?, ?, ?, 'TRUCK', 'Demo', ?, ?)")
+        jdbc.sql("INSERT INTO vehicle VALUES (?, ?, ?, 'TRUCK', 'Demo', ?, ?, FALSE, NULL)")
                 .param(id).param(account).param(plate).param(driver).param(owner).update();
         jdbc.sql("INSERT INTO gps_device VALUES (?, ?, 'PHONE', 'INSTALLED')")
                 .param(id).param(plate).update();

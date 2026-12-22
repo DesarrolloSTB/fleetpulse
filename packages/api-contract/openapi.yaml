@@ -22,7 +22,9 @@ tags:
   - name: Devices
     description: Position ingestion from trackers
   - name: Vehicles
-    description: Vehicles, live state, history, share links, SOS and alerts
+    description: Vehicles, live state, history, share links and SOS
+  - name: Alerts
+    description: No signal, speed and engine alerts of the vehicles
   - name: Account
     description: Subscription and users of the account
   - name: Trips
