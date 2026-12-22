@@ -31,17 +31,26 @@ public record Subscription(
                 stripeCustomerId, stripeSubscriptionId, eventAt);
     }
 
-    /** A checkout session is completed, carrying the plan and paid vehicle counts. */
+    /**
+     * A checkout session is completed, carrying the plan and paid vehicle counts. A late checkout
+     * still applies what was paid even when a newer event already changed the status (FTW-77
+     * review 5), but the event watermark never moves backwards and CANCELED stays terminal.
+     * Without a {@code subscriptionId} it only paid a difference: the overdue month is still owed, so
+     * GRACE and READ_ONLY stay.
+     */
     public Subscription checkoutCompleted(
             Plan newPlan, int newPhoneVehicles, int newGpsVehicles,
             String customerId, String subscriptionId, Instant eventAt) {
-        if (isStale(eventAt) || status == AccountStatus.CANCELED) {
+        if (status == AccountStatus.CANCELED) {
             return this;
         }
-        return with(newPlan, AccountStatus.ACTIVE, null, newPhoneVehicles, newGpsVehicles,
+        boolean stillOverdue = subscriptionId == null
+                && (status == AccountStatus.GRACE || status == AccountStatus.READ_ONLY);
+        return with(newPlan, stillOverdue ? status : AccountStatus.ACTIVE, stillOverdue ? graceUntil : null,
+                newPhoneVehicles, newGpsVehicles,
                 customerId != null ? customerId : stripeCustomerId,
                 subscriptionId != null ? subscriptionId : stripeSubscriptionId,
-                eventAt);
+                isStale(eventAt) ? lastEventAt : eventAt);
     }
 
     /** A monthly payment failed: only an ACTIVE account enters GRACE for 7 days. */
@@ -53,13 +62,10 @@ public record Subscription(
                 stripeCustomerId, stripeSubscriptionId, eventAt);
     }
 
-    /** Stripe deleted the subscription: terminal CANCELED. */
+    /** Stripe deleted the subscription: terminal CANCELED, even when the event arrives late. */
     public Subscription subscriptionDeleted(Instant eventAt) {
-        if (isStale(eventAt)) {
-            return this;
-        }
         return with(plan, AccountStatus.CANCELED, null, phoneVehicles, gpsVehicles,
-                stripeCustomerId, stripeSubscriptionId, eventAt);
+                stripeCustomerId, stripeSubscriptionId, isStale(eventAt) ? lastEventAt : eventAt);
     }
 
     /**

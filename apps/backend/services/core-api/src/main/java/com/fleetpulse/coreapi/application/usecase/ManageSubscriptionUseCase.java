@@ -3,6 +3,7 @@ package com.fleetpulse.coreapi.application.usecase;
 import static com.fleetpulse.coreapi.application.usecase.SubscriptionRejected.Reason.CANCELED;
 import static com.fleetpulse.coreapi.application.usecase.SubscriptionRejected.Reason.INVALID_VEHICLE_COUNT;
 import static com.fleetpulse.coreapi.application.usecase.SubscriptionRejected.Reason.NO_ACCOUNT;
+import static com.fleetpulse.coreapi.application.usecase.SubscriptionRejected.Reason.PAYMENT_IN_PROGRESS;
 import static com.fleetpulse.coreapi.application.usecase.SubscriptionRejected.Reason.PLAN_LIMIT_REACHED;
 
 import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
@@ -65,6 +66,12 @@ public class ManageSubscriptionUseCase {
         if (current.status() == AccountStatus.CANCELED) {
             throw new SubscriptionRejected(CANCELED);
         }
+        // The monthly payment failed: that invoice is paid, or the card changed, in the Stripe portal.
+        // Paying only the difference of an upgrade must not reopen the account.
+        if (current.stripeCustomerId() != null
+                && (current.status() == AccountStatus.GRACE || current.status() == AccountStatus.READ_ONLY)) {
+            return new Result(current, gateway.createPortalLink(current.stripeCustomerId()));
+        }
         Plan newPlan = change.plan() != null ? change.plan() : current.plan();
         int newPhone = change.phoneVehicles() != null ? change.phoneVehicles() : current.phoneVehicles();
         int newGps = change.gpsVehicles() != null ? change.gpsVehicles() : current.gpsVehicles();
@@ -95,13 +102,24 @@ public class ManageSubscriptionUseCase {
                     ? startCheckout.forChange(current.accountId(), current.stripeCustomerId(),
                             newPlan, newPhone, newGps, difference)
                     : startCheckout.forSubscription(current.accountId(), current.stripeCustomerId(),
-                            subscriptions.findAdminEmail(subject).orElse(null), newPlan, newPhone, newGps);
+                            subscriptions.findAdminEmail(subject).orElse(null), newPlan, newPhone, newGps,
+                            Math.max(0, newGps - current.gpsVehicles()));
             return new Result(current, url);
         }
         Subscription updated = new Subscription(current.accountId(), newPlan, current.status(),
                 current.graceUntil(), newPhone, newGps, current.stripeCustomerId(),
                 current.stripeSubscriptionId(), current.lastEventAt());
-        subscriptions.save(updated);
+        // Stripe is updated before the row is saved, on the locked row: if Stripe fails nothing is
+        // saved, and a payment event that arrived in the meantime is not overwritten.
+        subscriptions.applyLockedChange(current.accountId(), latest -> {
+            if (!latest.equals(current)) {
+                throw new SubscriptionRejected(PAYMENT_IN_PROGRESS);
+            }
+            if (current.stripeSubscriptionId() != null && !updated.equals(current)) {
+                gateway.updateSubscriptionItems(current.stripeSubscriptionId(), newPlan, newPhone, newGps);
+            }
+            return updated;
+        });
         return new Result(updated, null);
     }
 }

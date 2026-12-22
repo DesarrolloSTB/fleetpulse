@@ -54,7 +54,7 @@ class PaymentWebhookTests {
                     id UUID PRIMARY KEY, plan VARCHAR, status VARCHAR,
                     grace_until TIMESTAMP WITH TIME ZONE, gps_vehicles INT, phone_vehicles INT,
                     stripe_customer_id VARCHAR, stripe_subscription_id VARCHAR,
-                    last_event_at TIMESTAMP WITH TIME ZONE
+                    last_event_at TIMESTAMP WITH TIME ZONE, open_checkout_session_id VARCHAR
                 )
                 """).update();
         jdbc.sql("""
@@ -206,6 +206,37 @@ class PaymentWebhookTests {
     }
 
     @Test
+    void anUnpaidCheckoutAnswers204AndDoesNotActivateTheAccount() throws Exception {
+        // Review 7: only a paid checkout activates the account.
+        String payload = checkoutPayload(accountId, "evt_unpaid", "cs_unpaid", "unpaid");
+
+        mvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content(payload)
+                        .header("Stripe-Signature", sign(payload)))
+                .andExpect(status().isNoContent());
+
+        assertThat(jdbc.sql("SELECT status FROM account WHERE id = ?").param(accountId)
+                .query(String.class).single()).isEqualTo("PENDING_PAYMENT");
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM payment").query(Integer.class).single()).isZero();
+    }
+
+    @Test
+    void anUnsupportedEventTypeWithAValidSignatureAnswers204AndChangesNothing() throws Exception {
+        String payload = """
+                {"id":"evt_other","object":"event","api_version":"2024-06-20",
+                 "created":1766000000,"livemode":false,"type":"customer.created",
+                 "data":{"object":{}}}
+                """;
+
+        mvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content(payload)
+                        .header("Stripe-Signature", sign(payload)))
+                .andExpect(status().isNoContent());
+
+        assertThat(jdbc.sql("SELECT status FROM account WHERE id = ?").param(accountId)
+                .query(String.class).single()).isEqualTo("PENDING_PAYMENT");
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM payment").query(Integer.class).single()).isZero();
+    }
+
+    @Test
     void webhookIsPublicButOtherPaymentPathsStillNeedAToken() throws Exception {
         mvc.perform(post("/api/v1/webhooks/other").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
@@ -219,14 +250,20 @@ class PaymentWebhookTests {
     }
 
     private static String checkoutPayload(UUID accountId, String eventId, String sessionId) {
+        return checkoutPayload(accountId, eventId, sessionId, "paid");
+    }
+
+    private static String checkoutPayload(UUID accountId, String eventId, String sessionId,
+                                          String paymentStatus) {
         return """
                 {"id":"%s","object":"event","api_version":"2024-06-20",
                  "created":%d,"livemode":false,"type":"checkout.session.completed",
                  "data":{"object":{"id":"%s","object":"checkout.session","customer":"cus_1",
                    "subscription":"sub_1","amount_total":82400,"currency":"usd",
+                   "payment_status":"%s",
                    "metadata":{"accountId":"%s","plan":"FLEET",
                      "phoneVehicles":"2","gpsVehicles":"8"}}}}
-                """.formatted(eventId, CREATED, sessionId, accountId);
+                """.formatted(eventId, CREATED, sessionId, paymentStatus, accountId);
     }
 
     private static String invoicePayload(String eventId, String type, long created) {

@@ -2,9 +2,11 @@ package com.fleetpulse.coreapi.adapters.out.persistence;
 
 import com.fleetpulse.coreapi.application.port.out.SubscriptionPort;
 import com.fleetpulse.coreapi.domain.account.AccountStatus;
+import com.fleetpulse.coreapi.domain.account.PaymentNotification;
 import com.fleetpulse.coreapi.domain.account.PaymentRecord;
 import com.fleetpulse.coreapi.domain.account.Plan;
 import com.fleetpulse.coreapi.domain.account.Subscription;
+import java.math.BigDecimal;
 import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -12,6 +14,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -121,7 +124,22 @@ public class JdbcSubscriptionAdapter implements SubscriptionPort {
 
     @Override
     @Transactional
-    public boolean applyEvent(PaymentRecord payment, Subscription subscription) {
+    public boolean applyEvent(PaymentNotification event, Function<Subscription, Subscription> change) {
+        Optional<Subscription> resolved = resolve(event);
+        if (resolved.isEmpty()) {
+            return false;
+        }
+        UUID accountId = resolved.get().accountId();
+        // The row lock serializes concurrent events and the daily job: the change below runs on
+        // the latest committed state, never on a stale snapshot (FTW-77 review 5).
+        Subscription latest = findForUpdate(accountId).orElse(null);
+        if (latest == null) {
+            return false;
+        }
+        PaymentRecord payment = new PaymentRecord(accountId, event.eventId(),
+                event.amount() == null ? BigDecimal.ZERO : event.amount(),
+                event.currency() == null ? "USD" : event.currency(),
+                statusOf(event), paidAtOf(event));
         // WHERE NOT EXISTS keeps a repeated event id from inserting twice without aborting the transaction.
         int inserted = jdbc.sql("""
                 INSERT INTO payment (id, account_id, kind, amount, currency, gateway_id, status, paid_at)
@@ -129,7 +147,7 @@ public class JdbcSubscriptionAdapter implements SubscriptionPort {
                 WHERE NOT EXISTS (SELECT 1 FROM payment WHERE gateway_id = :eventId)
                 """)
                 .param("id", UUID.randomUUID())
-                .param("accountId", payment.accountId())
+                .param("accountId", accountId)
                 .param("amount", payment.amount())
                 .param("currency", payment.currency())
                 .param("eventId", payment.eventId())
@@ -139,8 +157,75 @@ public class JdbcSubscriptionAdapter implements SubscriptionPort {
         if (inserted == 0) {
             return false;
         }
-        save(subscription);
+        if (event.type() == PaymentNotification.Type.CHECKOUT_SESSION_COMPLETED) {
+            saveOpenCheckoutSession(accountId, null);
+        }
+        Subscription updated = change.apply(latest);
+        if (!updated.equals(latest)) {
+            save(updated);
+        }
         return true;
+    }
+
+    @Override
+    @Transactional
+    public boolean applyLockedChange(UUID accountId, Function<Subscription, Subscription> change) {
+        Subscription latest = findForUpdate(accountId).orElse(null);
+        if (latest == null) {
+            return false;
+        }
+        Subscription updated = change.apply(latest);
+        if (updated.equals(latest)) {
+            return false;
+        }
+        save(updated);
+        return true;
+    }
+
+    @Override
+    public Optional<String> findOpenCheckoutSession(UUID accountId) {
+        return jdbc.sql("SELECT open_checkout_session_id FROM account WHERE id = :id")
+                .param("id", accountId)
+                .query(String.class)
+                .optional();
+    }
+
+    @Override
+    public void saveOpenCheckoutSession(UUID accountId, String sessionId) {
+        jdbc.sql("UPDATE account SET open_checkout_session_id = :sessionId WHERE id = :id")
+                .param("sessionId", sessionId, Types.VARCHAR)
+                .param("id", accountId)
+                .update();
+    }
+
+    private Optional<Subscription> resolve(PaymentNotification event) {
+        if (event.accountId() != null) {
+            Optional<Subscription> byId = findById(event.accountId());
+            if (byId.isPresent()) {
+                return byId;
+            }
+        }
+        return findByStripeCustomerOrSubscription(event.stripeCustomerId(), event.stripeSubscriptionId());
+    }
+
+    private Optional<Subscription> findForUpdate(UUID accountId) {
+        return jdbc.sql(SELECT_SUBSCRIPTION + " WHERE a.id = :id FOR UPDATE")
+                .param("id", accountId)
+                .query(SubscriptionRow.class)
+                .optional()
+                .map(SubscriptionRow::toSubscription);
+    }
+
+    private static PaymentRecord.Status statusOf(PaymentNotification event) {
+        return switch (event.type()) {
+            case CHECKOUT_SESSION_COMPLETED, INVOICE_PAID -> PaymentRecord.Status.PAID;
+            case INVOICE_PAYMENT_FAILED -> PaymentRecord.Status.FAILED;
+            case CUSTOMER_SUBSCRIPTION_DELETED -> PaymentRecord.Status.PENDING;
+        };
+    }
+
+    private static Instant paidAtOf(PaymentNotification event) {
+        return statusOf(event) == PaymentRecord.Status.PAID ? event.createdAt() : null;
     }
 
     private static OffsetDateTime timestamp(Instant instant) {

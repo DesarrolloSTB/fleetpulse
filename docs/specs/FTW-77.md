@@ -119,6 +119,14 @@ Confluence 1.4, 2.1, 4.6, 7.1, 8.1.
 | `invoice.payment_failed` | `status = GRACE`, `grace_until = now + 7 days`, payment `FAILED` |
 | `customer.subscription.deleted` | `status = CANCELED`, `grace_until = null` |
 
+- The first invoice (`billing_reason = subscription_create`) is ignored: the checkout already
+  records that payment. Events of another subscription of the same customer change nothing.
+- In `GRACE` or `READ_ONLY`, `PUT /v1/account/subscription` returns the Stripe Customer Portal in
+  `checkoutUrl`, to pay the failed invoice or change the card. Activate the portal once in the
+  Stripe dashboard (test mode).
+- One checkout can be paid at a time per account: a new request expires the previous one, and
+  `409 PAYMENT_IN_PROGRESS` answers while a paid one waits for its webhook.
+
 A daily job:
 
 - moves `GRACE` accounts with `grace_until` in the past to `READ_ONLY` with a 30-day deadline

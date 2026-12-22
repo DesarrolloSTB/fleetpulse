@@ -5,7 +5,8 @@ import java.util.UUID;
 
 /**
  * What a checkout session must charge for (FTW-77). {@code amount} is the total in dollars for a
- * one-time charge; a subscription checkout builds its monthly and GPS line items from the plan.
+ * one-time charge; a subscription checkout builds its monthly items from the plan and charges
+ * {@code newGpsDevices} once.
  */
 public record CheckoutRequest(
         UUID accountId,
@@ -14,6 +15,7 @@ public record CheckoutRequest(
         Plan plan,
         int phoneVehicles,
         int gpsVehicles,
+        int newGpsDevices,
         BigDecimal amount,
         boolean subscription) {
 }

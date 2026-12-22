@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.usecase.PaymentGatewayException;
+import com.fleetpulse.coreapi.domain.account.Checkout;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,7 +53,7 @@ class SubscriptionApiTests {
                     id UUID PRIMARY KEY, name VARCHAR, plan VARCHAR, status VARCHAR,
                     grace_until TIMESTAMP WITH TIME ZONE, gps_vehicles INT, phone_vehicles INT,
                     stripe_customer_id VARCHAR, stripe_subscription_id VARCHAR,
-                    last_event_at TIMESTAMP WITH TIME ZONE
+                    last_event_at TIMESTAMP WITH TIME ZONE, open_checkout_session_id VARCHAR
                 )
                 """).update();
         jdbc.sql("""
@@ -71,7 +72,9 @@ class SubscriptionApiTests {
         seedAccount("FLEET", "ACTIVE", "admin-a", 2, 8);
         seedAccount("FLEET", "PENDING_PAYMENT", "pending-admin", 2, 8);
         seedAccount("FLEET", "READ_ONLY", "read-only-admin", 2, 8);
-        when(gateway.createCheckout(any())).thenReturn("https://checkout.stripe.test/session/1");
+        when(gateway.createPortalLink("cus-read-only-admin")).thenReturn("https://billing.stripe.test/portal");
+        when(gateway.createCheckout(any()))
+                .thenReturn(new Checkout("https://checkout.stripe.test/session/1", "cs_test_1"));
     }
 
     @Test
@@ -118,7 +121,7 @@ class SubscriptionApiTests {
     }
 
     @Test
-    void pendingPaymentAccountCanAskForANewCheckoutAndReadOnlyAccountCanPayForAnUpgrade()
+    void pendingPaymentAccountCanAskForANewCheckoutAndReadOnlyAccountCanPayInThePortal()
             throws Exception {
         mvc.perform(put(PATH).with(as("pending-admin", "ACCOUNT_ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
@@ -131,7 +134,7 @@ class SubscriptionApiTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("READ_ONLY"))
                 .andExpect(jsonPath("$.plan").value("FLEET"))
-                .andExpect(jsonPath("$.checkoutUrl").value("https://checkout.stripe.test/session/1"));
+                .andExpect(jsonPath("$.checkoutUrl").value("https://billing.stripe.test/portal"));
     }
 
     @Test

@@ -30,7 +30,8 @@ subscription:
     operationId: updateSubscription
     summary: Request a checkout, change the plan or paid vehicles, or cancel
     description: |
-      On PENDING_PAYMENT it creates a new Checkout Session. A higher plan or more paid vehicles
+      On PENDING_PAYMENT it creates a new Checkout Session. On GRACE or READ_ONLY checkoutUrl is
+      the Stripe portal, to pay the failed invoice; nothing else changes until it is paid. A higher plan or more paid vehicles
       returns a checkoutUrl to pay the difference. A lower plan is checked against the paid
       vehicles (409 if they do not fit). cancel=true cancels at period end.
     x-roles: [ACCOUNT_ADMIN]

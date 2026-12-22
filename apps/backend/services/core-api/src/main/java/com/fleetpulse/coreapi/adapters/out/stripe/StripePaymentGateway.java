@@ -3,6 +3,8 @@ package com.fleetpulse.coreapi.adapters.out.stripe;
 import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.usecase.PaymentGatewayException;
 import com.fleetpulse.coreapi.application.usecase.PaymentWebhookRejected;
+import com.fleetpulse.coreapi.application.usecase.SubscriptionRejected;
+import com.fleetpulse.coreapi.domain.account.Checkout;
 import com.fleetpulse.coreapi.domain.account.CheckoutRequest;
 import com.fleetpulse.coreapi.domain.account.PaymentNotification;
 import com.fleetpulse.coreapi.domain.account.Plan;
@@ -11,12 +13,14 @@ import com.stripe.exception.SignatureVerificationException;
 import com.stripe.exception.StripeException;
 import com.stripe.model.Event;
 import com.stripe.net.Webhook;
+import com.stripe.param.PriceCreateParams;
 import com.stripe.param.SubscriptionUpdateParams;
 import com.stripe.param.checkout.SessionCreateParams;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
@@ -37,11 +41,13 @@ class StripePaymentGateway implements PaymentGateway {
     }
 
     @Override
-    public String createCheckout(CheckoutRequest request) {
+    public Checkout createCheckout(CheckoutRequest request) {
         SessionCreateParams.Builder params = SessionCreateParams.builder()
                 .setMode(request.subscription()
                         ? SessionCreateParams.Mode.SUBSCRIPTION
                         : SessionCreateParams.Mode.PAYMENT)
+                // Cards confirm at once, so a completed session is always paid.
+                .addAllowedPaymentMethodType(SessionCreateParams.AllowedPaymentMethodType.CARD)
                 .setClientReferenceId(request.accountId().toString())
                 .setSuccessUrl(properties.successUrl())
                 .setCancelUrl(properties.cancelUrl())
@@ -55,14 +61,49 @@ class StripePaymentGateway implements PaymentGateway {
             params.setCustomerEmail(request.customerEmail());
         }
         if (request.subscription()) {
-            addSubscriptionLineItems(params, request.plan(), request.phoneVehicles(), request.gpsVehicles());
+            addSubscriptionLineItems(params, request);
         } else {
             params.addLineItem(lineItem("FleetPulse plan change difference", request.amount(), 1L, false));
         }
         try {
-            return client().checkout().sessions().create(params.build()).getUrl();
+            com.stripe.model.checkout.Session session = client().checkout().sessions().create(params.build());
+            return new Checkout(session.getUrl(), session.getId());
         } catch (StripeException e) {
             throw new PaymentGatewayException("Stripe checkout failed", e);
+        }
+    }
+
+    @Override
+    public String openCheckoutUrl(String sessionId) {
+        try {
+            com.stripe.model.checkout.Session session = client().checkout().sessions().retrieve(sessionId);
+            if ("complete".equals(session.getStatus())) {
+                // Paid, but its webhook has not arrived: another checkout would charge twice.
+                throw new SubscriptionRejected(SubscriptionRejected.Reason.PAYMENT_IN_PROGRESS);
+            }
+            return "open".equals(session.getStatus()) ? session.getUrl() : null;
+        } catch (StripeException e) {
+            throw new PaymentGatewayException("Stripe checkout lookup failed", e);
+        }
+    }
+
+    @Override
+    public void expireCheckout(String sessionId) {
+        try {
+            client().checkout().sessions().expire(sessionId);
+        } catch (StripeException e) {
+            throw new PaymentGatewayException("Stripe checkout expire failed", e);
+        }
+    }
+
+    @Override
+    public void cancelNow(String stripeSubscriptionId) {
+        try {
+            client().subscriptions().cancel(stripeSubscriptionId);
+        } catch (StripeException e) {
+            if (!"resource_missing".equals(e.getCode())) {
+                throw new PaymentGatewayException("Stripe subscription cancel failed", e);
+            }
         }
     }
 
@@ -91,7 +132,53 @@ class StripePaymentGateway implements PaymentGateway {
     }
 
     @Override
-    public PaymentNotification verifyWebhook(String payload, String signatureHeader) {
+    public void updateSubscriptionItems(String stripeSubscriptionId, Plan plan,
+                                        int phoneVehicles, int gpsVehicles) {
+        try {
+            StripeClient client = client();
+            com.stripe.model.Subscription subscription =
+                    client.subscriptions().retrieve(stripeSubscriptionId);
+            // One request replaces every item: Stripe refuses a subscription without items, and a
+            // failure half way would leave a wrong monthly charge. Never prorated: the difference
+            // was already paid in Checkout.
+            SubscriptionUpdateParams.Builder params = SubscriptionUpdateParams.builder()
+                    .setProrationBehavior(SubscriptionUpdateParams.ProrationBehavior.NONE);
+            for (com.stripe.model.SubscriptionItem item : subscription.getItems().getData()) {
+                params.addItem(SubscriptionUpdateParams.Item.builder()
+                        .setId(item.getId()).setDeleted(true).build());
+            }
+            if (phoneVehicles > 0) {
+                params.addItem(SubscriptionUpdateParams.Item.builder()
+                        .setPrice(recurringPrice(client, "FleetPulse phone vehicle", plan.phoneMonthlyPrice()))
+                        .setQuantity((long) phoneVehicles)
+                        .build());
+            }
+            if (gpsVehicles > 0) {
+                params.addItem(SubscriptionUpdateParams.Item.builder()
+                        .setPrice(recurringPrice(client, "FleetPulse GPS vehicle", plan.gpsMonthlyPrice()))
+                        .setQuantity((long) gpsVehicles)
+                        .build());
+            }
+            client.subscriptions().update(stripeSubscriptionId, params.build());
+        } catch (StripeException e) {
+            throw new PaymentGatewayException("Stripe subscription update failed", e);
+        }
+    }
+
+    private static String recurringPrice(StripeClient client, String name, BigDecimal dollars)
+            throws StripeException {
+        return client.prices().create(PriceCreateParams.builder()
+                .setCurrency("usd")
+                .setUnitAmount(toCents(dollars))
+                .setRecurring(PriceCreateParams.Recurring.builder()
+                        .setInterval(PriceCreateParams.Recurring.Interval.MONTH)
+                        .build())
+                .setProductData(PriceCreateParams.ProductData.builder().setName(name).build())
+                .build()).getId();
+    }
+
+    @Override
+    public Optional<PaymentNotification> verifyWebhook(String payload, String signatureHeader) {
         String secret = properties.webhookSecret();
         if (secret == null || secret.isBlank() || signatureHeader == null || signatureHeader.isBlank()) {
             throw new PaymentWebhookRejected(PaymentWebhookRejected.Reason.INVALID_SIGNATURE);
@@ -103,7 +190,9 @@ class StripePaymentGateway implements PaymentGateway {
             throw new PaymentWebhookRejected(PaymentWebhookRejected.Reason.INVALID_SIGNATURE, e);
         }
         try {
-            return toNotification(event);
+            // An event type FleetPulse does not use maps to null: the webhook answers 204 and
+            // changes nothing instead of making Stripe retry a 400 forever (FTW-77 review 6).
+            return Optional.ofNullable(toNotification(event));
         } catch (RuntimeException e) {
             throw new PaymentWebhookRejected(PaymentWebhookRejected.Reason.INVALID_EVENT, e);
         }
@@ -115,11 +204,24 @@ class StripePaymentGateway implements PaymentGateway {
             case "invoice.paid" -> PaymentNotification.Type.INVOICE_PAID;
             case "invoice.payment_failed" -> PaymentNotification.Type.INVOICE_PAYMENT_FAILED;
             case "customer.subscription.deleted" -> PaymentNotification.Type.CUSTOMER_SUBSCRIPTION_DELETED;
-            default -> throw new IllegalArgumentException("Unsupported Stripe event type");
+            default -> null;
         };
+        if (type == null) {
+            return null;
+        }
         String rawJson = event.getDataObjectDeserializer().getRawJson();
         JsonNode object = rawJson == null || rawJson.isBlank()
                 ? JSON.createObjectNode() : JSON.readTree(rawJson);
+        // Review 7: activate only when the checkout was actually paid; an unpaid
+        // checkout.session.completed is ignored like an unused event type.
+        if (type == PaymentNotification.Type.CHECKOUT_SESSION_COMPLETED
+                && !"paid".equals(string(object, "payment_status"))) {
+            return null;
+        }
+        // The first invoice belongs to the checkout, which already records that payment.
+        if ("subscription_create".equals(string(object, "billing_reason"))) {
+            return null;
+        }
         Instant createdAt = event.getCreated() == null
                 ? Instant.now() : Instant.ofEpochSecond(event.getCreated());
         String customerId = idOf(object.get("customer"));
@@ -201,13 +303,18 @@ class StripePaymentGateway implements PaymentGateway {
     }
 
     private static void addSubscriptionLineItems(
-            SessionCreateParams.Builder params, Plan plan, int phoneVehicles, int gpsVehicles) {
+            SessionCreateParams.Builder params, CheckoutRequest request) {
+        Plan plan = request.plan();
+        int phoneVehicles = request.phoneVehicles();
+        int gpsVehicles = request.gpsVehicles();
         if (phoneVehicles > 0) {
             params.addLineItem(lineItem("Phone vehicle plan", plan.phoneMonthlyPrice(), phoneVehicles, true));
         }
         if (gpsVehicles > 0) {
             params.addLineItem(lineItem("GPS vehicle plan", plan.gpsMonthlyPrice(), gpsVehicles, true));
-            params.addLineItem(lineItem("GPS device installed", Plan.GPS_DEVICE_PRICE, gpsVehicles, false));
+        }
+        if (request.newGpsDevices() > 0) {
+            params.addLineItem(lineItem("GPS device installed", Plan.GPS_DEVICE_PRICE, request.newGpsDevices(), false));
         }
     }
 
@@ -235,7 +342,8 @@ class StripePaymentGateway implements PaymentGateway {
         return dollars.setScale(2, RoundingMode.UNNECESSARY).movePointRight(2).longValueExact();
     }
 
-    private StripeClient client() {
+    /** Package-private so a test can point it at a local server. */
+    StripeClient client() {
         if (properties.secretKey() == null || properties.secretKey().isBlank()) {
             throw new PaymentGatewayException("STRIPE_SECRET_KEY is not configured");
         }
