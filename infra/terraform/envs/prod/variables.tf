@@ -40,13 +40,14 @@ variable "images" {
   description = "Moving tags pushed by .github/workflows/deploy.yml on every push to main. Backend images go to bnsampedro/fleetpulsebackend and the frontend apps to bnsampedro/fleetpulsefrontend."
   type        = map(string)
   default = {
-    CORE_API_IMAGE    = "docker.io/bnsampedro/fleetpulsebackend:core-api-prod"
-    GPS_GATEWAY_IMAGE = "docker.io/bnsampedro/fleetpulsebackend:gps-gateway-prod"
-    API_GATEWAY_IMAGE = "docker.io/bnsampedro/fleetpulsebackend:api-gateway-prod"
-    ASSISTANT_IMAGE   = "docker.io/bnsampedro/fleetpulsebackend:assistant-prod"
-    CMS_IMAGE         = "docker.io/bnsampedro/fleetpulsebackend:cms-prod"
-    FLEET_APP_IMAGE   = "docker.io/bnsampedro/fleetpulsefrontend:fleet-app-prod"
-    LANDING_IMAGE     = "docker.io/bnsampedro/fleetpulsefrontend:landing-app-prod"
+    CORE_API_IMAGE      = "docker.io/bnsampedro/fleetpulsebackend:core-api-prod"
+    GPS_GATEWAY_IMAGE   = "docker.io/bnsampedro/fleetpulsebackend:gps-gateway-prod"
+    API_GATEWAY_IMAGE   = "docker.io/bnsampedro/fleetpulsebackend:api-gateway-prod"
+    ASSISTANT_IMAGE     = "docker.io/bnsampedro/fleetpulsebackend:assistant-prod"
+    CMS_IMAGE           = "docker.io/bnsampedro/fleetpulsebackend:cms-prod"
+    FLEET_APP_IMAGE     = "docker.io/bnsampedro/fleetpulsefrontend:fleet-app-prod"
+    LANDING_IMAGE       = "docker.io/bnsampedro/fleetpulsefrontend:landing-app-prod"
+    CUSTOMER_PAGE_IMAGE = "docker.io/bnsampedro/fleetpulsefrontend:customer-app-prod"
   }
 }
 
