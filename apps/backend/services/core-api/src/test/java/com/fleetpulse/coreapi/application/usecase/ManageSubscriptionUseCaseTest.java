@@ -13,10 +13,13 @@ import static org.mockito.Mockito.when;
 import com.fleetpulse.coreapi.application.port.out.MainAdminPort;
 import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.port.out.SubscriptionPort;
+import com.fleetpulse.coreapi.application.port.out.UserDirectoryPort;
 import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
 import com.fleetpulse.coreapi.domain.account.AccountStatus;
 import com.fleetpulse.coreapi.domain.account.Plan;
 import com.fleetpulse.coreapi.domain.account.Subscription;
+import com.fleetpulse.coreapi.domain.user.ManagedRole;
+import com.fleetpulse.coreapi.domain.user.ManagedUser;
 import com.fleetpulse.coreapi.support.StubPaymentGateway;
 import java.util.List;
 import java.util.Optional;
@@ -32,10 +35,11 @@ class ManageSubscriptionUseCaseTest {
     private final SubscriptionPort subscriptions = mock();
     private final MainAdminPort mainAdmins = mock();
     private final VehicleRegistryPort registry = mock();
+    private final UserDirectoryPort users = mock();
     private final StubPaymentGateway gateway = new StubPaymentGateway();
     private final ManageSubscriptionUseCase useCase = new ManageSubscriptionUseCase(
             subscriptions, new StartCheckoutUseCase(gateway, subscriptions), gateway, registry,
-            new RequireMainAdminUseCase(mainAdmins));
+            users, new RequireMainAdminUseCase(mainAdmins));
     private final UUID accountId = UUID.randomUUID();
 
     @BeforeEach
@@ -208,7 +212,7 @@ class ManageSubscriptionUseCaseTest {
                 .when(failing).updateSubscriptionItems("sub_1", Plan.PERSONAL, 2, 1);
         ManageSubscriptionUseCase failingCase = new ManageSubscriptionUseCase(subscriptions,
                 new StartCheckoutUseCase(failing, subscriptions), failing, registry,
-                new RequireMainAdminUseCase(mainAdmins));
+                users, new RequireMainAdminUseCase(mainAdmins));
         Subscription smallFleet = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 1);
         when(subscriptions.findBySubject("small")).thenReturn(Optional.of(smallFleet));
         AtomicReference<Subscription> saved = lockedRowIs(smallFleet);
@@ -243,6 +247,59 @@ class ManageSubscriptionUseCaseTest {
         assertThat(gateway.expiredSessions).containsExactly("cs_old");
         assertThat(result.checkoutUrl()).isNotEqualTo("https://checkout.stripe.test/old");
         verify(subscriptions).saveOpenCheckoutSession(accountId, "cs_test_1");
+    }
+
+    @Test
+    void aFreeDowngradeExpiresTheOpenCheckoutOfThePreviousPlan() {
+        Subscription fleet = subscription(Plan.FLEET, AccountStatus.ACTIVE, 10, 0);
+        when(subscriptions.findBySubject("admin-a")).thenReturn(Optional.of(fleet));
+        when(subscriptions.findOpenCheckoutSession(accountId)).thenReturn(Optional.of("cs_11_vehicles"));
+        gateway.openSessions.put("cs_11_vehicles", "https://checkout.stripe.test/old");
+        AtomicReference<Subscription> saved = lockedRowIs(fleet);
+
+        useCase.update("admin-a", change(null, 1, null, false));
+
+        assertThat(gateway.expiredSessions).containsExactly("cs_11_vehicles");
+        assertThat(saved.get().phoneVehicles()).isEqualTo(1);
+    }
+
+    @Test
+    void personalIsRejectedWhileTheAccountHasOtherUsers() {
+        when(subscriptions.findBySubject("small"))
+                .thenReturn(Optional.of(subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 1)));
+        when(users.list(accountId)).thenReturn(List.of(
+                new ManagedUser(UUID.randomUUID(), "Main", "m@x.test", ManagedRole.ACCOUNT_ADMIN, false, List.of()),
+                new ManagedUser(UUID.randomUUID(), "Driver", "d@x.test", ManagedRole.DRIVER, false, List.of())));
+
+        assertThatThrownBy(() -> useCase.update("small", change(Plan.PERSONAL, null, null, false)))
+                .isInstanceOfSatisfying(SubscriptionRejected.class, rejected -> {
+                    assertThat(rejected.reason()).isEqualTo(SubscriptionRejected.Reason.REMOVE_USERS_FIRST);
+                    assertThat(rejected.details()).containsEntry("removeFirst", 1);
+                });
+        verify(subscriptions, never()).applyLockedChange(any(), any());
+    }
+
+    @Test
+    void gpsVehiclesCannotBecomePhoneVehiclesWhileTheyAreRegistered() {
+        when(subscriptions.findBySubject("admin-a"))
+                .thenReturn(Optional.of(subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 8)));
+        when(registry.countGpsByAccount(accountId, null)).thenReturn(8);
+
+        assertThatThrownBy(() -> useCase.update("admin-a", change(null, 10, 0, false)))
+                .isInstanceOfSatisfying(SubscriptionRejected.class, rejected -> {
+                    assertThat(rejected.reason()).isEqualTo(SubscriptionRejected.Reason.PLAN_LIMIT_REACHED);
+                    assertThat(rejected.details()).containsEntry("registeredGps", 8).containsEntry("removeFirst", 8);
+                });
+    }
+
+    @Test
+    void cancelWithoutAStripeSubscriptionIsRejectedInsteadOfDoingNothing() {
+        when(subscriptions.findBySubject("legacy")).thenReturn(Optional.of(
+                new Subscription(accountId, Plan.FLEET, AccountStatus.ACTIVE, null, 2, 8, null, null, null)));
+
+        assertThatThrownBy(() -> useCase.update("legacy", change(null, null, null, true)))
+                .isInstanceOfSatisfying(SubscriptionRejected.class, r -> assertThat(r.reason())
+                        .isEqualTo(SubscriptionRejected.Reason.NO_SUBSCRIPTION));
     }
 
     @Test

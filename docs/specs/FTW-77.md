@@ -71,8 +71,8 @@ Confluence 1.4, 2.1, 4.6, 7.1, 8.1.
   - Failed monthly payment: `GRACE` for 7 days, `READ_ONLY` for 30 days, then `CANCELED`. A
     payment in `GRACE` or `READ_ONLY` returns the account to `ACTIVE`.
   - Daily job that moves accounts through `GRACE`, `READ_ONLY` and `CANCELED`.
-  - Only the main admin pays and changes the plan. Today the endpoints authorize
-    `ACCOUNT_ADMIN`; the main-admin wiring belongs to FTW-201.
+  - Only the main admin pays and changes the plan. A second admin gets
+    `403 MAIN_ADMIN_REQUIRED` (check from FTW-201).
 - **Out of scope:**
   - The n8n installation order (FTW-74).
   - Archived vehicles (FTW-203).
@@ -126,6 +126,12 @@ Confluence 1.4, 2.1, 4.6, 7.1, 8.1.
   Stripe dashboard (test mode).
 - One checkout can be paid at a time per account: a new request expires the previous one, and
   `409 PAYMENT_IN_PROGRESS` answers while a paid one waits for its webhook.
+- A free change (lower plan or fewer vehicles) also expires the open checkout: its price was for
+  the previous plan.
+- A GPS vehicle (any device but `PHONE`) needs a paid GPS slot, when it is added and when a phone
+  vehicle changes to GPS (`402 PLAN_LIMIT_REACHED` with `maxGpsVehicles`). A phone may use a GPS slot.
+- `409 REMOVE_USERS_FIRST`: Personal has one user, so the others are deleted before that change.
+- `409 NO_SUBSCRIPTION`: `cancel: true` on an account that never paid through Stripe.
 
 A daily job:
 
@@ -206,8 +212,6 @@ Test case IDs from 8.1 covered by this task: TC-US01-03, TC-US01-04, TC-US18-02 
 ## 8. Risks and open points
 
 - Jira says `/webhooks/stripe`; the contract says `/v1/webhooks/payments`. The contract wins.
-- Only the main admin should pay and change the plan. Today the endpoints authorize
-  `ACCOUNT_ADMIN` in one place; the main-admin check comes with FTW-201.
 - SIM deactivation email on `CANCELED`: no mail port exists in core-api; open question in the
   handoff.
 - The webhook must be reachable from the internet: in QA and PROD through the gateway; locally

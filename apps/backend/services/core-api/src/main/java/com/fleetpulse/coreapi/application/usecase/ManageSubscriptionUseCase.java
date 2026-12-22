@@ -3,11 +3,14 @@ package com.fleetpulse.coreapi.application.usecase;
 import static com.fleetpulse.coreapi.application.usecase.SubscriptionRejected.Reason.CANCELED;
 import static com.fleetpulse.coreapi.application.usecase.SubscriptionRejected.Reason.INVALID_VEHICLE_COUNT;
 import static com.fleetpulse.coreapi.application.usecase.SubscriptionRejected.Reason.NO_ACCOUNT;
+import static com.fleetpulse.coreapi.application.usecase.SubscriptionRejected.Reason.NO_SUBSCRIPTION;
 import static com.fleetpulse.coreapi.application.usecase.SubscriptionRejected.Reason.PAYMENT_IN_PROGRESS;
 import static com.fleetpulse.coreapi.application.usecase.SubscriptionRejected.Reason.PLAN_LIMIT_REACHED;
+import static com.fleetpulse.coreapi.application.usecase.SubscriptionRejected.Reason.REMOVE_USERS_FIRST;
 
 import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.port.out.SubscriptionPort;
+import com.fleetpulse.coreapi.application.port.out.UserDirectoryPort;
 import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
 import com.fleetpulse.coreapi.domain.account.AccountStatus;
 import com.fleetpulse.coreapi.domain.account.Plan;
@@ -25,15 +28,18 @@ public class ManageSubscriptionUseCase {
     private final StartCheckoutUseCase startCheckout;
     private final PaymentGateway gateway;
     private final VehicleRegistryPort registry;
+    private final UserDirectoryPort users;
     private final RequireMainAdminUseCase requireMainAdmin;
 
     public ManageSubscriptionUseCase(SubscriptionPort subscriptions, StartCheckoutUseCase startCheckout,
                                      PaymentGateway gateway, VehicleRegistryPort registry,
+                                     UserDirectoryPort users,
                                      RequireMainAdminUseCase requireMainAdmin) {
         this.subscriptions = subscriptions;
         this.startCheckout = startCheckout;
         this.gateway = gateway;
         this.registry = registry;
+        this.users = users;
         this.requireMainAdmin = requireMainAdmin;
     }
 
@@ -51,10 +57,14 @@ public class ManageSubscriptionUseCase {
 
     public Result update(String subject, Change change) {
         Subscription current = get(subject);
+        if (current.status() == AccountStatus.CANCELED) {
+            throw new SubscriptionRejected(CANCELED);
+        }
         if (change.cancel()) {
-            if (current.stripeSubscriptionId() != null) {
-                gateway.cancelAtPeriodEnd(current.stripeSubscriptionId());
+            if (current.stripeSubscriptionId() == null) {
+                throw new SubscriptionRejected(NO_SUBSCRIPTION);
             }
+            gateway.cancelAtPeriodEnd(current.stripeSubscriptionId());
             return new Result(current, null);
         }
         if (current.status() == AccountStatus.PENDING_PAYMENT) {
@@ -62,9 +72,6 @@ public class ManageSubscriptionUseCase {
                     subscriptions.findAdminEmail(subject).orElse(null),
                     current.plan(), current.phoneVehicles(), current.gpsVehicles());
             return new Result(current, url);
-        }
-        if (current.status() == AccountStatus.CANCELED) {
-            throw new SubscriptionRejected(CANCELED);
         }
         // The monthly payment failed: that invoice is paid, or the card changed, in the Stripe portal.
         // Paying only the difference of an upgrade must not reopen the account.
@@ -94,6 +101,18 @@ public class ManageSubscriptionUseCase {
                     "vehicles", total,
                     "removeFirst", registered - total));
         }
+        int registeredGps = registry.countGpsByAccount(current.accountId(), null);
+        if (newGps < registeredGps) {
+            throw new SubscriptionRejected(PLAN_LIMIT_REACHED, Map.of(
+                    "registeredGps", registeredGps,
+                    "gpsVehicles", newGps,
+                    "removeFirst", registeredGps - newGps));
+        }
+        // The plan would hide the user screens, so these users would keep an access nobody can remove.
+        int otherUsers = newPlan.allowsUserManagement() ? 0 : users.list(current.accountId()).size() - 1;
+        if (otherUsers > 0) {
+            throw new SubscriptionRejected(REMOVE_USERS_FIRST, Map.of("removeFirst", otherUsers));
+        }
         BigDecimal difference = current.differenceTo(newPlan, newPhone, newGps);
         if (difference.signum() > 0) {
             // Review 4: an account from before Stripe has no subscription to differ against; it
@@ -109,6 +128,9 @@ public class ManageSubscriptionUseCase {
         Subscription updated = new Subscription(current.accountId(), newPlan, current.status(),
                 current.graceUntil(), newPhone, newGps, current.stripeCustomerId(),
                 current.stripeSubscriptionId(), current.lastEventAt());
+        if (!updated.equals(current)) {
+            startCheckout.expireOpen(current.accountId());
+        }
         // Stripe is updated before the row is saved, on the locked row: if Stripe fails nothing is
         // saved, and a payment event that arrived in the meantime is not overwritten.
         subscriptions.applyLockedChange(current.accountId(), latest -> {

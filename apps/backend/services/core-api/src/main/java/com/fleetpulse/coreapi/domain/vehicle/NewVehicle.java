@@ -22,6 +22,11 @@ public record NewVehicle(
         return imei != null;
     }
 
+    /** True for a GPS device: it needs a paid GPS slot, a phone does not. */
+    public boolean isGps() {
+        return !"PHONE".equals(deviceType);
+    }
+
     /** A vehicle without IMEI waits for installation; entering an IMEI marks it installed. */
     public String installationStatus() {
         return hasImei() ? "INSTALLED" : "PENDING";

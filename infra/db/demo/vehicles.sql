@@ -1,8 +1,8 @@
 -- FTW-43 synthetic fixtures. Pass demo_subject with psql -v.
 BEGIN;
 
-INSERT INTO account (id, name, plan, status)
-VALUES ('f4300000-0000-4000-8000-000000000001', 'FleetPulse Demo', 'FLEET', 'ACTIVE')
+INSERT INTO account (id, name, plan, status, phone_vehicles, gps_vehicles)
+VALUES ('f4300000-0000-4000-8000-000000000001', 'FleetPulse Demo', 'FLEET', 'ACTIVE', 5, 5)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO user_profile (id, account_id, keycloak_id, role, name, email)

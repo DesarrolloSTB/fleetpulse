@@ -63,6 +63,7 @@ class SubscriptionApiTests {
                 )
                 """).update();
         jdbc.sql("CREATE TABLE vehicle (id UUID, account_id UUID)").update();
+        jdbc.sql("CREATE TABLE gps_device (vehicle_id UUID, type VARCHAR)").update();
     }
 
     @BeforeEach

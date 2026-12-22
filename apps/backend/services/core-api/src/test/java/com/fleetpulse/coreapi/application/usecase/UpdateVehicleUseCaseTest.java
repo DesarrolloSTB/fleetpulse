@@ -13,8 +13,10 @@ import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +32,7 @@ class UpdateVehicleUseCaseTest {
     private static final UUID OWN_USER = UUID.randomUUID();
 
     private final FakeRegistry registry = new FakeRegistry();
+    private int paidGps = 2;
 
     @BeforeEach
     void setUp() {
@@ -46,6 +49,16 @@ class UpdateVehicleUseCaseTest {
         assertThat(updated.type()).isEqualTo(VehicleType.CAR);
         assertThat(updated.device().imei()).isEqualTo("350000000000001");
         assertThat(updated.device().installationStatus()).isEqualTo("INSTALLED");
+    }
+
+    @Test
+    void changingAPhoneToGpsNeedsAPaidGpsSlotButEditingAGpsVehicleDoesNot() {
+        paidGps = 1;
+        registry.gpsVehicles.add(VEHICLE_2);
+
+        assertRejected(VEHICLE_1, vehicle("A-001", "999"), Reason.PLAN_LIMIT_REACHED);
+        assertThat(useCase().update("admin", VEHICLE_2, vehicle("A-009", "350000000000002")).plate())
+                .isEqualTo("A-009");
     }
 
     @Test
@@ -84,7 +97,7 @@ class UpdateVehicleUseCaseTest {
     }
 
     private UpdateVehicleUseCase useCase() {
-        Account account = new Account(ACCOUNT, Plan.FLEET, AccountStatus.ACTIVE, 10, 0);
+        Account account = new Account(ACCOUNT, Plan.FLEET, AccountStatus.ACTIVE, 8, paidGps);
         return new UpdateVehicleUseCase(subject -> Optional.of(account), registry);
     }
 
@@ -97,6 +110,12 @@ class UpdateVehicleUseCaseTest {
 
     private static final class FakeRegistry implements VehicleRegistryPort {
         final Map<UUID, Stored> vehicles = new HashMap<>();
+        final Set<UUID> gpsVehicles = new HashSet<>();
+
+        @Override
+        public int countGpsByAccount(UUID accountId, UUID excludeVehicleId) {
+            return (int) gpsVehicles.stream().filter(id -> !id.equals(excludeVehicleId)).count();
+        }
 
         @Override
         public int countByAccount(UUID accountId) {

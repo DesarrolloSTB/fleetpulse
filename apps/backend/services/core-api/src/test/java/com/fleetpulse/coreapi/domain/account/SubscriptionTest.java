@@ -162,8 +162,6 @@ class SubscriptionTest {
 
         assertThat(fleet.differenceTo(Plan.BUSINESS, 2, 8)).isEqualByComparingTo("30");
         assertThat(fleet.differenceTo(Plan.FLEET, 2, 10)).isEqualByComparingTo("202");
-        assertThat(fleet.firstMonthPrice()).isEqualByComparingTo("824");
-        assertThat(fleet.monthlyPrice()).isEqualByComparingTo("112");
     }
 
     @Test

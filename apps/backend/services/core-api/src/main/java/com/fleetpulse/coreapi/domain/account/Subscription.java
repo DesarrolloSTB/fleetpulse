@@ -84,16 +84,6 @@ public record Subscription(
         return this;
     }
 
-    /** First month of the paid vehicles includes the GPS device purchase. */
-    public java.math.BigDecimal firstMonthPrice() {
-        return plan.firstMonthPrice(phoneVehicles, gpsVehicles);
-    }
-
-    /** Monthly renewal of the paid vehicles. */
-    public java.math.BigDecimal monthlyPrice() {
-        return plan.monthlyPrice(phoneVehicles, gpsVehicles);
-    }
-
     /**
      * Difference to pay when moving to another plan or more vehicles (FTW-77 review 2): the
      * increase of the monthly price plus the $89 GPS device for each added GPS vehicle. A lower
