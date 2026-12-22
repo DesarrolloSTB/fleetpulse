@@ -18,7 +18,8 @@ async function start() {
   setApiBaseUrl(config.apiBaseUrl);
   initSentry(config);
 
-  const queryClient = new QueryClient();
+  // One retry: with three, the user waits almost a minute to see "Try again" (FTW-230).
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
   // The sign-up page is public: it is not wrapped by the Keycloak auto sign-in (FTW-185).
   const signup = window.location.pathname.endsWith("/signup");
   const plan = planFrom(window.location.search);
