@@ -120,6 +120,10 @@ class VehicleRegistrationTests {
         jdbc.sql("UPDATE account SET phone_vehicles = 4 WHERE id = ?")
                 .param(fixtures.accountA).update();
 
+        // The free slot is for a phone: a GPS vehicle costs more.
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "CAR", null, "GT06", null))
+                .andExpect(status().isPaymentRequired())
+                .andExpect(jsonPath("$.details.maxGpsVehicles").value(0));
         postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "CAR", null, "PHONE", null))
                 .andExpect(status().isCreated());
     }

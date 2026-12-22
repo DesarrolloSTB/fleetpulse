@@ -6,6 +6,7 @@ import com.fleetpulse.coreapi.domain.account.Checkout;
 import com.fleetpulse.coreapi.domain.account.CheckoutRequest;
 import com.fleetpulse.coreapi.domain.account.Plan;
 import java.math.BigDecimal;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Starts a Stripe Checkout Session for a new account or for the difference of a change (FTW-77). */
@@ -43,6 +44,13 @@ public class StartCheckoutUseCase {
                 phoneVehicles, gpsVehicles, newGpsDevices, amount, true), false);
     }
 
+    /** Closes the open checkout of the account: its price was for the plan the account had then. */
+    public void expireOpen(UUID accountId) {
+        subscriptions.findOpenCheckoutSession(accountId)
+                .filter(session -> gateway.openCheckoutUrl(session) != null)
+                .ifPresent(gateway::expireCheckout);
+    }
+
     /**
      * An account has one payable checkout at a time, or two could be paid: the open one is reused
      * when it asks for the same, and expired when the request changed.
@@ -50,13 +58,14 @@ public class StartCheckoutUseCase {
      * if that ever happens.
      */
     private String open(CheckoutRequest request, boolean reuse) {
-        String openSession = subscriptions.findOpenCheckoutSession(request.accountId()).orElse(null);
-        String url = openSession == null ? null : gateway.openCheckoutUrl(openSession);
-        if (url != null) {
-            if (reuse) {
-                return url;
+        if (reuse) {
+            Optional<String> url = subscriptions.findOpenCheckoutSession(request.accountId())
+                    .map(gateway::openCheckoutUrl);
+            if (url.isPresent()) {
+                return url.get();
             }
-            gateway.expireCheckout(openSession);
+        } else {
+            expireOpen(request.accountId());
         }
         Checkout checkout = gateway.createCheckout(request);
         subscriptions.saveOpenCheckoutSession(request.accountId(), checkout.sessionId());

@@ -178,6 +178,12 @@ class UserController implements AccountApi {
                     "Paid vehicles must fit the plan and cover the registered vehicles; remove "
                             + rejection.details().get("removeFirst") + " vehicles first",
                     rejection.details()));
+            case REMOVE_USERS_FIRST -> ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(
+                    code,
+                    "The Personal plan has no other users; delete "
+                            + rejection.details().get("removeFirst") + " users first",
+                    rejection.details()));
+            case NO_SUBSCRIPTION -> error(HttpStatus.CONFLICT, code, "There is no paid subscription to cancel");
             case PAYMENT_IN_PROGRESS -> error(HttpStatus.CONFLICT, code,
                     "Another payment or change is being processed. Try again in a minute");
             case CANCELED -> error(HttpStatus.CONFLICT, code, "The subscription is canceled");

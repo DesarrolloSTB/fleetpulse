@@ -101,9 +101,9 @@ class VehicleConfiguration {
     ManageSubscriptionUseCase manageSubscriptionUseCase(SubscriptionPort subscriptions,
                                                         StartCheckoutUseCase startCheckout,
                                                         PaymentGateway paymentGateway,
-                                                        VehicleRegistryPort registry,
+                                                        VehicleRegistryPort registry, UserDirectoryPort users,
                                                         RequireMainAdminUseCase requireMainAdmin) {
-        return new ManageSubscriptionUseCase(subscriptions, startCheckout, paymentGateway, registry,
+        return new ManageSubscriptionUseCase(subscriptions, startCheckout, paymentGateway, registry, users,
                 requireMainAdmin);
     }
 

@@ -111,6 +111,20 @@ class RegisterVehicleUseCaseTest {
     }
 
     @Test
+    void aGpsVehicleNeedsAPaidGpsSlotAndAPhoneMayUseAnySlot() {
+        registry.count = 4;
+        registry.gpsCount = 4;
+
+        assertThatThrownBy(() -> useCase(Plan.FLEET, 6, 4).register("admin", vehicle("PBA-5", "111", "GT06", null)))
+                .isInstanceOfSatisfying(VehicleRegistrationRejected.class, rejection -> {
+                    assertThat(rejection.reason()).isEqualTo(Reason.PLAN_LIMIT_REACHED);
+                    assertThat(rejection.details()).containsEntry("maxGpsVehicles", 4);
+                });
+        assertThat(useCase(Plan.FLEET, 0, 5).register("admin", vehicle("PBA-5", null, "PHONE", null)).plate())
+                .isEqualTo("PBA-5");
+    }
+
+    @Test
     void plateInSameAccountAndImeiAnywhereMustBeNew() {
         registry.accountPlates.add(ACCOUNT + ":PBA-1");
         registry.accountPlates.add(OTHER_ACCOUNT + ":PBA-OTHER");
@@ -153,7 +167,7 @@ class RegisterVehicleUseCaseTest {
     }
 
     private RegisterVehicleUseCase useCase(Plan plan) {
-        return useCase(plan, 100, 0);
+        return useCase(plan, 0, 100);
     }
 
     private RegisterVehicleUseCase useCase(Plan plan, int phoneVehicles, int gpsVehicles) {
@@ -167,6 +181,7 @@ class RegisterVehicleUseCaseTest {
 
     private static final class FakeRegistry implements VehicleRegistryPort {
         int count;
+        int gpsCount;
         final Set<String> accountPlates = new HashSet<>();
         final Set<String> imeis = new HashSet<>();
         final List<VehicleSummary> saved = new ArrayList<>();
@@ -174,6 +189,11 @@ class RegisterVehicleUseCaseTest {
         @Override
         public int countByAccount(UUID accountId) {
             return count;
+        }
+
+        @Override
+        public int countGpsByAccount(UUID accountId, UUID excludeVehicleId) {
+            return gpsCount;
         }
 
         @Override

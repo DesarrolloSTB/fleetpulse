@@ -49,6 +49,10 @@ public class RegisterVehicleUseCase {
             throw new VehicleRegistrationRejected(PLAN_LIMIT_REACHED,
                     Map.of("maxVehicles", account.paidVehicles()));
         }
+        if (vehicle.isGps() && registry.countGpsByAccount(account.id(), null) >= account.gpsVehicles()) {
+            throw new VehicleRegistrationRejected(PLAN_LIMIT_REACHED,
+                    Map.of("maxGpsVehicles", account.gpsVehicles()));
+        }
         if (registry.plateExistsInAccount(account.id(), vehicle.plate())) {
             throw new VehicleRegistrationRejected(PLATE_TAKEN);
         }
