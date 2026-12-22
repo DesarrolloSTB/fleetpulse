@@ -123,6 +123,33 @@ class LivePositionsWebSocketTests {
         assertThat(error.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)).isNotBlank();
     }
 
+    @Test
+    void socketWithTokenExpiringInTwoSecondsIsClosedWhileValidTokenStaysOpen() throws Exception {
+        when(decoder.decode("short-lived")).thenReturn(Jwt.withTokenValue("short-lived")
+                .header("alg", "RS256").subject("driver-a")
+                .issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(2))
+                .build());
+        when(decoder.decode("long-lived")).thenReturn(Jwt.withTokenValue("long-lived")
+                .header("alg", "RS256").subject("driver-a")
+                .issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(300))
+                .build());
+
+        CompletableFuture<Throwable> shortClosed = new CompletableFuture<>();
+        StompSession shortSession = connectAs("short-lived", new StompSessionHandlerAdapter() {
+            @Override
+            public void handleTransportError(StompSession session, Throwable exception) {
+                shortClosed.complete(exception);
+            }
+        });
+        StompSession validSession = connectAs("long-lived", new StompSessionHandlerAdapter() { });
+
+        assertThat(shortClosed.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)).isNotNull();
+        assertThat(shortSession.isConnected()).isFalse();
+        assertThat(validSession.isConnected()).isTrue();
+    }
+
     private StompSession connectAs(String subject, StompSessionHandlerAdapter handler) throws Exception {
         StompHeaders connect = new StompHeaders();
         connect.add("Authorization", "Bearer " + subject);

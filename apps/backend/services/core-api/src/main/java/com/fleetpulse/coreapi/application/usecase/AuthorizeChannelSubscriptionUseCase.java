@@ -36,7 +36,7 @@ public class AuthorizeChannelSubscriptionUseCase {
         Matcher vehicle = VEHICLE_CHANNEL.matcher(channel);
         if (vehicle.matches()) {
             UUID vehicleId = UUID.fromString(vehicle.group(1));
-            return vehicleCatalog.findVisibleTo(subject).stream().anyMatch(v -> v.id().equals(vehicleId));
+            return vehicleCatalog.findVisibleById(subject, vehicleId).isPresent();
         }
         Matcher vehicleAlerts = VEHICLE_ALERTS_CHANNEL.matcher(channel);
         if (vehicleAlerts.matches()) {
