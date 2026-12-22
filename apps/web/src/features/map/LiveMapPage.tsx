@@ -3,7 +3,7 @@ import type { Role } from "../../model/user";
 import { VehicleListView } from "../vehicles/VehicleListView";
 import type { VehicleListState } from "../vehicles/useVehicleList";
 import type { VehicleRow } from "../vehicles/vehicleRow";
-import type { Page } from "../../shell/AppShell";
+import type { Navigate } from "../../shell/AppShell";
 import { LiveMapView } from "./LiveMapView";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
 
@@ -32,7 +32,7 @@ export interface LiveMapPageProps {
   /** From GET /v1/me (FTW-180): gates the Share button of the detail panel (FTW-181). */
   canShareLinks: boolean;
   accessToken: string;
-  onNavigate: (page: Page) => void;
+  onNavigate: Navigate;
   /** Plate search of the top bar (Figma screen 4). */
   query: string;
   onRetry: () => void;
