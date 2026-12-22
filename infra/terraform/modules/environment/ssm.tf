@@ -24,6 +24,11 @@ resource "random_password" "n8n" {
   special = false
 }
 
+resource "random_password" "n8n_webhook" {
+  length  = 40
+  special = false
+}
+
 # Strapi (FTW-58 / FTW-126): different secrets in each environment, kept in the encrypted state.
 resource "random_password" "cms_app_key" {
   count   = 4
@@ -76,6 +81,7 @@ locals {
     KEYCLOAK_ADMIN_PASSWORD = random_password.keycloak_admin.result
     KEYCLOAK_BACKEND_SECRET = random_password.keycloak_backend.result
     N8N_ENCRYPTION_KEY      = random_password.n8n.result
+    N8N_WEBHOOK_SECRET      = random_password.n8n_webhook.result
     CMS_APP_KEYS            = join(",", random_password.cms_app_key[*].result)
     CMS_API_TOKEN_SALT      = random_password.cms["API_TOKEN_SALT"].result
     CMS_ADMIN_JWT_SECRET    = random_password.cms["ADMIN_JWT_SECRET"].result
@@ -85,6 +91,17 @@ locals {
   }
 
   placeholder = "REPLACE_ME"
+}
+
+# Set the project DSN in Parameter Store after apply.
+resource "aws_ssm_parameter" "sentry_dsn" {
+  name  = "${local.env_path}/SENTRY_DSN"
+  type  = "SecureString"
+  value = local.placeholder
+
+  lifecycle {
+    ignore_changes = [value]
+  }
 }
 
 resource "aws_ssm_parameter" "plain" {
@@ -132,6 +149,26 @@ resource "aws_ssm_parameter" "dockerhub_username" {
 resource "aws_ssm_parameter" "dockerhub_token" {
   name  = "/fleetpulse/${var.env}/dockerhub/TOKEN"
   type  = "SecureString"
+  value = local.placeholder
+
+  lifecycle {
+    ignore_changes = [value]
+  }
+}
+
+# SMTP settings are filled by hand after the environment is provisioned.
+resource "aws_ssm_parameter" "automation" {
+  for_each = toset([
+    "SMTP_HOST",
+    "SMTP_PORT",
+    "SMTP_USER",
+    "SMTP_PASSWORD",
+    "ALERT_EMAIL_FROM",
+    "ALERT_EMAIL_TO",
+  ])
+
+  name  = "${local.env_path}/${each.key}"
+  type  = each.key == "SMTP_PASSWORD" ? "SecureString" : "String"
   value = local.placeholder
 
   lifecycle {

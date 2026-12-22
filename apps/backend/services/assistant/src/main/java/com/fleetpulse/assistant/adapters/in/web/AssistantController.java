@@ -2,6 +2,8 @@ package com.fleetpulse.assistant.adapters.in.web;
 
 import com.fleetpulse.assistant.application.usecase.AskAssistantUseCase;
 import com.fleetpulse.assistant.domain.assistant.AssistantAnswer;
+import com.fleetpulse.assistant.domain.assistant.AnswerSource;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -53,12 +55,12 @@ public class AssistantController {
         }
 
         AssistantAnswer answer = askAssistant.execute(subject, question, request.conversationId());
-        return new AskResponse(answer.answer(), answer.conversationId());
+        return new AskResponse(answer.answer(), answer.conversationId(), answer.sources());
     }
 
     record AskRequest(String question, String conversationId) {
     }
 
-    record AskResponse(String answer, String conversationId) {
+    record AskResponse(String answer, String conversationId, List<AnswerSource> sources) {
     }
 }

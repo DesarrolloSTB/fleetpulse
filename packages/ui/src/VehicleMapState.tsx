@@ -1,4 +1,4 @@
-export type MapState = "normal" | "parked" | "no-signal" | "speeding" | "engine-on" | "sos";
+export type MapState = "normal" | "parked" | "stopped" | "no-signal" | "speeding" | "engine-on" | "sos";
 
 export interface MapStateDefinition {
   state: MapState;
@@ -10,6 +10,7 @@ export interface MapStateDefinition {
 export const MAP_STATES: readonly MapStateDefinition[] = [
   { state: "normal", icon: "●", text: "Normal" },
   { state: "parked", icon: "■", text: "Parked" },
+  { state: "stopped", icon: "Ⅱ", text: "Tracking stopped" },
   { state: "no-signal", icon: "○", text: "No signal" },
   { state: "speeding", icon: "▲", text: "Speeding" },
   { state: "engine-on", icon: "▶", text: "Engine on" },

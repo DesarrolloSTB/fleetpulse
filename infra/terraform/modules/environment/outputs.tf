@@ -42,6 +42,9 @@ output "mongo_private_ip" {
 }
 
 output "manual_parameters" {
-  description = "Parameters created with REPLACE_ME that may be filled by hand (optional Docker Hub token)."
-  value       = [aws_ssm_parameter.dockerhub_token.name]
+  description = "Parameters created with REPLACE_ME that must be filled by hand."
+  value = concat(
+    [aws_ssm_parameter.dockerhub_token.name],
+    [for parameter in values(aws_ssm_parameter.automation) : parameter.name],
+  )
 }

@@ -119,16 +119,24 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
     @Transactional
     public VehicleSummary update(UUID accountId, UUID vehicleId, NewVehicle vehicle) {
         lockAndEnsureSingleVehicle(vehicle.driverId(), vehicleId);
-        jdbc.sql("""
+        var settings = jdbc.sql("""
                 UPDATE vehicle
-                SET driver_id = :driverId, owner_id = :ownerId, plate = :plate, type = :type, model = :model
+                SET driver_id = :driverId, owner_id = :ownerId, plate = :plate, type = :type, model = :model,
+                    watch = CASE WHEN :deviceType <> 'GT06' THEN FALSE ELSE COALESCE(:watch, watch) END,
+                    watch_armed = CASE
+                        WHEN :deviceType <> 'GT06' OR :watch = FALSE THEN FALSE
+                        ELSE watch_armed
+                    END,
+                    speed_limit = COALESCE(:speedLimit, speed_limit)
                 WHERE id = :vehicleId AND account_id = :accountId
+                RETURNING watch, speed_limit
                 """)
                 .param("driverId", vehicle.driverId()).param("ownerId", vehicle.ownerId())
                 .param("plate", vehicle.plate()).param("type", vehicle.type().name())
-                .param("model", vehicle.model())
+                .param("model", vehicle.model()).param("deviceType", vehicle.deviceType())
+                .param("watch", vehicle.watch()).param("speedLimit", vehicle.speedLimit())
                 .param("vehicleId", vehicleId).param("accountId", accountId)
-                .update();
+                .query(VehicleSettings.class).single();
         int updatedDevice = jdbc.sql("""
                 UPDATE gps_device
                 SET imei = :imei, type = :type, installation_status = :status
@@ -146,12 +154,18 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
                     .param("status", vehicle.installationStatus())
                     .update();
         }
-        return toSummary(vehicleId, vehicle);
+        return new VehicleSummary(vehicleId, vehicle.plate(), vehicle.type(), vehicle.model(),
+                vehicle.driverId(), vehicle.ownerId(),
+                new GpsDeviceInfo(vehicle.imei(), vehicle.deviceType(), vehicle.installationStatus()), settings.watch(),
+                settings.speedLimit() != null ? settings.speedLimit() : vehicle.type().defaultSpeedLimit());
     }
 
     private static VehicleSummary toSummary(UUID id, NewVehicle vehicle) {
         return new VehicleSummary(id, vehicle.plate(), vehicle.type(), vehicle.model(),
                 vehicle.driverId(), vehicle.ownerId(),
                 new GpsDeviceInfo(vehicle.imei(), vehicle.deviceType(), vehicle.installationStatus()));
+    }
+
+    record VehicleSettings(boolean watch, @Nullable Integer speedLimit) {
     }
 }

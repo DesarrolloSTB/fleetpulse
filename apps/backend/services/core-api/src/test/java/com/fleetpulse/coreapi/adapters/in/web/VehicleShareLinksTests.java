@@ -1,5 +1,6 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -10,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -57,7 +60,8 @@ class VehicleShareLinksTests {
                 """).update();
         jdbc.sql("""
                 CREATE TABLE vehicle (id UUID, account_id UUID, plate VARCHAR, type VARCHAR, model VARCHAR,
-                                      driver_id UUID, owner_id UUID)
+                                      driver_id UUID, owner_id UUID,
+                                      watch BOOLEAN, speed_limit SMALLINT)
                 """).update();
         jdbc.sql("""
                 CREATE TABLE gps_device (vehicle_id UUID, imei VARCHAR, type VARCHAR,
@@ -82,17 +86,17 @@ class VehicleShareLinksTests {
         jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'admin-ro', 'ACCOUNT_ADMIN', 'Admin RO', NULL, TRUE)")
                 .params(UUID.randomUUID(), ACCOUNT_RO).update();
 
-        jdbc.sql("INSERT INTO vehicle VALUES (?, ?, 'A-001', 'TRUCK', 'Hino', ?, NULL)")
+        jdbc.sql("INSERT INTO vehicle VALUES (?, ?, 'A-001', 'TRUCK', 'Hino', ?, NULL, FALSE, NULL)")
                 .params(VEHICLE_A1, ACCOUNT_A, DRIVER_OK).update();
         jdbc.sql("INSERT INTO gps_device VALUES (?, '111111111111111', 'GT06', 'INSTALLED')")
                 .param(VEHICLE_A1).update();
 
-        jdbc.sql("INSERT INTO vehicle VALUES (?, ?, 'B-001', 'TRUCK', 'Hino', NULL, NULL)")
+        jdbc.sql("INSERT INTO vehicle VALUES (?, ?, 'B-001', 'TRUCK', 'Hino', NULL, NULL, FALSE, NULL)")
                 .params(VEHICLE_B1, ACCOUNT_B).update();
         jdbc.sql("INSERT INTO gps_device VALUES (?, '222222222222222', 'GT06', 'INSTALLED')")
                 .param(VEHICLE_B1).update();
 
-        jdbc.sql("INSERT INTO vehicle VALUES (?, ?, 'RO-001', 'TRUCK', 'Hino', NULL, NULL)")
+        jdbc.sql("INSERT INTO vehicle VALUES (?, ?, 'RO-001', 'TRUCK', 'Hino', NULL, NULL, FALSE, NULL)")
                 .params(VEHICLE_RO, ACCOUNT_RO).update();
         jdbc.sql("INSERT INTO gps_device VALUES (?, '333333333333333', 'GT06', 'INSTALLED')")
                 .param(VEHICLE_RO).update();
@@ -146,7 +150,7 @@ class VehicleShareLinksTests {
         // Assign DRIVER_NO to VEHICLE_A1 momentarily or check another vehicle?
         // Actually DRIVER_NO is not assigned to VEHICLE_A1 -> 404; let's test another vehicle assigned to DRIVER_NO for 403!
         UUID v2 = UUID.randomUUID();
-        jdbc.sql("INSERT INTO vehicle VALUES (?, ?, 'A-002', 'TRUCK', 'Hino', ?, NULL)")
+        jdbc.sql("INSERT INTO vehicle VALUES (?, ?, 'A-002', 'TRUCK', 'Hino', ?, NULL, FALSE, NULL)")
                 .params(v2, ACCOUNT_A, DRIVER_NO).update();
         jdbc.sql("INSERT INTO gps_device VALUES (?, '444444444444444', 'GT06', 'INSTALLED')")
                 .param(v2).update();
@@ -165,12 +169,14 @@ class VehicleShareLinksTests {
         token("ro-token", "admin-ro");
         String expiresAt = Instant.now().plus(1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS).toString();
 
+        var before = jdbc.sql("SELECT * FROM share_link ORDER BY id").query().listOfRows();
         mvc.perform(post("/api/v1/vehicles/" + VEHICLE_B1 + "/share-links")
                         .header("Authorization", "Bearer admin-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"expiresAt\":\"" + expiresAt + "\"}"))
                 .andExpect(status().isNotFound());
 
+        assertThat(jdbc.sql("SELECT * FROM share_link ORDER BY id").query().listOfRows()).isEqualTo(before);
         mvc.perform(post("/api/v1/vehicles/" + VEHICLE_RO + "/share-links")
                         .header("Authorization", "Bearer ro-token")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -181,6 +187,7 @@ class VehicleShareLinksTests {
 
     private void token(String value, String subject) {
         when(decoder.decode(value)).thenReturn(Jwt.withTokenValue(value)
-                .header("alg", "RS256").subject(subject).build());
+                .header("alg", "RS256").subject(subject)
+                .claim("realm_access", Map.of("roles", List.of(subject.startsWith("driver") ? "DRIVER" : "ACCOUNT_ADMIN"))).build());
     }
 }

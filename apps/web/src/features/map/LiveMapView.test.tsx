@@ -54,6 +54,16 @@ describe("LiveMapView", () => {
     expect(card?.textContent).toContain("10/12/26, 10:05 AM");
   });
 
+  it("shows both times in the stopped marker and includes the state in the legend", () => {
+    const stopped = { ...online, status: "stopped", stoppedAt: "10/12/26, 11:00 AM" } as const;
+    render(<LiveMapView connected rows={[stopped]} />);
+    const marker = screen.getByText(online.plate).closest(".fp-map-state--stopped");
+    const card = marker?.closest(".fp-marker__card");
+    expect(card?.textContent).toContain(`Tracking stopped · ${stopped.stoppedAt}`);
+    expect(card?.textContent).toContain(`Last position · ${online.lastPosition}`);
+    expect(screen.getByText("Tracking stopped").closest("li")).not.toBeNull();
+  });
+
   it("selects the vehicle of the marker that is clicked", () => {
     const onSelect = vi.fn();
     render(<LiveMapView connected rows={[online]} selectedId={null} onSelect={onSelect} />);

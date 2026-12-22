@@ -55,6 +55,31 @@ describe("App", () => {
     expect(screen.getByText("PBA-1234").closest(".fp-map-state--no-signal")).not.toBeNull();
   });
 
+  it("shows the stop and last position times until tracking resumes", async () => {
+    const stoppedAt = "2026-12-11T08:05:00Z";
+    const data = (state: typeof live & { stoppedAt?: string }) => reply(200, { plate: "PBA-1234", live: state });
+    await openLink("/track/abc", data(live), data({ ...live, status: "TRACKING_STOPPED", stoppedAt }),
+      data({ ...live, recordedAt: "2026-12-11T08:06:00Z" }));
+    const status = () => screen.getByRole("status").textContent;
+    expect(status()).toContain("Online");
+
+    await act(async () => vi.advanceTimersByTime(POLL_MS));
+    expect(status()).toContain(`Tracking stopped · ${new Date(stoppedAt).toLocaleString()}`);
+    expect(status()).toContain(`Last position · ${new Date(live.recordedAt).toLocaleString()}`);
+    expect(screen.getByText("PBA-1234").closest(".fp-map-state--stopped")).not.toBeNull();
+
+    await act(async () => vi.advanceTimersByTime(POLL_MS));
+    expect(status()).toContain("Online");
+    expect(status()).not.toContain(new Date(stoppedAt).toLocaleString());
+    expect(screen.getByText("PBA-1234").closest(".fp-map-state--normal")).not.toBeNull();
+  });
+
+  it("shows No signal for an unknown status", async () => {
+    await openLink("/track/abc", reply(200, { plate: "PBA-1234", live: { ...live, status: "FUTURE_STATUS" } }));
+    expect(screen.getByRole("status").textContent).toContain("No signal");
+    expect(screen.getByText("PBA-1234").closest(".fp-map-state--no-signal")).not.toBeNull();
+  });
+
   it("waits for the first position", async () => {
     await openLink("/track/abc", reply(200, { plate: "PBA-1234" }));
     expect(screen.getByText(/Waiting for the first position/)).toBeTruthy();

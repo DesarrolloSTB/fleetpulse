@@ -11,6 +11,7 @@ export interface VehicleRow {
   status: Status;
   speed: string;
   lastPosition: string;
+  stoppedAt?: string;
   /** [lat, lon] for the map, null when the device never reported. */
   position: [number, number] | null;
   /** Engine on (true) or off (false) from live.ignition; null when the device does not report it. */
@@ -22,7 +23,7 @@ export interface VehicleRow {
 const NO_VALUE = "—";
 
 /** core-api decides the status (FTW-195); the web only picks the badge. */
-const BADGES = { ONLINE: "online", PARKED: "parked", NO_SIGNAL: "offline" } as const;
+const BADGES = { ONLINE: "online", PARKED: "parked", NO_SIGNAL: "offline", TRACKING_STOPPED: "stopped" } as const;
 
 function formatTime(iso: string, locale?: string): string {
   const date = new Date(iso);
@@ -38,9 +39,10 @@ export function toVehicleRow(vehicle: Vehicle, locale?: string): VehicleRow {
     plate: vehicle.plate,
     model: vehicle.model,
     deviceType: vehicle.device.type,
-    status: live === null ? "no-data" : BADGES[live.status ?? "NO_SIGNAL"],
+    status: live === null ? "no-data" : live.status && Object.hasOwn(BADGES, live.status) ? BADGES[live.status] : "offline",
     speed: live?.speed == null ? NO_VALUE : `${Math.round(live.speed)} km/h`,
     lastPosition: live === null ? "Never reported" : formatTime(live.recordedAt, locale),
+    stoppedAt: live?.status === "TRACKING_STOPPED" && live.stoppedAt ? formatTime(live.stoppedAt, locale) : undefined,
     position: live === null ? null : [live.lat, live.lon],
     ignition: live?.ignition ?? null,
     pending:
