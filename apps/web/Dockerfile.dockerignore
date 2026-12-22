@@ -15,6 +15,11 @@ packages/*
 !packages/typescript-config/**
 !apps
 apps/*
+!packages/eslint-config
+!packages/eslint-config/**
+!apps/wasm
+!apps/wasm/**
+apps/wasm/target
 !apps/web
 !apps/web/**
 

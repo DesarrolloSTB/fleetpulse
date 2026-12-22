@@ -78,7 +78,8 @@
 	handle /app/* {
 		# Fleet SPA (Vite). It loads only its own bundle, API and Keycloak, all same origin, and
 		# sends errors to Sentry (FTW-63, https://<org>.ingest.<region>.sentry.io).
-		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' wss: https://*.sentry.io"
+		# 'wasm-unsafe-eval' only lets it run the WebAssembly module of the route history (FTW-75).
+		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' wss: https://*.sentry.io"
 		reverse_proxy {$FLEET_APP_UPSTREAM}
 	}
 
