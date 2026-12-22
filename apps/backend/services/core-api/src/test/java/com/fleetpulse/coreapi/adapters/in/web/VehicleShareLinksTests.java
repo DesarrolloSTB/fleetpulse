@@ -1,5 +1,6 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -10,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -166,12 +169,14 @@ class VehicleShareLinksTests {
         token("ro-token", "admin-ro");
         String expiresAt = Instant.now().plus(1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS).toString();
 
+        var before = jdbc.sql("SELECT * FROM share_link ORDER BY id").query().listOfRows();
         mvc.perform(post("/api/v1/vehicles/" + VEHICLE_B1 + "/share-links")
                         .header("Authorization", "Bearer admin-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"expiresAt\":\"" + expiresAt + "\"}"))
                 .andExpect(status().isNotFound());
 
+        assertThat(jdbc.sql("SELECT * FROM share_link ORDER BY id").query().listOfRows()).isEqualTo(before);
         mvc.perform(post("/api/v1/vehicles/" + VEHICLE_RO + "/share-links")
                         .header("Authorization", "Bearer ro-token")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -182,6 +187,7 @@ class VehicleShareLinksTests {
 
     private void token(String value, String subject) {
         when(decoder.decode(value)).thenReturn(Jwt.withTokenValue(value)
-                .header("alg", "RS256").subject(subject).build());
+                .header("alg", "RS256").subject(subject)
+                .claim("realm_access", Map.of("roles", List.of(subject.startsWith("driver") ? "DRIVER" : "ACCOUNT_ADMIN"))).build());
     }
 }

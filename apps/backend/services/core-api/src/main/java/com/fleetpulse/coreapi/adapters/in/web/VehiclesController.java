@@ -31,6 +31,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestController;
@@ -69,6 +70,7 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER')")
     public ResponseEntity<List<Position>> getVehicleHistory(UUID vehicleId, OffsetDateTime from, OffsetDateTime to) {
         var points = history.execute(CurrentUser.subject(), vehicleId, from.toInstant(), to.toInstant());
         return ResponseEntity.ok(points.stream().map(p -> new Position(p.lat(), p.lon(),
@@ -104,6 +106,7 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<List<Vehicle>> listVehicles() {
         return ResponseEntity.ok(listVisibleVehicles.execute(CurrentUser.subject()).stream()
                 .map(VehicleMapper::toVehicle)
@@ -111,6 +114,7 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<Vehicle> getVehicle(UUID vehicleId) {
         return listVisibleVehicles.findById(CurrentUser.subject(), vehicleId)
                 .map(VehicleMapper::toVehicle)
@@ -119,6 +123,7 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
     public ResponseEntity<Vehicle> createVehicle(VehicleInput vehicleInput) {
         String subject = CurrentUser.subject();
         var saved = registerVehicle.register(subject, VehicleMapper.toNewVehicle(vehicleInput));
@@ -128,6 +133,7 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
     public ResponseEntity<Vehicle> updateVehicle(UUID vehicleId, VehicleUpdateInput vehicleInput) {
         String subject = CurrentUser.subject();
         var updated = updateVehicle.update(subject, vehicleId, VehicleMapper.toUpdatedVehicle(vehicleInput));
@@ -152,6 +158,7 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<LinkVehiclePhone201Response> linkVehiclePhone(UUID vehicleId) {
         var credential = phones.link(CurrentUser.subject(), vehicleId).orElseThrow(VehicleNotFoundException::new);
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
@@ -159,6 +166,7 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<Void> unlinkVehiclePhone(UUID vehicleId) {
         String subject = CurrentUser.subject();
         if (!phoneUnlinks.unlink(subject, vehicleId)) {
@@ -169,6 +177,7 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<List<ShareLink>> listVehicleShareLinks(UUID vehicleId) {
         List<ShareLink> links = shareLinks.list(CurrentUser.subject(), vehicleId).stream()
                 .map(VehiclesController::toShareLink)
@@ -177,6 +186,7 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<ShareLink> createVehicleShareLink(UUID vehicleId, ShareLinkInput shareLinkInput) {
         String subject = CurrentUser.subject();
         VehicleShareLink created = shareLinks.create(subject, vehicleId, shareLinkInput.getExpiresAt().toInstant());
@@ -185,6 +195,7 @@ class VehiclesController implements VehiclesApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<Void> revokeVehicleShareLink(UUID vehicleId, UUID linkId) {
         String subject = CurrentUser.subject();
         shareLinks.revoke(subject, vehicleId, linkId);

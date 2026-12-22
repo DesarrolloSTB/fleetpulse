@@ -41,7 +41,8 @@ class VehicleHistoryHttpTests {
         error(mvc.perform(get(url)), 401, "UNAUTHORIZED", "A valid bearer token is required");
         when(decoder.decode("bad")).thenThrow(new BadJwtException("Invalid token"));
         error(mvc.perform(get(url).header("Authorization", "Bearer bad")), 401, "UNAUTHORIZED", "A valid bearer token is required");
-        when(decoder.decode("test")).thenReturn(Jwt.withTokenValue("test").subject("user").header("alg", "RS256").build());
+        when(decoder.decode("test")).thenReturn(Jwt.withTokenValue("test").subject("user")
+                .claim("realm_access", Map.of("roles", List.of("ACCOUNT_ADMIN"))).header("alg", "RS256").build());
         error(request(null), 400, "INVALID_HISTORY_RANGE", "Invalid history range");
         error(request("bad"), 400, "INVALID_HISTORY_RANGE", "Invalid history range");
         error(request(to.toLocalDateTime().toString()), 400, "INVALID_HISTORY_RANGE", "Invalid history range");

@@ -7,8 +7,8 @@ import com.fleetpulse.websecurity.WebSecuritySupport;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtClaimNames;
@@ -23,6 +23,7 @@ import org.springframework.security.web.SecurityFilterChain;
  * depth), so a request that skips the gateway is still rejected.
  */
 @Configuration(proxyBeanMethods = false)
+@EnableMethodSecurity
 @Import(WebSecuritySupport.class)
 class SecurityConfig {
 
@@ -57,11 +58,6 @@ class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(PUBLIC_PATHS).permitAll()
-                        // x-roles of createVehicle and updateVehicle in the contract (FTW-116, FTW-192).
-                        .requestMatchers(HttpMethod.POST, "/api/v1/vehicles").hasRole("ACCOUNT_ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/vehicles/*").hasRole("ACCOUNT_ADMIN")
-                        // x-roles of the users endpoints in the contract (FTW-117).
-                        .requestMatchers("/api/v1/users", "/api/v1/users/**").hasRole("ACCOUNT_ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(unauthorized)

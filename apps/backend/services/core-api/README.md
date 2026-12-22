@@ -84,12 +84,9 @@ fail its definition of done.
    answer CORS. With two copies of `Access-Control-Allow-Origin` the browser rejects the answer
    with a CORS error, which is exactly what the definition of done forbids.
 
-Still to do in later tasks: the contract also marks `/v1/plans`, `/v1/signup` and
-`/v1/webhooks/payments` as public. They are not open yet in the gateway or in core-api (the
-endpoints do not exist). The task that builds them must add them to both public lists. The
-`/api/v1/tracker/**` route already exists: the API gateway sends it to gps-gateway without a
-Keycloak token, and gps-gateway checks the tracker token. Rules per endpoint with `@PreAuthorize`
-come with FTW-94.
+Plans, signup and customer tracking are public. The API gateway sends `/api/v1/tracker/**`
+to gps-gateway, which checks the tracker token. Each implemented controller method uses
+`@PreAuthorize` with the roles from the contract operation.
 
 ## Run it locally
 
@@ -118,8 +115,7 @@ depth), so a request that skips the gateway is still rejected.
 - **Roles:** the realm roles in `realm_access.roles` become Spring authorities:
   `ACCOUNT_ADMIN` → `ROLE_ACCOUNT_ADMIN`, `VEHICLE_OWNER` → `ROLE_VEHICLE_OWNER`,
   `DRIVER` → `ROLE_DRIVER`. Other Keycloak roles (`offline_access`, `default-roles-fleetpulse`)
-  are ignored. The principal name is the Keycloak user id (`sub`). Rules per endpoint with
-  `@PreAuthorize` come with FTW-94.
+  are ignored. The principal name is the Keycloak user id (`sub`).
 - **Errors:** the body follows the `Error` schema of 4.6.
 
   | Status | When | Body |

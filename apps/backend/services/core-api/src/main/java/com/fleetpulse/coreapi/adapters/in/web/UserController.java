@@ -20,6 +20,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -38,6 +39,7 @@ class UserController implements AccountApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<Me> getMe() {
         UserProfile profile = getMe.execute(CurrentUser.subject())
                 .orElseThrow(UserNotFoundException::new);
@@ -51,6 +53,7 @@ class UserController implements AccountApi {
     }
 
     @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
     public ResponseEntity<User> createUser(UserInput userInput) {
         String admin = CurrentUser.subject();
         var created = users.create(admin, UserMapper.toNewUser(userInput));
@@ -60,6 +63,7 @@ class UserController implements AccountApi {
     }
 
     @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
     public ResponseEntity<List<User>> listUsers() {
         return ResponseEntity.ok(users.list(CurrentUser.subject()).stream()
                 .map(user -> UserMapper.toUser(user, null))
@@ -67,11 +71,13 @@ class UserController implements AccountApi {
     }
 
     @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
     public ResponseEntity<User> getUser(UUID userId) {
         return ResponseEntity.ok(UserMapper.toUser(users.get(CurrentUser.subject(), userId), null));
     }
 
     @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
     public ResponseEntity<User> updateUser(UUID userId, UserInput userInput) {
         String admin = CurrentUser.subject();
         ManagedUser updated = users.update(admin, userId, UserMapper.toNewUser(userInput));
@@ -80,6 +86,7 @@ class UserController implements AccountApi {
     }
 
     @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
     public ResponseEntity<TemporaryPassword> resetUserPassword(UUID userId) {
         String admin = CurrentUser.subject();
         var result = users.resetPassword(admin, userId);
@@ -88,6 +95,7 @@ class UserController implements AccountApi {
     }
 
     @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
     public ResponseEntity<Void> deleteUser(UUID userId) {
         String admin = CurrentUser.subject();
         ManagedUser deleted = users.delete(admin, userId);
