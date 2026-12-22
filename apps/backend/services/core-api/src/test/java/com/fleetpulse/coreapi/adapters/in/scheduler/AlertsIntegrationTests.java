@@ -1,0 +1,134 @@
+package com.fleetpulse.coreapi.adapters.in.scheduler;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fleetpulse.coreapi.application.port.out.AlertPort;
+import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
+import com.fleetpulse.coreapi.application.usecase.MonitorAlertsUseCase;
+import com.fleetpulse.coreapi.domain.alert.AlertPolicy;
+import com.fleetpulse.coreapi.support.FleetPulseContainers;
+import com.fleetpulse.coreapi.support.RedisFixtures;
+import com.fleetpulse.coreapi.support.VehicleFixtures;
+import java.time.Instant;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mongodb.MongoDBContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+@SpringBootTest(properties = "fleetpulse.alerts.enabled=false")
+@AutoConfigureMockMvc
+@Testcontainers(disabledWithoutDocker = true)
+class AlertsIntegrationTests {
+    @Container
+    @ServiceConnection
+    static final PostgreSQLContainer POSTGRES = FleetPulseContainers.postgres();
+    @Container
+    @ServiceConnection
+    static final MongoDBContainer MONGO = FleetPulseContainers.mongo();
+    @Container
+    @ServiceConnection(name = "redis")
+    static final GenericContainer<?> REDIS = FleetPulseContainers.redis();
+
+    @Autowired MockMvc mvc;
+    @Autowired JdbcClient jdbc;
+    @Autowired AlertPort alerts;
+    @Autowired LiveStatePort liveStates;
+    @MockitoBean JwtDecoder decoder;
+    @MockitoSpyBean StringRedisTemplate redis;
+    private VehicleFixtures fixtures;
+
+    @BeforeEach
+    void seed() {
+        fixtures = VehicleFixtures.seed(jdbc);
+        RedisFixtures.clear(redis);
+        when(decoder.decode(anyString())).thenAnswer(call -> Jwt.withTokenValue(call.getArgument(0))
+                .header("alg", "RS256").subject(call.getArgument(0)).issuedAt(Instant.now()).build());
+    }
+
+    @Test
+    void concurrentJobsAndRepeatedPositionsOpenAndPublishOnce() throws Exception {
+        jdbc.sql("UPDATE vehicle SET speed_limit = 70 WHERE id = ?").param(fixtures.vehicleA1).update();
+        RedisFixtures.writeLiveState(redis, fixtures.vehicleA1, Map.of(
+                "lat", "0", "lng", "0", "speed", "75", "ignition", "true",
+                "last_seen", Instant.now().toString()));
+        clearInvocations(redis);
+        var first = new AlertMonitorJob(new MonitorAlertsUseCase(alerts, liveStates, new AlertPolicy()));
+        var second = new AlertMonitorJob(new MonitorAlertsUseCase(alerts, liveStates, new AlertPolicy()));
+        var start = new CountDownLatch(1);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var one = pool.submit(() -> { start.await(); first.monitor(); return null; });
+            var two = pool.submit(() -> { start.await(); second.monitor(); return null; });
+            start.countDown();
+            one.get(10, TimeUnit.SECONDS);
+            two.get(10, TimeUnit.SECONDS);
+        }
+        for (int i = 0; i < 10; i++) {
+            RedisFixtures.writeLiveState(redis, fixtures.vehicleA1, Map.of(
+                    "lat", "0", "lng", "0", "speed", "75", "ignition", "true",
+                    "last_seen", Instant.now().toString()));
+            first.monitor();
+        }
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM alert WHERE vehicle_id = ? AND type = 'OVER_SPEED' AND closed_at IS NULL")
+                .param(fixtures.vehicleA1).query(Long.class).single()).isEqualTo(1L);
+        verify(redis, times(1)).convertAndSend(eq("account." + fixtures.accountA + ".alerts"), anyString());
+    }
+
+    @Test
+    void activeFilterHidesClosedAlerts() throws Exception {
+        jdbc.sql("INSERT INTO alert (vehicle_id, type, closed_at) VALUES (?, 'NO_SIGNAL', NULL), (?, 'OVER_SPEED', NOW())")
+                .param(fixtures.vehicleA1).param(fixtures.vehicleA1).update();
+        mvc.perform(get("/api/v1/alerts?active=true").header("Authorization", "Bearer admin-a"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].type").value("NO_SIGNAL"));
+        mvc.perform(get("/api/v1/alerts").header("Authorization", "Bearer admin-a"))
+                .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void userWithoutAccountIsForbidden() throws Exception {
+        mvc.perform(get("/api/v1/alerts").header("Authorization", "Bearer nobody")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void driverListsOnlyAlertsForAssignedVehicles() throws Exception {
+        jdbc.sql("INSERT INTO alert (vehicle_id, type, value) VALUES (?, 'NO_SIGNAL', 'late'), (?, 'ENGINE_ON', 'on'), (?, 'OVER_SPEED', 'fast')")
+                .param(fixtures.vehicleA1).param(fixtures.vehicleA2).param(fixtures.vehicleB1).update();
+        mvc.perform(get("/api/v1/alerts").header("Authorization", "Bearer driver-a"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].vehicleId").value(fixtures.vehicleA1.toString()));
+    }
+
+    @Test
+    void alertsRequireAuthentication() throws Exception {
+        mvc.perform(get("/api/v1/alerts")).andExpect(status().isUnauthorized());
+    }
+}

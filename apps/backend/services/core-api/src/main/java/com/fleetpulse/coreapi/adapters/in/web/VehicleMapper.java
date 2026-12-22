@@ -4,6 +4,7 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.GpsDevice;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.LiveState;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleUpdateInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleType;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
@@ -25,6 +26,8 @@ final class VehicleMapper {
                 .id(vehicle.id())
                 .driverId(vehicle.driverId())
                 .ownerId(vehicle.ownerId())
+                .watch(vehicle.watch())
+                .speedLimit(vehicle.speedLimit())
                 .live(toLiveState(item.live()));
     }
 
@@ -49,6 +52,20 @@ final class VehicleMapper {
                 input.getOwnerId(),
                 device.getImei(),
                 device.getType().getValue());
+    }
+
+    static NewVehicle toUpdatedVehicle(VehicleUpdateInput input) {
+        GpsDevice device = input.getDevice();
+        return new NewVehicle(
+                input.getPlate(),
+                com.fleetpulse.coreapi.domain.vehicle.VehicleType.valueOf(input.getType().getValue()),
+                input.getModel(),
+                input.getDriverId(),
+                input.getOwnerId(),
+                device.getImei(),
+                device.getType().getValue(),
+                input.getWatch(),
+                input.getSpeedLimit());
     }
 
     private static GpsDevice toDevice(GpsDeviceInfo device) {

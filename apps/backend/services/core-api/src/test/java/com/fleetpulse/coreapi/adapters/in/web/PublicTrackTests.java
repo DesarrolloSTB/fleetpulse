@@ -50,7 +50,7 @@ class PublicTrackTests {
             // Speed and heading unknown: the JSON must leave them out.
             LiveStatePort liveState = (id, now) -> Optional.of(new LiveState(-0.22, -78.49, null, null, null,
                     Instant.parse("2026-12-10T17:58:00Z"), false, VehicleStatus.TRACKING_STOPPED,
-                    Instant.parse("2026-12-10T17:58:30Z")));
+                    Instant.parse("2026-12-10T17:58:30Z"), Instant.parse("2026-12-10T17:58:00Z")));
             return new ResolvePublicTrackUseCase(shareLinks, liveState,
                     Clock.fixed(JdbcShareLinkAdapterTests.EXPIRES.minusSeconds(60), ZoneOffset.UTC));
         }

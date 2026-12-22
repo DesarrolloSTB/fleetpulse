@@ -7,6 +7,7 @@ import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Repository;
 public class JdbcVehicleCatalogAdapter implements VehicleCatalogPort {
     private static final String VISIBLE_SELECT = """
             SELECT v.id, v.plate, v.type AS vehicle_type, v.model, v.driver_id, v.owner_id,
+                   v.watch, v.speed_limit,
                    d.imei, d.type, d.installation_status
             FROM user_profile p
             JOIN vehicle v ON v.account_id = p.account_id
@@ -59,10 +61,12 @@ public class JdbcVehicleCatalogAdapter implements VehicleCatalogPort {
                 row.model(),
                 row.driverId(),
                 row.ownerId(),
-                new GpsDeviceInfo(row.imei(), row.type(), row.installationStatus()));
+                new GpsDeviceInfo(row.imei(), row.type(), row.installationStatus()),
+                row.watch(),
+                row.speedLimit() != null ? row.speedLimit() : VehicleType.valueOf(row.vehicleType()).defaultSpeedLimit());
     }
 
     record VehicleRow(UUID id, String plate, String vehicleType, String model, UUID driverId, UUID ownerId,
-                      String imei, String type, String installationStatus) {
+                      boolean watch, @Nullable Integer speedLimit, String imei, String type, String installationStatus) {
     }
 }

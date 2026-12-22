@@ -10,5 +10,12 @@ public record VehicleSummary(
         String model,
         @Nullable UUID driverId,
         @Nullable UUID ownerId,
-        GpsDeviceInfo device) {
+        GpsDeviceInfo device,
+        boolean watch,
+        int speedLimit) {
+
+    public VehicleSummary(UUID id, String plate, VehicleType type, String model, @Nullable UUID driverId,
+                          @Nullable UUID ownerId, GpsDeviceInfo device) {
+        this(id, plate, type, model, driverId, ownerId, device, false, type.defaultSpeedLimit());
+    }
 }

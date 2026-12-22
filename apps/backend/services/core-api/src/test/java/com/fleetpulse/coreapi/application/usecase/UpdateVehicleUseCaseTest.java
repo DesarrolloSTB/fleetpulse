@@ -49,6 +49,14 @@ class UpdateVehicleUseCaseTest {
     }
 
     @Test
+    void watchRequiresGt06Device() {
+        assertThatThrownBy(() -> useCase().update("admin", VEHICLE_1,
+                        new NewVehicle("A-001", VehicleType.CAR, "Corolla", null, null, null, "PHONE", true, null)))
+                .isInstanceOfSatisfying(VehicleRegistrationRejected.class,
+                        r -> assertThat(r.reason()).isEqualTo(Reason.WATCH_NEEDS_GPS));
+    }
+
+    @Test
     void vehicleOfAnotherAccountIsRejectedAsNotFound() {
         assertRejected(OTHER_VEHICLE, vehicle("B-001", "999"), Reason.VEHICLE_NOT_FOUND);
     }

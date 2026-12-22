@@ -50,12 +50,13 @@ vehicle:
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
-      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/VehicleInput' } } }
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/VehicleUpdateInput' } } }
     responses:
       '200':
         description: Updated
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Vehicle' } } }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
       '409': { $ref: '../components.yaml#/responses/Conflict' }
@@ -226,16 +227,18 @@ sosAttend:
 
 alerts:
   get:
-    tags: [Vehicles]
+    tags: [Alerts]
     operationId: listAlerts
-    summary: "Not implemented yet: Active and past alerts"
+    summary: Active and past alerts
+    description: ACCOUNT_ADMIN sees alerts for the whole account; VEHICLE_OWNER and DRIVER see only alerts for their vehicles.
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     parameters:
       - { name: active, in: query, description: Only open alerts, schema: { type: boolean } }
     responses:
       '200':
-        description: Alerts, newest first
+        description: The newest 200 alerts, newest first
         content:
           application/json:
             schema: { type: array, items: { $ref: '../components.yaml#/schemas/Alert' } }
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
