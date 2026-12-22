@@ -87,6 +87,17 @@ locals {
   placeholder = "REPLACE_ME"
 }
 
+# Set the project DSN in Parameter Store after apply.
+resource "aws_ssm_parameter" "sentry_dsn" {
+  name  = "${local.env_path}/SENTRY_DSN"
+  type  = "SecureString"
+  value = local.placeholder
+
+  lifecycle {
+    ignore_changes = [value]
+  }
+}
+
 resource "aws_ssm_parameter" "plain" {
   for_each = local.plain_env
 

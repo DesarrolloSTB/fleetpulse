@@ -49,7 +49,7 @@ git reset --quiet --hard FETCH_HEAD
 # Every /fleetpulse/<env>/env/<NAME> parameter becomes NAME=value.
 aws ssm get-parameters-by-path --region "$FP_REGION" --path "/fleetpulse/$FP_ENV/env/" \
   --with-decryption --query 'Parameters[].[Name,Value]' --output text \
-  | awk -F'\t' '{ n = $1; sub(".*/", "", n); print n "=" $2 }' > "$ENV_FILE.new"
+  | awk -F'\t' '{ n = $1; sub(".*/", "", n); if (n == "SENTRY_DSN" && $2 == "REPLACE_ME") $2 = ""; print n "=" $2 }' > "$ENV_FILE.new"
 chmod 600 "$ENV_FILE.new"
 mv "$ENV_FILE.new" "$ENV_FILE"
 

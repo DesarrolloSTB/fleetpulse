@@ -10,6 +10,7 @@ springBoot {
 extra["mongodb.version"] = "5.15.0"
 
 dependencies {
+    implementation(project(":libs:sentry-privacy"))
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     // FTW-130: IMEI lookup in PostgreSQL (gps_device). FTW-172: live state in Redis and
     // position history in MongoDB.

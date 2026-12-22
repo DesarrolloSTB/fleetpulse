@@ -70,6 +70,7 @@ services:
       PUBLIC_BASE_URL: "https://${PUBLIC_HOSTNAME}"
       SENTRY_DSN: "${SENTRY_DSN:-}"
       SENTRY_ENVIRONMENT: "${APP_ENV}"
+      SENTRY_TAGS_SERVICE: core-api
       TZ: "${TZ:-America/Guayaquil}"
     depends_on: !override
       keycloak:
@@ -83,12 +84,18 @@ services:
       SPRING_MONGODB_DATABASE: fleetpulse
       RETENTION_DAYS_OVERRIDE: "${RETENTION_DAYS_OVERRIDE:-}"
       GPS_TCP_PORT: "5023"
+      SENTRY_DSN: "${SENTRY_DSN:-}"
+      SENTRY_ENVIRONMENT: "${APP_ENV}"
+      SENTRY_TAGS_SERVICE: gps-gateway
       TZ: "${TZ:-America/Guayaquil}"
     depends_on: !reset {}
 
   api-gateway:
     environment:
       <<: *redis
+      SENTRY_DSN: "${SENTRY_DSN:-}"
+      SENTRY_ENVIRONMENT: "${APP_ENV}"
+      SENTRY_TAGS_SERVICE: api-gateway
     depends_on: !override
       core-api:
         condition: service_healthy
@@ -98,6 +105,9 @@ services:
   assistant:
     environment:
       <<: *datasource
+      SENTRY_DSN: "${SENTRY_DSN:-}"
+      SENTRY_ENVIRONMENT: "${APP_ENV}"
+      SENTRY_TAGS_SERVICE: assistant
     depends_on: !override
       core-api:
         condition: service_healthy
