@@ -46,7 +46,8 @@ public class RedisLiveStateAdapter implements LiveStatePort {
                 recordedAt,
                 !stopped && recordedAt.isAfter(now.minus(ONLINE_WINDOW)),
                 status,
-                stopped ? stoppedAt : null));
+                stopped ? stoppedAt : null,
+                engineAt.isAfter(recordedAt) ? engineAt : recordedAt));
     }
 
     private static Double optionalNumber(String value) {

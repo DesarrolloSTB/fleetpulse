@@ -73,7 +73,7 @@ class RedisLiveStateAdapterRedisTests {
 
         assertThat(state).contains(new LiveState(
                 -0.224167, -78.493333, 47.2, 180.0, true, Instant.parse("2026-12-10T11:59:45Z"), true,
-                VehicleStatus.ONLINE, null));
+                VehicleStatus.ONLINE, null, Instant.parse("2026-12-10T11:59:45Z")));
     }
 
     @Test
@@ -85,12 +85,12 @@ class RedisLiveStateAdapterRedisTests {
                 "stopped_at", stop.toString(), "last_data", NOW.toString()));
 
         assertThat(adapter.findLiveState(vehicle, NOW)).contains(new LiveState(
-                1, 2, null, null, null, position, false, VehicleStatus.TRACKING_STOPPED, stop));
+                1, 2, null, null, null, position, false, VehicleStatus.TRACKING_STOPPED, stop, NOW));
 
         for (Instant resumed : new Instant[] {stop, NOW}) {
             writeState(vehicle, Map.of("last_seen", resumed.toString()));
             assertThat(adapter.findLiveState(vehicle, NOW)).contains(new LiveState(
-                    1, 2, null, null, null, resumed, true, VehicleStatus.ONLINE, null));
+                    1, 2, null, null, null, resumed, true, VehicleStatus.ONLINE, null, NOW));
         }
     }
 

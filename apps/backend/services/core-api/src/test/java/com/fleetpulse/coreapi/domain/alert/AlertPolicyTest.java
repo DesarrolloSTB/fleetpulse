@@ -29,6 +29,13 @@ class AlertPolicyTest {
     }
 
     @Test
+    void enginePacketCountsAsSignalWhenThePositionIsOld() {
+        var idling = new LiveState(0, 0, 0.0, null, true, NOW.minusSeconds(3600), false, VehicleStatus.NO_SIGNAL,
+                null, NOW.minusSeconds(60));
+        assertThat(change(idling, AlertType.NO_SIGNAL, false).action()).isEqualTo(KEEP);
+    }
+
+    @Test
     void speedUsesLimitAndMissingSpeedKeepsOpenAlert() {
         assertThat(change(state(0, 75.0, VehicleStatus.ONLINE), AlertType.OVER_SPEED, false, 70).action()).isEqualTo(OPEN);
         assertThat(change(state(0, 75.0, VehicleStatus.ONLINE), AlertType.OVER_SPEED, false, 90).action()).isEqualTo(KEEP);
@@ -78,6 +85,7 @@ class AlertPolicyTest {
     }
 
     private LiveState state(long minutesOld, Double speed, VehicleStatus status, Boolean ignition) {
-        return new LiveState(0, 0, speed, null, ignition, NOW.minusSeconds(minutesOld * 60), false, status, null);
+        Instant at = NOW.minusSeconds(minutesOld * 60);
+        return new LiveState(0, 0, speed, null, ignition, at, false, status, null, at);
     }
 }

@@ -26,7 +26,7 @@ public final class AlertPolicy {
     private static Change noSignal(@Nullable LiveState live, boolean open, Instant now) {
         if (live == null) return Change.keep();
         if (live.status() != VehicleStatus.NO_SIGNAL) return open ? Change.close() : Change.keep();
-        Instant startsAt = live.recordedAt().plus(NO_SIGNAL_DELAY);
+        Instant startsAt = live.signalAt().plus(NO_SIGNAL_DELAY);
         return !startsAt.isAfter(now) && !open
                 ? Change.open("No signal for 5 minutes", startsAt) : Change.keep();
     }
