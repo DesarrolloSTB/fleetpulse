@@ -32,6 +32,7 @@ public class SecurityConfig {
             .formLogin(form -> form.disable())
             .logout(logout -> logout.disable())
             .authorizeExchange(exchanges -> exchanges
+                .pathMatchers(HttpMethod.GET, "/api/docs", "/api/docs/**").permitAll()
                 .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .pathMatchers(properties.publicPaths().toArray(new String[0])).permitAll()
                 .anyExchange().authenticated())

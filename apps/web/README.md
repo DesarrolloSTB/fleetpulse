@@ -37,8 +37,9 @@ Outside this folder:
   `http://localhost:1420` for `desktop:dev`).
 
 The React code of the login and the vehicle list did not change. Inside Tauri the app origin is
-`http://tauri.localhost` (Windows and Android), so `oidcConfig.ts` builds the redirect URI
-`http://tauri.localhost/callback` by itself.
+`http://tauri.localhost` on Windows and `https://app.fleetpulse.systems` on Android (FTW-230), so
+`oidcConfig.ts` builds the redirect URI by itself. The Android address is served inside the app:
+it is not a website and must never point to a server.
 
 ## 2. Files that are not committed and how to recreate them
 

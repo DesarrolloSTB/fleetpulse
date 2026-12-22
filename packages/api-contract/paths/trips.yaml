@@ -2,7 +2,7 @@ trips:
   get:
     tags: [Trips]
     operationId: listTrips
-    summary: Trips of the account
+    summary: "Not implemented yet: Trips of the account"
     x-roles: [ACCOUNT_ADMIN]
     parameters:
       - { name: status, in: query, schema: { type: string, enum: [ACTIVE, ARRIVED, ENDED] } }
@@ -16,7 +16,7 @@ trips:
   post:
     tags: [Trips]
     operationId: startTrip
-    summary: Start a trip (one active trip per vehicle)
+    summary: "Not implemented yet: Start a trip (one active trip per vehicle)"
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
@@ -34,7 +34,7 @@ trip:
   get:
     tags: [Trips]
     operationId: getTrip
-    summary: One trip
+    summary: "Not implemented yet: One trip"
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '200':
@@ -48,7 +48,7 @@ tripEnd:
   put:
     tags: [Trips]
     operationId: endTrip
-    summary: End a trip; its share link stops working (410)
+    summary: "Not implemented yet: End a trip; its share link stops working (410)"
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '200':
@@ -63,7 +63,7 @@ tripShare:
   get:
     tags: [Trips]
     operationId: getTripShareLink
-    summary: Trip link for the customer (the app draws the QR from url)
+    summary: "Not implemented yet: Trip link for the customer (the app draws the QR from url)"
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     responses:
       '200':
@@ -76,7 +76,7 @@ routes:
   get:
     tags: [Trips]
     operationId: listRoutes
-    summary: Saved routes
+    summary: "Not implemented yet: Saved routes"
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '200':
@@ -88,7 +88,7 @@ routes:
   post:
     tags: [Trips]
     operationId: createRoute
-    summary: Save a route (the server calculates the geometry)
+    summary: "Not implemented yet: Save a route (the server calculates the geometry)"
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
@@ -105,7 +105,7 @@ route:
   put:
     tags: [Trips]
     operationId: updateRoute
-    summary: Update a saved route
+    summary: "Not implemented yet: Update a saved route"
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
@@ -119,7 +119,7 @@ route:
   delete:
     tags: [Trips]
     operationId: deleteRoute
-    summary: Delete a saved route
+    summary: "Not implemented yet: Delete a saved route"
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
@@ -129,7 +129,7 @@ routeCalculate:
   post:
     tags: [Trips]
     operationId: calculateRoute
-    summary: Calculate a truck, car or straight line route without saving it
+    summary: "Not implemented yet: Calculate a truck, car or straight line route without saving it"
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
@@ -147,7 +147,7 @@ customers:
   get:
     tags: [Trips]
     operationId: listCustomers
-    summary: Customers (shipment recipients)
+    summary: "Not implemented yet: Customers (shipment recipients)"
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '200':
@@ -159,7 +159,7 @@ customers:
   post:
     tags: [Trips]
     operationId: createCustomer
-    summary: Create a customer
+    summary: "Not implemented yet: Create a customer"
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
@@ -176,7 +176,7 @@ customer:
   put:
     tags: [Trips]
     operationId: updateCustomer
-    summary: Update a customer
+    summary: "Not implemented yet: Update a customer"
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
@@ -190,7 +190,7 @@ customer:
   delete:
     tags: [Trips]
     operationId: deleteCustomer
-    summary: Delete a customer
+    summary: "Not implemented yet: Delete a customer"
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }

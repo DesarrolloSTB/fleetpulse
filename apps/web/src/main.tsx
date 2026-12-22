@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "react-oidc-context";
 import { ErrorBoundary } from "@sentry/react";
 import "@fleetpulse/ui/styles.css";
@@ -11,6 +11,7 @@ import { oidcConfig } from "./auth/oidcConfig";
 import { loadConfig } from "./config/runtimeConfig";
 import { initSentry } from "./observability/sentry";
 import { setApiBaseUrl } from "./services/apiClient";
+import { queryClient } from "./services/queryClient";
 
 async function start() {
   // The URLs of each environment are read before the first render.
@@ -18,7 +19,6 @@ async function start() {
   setApiBaseUrl(config.apiBaseUrl);
   initSentry(config);
 
-  const queryClient = new QueryClient();
   // The sign-up page is public: it is not wrapped by the Keycloak auto sign-in (FTW-185).
   const signup = window.location.pathname.endsWith("/signup");
   const plan = planFrom(window.location.search);

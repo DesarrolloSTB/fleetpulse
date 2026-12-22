@@ -7,8 +7,9 @@ describe("StatusBadge", () => {
 
   it.each([
     ["online", "●", "Online"],
+    ["stopped", "Ⅱ", "Tracking stopped"],
     ["parked", "■", "Parked"],
-    ["offline", "○", "Offline"],
+    ["offline", "○", "No signal"],
     ["no-data", "–", "No data"],
     ["alert", "!", "Alert"],
   ] as const)("shows color class, icon and text for %s", (status, icon, text) => {

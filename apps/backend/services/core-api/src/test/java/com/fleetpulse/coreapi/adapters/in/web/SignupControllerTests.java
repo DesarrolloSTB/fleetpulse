@@ -13,15 +13,15 @@ import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
 import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.usecase.PaymentGatewayException;
 import com.fleetpulse.coreapi.domain.account.Checkout;
+import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -29,12 +29,18 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** FTW-184: POST /api/v1/signup and PENDING_PAYMENT restrictions. */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:signup-test;DB_CLOSE_DELAY=-1")
+@SpringBootTest
 @AutoConfigureMockMvc
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@Testcontainers(disabledWithoutDocker = true)
 class SignupControllerTests {
+    @Container
+    @ServiceConnection
+    static final PostgreSQLContainer POSTGRES = FleetPulseContainers.postgres();
 
     @Autowired
     private MockMvc mvc;
@@ -46,25 +52,6 @@ class SignupControllerTests {
     private IdentityProviderPort identity;
     @MockitoBean
     private PaymentGateway gateway;
-
-    @BeforeAll
-    void createTables() {
-        jdbc.sql("""
-                CREATE TABLE account (
-                    id UUID PRIMARY KEY, name VARCHAR, plan VARCHAR, status VARCHAR,
-                    gps_vehicles INT, phone_vehicles INT, contact_phone VARCHAR, city VARCHAR,
-                    open_checkout_session_id VARCHAR,
-                    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-                )
-                """).update();
-        jdbc.sql("""
-                CREATE TABLE user_profile (
-                    id UUID PRIMARY KEY, account_id UUID, keycloak_id VARCHAR, role VARCHAR,
-                    name VARCHAR, email VARCHAR, phone VARCHAR, is_main_admin BOOLEAN,
-                    can_stop_engine BOOLEAN, can_share_links BOOLEAN
-                )
-                """).update();
-    }
 
     @BeforeEach
     void clearTables() {
