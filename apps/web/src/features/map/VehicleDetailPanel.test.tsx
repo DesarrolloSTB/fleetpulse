@@ -27,8 +27,8 @@ const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
 
 function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true) {
   vi.mocked(fetchShareLinks).mockResolvedValue([]);
-  const onClose = vi.fn();
   const onNavigate = vi.fn();
+  const onClose = vi.fn();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
@@ -77,12 +77,11 @@ describe("VehicleDetailPanel", () => {
   });
 
   it("enables Share for a user who may share links and keeps the others as placeholders", () => {
-    renderPanel();
-
+    const { onNavigate } = renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    expect(onNavigate).toHaveBeenCalledWith("history", "1");
     expect(screen.getByRole("button", { name: "Share" }).hasAttribute("disabled")).toBe(false);
-    for (const name of ["History", "Statistics"]) {
-      expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(true);
-    }
+    expect(screen.getByRole("button", { name: "Statistics" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "Alerts" }).hasAttribute("disabled")).toBe(false);
   });
 

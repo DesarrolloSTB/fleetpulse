@@ -13,9 +13,9 @@ export function usePage() {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
-  const navigate = (next: Page) => {
+  const navigate = (next: Page, vehicleId?: string) => {
     if (next === page) return;
-    window.history.pushState({ page: next }, "");
+    window.history.pushState(vehicleId ? { page: next, vehicleId } : { page: next }, "");
     setPage(next);
   };
   return [page, navigate] as const;
