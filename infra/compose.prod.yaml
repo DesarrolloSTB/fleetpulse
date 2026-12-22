@@ -483,6 +483,8 @@ services:
     restart: unless-stopped
     environment:
       PUBLIC_API_URL: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}/api"
+      PUBLIC_SENTRY_DSN: "${CUSTOMER_PAGE_SENTRY_DSN:-}"
+      PUBLIC_SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-production}"
       TZ: "${TZ:-America/Guayaquil}"
     expose:
       - "4174"
@@ -504,7 +506,7 @@ services:
       GATEWAY_UPSTREAM: api-gateway:8080
       LANDING_UPSTREAM: landing:4321
       FLEET_APP_UPSTREAM: fleet-app:4173
-      CUSTOMER_PAGE_UPSTREAM: customer-page:4174
+      CUSTOMER_PAGE_UPSTREAM: "${CUSTOMER_PAGE_UPSTREAM:-customer-page:4174}"
       KEYCLOAK_UPSTREAM: keycloak:8080
     ports:
       - "80:80"
