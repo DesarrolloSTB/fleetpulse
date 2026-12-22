@@ -137,7 +137,7 @@ public class ManageSubscriptionUseCase {
             if (!latest.equals(current)) {
                 throw new SubscriptionRejected(PAYMENT_IN_PROGRESS);
             }
-            if (current.stripeSubscriptionId() != null && !updated.equals(current)) {
+            if (current.stripeSubscriptionId() != null) {
                 gateway.updateSubscriptionItems(current.stripeSubscriptionId(), newPlan, newPhone, newGps);
             }
             return updated;
