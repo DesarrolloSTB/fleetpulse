@@ -55,6 +55,16 @@ describe("App", () => {
     expect(screen.getByText("PBA-1234").closest(".fp-map-state--no-signal")).not.toBeNull();
   });
 
+  it("uses the configured API base URL", async () => {
+    window.history.pushState({}, "", "/track/abc");
+    const fetchMock = vi.fn().mockResolvedValue(reply(200, { plate: "PBA-1234" }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<App apiBaseUrl="https://fleetpulse.example/api/" />);
+    await act(async () => {});
+
+    expect(fetchMock).toHaveBeenCalledWith("https://fleetpulse.example/api/public/track/abc");
+  });
+
   it("shows the stop and last position times until tracking resumes", async () => {
     const stoppedAt = "2026-12-11T08:05:00Z";
     const data = (state: typeof live & { stoppedAt?: string }) => reply(200, { plate: "PBA-1234", live: state });

@@ -32,7 +32,7 @@ function Follow({ at }: { at: [number, number] }) {
 }
 
 // The link is /track/<token>: the token is the last part of the path.
-export function App() {
+export function App({ apiBaseUrl = "/api" }: { apiBaseUrl?: string }) {
   const token = location.pathname.split("/").filter(Boolean).pop();
   const [track, setTrack] = useState<Track>();
   const [error, setError] = useState<string>();
@@ -41,7 +41,7 @@ export function App() {
     if (!token) return;
     const load = async () => {
       try {
-        const res = await fetch(`/api/public/track/${encodeURIComponent(token)}`);
+        const res = await fetch(`${apiBaseUrl.replace(/\/+$/, "")}/public/track/${encodeURIComponent(token)}`);
         if (res.ok) {
           setTrack(await res.json());
           setError(undefined);
