@@ -8,6 +8,7 @@ import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Re
 import com.fleetpulse.coreapi.domain.account.Account;
 import com.fleetpulse.coreapi.domain.account.AccountStatus;
 import com.fleetpulse.coreapi.domain.account.Plan;
+import com.fleetpulse.coreapi.domain.audit.AuditEvent;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
@@ -27,12 +28,18 @@ class RegisterVehicleUseCaseTest {
     private static final UUID OTHER_ACCOUNT = UUID.randomUUID();
     private static final UUID OWN_USER = UUID.randomUUID();
 
+    private final List<AuditEvent> events = new ArrayList<>();
     private final FakeRegistry registry = new FakeRegistry();
 
     @Test
     void savesAGt06VehicleWithImeiAsInstalled() {
         VehicleSummary saved = useCase(Plan.FLEET).register("admin", vehicle("PBA-1", "111", "GT06", OWN_USER));
 
+        assertThat(events).singleElement().satisfies(event -> {
+            assertThat(event.action()).isEqualTo(AuditEvent.Action.VEHICLE_CREATED);
+            assertThat(event.targetId()).isEqualTo(saved.id());
+            assertThat(event.accountId()).isEqualTo(ACCOUNT);
+        });
         assertThat(saved.plate()).isEqualTo("PBA-1");
         assertThat(saved.type()).isEqualTo(VehicleType.TRUCK);
         assertThat(saved.device().installationStatus()).isEqualTo("INSTALLED");
@@ -112,7 +119,7 @@ class RegisterVehicleUseCaseTest {
 
     @Test
     void userWithoutAccountIsRejected() {
-        RegisterVehicleUseCase useCase = new RegisterVehicleUseCase(subject -> Optional.empty(), registry);
+        RegisterVehicleUseCase useCase = new RegisterVehicleUseCase(subject -> Optional.empty(), registry, events::add);
 
         assertThatThrownBy(() -> useCase.register("nobody", vehicle("PBA-1", "111", "GT06", null)))
                 .isInstanceOfSatisfying(VehicleRegistrationRejected.class,
@@ -128,7 +135,7 @@ class RegisterVehicleUseCaseTest {
 
     private RegisterVehicleUseCase useCase(Plan plan) {
         Account account = new Account(ACCOUNT, plan, AccountStatus.ACTIVE);
-        return new RegisterVehicleUseCase(subject -> Optional.of(account), registry);
+        return new RegisterVehicleUseCase(subject -> Optional.of(account), registry, events::add);
     }
 
     private static NewVehicle vehicle(String plate, String imei, String type, UUID driverId) {
