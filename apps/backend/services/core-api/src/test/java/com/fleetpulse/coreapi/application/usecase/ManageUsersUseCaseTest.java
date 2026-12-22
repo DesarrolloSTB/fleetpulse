@@ -170,7 +170,7 @@ class ManageUsersUseCaseTest {
     }
 
     private ManageUsersUseCase users(Plan plan) {
-        return new ManageUsersUseCase(subject -> Optional.of(new Account(account, plan, AccountStatus.ACTIVE)),
+        return new ManageUsersUseCase(subject -> Optional.of(new Account(account, plan, AccountStatus.ACTIVE, 10, 0)),
                 identity, directory, events::add);
     }
 }

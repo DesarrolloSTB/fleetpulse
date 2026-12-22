@@ -55,12 +55,21 @@ public final class FleetPulseContainers {
      * the working directory when an IDE runs the test.
      */
     public static Path schemaSql() {
-        String configured = System.getProperty("fleetpulse.schema-sql");
+        return sqlFile("fleetpulse.schema-sql", "schema.sql");
+    }
+
+    /** The Sprint 3 to 4 migration, run by the backfill test; same resolution as schema.sql. */
+    public static Path upgradeSql() {
+        return sqlFile("fleetpulse.upgrade-sql", "upgrade-sprint-4.sql");
+    }
+
+    private static Path sqlFile(String property, String fileName) {
+        String configured = System.getProperty(property);
         Path path = configured != null
                 ? Path.of(configured)
-                : Path.of("..", "..", "..", "infra", "db", "postgres", "schema.sql");
+                : Path.of("..", "..", "..", "infra", "db", "postgres", fileName);
         if (!Files.isRegularFile(path)) {
-            throw new IllegalStateException("PostgreSQL schema not found: " + path.toAbsolutePath());
+            throw new IllegalStateException("PostgreSQL SQL not found: " + path.toAbsolutePath());
         }
         return path;
     }

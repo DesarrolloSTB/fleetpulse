@@ -58,13 +58,16 @@ class MainAdminAccessTests {
 
     @BeforeAll
     void seedDatabase() {
-        jdbc.sql("CREATE TABLE account (id UUID, plan VARCHAR, status VARCHAR)").update();
+        // The read-only interceptor reads the paid counts of every write, so the probe schema
+        // carries them too (FTW-77 merge with FTW-201).
+        jdbc.sql("CREATE TABLE account (id UUID, plan VARCHAR, status VARCHAR, phone_vehicles INT, gps_vehicles INT)")
+                .update();
         jdbc.sql("""
                 CREATE TABLE user_profile (id UUID, account_id UUID, keycloak_id VARCHAR,
                                            role VARCHAR, is_main_admin BOOLEAN)
                 """).update();
         UUID accountId = UUID.randomUUID();
-        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE')").param(accountId).update();
+        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE', 0, 0)").param(accountId).update();
         jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'main-admin', 'ACCOUNT_ADMIN', TRUE)")
                 .param(UUID.randomUUID()).param(accountId).update();
         jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'second-admin', 'ACCOUNT_ADMIN', FALSE)")

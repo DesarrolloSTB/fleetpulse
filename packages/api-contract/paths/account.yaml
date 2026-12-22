@@ -17,7 +17,7 @@ subscription:
   get:
     tags: [Account]
     operationId: getSubscription
-    summary: "Not implemented yet: Plan, limits and status of the account"
+    summary: Plan, limits and status of the account
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '200':
@@ -28,18 +28,28 @@ subscription:
   put:
     tags: [Account]
     operationId: updateSubscription
-    summary: "Not implemented yet: Change the plan or cancel"
+    summary: Request a checkout, change the plan or paid vehicles, or cancel
+    description: |
+      On PENDING_PAYMENT it creates a new Checkout Session. On GRACE or READ_ONLY checkoutUrl is
+      the Stripe portal, to pay the failed invoice; nothing else changes until it is paid. A higher
+      plan or more paid vehicles returns a checkoutUrl to pay the difference. A lower plan is
+      checked against the registered vehicles and users (409 PLAN_LIMIT_REACHED or
+      REMOVE_USERS_FIRST). cancel=true cancels at period end (409 NO_SUBSCRIPTION without one);
+      a later plan or vehicle change keeps the subscription.
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
       content: { application/json: { schema: { $ref: '../components.yaml#/schemas/SubscriptionUpdate' } } }
     responses:
       '200':
-        description: Updated
+        description: Updated, with checkoutUrl when payment is needed
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Subscription' } } }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '409': { $ref: '../components.yaml#/responses/Conflict' }
+      '503':
+        description: Stripe did not answer or is not configured; try again later (PAYMENT_UNAVAILABLE)
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Error' } } }
 
 users:
   get:

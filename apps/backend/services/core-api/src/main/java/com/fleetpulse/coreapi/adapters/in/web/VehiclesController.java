@@ -164,7 +164,7 @@ class VehiclesController implements VehiclesApi {
             case ONE_VEHICLE_PER_DRIVER -> error(HttpStatus.BAD_REQUEST, rejection,
                     "A driver can have only one vehicle at a time");
             case PLAN_LIMIT_REACHED -> error(HttpStatus.PAYMENT_REQUIRED, rejection,
-                    "The plan has no room for another vehicle; change the plan to add more");
+                    "No paid slot left for another vehicle; change the plan or increase paid vehicles");
             case PLATE_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The plate is already registered");
             case IMEI_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The IMEI is already registered");
             case WATCH_NEEDS_GPS -> error(HttpStatus.BAD_REQUEST, rejection, "Watch requires a GT06 device");

@@ -9,6 +9,7 @@ import com.fleetpulse.coreapi.application.port.out.SignupPort;
 import com.fleetpulse.coreapi.domain.account.SignupCommand;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Registers a new {@code PENDING_PAYMENT} account and its {@code ACCOUNT_ADMIN} user in Keycloak
@@ -16,15 +17,24 @@ import java.util.UUID;
  * Keycloak user is deleted.
  */
 public class SignupUseCase {
+    private static final System.Logger LOG = System.getLogger(SignupUseCase.class.getName());
+
     private final SignupPort signupPort;
     private final IdentityProviderPort identity;
+    private final StartCheckoutUseCase startCheckout;
 
-    public SignupUseCase(SignupPort signupPort, IdentityProviderPort identity) {
+    public SignupUseCase(SignupPort signupPort, IdentityProviderPort identity,
+                         StartCheckoutUseCase startCheckout) {
         this.signupPort = signupPort;
         this.identity = identity;
+        this.startCheckout = startCheckout;
     }
 
-    public UUID signup(SignupCommand command) {
+    /** The new account and the Checkout URL of its first month; no URL when Stripe did not answer. */
+    public record Result(UUID accountId, @Nullable String checkoutUrl) {
+    }
+
+    public Result signup(SignupCommand command) {
         if (command.gpsVehicles() < 0 || command.phoneVehicles() < 0) {
             throw new SignupRejected(INVALID_VEHICLE_COUNT);
         }
@@ -51,6 +61,7 @@ public class SignupUseCase {
             throw rejected;
         }
 
+        UUID accountId = null;
         try {
             SignupCommand normalized = new SignupCommand(
                     command.accountName().trim(),
@@ -62,14 +73,33 @@ public class SignupUseCase {
                     command.phoneVehicles(),
                     trimToNull(command.contactPhone()),
                     trimToNull(command.city()));
-            return signupPort.createPendingAccount(normalized, keycloakId);
+            accountId = signupPort.createPendingAccount(normalized, keycloakId);
+            return new Result(accountId, checkoutUrl(accountId, normalizedEmail, command));
         } catch (RuntimeException failure) {
+            if (accountId != null) {
+                try {
+                    signupPort.deleteAccount(accountId);
+                } catch (RuntimeException cleanupFailure) {
+                    failure.addSuppressed(cleanupFailure);
+                }
+            }
             try {
                 identity.deleteUser(keycloakId);
             } catch (RuntimeException cleanupFailure) {
                 failure.addSuppressed(cleanupFailure);
             }
             throw failure;
+        }
+    }
+
+    /** A Stripe failure must not lose the sign-up: the admin asks for the checkout again later. */
+    private @Nullable String checkoutUrl(UUID accountId, String email, SignupCommand command) {
+        try {
+            return startCheckout.forSignup(accountId, email, command.plan(),
+                    command.phoneVehicles(), command.gpsVehicles());
+        } catch (PaymentGatewayException failure) {
+            LOG.log(System.Logger.Level.WARNING, "Signed up without a checkout account=" + accountId, failure);
+            return null;
         }
     }
 

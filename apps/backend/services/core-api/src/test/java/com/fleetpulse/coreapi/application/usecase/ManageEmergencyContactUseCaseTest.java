@@ -52,7 +52,7 @@ class ManageEmergencyContactUseCaseTest {
     }
 
     private ManageEmergencyContactUseCase useCase(Plan plan) {
-        AccountPort accounts = subject -> Optional.of(new Account(ACCOUNT, plan, AccountStatus.ACTIVE));
+        AccountPort accounts = subject -> Optional.of(new Account(ACCOUNT, plan, AccountStatus.ACTIVE, 1, 1));
         return new ManageEmergencyContactUseCase(accounts, sosRepo, contacts);
     }
 }

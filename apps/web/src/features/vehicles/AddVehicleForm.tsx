@@ -32,8 +32,12 @@ function errorMessage(error: unknown): string {
       return "This plate is already registered.";
     case "IMEI_TAKEN":
       return "This IMEI is already registered. Check the digits on the device label.";
-    case "PLAN_LIMIT_REACHED":
-      return `Your plan allows ${String((error as ApiError).details?.maxVehicles)} vehicles. Change your plan to add more.`;
+    case "PLAN_LIMIT_REACHED": {
+      const { maxVehicles, maxGpsVehicles } = (error as ApiError).details ?? {};
+      return maxGpsVehicles === undefined
+        ? `Your plan allows ${String(maxVehicles)} vehicles. Change your plan to add more.`
+        : `You paid for ${String(maxGpsVehicles)} GPS vehicles. Pay for one more or use a phone.`;
+    }
     case "ACCOUNT_READ_ONLY":
       return "Your account is read-only until the payment is made.";
     default:

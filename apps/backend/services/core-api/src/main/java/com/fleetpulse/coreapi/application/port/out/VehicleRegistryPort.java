@@ -9,6 +9,9 @@ import org.jspecify.annotations.Nullable;
 public interface VehicleRegistryPort {
     int countByAccount(UUID accountId);
 
+    /** Vehicles with a GPS device, any type but PHONE; they cost more than a phone vehicle. */
+    int countGpsByAccount(UUID accountId, @Nullable UUID excludeVehicleId);
+
     boolean plateExistsInAccount(UUID accountId, String plate);
 
     boolean plateExistsInAccountExcluding(UUID accountId, String plate, UUID excludeVehicleId);

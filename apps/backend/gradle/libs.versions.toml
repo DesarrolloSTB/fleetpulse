@@ -10,6 +10,7 @@ archunit = "1.5.1"
 dependencycheck = "13.0.0"
 sentry = "8.67.0"
 openapi-generator = "7.28.0"
+stripe = "35.0.0"
 
 [libraries]
 aws-dynamodb = { module = "software.amazon.awssdk:dynamodb", version.ref = "aws-sdk" }
@@ -20,6 +21,7 @@ spring-cloud-dependencies = { module = "org.springframework.cloud:spring-cloud-d
 spring-ai-bom = { module = "org.springframework.ai:spring-ai-bom", version.ref = "spring-ai" }
 archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
 sentry-spring-boot-4-starter = { module = "io.sentry:sentry-spring-boot-4-starter", version.ref = "sentry" }
+stripe-java = { module = "com.stripe:stripe-java", version.ref = "stripe" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }

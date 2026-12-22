@@ -33,7 +33,8 @@ paymentWebhook:
   post:
     tags: [Public]
     operationId: paymentWebhook
-    summary: "Not implemented yet: Payment result from the payment gateway"
+    summary: Payment result from the payment gateway
+    description: Stripe calls this path with a Stripe-Signature header. The signature is checked on the raw body; an invalid or missing signature changes nothing. An event type FleetPulse does not use also answers 204 and changes nothing.
     security: [{ paymentSignature: [] }]
     x-roles: [PAYMENT_GATEWAY]
     requestBody:
@@ -42,7 +43,9 @@ paymentWebhook:
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
-      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '413':
+        description: The body is larger than 256 KB (PAYLOAD_TOO_LARGE)
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Error' } } }
 
 track:
   parameters: [{ $ref: '../components.yaml#/parameters/Token' }]

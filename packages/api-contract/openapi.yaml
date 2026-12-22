@@ -155,8 +155,8 @@ components:
     paymentSignature:
       type: apiKey
       in: header
-      name: X-Signature
-      description: HMAC signature of the request body sent by the payment gateway.
+      name: Stripe-Signature
+      description: Stripe webhook signature (STRIPE_WEBHOOK_SECRET) of the raw request body.
 
   schemas:
     Health:

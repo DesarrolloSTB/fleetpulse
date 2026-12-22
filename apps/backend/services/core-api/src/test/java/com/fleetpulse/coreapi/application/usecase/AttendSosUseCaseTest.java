@@ -28,7 +28,7 @@ class AttendSosUseCaseTest {
     private static final UUID ALERT = UUID.randomUUID();
     private static final UUID VEHICLE = UUID.randomUUID();
 
-    private final AccountPort accounts = subject -> Optional.of(new Account(ACCOUNT, Plan.FLEET, AccountStatus.ACTIVE));
+    private final AccountPort accounts = subject -> Optional.of(new Account(ACCOUNT, Plan.FLEET, AccountStatus.ACTIVE, 10, 10));
     private final SosRepositoryPort sosRepo = mock();
     private final AlertPublisherPort alertPublisher = mock();
     private final AttendSosUseCase useCase = new AttendSosUseCase(

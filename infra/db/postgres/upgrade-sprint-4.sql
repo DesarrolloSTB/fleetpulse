@@ -67,6 +67,25 @@ CREATE OR REPLACE TRIGGER revoke_reassigned_phone
 AFTER UPDATE OF driver_id, owner_id ON vehicle
 FOR EACH ROW EXECUTE FUNCTION revoke_reassigned_phone();
 
+-- FTW-77: Stripe customer/subscription ids, event ordering and webhook idempotency.
+ALTER TABLE account ADD COLUMN IF NOT EXISTS stripe_customer_id VARCHAR(255);
+ALTER TABLE account ADD COLUMN IF NOT EXISTS stripe_subscription_id VARCHAR(255);
+ALTER TABLE account ADD COLUMN IF NOT EXISTS last_event_at TIMESTAMPTZ;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_gateway_id ON payment (gateway_id);
+-- FTW-77 review: the last signup checkout session of the account, so only one open session
+-- exists per account and two paid checkouts cannot create two subscriptions.
+ALTER TABLE account ADD COLUMN IF NOT EXISTS open_checkout_session_id VARCHAR(255);
+
+-- FTW-77 review: accounts from before the paid counts stored 0/0 and could not add vehicles.
+-- Backfill once from their registered vehicles (no device counts as PHONE), only while both counts are
+-- still 0, so an account that already paid keeps its numbers.
+UPDATE account a SET
+    phone_vehicles = (SELECT COUNT(*) FROM vehicle v LEFT JOIN gps_device d ON d.vehicle_id = v.id
+                      WHERE v.account_id = a.id AND COALESCE(d.type, 'PHONE') = 'PHONE'),
+    gps_vehicles = (SELECT COUNT(*) FROM vehicle v JOIN gps_device d ON d.vehicle_id = v.id
+                    WHERE v.account_id = a.id AND d.type <> 'PHONE')
+WHERE a.phone_vehicles = 0 AND a.gps_vehicles = 0;
+
 -- FTW-201: phone, multiple account admins, and main admin flag.
 ALTER TABLE user_profile ADD COLUMN IF NOT EXISTS phone VARCHAR(30);
 ALTER TABLE user_profile ADD COLUMN IF NOT EXISTS is_main_admin BOOLEAN NOT NULL DEFAULT FALSE;

@@ -4,6 +4,7 @@ import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationReje
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.NO_ACCOUNT;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.ONE_VEHICLE_PER_DRIVER;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.PLATE_TAKEN;
+import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.PLAN_LIMIT_REACHED;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.UNKNOWN_USER;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.VEHICLE_NOT_FOUND;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.WATCH_NEEDS_GPS;
@@ -15,6 +16,7 @@ import com.fleetpulse.coreapi.domain.audit.AuditEvent;
 import com.fleetpulse.coreapi.domain.audit.AuditEvent.Action;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -46,6 +48,10 @@ public class UpdateVehicleUseCase {
         }
         if (vehicle.driverId() != null && registry.driverHasAnotherVehicle(vehicle.driverId(), vehicleId)) {
             throw new VehicleRegistrationRejected(ONE_VEHICLE_PER_DRIVER);
+        }
+        if (vehicle.isGps() && registry.countGpsByAccount(account.id(), vehicleId) >= account.gpsVehicles()) {
+            throw new VehicleRegistrationRejected(PLAN_LIMIT_REACHED,
+                    Map.of("maxGpsVehicles", account.gpsVehicles()));
         }
         if (registry.plateExistsInAccountExcluding(account.id(), vehicle.plate(), vehicleId)) {
             throw new VehicleRegistrationRejected(PLATE_TAKEN);

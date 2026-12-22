@@ -24,6 +24,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-mongodb")
     implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
     implementation("org.springframework.boot:spring-boot-starter-websocket")
+    // FTW-77: Stripe Checkout and Customer Portal (test mode only).
+    implementation(libs.stripe.java)
     runtimeOnly("org.postgresql:postgresql")
     testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
     testImplementation("org.springframework.boot:spring-boot-starter-validation-test")
@@ -49,6 +51,9 @@ tasks.test {
     val schema = rootDir.resolve("../../infra/db/postgres/schema.sql")
     inputs.file(schema).withPropertyName("postgresSchema")
     systemProperty("fleetpulse.schema-sql", schema.absolutePath)
+    val upgrade = rootDir.resolve("../../infra/db/postgres/upgrade-sprint-4.sql")
+    inputs.file(upgrade).withPropertyName("upgradeSql")
+    systemProperty("fleetpulse.upgrade-sql", upgrade.absolutePath)
     systemProperty("fleetpulse.alerts.enabled", "false")
     val realm = rootDir.resolve("../../infra/keycloak/realm-fleetpulse.json")
     inputs.file(realm).withPropertyName("keycloakRealm")

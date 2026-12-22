@@ -5,6 +5,7 @@ import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
+import java.sql.Types;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -23,6 +24,17 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
     public int countByAccount(UUID accountId) {
         return jdbc.sql("SELECT COUNT(*) FROM vehicle WHERE account_id = :accountId")
                 .param("accountId", accountId).query(Integer.class).single();
+    }
+
+    @Override
+    public int countGpsByAccount(UUID accountId, @Nullable UUID excludeVehicleId) {
+        return jdbc.sql("""
+                SELECT COUNT(*) FROM vehicle v JOIN gps_device d ON d.vehicle_id = v.id
+                WHERE v.account_id = :accountId AND d.type <> 'PHONE'
+                  AND (CAST(:excludeVehicleId AS UUID) IS NULL OR v.id <> :excludeVehicleId)
+                """)
+                .param("accountId", accountId).param("excludeVehicleId", excludeVehicleId, Types.OTHER)
+                .query(Integer.class).single();
     }
 
     @Override

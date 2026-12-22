@@ -1,14 +1,14 @@
 -- FTW-43 synthetic fixtures. Pass demo_subject with psql -v.
 BEGIN;
 
-INSERT INTO account (id, name, plan, status)
-VALUES ('f4300000-0000-4000-8000-000000000001', 'FleetPulse Demo', 'FLEET', 'ACTIVE')
+INSERT INTO account (id, name, plan, status, phone_vehicles, gps_vehicles)
+VALUES ('f4300000-0000-4000-8000-000000000001', 'FleetPulse Demo', 'FLEET', 'ACTIVE', 5, 5)
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO user_profile (id, account_id, keycloak_id, role, name, email)
+INSERT INTO user_profile (id, account_id, keycloak_id, role, name, email, is_main_admin)
 VALUES ('f4300000-0000-4000-8000-000000000002', 'f4300000-0000-4000-8000-000000000001',
-        :'demo_subject', 'ACCOUNT_ADMIN', 'Demo Fleet Admin', 'fleet-admin@example.invalid')
-ON CONFLICT (id) DO UPDATE SET keycloak_id = EXCLUDED.keycloak_id;
+        :'demo_subject', 'ACCOUNT_ADMIN', 'Demo Fleet Admin', 'fleet-admin@example.invalid', TRUE)
+ON CONFLICT (id) DO UPDATE SET keycloak_id = EXCLUDED.keycloak_id, is_main_admin = TRUE;
 
 INSERT INTO vehicle (id, account_id, plate, type, model, engine_state, doors_state)
 VALUES

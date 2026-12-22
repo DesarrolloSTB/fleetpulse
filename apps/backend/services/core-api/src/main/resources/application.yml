@@ -33,6 +33,14 @@ fleetpulse:
     realm: fleetpulse
     client-id: fleetpulse-backend
     client-secret: ${KEYCLOAK_BACKEND_SECRET:}
+  # Stripe test mode only (FTW-77). Without keys the API starts, but checkouts answer 503. Never put live keys here; .env.example only names them.
+  stripe:
+    mode: ${STRIPE_MODE:test}
+    secret-key: ${STRIPE_SECRET_KEY:}
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+    success-url: ${PUBLIC_BASE_URL:http://localhost:5173}/app/account/subscription?checkout=success
+    cancel-url: ${PUBLIC_BASE_URL:http://localhost:5173}/app/account/subscription?checkout=cancel
+    portal-return-url: ${PUBLIC_BASE_URL:http://localhost:5173}/app/account/subscription
 
 management:
   endpoints:

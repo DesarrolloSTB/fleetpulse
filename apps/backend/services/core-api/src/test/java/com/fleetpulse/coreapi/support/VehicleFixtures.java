@@ -52,7 +52,10 @@ public final class VehicleFixtures {
     }
 
     private void account(UUID id, String name) {
-        jdbc.sql("INSERT INTO account (id, name, plan, status) VALUES (?, ?, 'FLEET', 'ACTIVE')")
+        jdbc.sql("""
+                INSERT INTO account (id, name, plan, status, phone_vehicles, gps_vehicles)
+                VALUES (?, ?, 'FLEET', 'ACTIVE', 0, 25)
+                """)
                 .param(id).param(name).update();
     }
 

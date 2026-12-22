@@ -91,7 +91,9 @@ class ContractRoleTests {
         ReflectionUtils.makeAccessible(method);
         filters.doFilter(request, response, (req, res) ->
                 ReflectionUtils.invokeMethod(method, controller, new Object[method.getParameterCount()]));
-        int expected = allowed.contains("PUBLIC") || allowed.contains(role) ? 204 : anonymous ? 401 : 403;
+        // PAYMENT_GATEWAY authenticates with Stripe-Signature inside the handler, not a Keycloak JWT.
+        int expected = allowed.contains("PUBLIC") || allowed.contains("PAYMENT_GATEWAY") || allowed.contains(role)
+                ? 204 : anonymous ? 401 : 403;
         assertThat(response.getStatus()).isEqualTo(expected);
     }
 }

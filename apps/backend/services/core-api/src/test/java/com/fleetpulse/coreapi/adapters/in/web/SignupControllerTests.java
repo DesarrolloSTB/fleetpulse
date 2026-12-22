@@ -1,6 +1,7 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,6 +10,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
+import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
+import com.fleetpulse.coreapi.application.usecase.PaymentGatewayException;
+import com.fleetpulse.coreapi.domain.account.Checkout;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import java.util.List;
 import java.util.Map;
@@ -46,12 +50,16 @@ class SignupControllerTests {
     private JwtDecoder decoder;
     @MockitoBean
     private IdentityProviderPort identity;
+    @MockitoBean
+    private PaymentGateway gateway;
 
     @BeforeEach
     void clearTables() {
         jdbc.sql("DELETE FROM user_profile").update();
         jdbc.sql("DELETE FROM account").update();
         when(identity.createAdminUser(anyString(), anyString(), anyString())).thenReturn("kc-new-admin");
+        when(gateway.createCheckout(any()))
+                .thenReturn(new Checkout("https://checkout.stripe.test/session", "cs_test_1"));
     }
 
     @Test
@@ -72,7 +80,8 @@ class SignupControllerTests {
 
         mvc.perform(post("/api/v1/signup").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.accountId").isNotEmpty());
+                .andExpect(jsonPath("$.accountId").isNotEmpty())
+                .andExpect(jsonPath("$.checkoutUrl").value("https://checkout.stripe.test/session"));
 
         String status = jdbc.sql("SELECT status FROM account").query(String.class).single();
         assertThat(status).isEqualTo("PENDING_PAYMENT");
@@ -96,6 +105,21 @@ class SignupControllerTests {
                         .content(vehicleBody))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("ACCOUNT_READ_ONLY"));
+    }
+
+    @Test
+    void stripeFailureKeepsThePendingAccountWithoutCheckoutUrl() throws Exception {
+        when(gateway.createCheckout(any())).thenThrow(new PaymentGatewayException("Stripe down"));
+
+        mvc.perform(post("/api/v1/signup").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"accountName":"Acme","plan":"PERSONAL","adminName":"Ana","email":"ana@acme.test",
+                         "password":"password123","gpsVehicles":0,"phoneVehicles":1}
+                        """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.accountId").isNotEmpty())
+                .andExpect(jsonPath("$.checkoutUrl").doesNotExist());
+        assertThat(jdbc.sql("SELECT status FROM account").query(String.class).single())
+                .isEqualTo("PENDING_PAYMENT");
     }
 
     @Test

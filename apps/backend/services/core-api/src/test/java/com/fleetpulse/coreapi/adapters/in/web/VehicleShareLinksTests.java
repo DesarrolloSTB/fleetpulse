@@ -53,7 +53,8 @@ class VehicleShareLinksTests {
 
     @BeforeAll
     void seedDatabase() {
-        jdbc.sql("CREATE TABLE account (id UUID, plan VARCHAR, status VARCHAR)").update();
+        jdbc.sql("CREATE TABLE account (id UUID, plan VARCHAR, status VARCHAR, phone_vehicles INT, gps_vehicles INT)")
+                .update();
         jdbc.sql("""
                 CREATE TABLE user_profile (id UUID, account_id UUID, keycloak_id VARCHAR,
                                            role VARCHAR, name VARCHAR, phone VARCHAR, can_share_links BOOLEAN)
@@ -73,9 +74,9 @@ class VehicleShareLinksTests {
                                          expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN)
                 """).update();
 
-        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE')").param(ACCOUNT_A).update();
-        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE')").param(ACCOUNT_B).update();
-        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'READ_ONLY')").param(ACCOUNT_RO).update();
+        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE', 25, 0)").param(ACCOUNT_A).update();
+        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE', 25, 0)").param(ACCOUNT_B).update();
+        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'READ_ONLY', 25, 0)").param(ACCOUNT_RO).update();
 
         jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'admin-a', 'ACCOUNT_ADMIN', 'Admin A', NULL, TRUE)")
                 .params(UUID.randomUUID(), ACCOUNT_A).update();

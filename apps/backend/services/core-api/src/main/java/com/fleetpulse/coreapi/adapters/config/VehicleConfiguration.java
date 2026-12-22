@@ -8,27 +8,33 @@ import com.fleetpulse.coreapi.application.port.out.EmergencyEmailPort;
 import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.MainAdminPort;
+import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.port.out.PhoneLinkPort;
 import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
 import com.fleetpulse.coreapi.application.port.out.SignupPort;
 import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort;
+import com.fleetpulse.coreapi.application.port.out.SubscriptionPort;
 import com.fleetpulse.coreapi.application.port.out.UserDirectoryPort;
 import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
 import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
 import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
+import com.fleetpulse.coreapi.application.usecase.AdvanceSubscriptionsUseCase;
 import com.fleetpulse.coreapi.application.usecase.AttendSosUseCase;
 import com.fleetpulse.coreapi.application.usecase.AuthorizeChannelSubscriptionUseCase;
 import com.fleetpulse.coreapi.application.usecase.CheckWriteAccessUseCase;
 import com.fleetpulse.coreapi.application.usecase.GetMeUseCase;
+import com.fleetpulse.coreapi.application.usecase.HandlePaymentEventUseCase;
 import com.fleetpulse.coreapi.application.usecase.LinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageEmergencyContactUseCase;
+import com.fleetpulse.coreapi.application.usecase.ManageSubscriptionUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageUsersUseCase;
 import com.fleetpulse.coreapi.application.usecase.PurgePendingAccountsUseCase;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.RequireMainAdminUseCase;
 import com.fleetpulse.coreapi.application.usecase.SendSosUseCase;
 import com.fleetpulse.coreapi.application.usecase.SignupUseCase;
+import com.fleetpulse.coreapi.application.usecase.StartCheckoutUseCase;
 import com.fleetpulse.coreapi.application.usecase.UnlinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.UpdateVehicleUseCase;
 import java.time.Clock;
@@ -92,8 +98,36 @@ class VehicleConfiguration {
     }
 
     @Bean
-    SignupUseCase signupUseCase(SignupPort signupPort, IdentityProviderPort identity) {
-        return new SignupUseCase(signupPort, identity);
+    StartCheckoutUseCase startCheckoutUseCase(PaymentGateway paymentGateway, SubscriptionPort subscriptions) {
+        return new StartCheckoutUseCase(paymentGateway, subscriptions);
+    }
+
+    @Bean
+    SignupUseCase signupUseCase(SignupPort signupPort, IdentityProviderPort identity,
+                                StartCheckoutUseCase startCheckout) {
+        return new SignupUseCase(signupPort, identity, startCheckout);
+    }
+
+    @Bean
+    ManageSubscriptionUseCase manageSubscriptionUseCase(SubscriptionPort subscriptions,
+                                                        StartCheckoutUseCase startCheckout,
+                                                        PaymentGateway paymentGateway,
+                                                        VehicleRegistryPort registry, UserDirectoryPort users,
+                                                        RequireMainAdminUseCase requireMainAdmin) {
+        return new ManageSubscriptionUseCase(subscriptions, startCheckout, paymentGateway, registry, users,
+                requireMainAdmin);
+    }
+
+    @Bean
+    HandlePaymentEventUseCase handlePaymentEventUseCase(PaymentGateway paymentGateway,
+                                                          SubscriptionPort subscriptions) {
+        return new HandlePaymentEventUseCase(paymentGateway, subscriptions);
+    }
+
+    @Bean
+    AdvanceSubscriptionsUseCase advanceSubscriptionsUseCase(SubscriptionPort subscriptions,
+                                                            PaymentGateway paymentGateway) {
+        return new AdvanceSubscriptionsUseCase(subscriptions, paymentGateway, Clock.systemUTC());
     }
 
     @Bean
