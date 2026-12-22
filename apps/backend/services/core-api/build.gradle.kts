@@ -45,6 +45,7 @@ tasks.test {
     val schema = rootDir.resolve("../../infra/db/postgres/schema.sql")
     inputs.file(schema).withPropertyName("postgresSchema")
     systemProperty("fleetpulse.schema-sql", schema.absolutePath)
+    systemProperty("fleetpulse.alerts.enabled", "false")
     val realm = rootDir.resolve("../../infra/keycloak/realm-fleetpulse.json")
     inputs.file(realm).withPropertyName("keycloakRealm")
     systemProperty("fleetpulse.realm-file", realm.absolutePath)

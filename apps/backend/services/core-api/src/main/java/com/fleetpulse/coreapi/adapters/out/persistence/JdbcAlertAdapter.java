@@ -1,0 +1,122 @@
+package com.fleetpulse.coreapi.adapters.out.persistence;
+
+import com.fleetpulse.coreapi.adapters.out.redis.AlertChanged;
+import com.fleetpulse.coreapi.application.port.out.AlertPort;
+import com.fleetpulse.coreapi.domain.alert.Alert;
+import com.fleetpulse.coreapi.domain.alert.AlertPolicy;
+import com.fleetpulse.coreapi.domain.alert.AlertPolicy.Change;
+import com.fleetpulse.coreapi.domain.alert.AlertType;
+import com.fleetpulse.coreapi.domain.alert.MonitoredVehicle;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Alerts in PostgreSQL (FTW-197). Only the replica whose statement changed the row announces it. */
+@Repository
+public class JdbcAlertAdapter implements AlertPort {
+    private final JdbcClient jdbc;
+    private final ApplicationEventPublisher events;
+
+    public JdbcAlertAdapter(JdbcClient jdbc, ApplicationEventPublisher events) {
+        this.jdbc = jdbc;
+        this.events = events;
+    }
+
+    @Override
+    public List<MonitoredVehicle> findMonitored() {
+        return jdbc.sql("""
+                SELECT v.id, v.account_id, v.type, v.watch, v.watch_armed, v.speed_limit,
+                       ARRAY(SELECT a.type FROM alert a
+                             WHERE a.vehicle_id = v.id AND a.closed_at IS NULL) AS open_types
+                FROM vehicle v
+                """).query((rs, row) -> toMonitored(rs)).list();
+    }
+
+    @Override
+    @Transactional
+    public void apply(MonitoredVehicle vehicle, AlertPolicy.Decision decision) {
+        if (decision.armed() != vehicle.armed()) {
+            jdbc.sql("UPDATE vehicle SET watch_armed = :armed WHERE id = :id")
+                    .param("armed", decision.armed()).param("id", vehicle.id()).update();
+        }
+        decision.changes().forEach((type, change) -> {
+            Optional<Alert> changed = switch (change.action()) {
+                case OPEN -> open(vehicle.id(), type, change);
+                case CLOSE -> close(vehicle.id(), type);
+                case KEEP -> Optional.empty();
+            };
+            changed.ifPresent(alert -> events.publishEvent(new AlertChanged(vehicle.accountId(), alert)));
+        });
+    }
+
+    @Override
+    public List<Alert> findVisible(String subject, boolean onlyActive) {
+        return jdbc.sql("""
+                SELECT a.*
+                FROM user_profile p
+                JOIN vehicle v ON v.account_id = p.account_id
+                JOIN alert a ON a.vehicle_id = v.id
+                WHERE p.keycloak_id = :subject
+                  AND (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id)
+                       OR (p.role = 'DRIVER' AND v.driver_id = p.id))
+                  AND (NOT :onlyActive OR a.closed_at IS NULL)
+                ORDER BY a.started_at DESC
+                LIMIT 200
+                """).param("subject", subject).param("onlyActive", onlyActive)
+                .query((rs, row) -> toAlert(rs)).list();
+    }
+
+    private Optional<Alert> open(UUID vehicleId, AlertType type, Change change) {
+        return jdbc.sql("""
+                INSERT INTO alert (vehicle_id, type, value, started_at)
+                VALUES (:vehicleId, :type, :value, :startedAt)
+                ON CONFLICT DO NOTHING
+                RETURNING *
+                """).param("vehicleId", vehicleId).param("type", type.name()).param("value", change.value())
+                .param("startedAt", change.startedAt() == null ? null : change.startedAt().atOffset(ZoneOffset.UTC))
+                .query((rs, row) -> toAlert(rs)).optional();
+    }
+
+    private Optional<Alert> close(UUID vehicleId, AlertType type) {
+        return jdbc.sql("""
+                UPDATE alert SET closed_at = NOW()
+                WHERE vehicle_id = :vehicleId AND type = :type AND closed_at IS NULL
+                RETURNING *
+                """).param("vehicleId", vehicleId).param("type", type.name())
+                .query((rs, row) -> toAlert(rs)).optional();
+    }
+
+    private static MonitoredVehicle toMonitored(ResultSet rs) throws SQLException {
+        Integer limit = rs.getObject("speed_limit", Integer.class);
+        Set<AlertType> open = Arrays.stream((String[]) rs.getArray("open_types").getArray())
+                .map(AlertType::valueOf).collect(Collectors.toSet());
+        return new MonitoredVehicle(rs.getObject("id", UUID.class), rs.getObject("account_id", UUID.class),
+                rs.getBoolean("watch"), rs.getBoolean("watch_armed"),
+                limit != null ? limit : VehicleType.valueOf(rs.getString("type")).defaultSpeedLimit(), open);
+    }
+
+    private static Alert toAlert(ResultSet rs) throws SQLException {
+        return new Alert(rs.getObject("id", UUID.class), rs.getObject("vehicle_id", UUID.class),
+                AlertType.valueOf(rs.getString("type")), rs.getString("value"),
+                rs.getObject("started_at", OffsetDateTime.class).toInstant(),
+                toInstant(rs.getObject("closed_at", OffsetDateTime.class)));
+    }
+
+    private static @Nullable Instant toInstant(@Nullable OffsetDateTime time) {
+        return time == null ? null : time.toInstant();
+    }
+}
