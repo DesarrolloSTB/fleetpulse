@@ -15,6 +15,13 @@ it("leaves Sentry off with an empty DSN", () => {
   expect(Sentry.init).not.toHaveBeenCalled();
 });
 
+it("uses the runtime Sentry settings", () => {
+  initSentry({ sentryDsn: "https://public@example.test/1", sentryEnvironment: "qa" });
+  const [options] = vi.mocked(Sentry.init).mock.calls[0]!;
+  expect(options.dsn).toBe("https://public@example.test/1");
+  expect(options.environment).toBe("qa");
+});
+
 it("removes the share token from the error before sending", () => {
   vi.stubEnv("VITE_SENTRY_DSN", "https://public@example.test/1");
   vi.stubEnv("VITE_SENTRY_ENVIRONMENT", "qa");
