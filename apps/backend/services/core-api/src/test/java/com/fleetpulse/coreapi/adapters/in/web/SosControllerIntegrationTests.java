@@ -16,6 +16,7 @@ import com.fleetpulse.coreapi.application.port.out.AlertPublisherPort;
 import com.fleetpulse.coreapi.application.usecase.SendSosUseCase;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
+import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -86,6 +87,7 @@ class SosControllerIntegrationTests {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.type").value("SOS"))
                 .andExpect(jsonPath("$.sentAt").value("2026-12-21T17:00:00Z"))
+                .andExpect(jsonPath("$.positionAt").value("2026-12-21T17:00:00Z"))
                 .andReturn().getResponse().getContentAsString();
         UUID alertId = UUID.fromString(JSON.readTree(created).get("id").asString());
 
@@ -245,6 +247,30 @@ class SosControllerIntegrationTests {
                 .param(gt06AlertId).query(Integer.class).single()).isEqualTo(1);
         verify(alertPublisher, never()).publishSos(org.mockito.ArgumentMatchers.argThat(
                 alert -> !alert.id().equals(pendingAlertId)));
+    }
+
+    @Test
+    void sosWithoutPositionIsSavedQuicklyWhileRedisDoesNotAnswer() throws Exception {
+        var docker = REDIS.getDockerClient();
+        docker.pauseContainerCmd(REDIS.getContainerId()).exec();
+        try {
+            long start = System.nanoTime();
+            String created = mvc.perform(post("/api/v1/vehicles/{id}/sos", fixtures.vehicleA1)
+                            .with(as("driver-a", "DRIVER")))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.lat").doesNotExist())
+                    .andExpect(jsonPath("$.positionAt").doesNotExist())
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(15));
+            // Not published yet: the retry job sends it when Redis is back.
+            assertThat(jdbc.sql("""
+                    SELECT COUNT(*) FROM sos_event
+                    WHERE alert_id = ? AND position IS NULL AND published_at IS NULL
+                    """).param(UUID.fromString(JSON.readTree(created).get("id").asString()))
+                    .query(Integer.class).single()).isEqualTo(1);
+        } finally {
+            docker.unpauseContainerCmd(REDIS.getContainerId()).exec();
+        }
     }
 
     private static RequestPostProcessor as(String subject, String role) {

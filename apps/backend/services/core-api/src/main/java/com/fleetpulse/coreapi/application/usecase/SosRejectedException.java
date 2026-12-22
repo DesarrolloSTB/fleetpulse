@@ -6,7 +6,6 @@ public class SosRejectedException extends RuntimeException {
     public enum Reason {
         VEHICLE_NOT_FOUND,
         SOS_NOT_ALLOWED,
-        POSITION_REQUIRED,
         INVALID_POSITION,
         ALERT_NOT_FOUND,
         ALREADY_ATTENDED,

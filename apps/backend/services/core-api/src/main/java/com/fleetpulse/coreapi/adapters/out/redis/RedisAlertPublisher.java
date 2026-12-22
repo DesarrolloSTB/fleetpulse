@@ -35,6 +35,9 @@ public class RedisAlertPublisher implements AlertPublisherPort {
             payload.put("lat", alert.lat());
             payload.put("lon", alert.lon());
         }
+        if (alert.positionAt() != null) {
+            payload.put("positionAt", alert.positionAt().toString());
+        }
         redis.convertAndSend("account." + alert.accountId() + ".alerts", JSON.writeValueAsString(payload));
     }
 }

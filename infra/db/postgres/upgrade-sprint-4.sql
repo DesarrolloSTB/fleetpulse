@@ -88,6 +88,7 @@ ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS received_at TIMESTAMPTZ NOT NULL 
 ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ;
 ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS contact_notified_at TIMESTAMPTZ;
 ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS attend_note VARCHAR(500);
+ALTER TABLE sos_event ALTER COLUMN position DROP NOT NULL; -- an SOS is saved even without a position
 
 CREATE TABLE IF NOT EXISTS emergency_contact (
     account_id UUID PRIMARY KEY REFERENCES account (id) ON DELETE CASCADE,

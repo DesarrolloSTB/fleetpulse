@@ -75,8 +75,8 @@ class SendSosUseCaseTest {
         when(liveState.findLiveState(VEHICLE, NOW)).thenReturn(Optional.of(
                 new LiveState(-0.18, -78.48, 40.0, 90.0, true, NOW, true, VehicleStatus.ONLINE)));
         SosAlert expected = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
-                NOW, NOW, NOW, null, -0.18, -78.48, null, null);
-        when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.18, -78.48, NOW, NOW))
+                NOW, NOW, NOW, null, -0.18, -78.48, NOW, null, null);
+        when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.18, -78.48, NOW, NOW, NOW))
                 .thenReturn(new SavedSos(expected, true));
 
         var result = useCase.send("owner", VEHICLE, new SendSosCommand(null, null, null, null));
@@ -89,14 +89,39 @@ class SendSosUseCaseTest {
         Instant clientTime = Instant.parse("2026-12-21T17:30:00Z");
         UUID clientId = UUID.randomUUID();
         SosAlert personalAlert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, null,
-                clientTime, clientTime, NOW, null, -0.22, -78.51, null, null);
-        when(sosRepo.saveSos(ACCOUNT, VEHICLE, clientId, -0.22, -78.51, clientTime, NOW))
+                clientTime, clientTime, NOW, null, -0.22, -78.51, NOW, null, null);
+        when(sosRepo.saveSos(ACCOUNT, VEHICLE, clientId, -0.22, -78.51, clientTime, clientTime, NOW))
                 .thenReturn(new SavedSos(personalAlert, true));
 
         var personalResult = useCase.send("personal-admin", VEHICLE,
                 new SendSosCommand(clientId, -0.22, -78.51, clientTime));
         assertThat(personalResult.alert().sentAt()).isEqualTo(clientTime);
         assertThat(personalResult.alert().receivedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void sosIsSavedWithTheAgeOfTheLastPositionAndWithoutOneWhenUnknownOrRedisIsDown() {
+        when(sosRepo.findVehicleContext("driver", VEHICLE)).thenReturn(Optional.of(
+                new VehicleSosContext(DRIVER, ACCOUNT, "DRIVER", Plan.FLEET, VEHICLE, DRIVER, OWNER, "A-001")));
+        SosAlert alert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
+                NOW, NOW, NOW, null, null, null, null, null, null);
+        when(sosRepo.saveSos(any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(new SavedSos(alert, true));
+        Instant threeDaysAgo = NOW.minus(Duration.ofDays(3));
+        when(liveState.findLiveState(VEHICLE, NOW))
+                .thenReturn(Optional.of(new LiveState(
+                        -0.18, -78.48, null, null, null, threeDaysAgo, false, VehicleStatus.NO_SIGNAL)))
+                .thenReturn(Optional.empty())
+                .thenThrow(new IllegalStateException("Redis down"));
+        SendSosCommand noPosition = new SendSosCommand(null, null, null, null);
+
+        useCase.send("driver", VEHICLE, noPosition);
+        verify(sosRepo).saveSos(ACCOUNT, VEHICLE, null, -0.18, -78.48, threeDaysAgo, NOW, NOW);
+
+        useCase.send("driver", VEHICLE, noPosition);
+        useCase.send("driver", VEHICLE, noPosition);
+        verify(sosRepo, org.mockito.Mockito.times(2)).saveSos(ACCOUNT, VEHICLE, null, null, null, null, NOW, NOW);
+        verify(alertPublisher, org.mockito.Mockito.times(3)).publishSos(alert);
     }
 
     @Test
@@ -109,13 +134,13 @@ class SendSosUseCaseTest {
 
         UUID clientId = UUID.randomUUID();
         SosAlert existing = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
-                NOW, NOW, NOW, null, -0.2, -78.5, null, null);
+                NOW, NOW, NOW, null, -0.2, -78.5, NOW, null, null);
         when(sosRepo.findByClientId(VEHICLE, clientId)).thenReturn(Optional.of(new SavedSos(existing, false, true, true)));
 
         var retry = useCase.send("driver", VEHICLE, new SendSosCommand(clientId, -0.2, -78.5, NOW));
         assertThat(retry.created()).isFalse();
         assertThat(retry.alert()).isEqualTo(existing);
-        verify(sosRepo, never()).saveSos(any(), any(), eq(clientId), any(Double.class), any(Double.class), any(), any());
+        verify(sosRepo, never()).saveSos(any(), any(), eq(clientId), any(), any(), any(), any(), any());
         verify(alertPublisher, never()).publishSos(any());
     }
 
@@ -124,8 +149,8 @@ class SendSosUseCaseTest {
         when(sosRepo.findVehicleContext("personal-admin", VEHICLE)).thenReturn(Optional.of(
                 new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, null, null, "P-001")));
         SosAlert personalAlert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, null,
-                NOW, NOW, NOW, null, -0.22, -78.51, null, null);
-        when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW))
+                NOW, NOW, NOW, null, -0.22, -78.51, NOW, null, null);
+        when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW, NOW))
                 .thenReturn(new SavedSos(personalAlert, true));
         when(emergencyEmail.isConfigured()).thenReturn(true);
         EmergencyContact contact = new EmergencyContact("Ana", "+593991112222", "ana@example.org");
@@ -148,11 +173,11 @@ class SendSosUseCaseTest {
         when(sosRepo.findVehicleContext("personal-admin", VEHICLE)).thenReturn(Optional.of(
                 new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, null, null, "P-001")));
         SosAlert alert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, null,
-                NOW, NOW, NOW, null, -0.22, -78.51, null, null);
+                NOW, NOW, NOW, null, -0.22, -78.51, NOW, null, null);
         when(sosRepo.findByClientId(VEHICLE, clientId))
                 .thenReturn(Optional.empty())
                 .thenReturn(Optional.of(new SavedSos(alert, false, false, true)));
-        when(sosRepo.saveSos(ACCOUNT, VEHICLE, clientId, -0.22, -78.51, NOW, NOW))
+        when(sosRepo.saveSos(ACCOUNT, VEHICLE, clientId, -0.22, -78.51, NOW, NOW, NOW))
                 .thenReturn(new SavedSos(alert, true, false, false));
         when(emergencyEmail.isConfigured()).thenReturn(true);
         EmergencyContact contact = new EmergencyContact("Ana", "+593991112222", "ana@example.org");
@@ -181,8 +206,8 @@ class SendSosUseCaseTest {
                 new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, null, null, "P-001")));
         Instant future = NOW.plus(Duration.ofHours(2));
         SosAlert alert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, null,
-                NOW, NOW, NOW, null, -0.22, -78.51, null, null);
-        when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW))
+                NOW, NOW, NOW, null, -0.22, -78.51, NOW, null, null);
+        when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW, NOW))
                 .thenReturn(new SavedSos(alert, true));
         when(emergencyEmail.isConfigured()).thenReturn(true);
         EmergencyContact contact = new EmergencyContact("Ana", "+593991112222", "ana@example.org");
@@ -193,7 +218,7 @@ class SendSosUseCaseTest {
                         NOW.plus(Duration.ofHours(24)), false));
 
         useCase.send("personal-admin", VEHICLE, new SendSosCommand(null, -0.22, -78.51, future));
-        verify(sosRepo).saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW);
+        verify(sosRepo).saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW, NOW);
         // 24-byte Base64 URL-safe without padding = 32 chars with [A-Za-z0-9_-]
         assertThat(tokenCaptor.getValue()).matches("[A-Za-z0-9_-]{32}");
     }
@@ -203,8 +228,8 @@ class SendSosUseCaseTest {
         when(sosRepo.findVehicleContext("personal-admin", VEHICLE)).thenReturn(Optional.of(
                 new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, null, null, "P-001")));
         SosAlert alert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, null,
-                NOW, NOW, NOW, null, -0.22, -78.51, null, null);
-        when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW))
+                NOW, NOW, NOW, null, -0.22, -78.51, NOW, null, null);
+        when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW, NOW))
                 .thenReturn(new SavedSos(alert, true, false, false));
         when(emergencyEmail.isConfigured()).thenReturn(false);
 
@@ -216,9 +241,9 @@ class SendSosUseCaseTest {
     @Test
     void publishPendingAlertsContinuesPastOneFailingSos() {
         SosAlert failing = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
-                NOW, NOW, NOW, null, -0.2, -78.5, null, null);
+                NOW, NOW, NOW, null, -0.2, -78.5, NOW, null, null);
         SosAlert succeeding = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
-                NOW, NOW, NOW, null, -0.21, -78.51, null, null);
+                NOW, NOW, NOW, null, -0.21, -78.51, NOW, null, null);
         when(sosRepo.findUndeliveredOpenAppSos(50)).thenReturn(java.util.List.of(failing, succeeding));
         doThrow(new IllegalStateException("Redis down")).when(alertPublisher).publishSos(failing);
 
