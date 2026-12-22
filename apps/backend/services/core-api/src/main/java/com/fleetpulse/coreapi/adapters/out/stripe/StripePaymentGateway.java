@@ -11,6 +11,8 @@ import com.stripe.exception.SignatureVerificationException;
 import com.stripe.exception.StripeException;
 import com.stripe.model.Event;
 import com.stripe.net.Webhook;
+import com.stripe.param.PriceCreateParams;
+import com.stripe.param.SubscriptionItemDeleteParams;
 import com.stripe.param.SubscriptionUpdateParams;
 import com.stripe.param.checkout.SessionCreateParams;
 import java.math.BigDecimal;
@@ -89,6 +91,53 @@ class StripePaymentGateway implements PaymentGateway {
         } catch (StripeException e) {
             throw new PaymentGatewayException("Stripe subscription cancel failed", e);
         }
+    }
+
+    @Override
+    public void updateSubscriptionItems(String stripeSubscriptionId, Plan plan,
+                                        int phoneVehicles, int gpsVehicles) {
+        try {
+            StripeClient client = client();
+            com.stripe.model.Subscription subscription =
+                    client.subscriptions().retrieve(stripeSubscriptionId);
+            // The items are replaced, never prorated: the difference was already paid in Checkout
+            // and a lower GPS count never refunds devices (FTW-77 reviews 1 and 2).
+            SubscriptionUpdateParams.Builder params = SubscriptionUpdateParams.builder()
+                    .setProrationBehavior(SubscriptionUpdateParams.ProrationBehavior.NONE);
+            for (com.stripe.model.SubscriptionItem item : subscription.getItems().getData()) {
+                client.subscriptionItems().delete(item.getId(),
+                        SubscriptionItemDeleteParams.builder()
+                                .setProrationBehavior(SubscriptionItemDeleteParams.ProrationBehavior.NONE)
+                                .build());
+            }
+            if (phoneVehicles > 0) {
+                params.addItem(SubscriptionUpdateParams.Item.builder()
+                        .setPrice(recurringPrice(client, "FleetPulse phone vehicle", plan.phoneMonthlyPrice()))
+                        .setQuantity((long) phoneVehicles)
+                        .build());
+            }
+            if (gpsVehicles > 0) {
+                params.addItem(SubscriptionUpdateParams.Item.builder()
+                        .setPrice(recurringPrice(client, "FleetPulse GPS vehicle", plan.gpsMonthlyPrice()))
+                        .setQuantity((long) gpsVehicles)
+                        .build());
+            }
+            client.subscriptions().update(stripeSubscriptionId, params.build());
+        } catch (StripeException e) {
+            throw new PaymentGatewayException("Stripe subscription update failed", e);
+        }
+    }
+
+    private static String recurringPrice(StripeClient client, String name, BigDecimal dollars)
+            throws StripeException {
+        return client.prices().create(PriceCreateParams.builder()
+                .setCurrency("usd")
+                .setUnitAmount(toCents(dollars))
+                .setRecurring(PriceCreateParams.Recurring.builder()
+                        .setInterval(PriceCreateParams.Recurring.Interval.MONTH)
+                        .build())
+                .setProductData(PriceCreateParams.ProductData.builder().setName(name).build())
+                .build()).getId();
     }
 
     @Override

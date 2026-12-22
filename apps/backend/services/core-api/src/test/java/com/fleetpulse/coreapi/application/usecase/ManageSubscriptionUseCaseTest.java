@@ -3,18 +3,22 @@ package com.fleetpulse.coreapi.application.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fleetpulse.coreapi.application.port.out.MainAdminPort;
+import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.port.out.SubscriptionPort;
 import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
 import com.fleetpulse.coreapi.domain.account.AccountStatus;
 import com.fleetpulse.coreapi.domain.account.Plan;
 import com.fleetpulse.coreapi.domain.account.Subscription;
 import com.fleetpulse.coreapi.support.StubPaymentGateway;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -172,6 +176,30 @@ class ManageSubscriptionUseCaseTest {
         assertThat(result.checkoutUrl()).isNotBlank();
         assertThat(result.subscription().status()).isEqualTo(AccountStatus.READ_ONLY);
         verify(subscriptions, never()).save(any());
+    }
+
+    @Test
+    void aDowngradeUpdatesTheStripeItemsBeforeSavingSoNeitherSideIsLeftBehind() {
+        PaymentGateway ordered = mock();
+        List<String> calls = new ArrayList<>();
+        doAnswer(invocation -> {
+            calls.add("stripe");
+            return null;
+        }).when(ordered).updateSubscriptionItems("sub_1", Plan.PERSONAL, 2, 1);
+        doAnswer(invocation -> {
+            calls.add("save");
+            return null;
+        }).when(subscriptions).save(any());
+        ManageSubscriptionUseCase orderedCase = new ManageSubscriptionUseCase(subscriptions,
+                new StartCheckoutUseCase(ordered), ordered, registry,
+                new RequireMainAdminUseCase(mainAdmins));
+        Subscription smallFleet = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 1);
+        when(subscriptions.findBySubject("small")).thenReturn(Optional.of(smallFleet));
+
+        var result = orderedCase.update("small", change(Plan.PERSONAL, null, null, false));
+
+        assertThat(result.subscription().plan()).isEqualTo(Plan.PERSONAL);
+        assertThat(calls).containsExactly("stripe", "save");
     }
 
     @Test

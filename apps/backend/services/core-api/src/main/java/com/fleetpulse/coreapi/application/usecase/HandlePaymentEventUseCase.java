@@ -39,11 +39,28 @@ public class HandlePaymentEventUseCase {
     private Subscription decide(PaymentNotification event, Subscription current) {
         Instant eventAt = event.createdAt();
         return switch (event.type()) {
-            case CHECKOUT_SESSION_COMPLETED -> current.checkoutCompleted(event.plan(), event.phoneVehicles(),
-                    event.gpsVehicles(), event.stripeCustomerId(), event.stripeSubscriptionId(), eventAt);
+            case CHECKOUT_SESSION_COMPLETED -> checkoutCompleted(event, current);
             case INVOICE_PAID -> current.paymentConfirmed(eventAt);
             case INVOICE_PAYMENT_FAILED -> current.paymentFailed(eventAt, eventAt);
             case CUSTOMER_SUBSCRIPTION_DELETED -> current.subscriptionDeleted(eventAt);
         };
+    }
+
+    private Subscription checkoutCompleted(PaymentNotification event, Subscription current) {
+        Subscription updated = current.checkoutCompleted(event.plan(), event.phoneVehicles(),
+                event.gpsVehicles(), event.stripeCustomerId(), event.stripeSubscriptionId(),
+                event.createdAt());
+        // A difference checkout does not carry a Stripe subscription: sync the items of the
+        // existing one so the monthly charge follows the new plan, without charging twice
+        // (review 1). A failure here rolls back the transaction, so database and Stripe stay
+        // in step and Stripe retries the event.
+        boolean differenceCheckout = current.stripeSubscriptionId() != null
+                && (event.stripeSubscriptionId() == null
+                    || event.stripeSubscriptionId().equals(current.stripeSubscriptionId()));
+        if (differenceCheckout && !updated.equals(current)) {
+            gateway.updateSubscriptionItems(current.stripeSubscriptionId(), updated.plan(),
+                    updated.phoneVehicles(), updated.gpsVehicles());
+        }
+        return updated;
     }
 }
