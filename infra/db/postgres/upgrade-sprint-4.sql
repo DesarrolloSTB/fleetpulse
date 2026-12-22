@@ -72,6 +72,9 @@ ALTER TABLE account ADD COLUMN IF NOT EXISTS stripe_customer_id VARCHAR(255);
 ALTER TABLE account ADD COLUMN IF NOT EXISTS stripe_subscription_id VARCHAR(255);
 ALTER TABLE account ADD COLUMN IF NOT EXISTS last_event_at TIMESTAMPTZ;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_gateway_id ON payment (gateway_id);
+-- FTW-77 review: the last signup checkout session of the account, so only one open session
+-- exists per account and two paid checkouts cannot create two subscriptions.
+ALTER TABLE account ADD COLUMN IF NOT EXISTS open_checkout_session_id VARCHAR(255);
 
 -- FTW-77 review: accounts from before the paid counts stored 0/0 and could not add vehicles.
 -- Backfill once from their registered vehicles (PHONE or GPS device), only while both counts are

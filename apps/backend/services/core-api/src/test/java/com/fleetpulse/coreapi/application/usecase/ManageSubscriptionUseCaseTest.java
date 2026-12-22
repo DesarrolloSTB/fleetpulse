@@ -32,13 +32,14 @@ class ManageSubscriptionUseCaseTest {
     private final VehicleRegistryPort registry = mock();
     private final StubPaymentGateway gateway = new StubPaymentGateway();
     private final ManageSubscriptionUseCase useCase = new ManageSubscriptionUseCase(
-            subscriptions, new StartCheckoutUseCase(gateway), gateway, registry,
+            subscriptions, new StartCheckoutUseCase(gateway, subscriptions), gateway, registry,
             new RequireMainAdminUseCase(mainAdmins));
     private final UUID accountId = UUID.randomUUID();
 
     @BeforeEach
     void mainAdminPasses() {
         when(mainAdmins.isMainAdmin(any())).thenReturn(true);
+        when(subscriptions.findOpenCheckoutSession(any())).thenReturn(Optional.empty());
     }
 
     @Test
@@ -63,6 +64,22 @@ class ManageSubscriptionUseCaseTest {
         assertThatThrownBy(() -> useCase.update("admin-b", change(null, null, null, true)))
                 .isInstanceOf(MainAdminRequiredException.class);
         assertThat(useCase.get("admin-a")).isEqualTo(subscription);
+    }
+
+    @Test
+    void pendingPaymentUpdateReusesTheOneOpenCheckoutSession() {
+        // Review 7: a second checkout request reuses the open session instead of opening another
+        // one that could also be paid.
+        Subscription pending = subscription(Plan.FLEET, AccountStatus.PENDING_PAYMENT, 2, 8);
+        when(subscriptions.findBySubject("pending")).thenReturn(Optional.of(pending));
+        when(subscriptions.findOpenCheckoutSession(accountId)).thenReturn(Optional.of("cs_old"));
+        gateway.openSessions.put("cs_old", "https://checkout.stripe.test/reused");
+
+        var result = useCase.update("pending", change(null, null, null, false));
+
+        assertThat(result.checkoutUrl()).isEqualTo("https://checkout.stripe.test/reused");
+        assertThat(gateway.checkouts).isEmpty();
+        verify(subscriptions, never()).save(any());
     }
 
     @Test
@@ -191,7 +208,7 @@ class ManageSubscriptionUseCaseTest {
             return null;
         }).when(subscriptions).save(any());
         ManageSubscriptionUseCase orderedCase = new ManageSubscriptionUseCase(subscriptions,
-                new StartCheckoutUseCase(ordered), ordered, registry,
+                new StartCheckoutUseCase(ordered, subscriptions), ordered, registry,
                 new RequireMainAdminUseCase(mainAdmins));
         Subscription smallFleet = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 1);
         when(subscriptions.findBySubject("small")).thenReturn(Optional.of(smallFleet));

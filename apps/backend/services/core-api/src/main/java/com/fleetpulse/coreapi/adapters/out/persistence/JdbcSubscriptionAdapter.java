@@ -179,6 +179,22 @@ public class JdbcSubscriptionAdapter implements SubscriptionPort {
         return true;
     }
 
+    @Override
+    public Optional<String> findOpenCheckoutSession(UUID accountId) {
+        return jdbc.sql("SELECT open_checkout_session_id FROM account WHERE id = :id")
+                .param("id", accountId)
+                .query(String.class)
+                .optional();
+    }
+
+    @Override
+    public void saveOpenCheckoutSession(UUID accountId, String sessionId) {
+        jdbc.sql("UPDATE account SET open_checkout_session_id = :sessionId WHERE id = :id")
+                .param("sessionId", sessionId)
+                .param("id", accountId)
+                .update();
+    }
+
     private Optional<Subscription> resolve(PaymentNotification event) {
         if (event.accountId() != null) {
             Optional<Subscription> byId = findById(event.accountId());

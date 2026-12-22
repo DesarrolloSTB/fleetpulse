@@ -197,6 +197,20 @@ class PaymentWebhookTests {
     }
 
     @Test
+    void anUnpaidCheckoutAnswers204AndDoesNotActivateTheAccount() throws Exception {
+        // Review 7: only a paid checkout activates the account.
+        String payload = checkoutPayload(accountId, "evt_unpaid", "cs_unpaid", "unpaid");
+
+        mvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content(payload)
+                        .header("Stripe-Signature", sign(payload)))
+                .andExpect(status().isNoContent());
+
+        assertThat(jdbc.sql("SELECT status FROM account WHERE id = ?").param(accountId)
+                .query(String.class).single()).isEqualTo("PENDING_PAYMENT");
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM payment").query(Integer.class).single()).isZero();
+    }
+
+    @Test
     void anUnsupportedEventTypeWithAValidSignatureAnswers204AndChangesNothing() throws Exception {
         String payload = """
                 {"id":"evt_other","object":"event","api_version":"2024-06-20",
@@ -227,14 +241,20 @@ class PaymentWebhookTests {
     }
 
     private static String checkoutPayload(UUID accountId, String eventId, String sessionId) {
+        return checkoutPayload(accountId, eventId, sessionId, "paid");
+    }
+
+    private static String checkoutPayload(UUID accountId, String eventId, String sessionId,
+                                          String paymentStatus) {
         return """
                 {"id":"%s","object":"event","api_version":"2024-06-20",
                  "created":%d,"livemode":false,"type":"checkout.session.completed",
                  "data":{"object":{"id":"%s","object":"checkout.session","customer":"cus_1",
                    "subscription":"sub_1","amount_total":82400,"currency":"usd",
+                   "payment_status":"%s",
                    "metadata":{"accountId":"%s","plan":"FLEET",
                      "phoneVehicles":"2","gpsVehicles":"8"}}}}
-                """.formatted(eventId, CREATED, sessionId, accountId);
+                """.formatted(eventId, CREATED, sessionId, paymentStatus, accountId);
     }
 
     private static String invoicePayload(String eventId, String type, long created) {

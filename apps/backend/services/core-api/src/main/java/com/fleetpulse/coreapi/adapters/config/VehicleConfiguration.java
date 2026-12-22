@@ -87,8 +87,8 @@ class VehicleConfiguration {
     }
 
     @Bean
-    StartCheckoutUseCase startCheckoutUseCase(PaymentGateway paymentGateway) {
-        return new StartCheckoutUseCase(paymentGateway);
+    StartCheckoutUseCase startCheckoutUseCase(PaymentGateway paymentGateway, SubscriptionPort subscriptions) {
+        return new StartCheckoutUseCase(paymentGateway, subscriptions);
     }
 
     @Bean
@@ -114,8 +114,9 @@ class VehicleConfiguration {
     }
 
     @Bean
-    AdvanceSubscriptionsUseCase advanceSubscriptionsUseCase(SubscriptionPort subscriptions) {
-        return new AdvanceSubscriptionsUseCase(subscriptions, Clock.systemUTC());
+    AdvanceSubscriptionsUseCase advanceSubscriptionsUseCase(SubscriptionPort subscriptions,
+                                                            PaymentGateway paymentGateway) {
+        return new AdvanceSubscriptionsUseCase(subscriptions, paymentGateway, Clock.systemUTC());
     }
 
     @Bean

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
 import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.port.out.SignupPort;
+import com.fleetpulse.coreapi.application.port.out.SubscriptionPort;
 import com.fleetpulse.coreapi.support.StubPaymentGateway;
 import com.fleetpulse.coreapi.application.usecase.SignupRejected.Reason;
 import com.fleetpulse.coreapi.domain.account.PendingAccountUser;
@@ -21,7 +22,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** FTW-184: US-01 sign-up validation, rollback, and 7-day cleanup. */
@@ -29,9 +32,15 @@ class SignupUseCaseTest {
 
     private final SignupPort signupPort = mock();
     private final IdentityProviderPort identity = mock();
+    private final SubscriptionPort subscriptions = mock();
     private final StubPaymentGateway gateway = new StubPaymentGateway();
     private final SignupUseCase useCase = new SignupUseCase(signupPort, identity,
-            new StartCheckoutUseCase(gateway));
+            new StartCheckoutUseCase(gateway, subscriptions));
+
+    @BeforeEach
+    void noOpenSessionYet() {
+        when(subscriptions.findOpenCheckoutSession(any())).thenReturn(Optional.empty());
+    }
 
     @Test
     void createsPendingAccountKeycloakAdminUserAndFirstMonthCheckout() {
@@ -55,6 +64,25 @@ class SignupUseCaseTest {
             assertThat(request.subscription()).isTrue();
         });
         verify(identity).createAdminUser("Ana", "admin@acme.test", "secret123");
+        // Review 7: the session is remembered so a second checkout cannot open another one.
+        verify(subscriptions).saveOpenCheckoutSession(accountId, "cs_test_1");
+    }
+
+    @Test
+    void aSecondSignupCheckoutReusesTheOneOpenSession() {
+        UUID accountId = UUID.randomUUID();
+        when(signupPort.emailExists("admin@acme.test")).thenReturn(false);
+        when(identity.createAdminUser("Ana", "admin@acme.test", "secret123")).thenReturn("kc-1");
+        when(signupPort.createPendingAccount(any(), any())).thenReturn(accountId);
+        when(subscriptions.findOpenCheckoutSession(accountId)).thenReturn(Optional.of("cs_old"));
+        gateway.openSessions.put("cs_old", "https://checkout.stripe.test/reused");
+
+        SignupUseCase.Result result = useCase.signup(new SignupCommand(
+                "Acme", Plan.FLEET, "Ana", "admin@acme.test", "secret123",
+                8, 2, "0991234567", "Quito"));
+
+        assertThat(result.checkoutUrl()).isEqualTo("https://checkout.stripe.test/reused");
+        assertThat(gateway.checkouts).isEmpty();
     }
 
     @Test
@@ -62,7 +90,7 @@ class SignupUseCaseTest {
         PaymentGateway failing = mock();
         when(failing.createCheckout(any())).thenThrow(new IllegalStateException("Stripe down"));
         SignupUseCase failingUseCase = new SignupUseCase(signupPort, identity,
-                new StartCheckoutUseCase(failing));
+                new StartCheckoutUseCase(failing, subscriptions));
         UUID accountId = UUID.randomUUID();
         when(signupPort.emailExists("a@acme.test")).thenReturn(false);
         when(identity.createAdminUser("Ana", "a@acme.test", "secret123")).thenReturn("kc-2");

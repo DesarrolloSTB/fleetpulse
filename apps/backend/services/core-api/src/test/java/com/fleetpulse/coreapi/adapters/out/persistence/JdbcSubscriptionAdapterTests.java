@@ -38,7 +38,7 @@ class JdbcSubscriptionAdapterTests {
                 CREATE TABLE account (id UUID PRIMARY KEY, plan VARCHAR, status VARCHAR,
                     grace_until TIMESTAMP WITH TIME ZONE, gps_vehicles INT, phone_vehicles INT,
                     stripe_customer_id VARCHAR, stripe_subscription_id VARCHAR,
-                    last_event_at TIMESTAMP WITH TIME ZONE)
+                    last_event_at TIMESTAMP WITH TIME ZONE, open_checkout_session_id VARCHAR)
                 """).update();
         jdbc.sql("CREATE TABLE user_profile (account_id UUID, keycloak_id VARCHAR, email VARCHAR)").update();
         jdbc.sql("""
@@ -47,7 +47,9 @@ class JdbcSubscriptionAdapterTests {
                     paid_at TIMESTAMP WITH TIME ZONE)
                 """).update();
         jdbc.sql("""
-                INSERT INTO account VALUES (?, 'FLEET', 'GRACE', ?, 8, 2, 'cus_1', 'sub_1', ?)
+                INSERT INTO account (id, plan, status, grace_until, gps_vehicles, phone_vehicles,
+                                     stripe_customer_id, stripe_subscription_id, last_event_at)
+                VALUES (?, 'FLEET', 'GRACE', ?, 8, 2, 'cus_1', 'sub_1', ?)
                 """).params(ACCOUNT, OffsetDateTime.ofInstant(GRACE, ZoneOffset.UTC),
                         OffsetDateTime.ofInstant(EVENT, ZoneOffset.UTC)).update();
         jdbc.sql("INSERT INTO user_profile VALUES (?, 'admin-a', 'ana@acme.test')").param(ACCOUNT).update();
@@ -92,13 +94,19 @@ class JdbcSubscriptionAdapterTests {
         UUID active = UUID.randomUUID();
         UUID future = UUID.randomUUID();
         jdbc.sql("""
-                INSERT INTO account VALUES (?, 'FLEET', 'READ_ONLY', ?, 0, 1, NULL, NULL, NULL)
+                INSERT INTO account (id, plan, status, grace_until, gps_vehicles, phone_vehicles,
+                                     stripe_customer_id, stripe_subscription_id, last_event_at)
+                VALUES (?, 'FLEET', 'READ_ONLY', ?, 0, 1, NULL, NULL, NULL)
                 """).params(readOnly, OffsetDateTime.ofInstant(GRACE, ZoneOffset.UTC)).update();
         jdbc.sql("""
-                INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE', NULL, 0, 1, NULL, NULL, NULL)
+                INSERT INTO account (id, plan, status, grace_until, gps_vehicles, phone_vehicles,
+                                     stripe_customer_id, stripe_subscription_id, last_event_at)
+                VALUES (?, 'FLEET', 'ACTIVE', NULL, 0, 1, NULL, NULL, NULL)
                 """).params(active).update();
         jdbc.sql("""
-                INSERT INTO account VALUES (?, 'FLEET', 'GRACE', ?, 0, 1, NULL, NULL, NULL)
+                INSERT INTO account (id, plan, status, grace_until, gps_vehicles, phone_vehicles,
+                                     stripe_customer_id, stripe_subscription_id, last_event_at)
+                VALUES (?, 'FLEET', 'GRACE', ?, 0, 1, NULL, NULL, NULL)
                 """).params(future, OffsetDateTime.ofInstant(GRACE.plusSeconds(60), ZoneOffset.UTC)).update();
 
         assertThat(adapter.findDueForAdvance(GRACE))
@@ -159,6 +167,17 @@ class JdbcSubscriptionAdapterTests {
         // A change that does not move the account saves nothing; a missing account is false.
         assertThat(adapter.applyLockedChange(ACCOUNT, current -> current)).isFalse();
         assertThat(adapter.applyLockedChange(UUID.randomUUID(), current -> current)).isFalse();
+    }
+
+    @Test
+    void remembersTheOpenCheckoutSessionOfTheAccount() {
+        // Review 7: only one open signup checkout per account; the session id is remembered.
+        assertThat(adapter.findOpenCheckoutSession(ACCOUNT)).isEmpty();
+
+        adapter.saveOpenCheckoutSession(ACCOUNT, "cs_test_1");
+
+        assertThat(adapter.findOpenCheckoutSession(ACCOUNT)).contains("cs_test_1");
+        assertThat(adapter.findOpenCheckoutSession(UUID.randomUUID())).isEmpty();
     }
 
     private static PaymentNotification notification(String eventId, PaymentNotification.Type type,

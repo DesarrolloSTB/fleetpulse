@@ -37,4 +37,10 @@ public interface SubscriptionPort {
      * arrived after the due list was read is not overwritten.
      */
     boolean applyLockedChange(UUID accountId, Function<Subscription, Subscription> change);
+
+    /** The last signup checkout session issued to the account, when there is one (FTW-77 review 7). */
+    Optional<String> findOpenCheckoutSession(UUID accountId);
+
+    /** Remembers the signup checkout session issued to the account. */
+    void saveOpenCheckoutSession(UUID accountId, String sessionId);
 }

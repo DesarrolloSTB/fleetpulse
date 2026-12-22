@@ -102,6 +102,19 @@ class StripePaymentGatewayTests {
     }
 
     @Test
+    void anUnpaidCheckoutIsIgnoredSoTheAccountIsNotActivated() {
+        // Review 7: only payment_status "paid" activates the account; an unpaid or incomplete
+        // checkout.session.completed changes nothing.
+        StripePaymentGateway gateway = new StripePaymentGateway(
+                properties("test", "", WEBHOOK_SECRET));
+        String unpaid = checkoutPayload(UUID.randomUUID(), "cs_unpaid", 82400, "unpaid");
+        String noPayment = checkoutPayload(UUID.randomUUID(), "cs_no", 82400, "no_payment_required");
+
+        assertThat(gateway.verifyWebhook(unpaid, sign(unpaid, WEBHOOK_SECRET))).isEmpty();
+        assertThat(gateway.verifyWebhook(noPayment, sign(noPayment, WEBHOOK_SECRET))).isEmpty();
+    }
+
+    @Test
     void anUnsupportedEventTypeWithAValidSignatureIsIgnored() {
         // Review 6: Stripe sends other types and retries every error; with a valid signature an
         // unused type maps to an empty notification so the webhook answers 204 and changes nothing.
@@ -116,14 +129,20 @@ class StripePaymentGatewayTests {
     }
 
     static String checkoutPayload(UUID accountId, String sessionId, long amountCents) {
+        return checkoutPayload(accountId, sessionId, amountCents, "paid");
+    }
+
+    static String checkoutPayload(UUID accountId, String sessionId, long amountCents,
+                                  String paymentStatus) {
         return """
                 {"id":"evt_checkout_1","object":"event","api_version":"2024-06-20",
                  "created":1766000000,"livemode":false,"type":"checkout.session.completed",
                  "data":{"object":{"id":"%s","object":"checkout.session","customer":"cus_1",
                    "subscription":"sub_1","amount_total":%d,"currency":"usd",
+                   "payment_status":"%s",
                    "metadata":{"accountId":"%s","plan":"FLEET",
                      "phoneVehicles":"2","gpsVehicles":"8"}}}}
-                """.formatted(sessionId, amountCents, accountId);
+                """.formatted(sessionId, amountCents, paymentStatus, accountId);
     }
 
     static String invoicePayload(String eventId, String type, String customerId,
