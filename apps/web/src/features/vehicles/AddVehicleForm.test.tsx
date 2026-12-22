@@ -97,11 +97,15 @@ describe("AddVehicleForm", () => {
       model: "Hino 500",
       driverId: "d1",
       ownerId: "o1",
+      watch: true,
+      speedLimit: 85,
       device: { imei: null, type: "GT06", installationStatus: "PENDING" },
     };
     updateMock.mockResolvedValue(vehicle);
     const { onClose } = renderForm(vehicle);
     expect(screen.getByLabelText<HTMLInputElement>("Plate").value).toBe("PBA-5678");
+    expect(screen.getByLabelText<HTMLInputElement>("Speed limit (km/h)").value).toBe("85");
+    expect((screen.getByLabelText("Tell me if the engine is turned on") as HTMLInputElement).checked).toBe(true);
     fireEvent.change(screen.getByLabelText("IMEI of the GPS device (optional)"), { target: { value: "864512043218876" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -112,8 +116,41 @@ describe("AddVehicleForm", () => {
       model: "Hino 500",
       driverId: "d1",
       ownerId: "o1",
+      watch: true,
+      speedLimit: 85,
       device: { imei: "864512043218876", type: "GT06" },
     });
     expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("shows the speed limit but not Watch for a phone", () => {
+    renderForm({
+      id: "v1",
+      plate: "PBA-5678",
+      type: "TRUCK",
+      model: "Hino 500",
+      device: { type: "PHONE", imei: null },
+    });
+
+    expect(screen.getByLabelText("Speed limit (km/h)")).toBeTruthy();
+    expect(screen.queryByLabelText("Tell me if the engine is turned on")).toBeNull();
+  });
+
+  it("leaves the speed limit empty when the API gives no value", async () => {
+    const vehicle: Vehicle = {
+      id: "v1",
+      plate: "PBA-5678",
+      type: "TRUCK",
+      model: "Hino 500",
+      device: { type: "GT06", imei: null },
+    };
+    updateMock.mockResolvedValue(vehicle);
+    renderForm(vehicle);
+    expect(screen.getByLabelText<HTMLInputElement>("Speed limit (km/h)").value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(updateMock).toHaveBeenCalledOnce());
+    expect(updateMock.mock.calls[0]?.[2]).toMatchObject({ watch: false });
+    expect(updateMock.mock.calls[0]?.[2]).not.toHaveProperty("speedLimit");
   });
 });

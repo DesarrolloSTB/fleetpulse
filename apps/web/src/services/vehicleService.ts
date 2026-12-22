@@ -1,4 +1,4 @@
-import type { Vehicle, VehicleInput } from "../model/vehicle";
+import type { Vehicle, VehicleInput, VehicleUpdateInput } from "../model/vehicle";
 import { apiGet, apiPost, apiPut } from "./apiClient";
 
 /** GET /api/v1/vehicles: the vehicles the signed-in user can see. */
@@ -12,6 +12,6 @@ export function createVehicle(accessToken: string, input: VehicleInput): Promise
 }
 
 /** PUT /api/v1/vehicles/{id} (FTW-193): only the account admin; it replaces every field, driver and owner too. */
-export function updateVehicle(accessToken: string, id: string, input: VehicleInput): Promise<Vehicle> {
+export function updateVehicle(accessToken: string, id: string, input: VehicleUpdateInput): Promise<Vehicle> {
   return apiPut<Vehicle>(`/v1/vehicles/${id}`, accessToken, input);
 }

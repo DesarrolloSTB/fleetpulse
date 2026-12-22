@@ -3,6 +3,8 @@ package com.fleetpulse.coreapi.application.usecase;
 import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
 import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
 import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
+import com.fleetpulse.coreapi.domain.audit.AuditEvent;
+import com.fleetpulse.coreapi.domain.audit.AuditEvent.Action;
 import com.fleetpulse.coreapi.domain.tracking.VehicleShareLink;
 import com.fleetpulse.coreapi.domain.user.UserProfile;
 import java.security.SecureRandom;
@@ -11,6 +13,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -23,6 +26,7 @@ import java.util.function.Supplier;
 public class ManageVehicleShareLinksUseCase {
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    private final Consumer<AuditEvent> audit;
     private final UserProfilePort profiles;
     private final VehicleCatalogPort vehicles;
     private final ShareLinkPort shareLinks;
@@ -33,8 +37,8 @@ public class ManageVehicleShareLinksUseCase {
             UserProfilePort profiles,
             VehicleCatalogPort vehicles,
             ShareLinkPort shareLinks,
-            Clock clock) {
-        this(profiles, vehicles, shareLinks, clock, ManageVehicleShareLinksUseCase::randomToken);
+            Clock clock, Consumer<AuditEvent> audit) {
+        this(profiles, vehicles, shareLinks, clock, ManageVehicleShareLinksUseCase::randomToken, audit);
     }
 
     ManageVehicleShareLinksUseCase(
@@ -42,7 +46,8 @@ public class ManageVehicleShareLinksUseCase {
             VehicleCatalogPort vehicles,
             ShareLinkPort shareLinks,
             Clock clock,
-            Supplier<String> tokenGenerator) {
+            Supplier<String> tokenGenerator, Consumer<AuditEvent> audit) {
+        this.audit = audit;
         this.profiles = profiles;
         this.vehicles = vehicles;
         this.shareLinks = shareLinks;
@@ -56,21 +61,24 @@ public class ManageVehicleShareLinksUseCase {
     }
 
     public VehicleShareLink create(String subject, UUID vehicleId, Instant expiresAt) {
-        authorize(subject, vehicleId, true);
+        UserProfile profile = authorize(subject, vehicleId, true);
         if (expiresAt == null || !expiresAt.isAfter(Instant.now(clock))) {
             throw new ShareLinkRejected(ShareLinkRejected.Reason.INVALID_EXPIRY);
         }
-        return shareLinks.save(vehicleId, tokenGenerator.get(), expiresAt);
+        VehicleShareLink link = shareLinks.save(vehicleId, tokenGenerator.get(), expiresAt);
+        audit.accept(AuditEvent.of(profile.accountId(), subject, Action.SHARE_LINK_CREATED, link.id()));
+        return link;
     }
 
     public void revoke(String subject, UUID vehicleId, UUID linkId) {
-        authorize(subject, vehicleId, true);
+        UserProfile profile = authorize(subject, vehicleId, true);
         if (!shareLinks.revoke(vehicleId, linkId)) {
             throw new ShareLinkRejected(ShareLinkRejected.Reason.LINK_NOT_FOUND);
         }
+        audit.accept(AuditEvent.of(profile.accountId(), subject, Action.SHARE_LINK_REVOKED, linkId));
     }
 
-    private void authorize(String subject, UUID vehicleId, boolean write) {
+    private UserProfile authorize(String subject, UUID vehicleId, boolean write) {
         UserProfile profile = profiles.findBySubject(subject)
                 .orElseThrow(() -> new ShareLinkRejected(ShareLinkRejected.Reason.NO_ACCOUNT));
         if (vehicles.findVisibleById(subject, vehicleId).isEmpty()) {
@@ -82,6 +90,7 @@ public class ManageVehicleShareLinksUseCase {
         if (write && !profile.accountStatus().allowsWrites()) {
             throw new ShareLinkRejected(ShareLinkRejected.Reason.ACCOUNT_READ_ONLY);
         }
+        return profile;
     }
 
     static String randomToken() {
