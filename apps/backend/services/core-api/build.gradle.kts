@@ -42,6 +42,9 @@ dependencies {
 
 // FTW-55: the Testcontainers PostgreSQL starts with the real schema of infra/db/postgres.
 tasks.test {
+    val contract = rootDir.resolve("../../packages/api-contract/paths")
+    inputs.dir(contract).withPropertyName("contractPaths")
+    systemProperty("fleetpulse.contract-paths", contract.absolutePath)
     val schema = rootDir.resolve("../../infra/db/postgres/schema.sql")
     inputs.file(schema).withPropertyName("postgresSchema")
     systemProperty("fleetpulse.schema-sql", schema.absolutePath)

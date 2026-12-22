@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
+import com.fleetpulse.coreapi.support.AccessRecords;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
 import java.io.IOException;
@@ -138,10 +139,12 @@ class UserManagementTests {
         String url = PATH + "/" + fixtures.driverA;
         var other = as("admin-b", "ACCOUNT_ADMIN");
         String driver = body("driver@example.org", "DRIVER", false, fixtures.vehicleB1);
+        var before = AccessRecords.read(jdbc);
         mvc.perform(get(url).with(other)).andExpect(status().isNotFound());
         mvc.perform(put(url).with(other).contentType(MediaType.APPLICATION_JSON).content(driver)).andExpect(status().isNotFound());
         mvc.perform(delete(url).with(other)).andExpect(status().isNotFound());
         mvc.perform(post(url + "/reset-password").with(other)).andExpect(status().isNotFound());
+        assertThat(AccessRecords.read(jdbc)).isEqualTo(before);
         mvc.perform(delete(PATH + "/" + fixtures.adminA).with(admin())).andExpect(status().isNotFound());
         mvc.perform(put(url).with(admin()).contentType(MediaType.APPLICATION_JSON).content(driver))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("UNKNOWN_VEHICLE"));
