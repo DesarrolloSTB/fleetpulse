@@ -101,7 +101,7 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
       "clientAuthenticatorType": "client-secret",
-      "secret": "${env.KEYCLOAK_BACKEND_SECRET}",
+      "secret": "${KEYCLOAK_BACKEND_SECRET}",
       "fullScopeAllowed": false,
       "protocol": "openid-connect"
     },
@@ -118,11 +118,12 @@
       "protocol": "openid-connect",
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://tauri.localhost/*##tauri://localhost/*##http://localhost:1420/*"
+        "post.logout.redirect.uris": "https://app.fleetpulse.systems/*##http://tauri.localhost/*##tauri://localhost/*##http://localhost:1420/*"
       },
       "redirectUris": [
         "tauri://localhost",
         "tauri://localhost/callback",
+        "https://app.fleetpulse.systems/callback",
         "http://tauri.localhost/callback",
         "http://localhost:1420/callback",
         "fleetpulse://auth/callback",
@@ -132,6 +133,7 @@
       ],
       "webOrigins": [
         "tauri://localhost",
+        "https://app.fleetpulse.systems",
         "http://tauri.localhost",
         "http://localhost:1420"
       ],

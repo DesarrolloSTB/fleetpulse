@@ -1,43 +1,32 @@
 package com.fleetpulse.coreapi.adapters.out.redis;
 
-import com.fleetpulse.coreapi.application.port.out.AlertPublisherPort;
-import com.fleetpulse.coreapi.domain.sos.SosAlert;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionalEventListener;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Publishes SOS alerts to {@code account.{id}.alerts} in Redis (FTW-186). */
+/** Sends each changed alert to {@code account.{id}.alerts}, the channel that the WebSocket forwards. */
 @Component
-public class RedisAlertPublisher implements AlertPublisherPort {
-    private static final JsonMapper JSON = new JsonMapper();
-    private final StringRedisTemplate redis;
+class RedisAlertPublisher {
+    private static final Logger log = LoggerFactory.getLogger(RedisAlertPublisher.class);
 
-    public RedisAlertPublisher(StringRedisTemplate redis) {
+    private final StringRedisTemplate redis;
+    private final JsonMapper json;
+
+    RedisAlertPublisher(StringRedisTemplate redis, JsonMapper json) {
         this.redis = redis;
+        this.json = json;
     }
 
-    @Override
-    public void publishSos(SosAlert alert) {
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("id", alert.id().toString());
-        payload.put("accountId", alert.accountId().toString());
-        payload.put("vehicleId", alert.vehicleId().toString());
-        if (alert.ownerId() != null) {
-            payload.put("ownerId", alert.ownerId().toString());
+    @TransactionalEventListener
+    void publish(AlertChanged event) {
+        try {
+            redis.convertAndSend("account." + event.accountId() + ".alerts", json.writeValueAsString(event.alert()));
+        } catch (RuntimeException e) {
+            // The alert is already saved: the clients see it in the next GET /v1/alerts.
+            log.warn("Alert saved but not published alert={}", event.alert().id(), e);
         }
-        payload.put("type", "SOS");
-        payload.put("startedAt", alert.startedAt().toString());
-        payload.put("sentAt", alert.sentAt().toString());
-        payload.put("receivedAt", alert.receivedAt().toString());
-        if (alert.lat() != null && alert.lon() != null) {
-            payload.put("lat", alert.lat());
-            payload.put("lon", alert.lon());
-        }
-        if (alert.positionAt() != null) {
-            payload.put("positionAt", alert.positionAt().toString());
-        }
-        redis.convertAndSend("account." + alert.accountId() + ".alerts", JSON.writeValueAsString(payload));
     }
 }

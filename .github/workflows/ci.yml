@@ -44,8 +44,19 @@ jobs:
       - name: Set up the monorepo
         uses: ./.github/actions/setup
 
+      - name: Lint the API contract
+        run: pnpm --filter @fleetpulse/api-contract lint
+
       - name: Install Playwright Chromium
         run: pnpm --filter @fleetpulse/e2e exec playwright install --with-deps chromium
+
+      - name: Build route maths WebAssembly
+        run: |
+          rustup toolchain install 1.85.0 --profile minimal
+          rustup target add wasm32-unknown-unknown --toolchain 1.85.0
+          cargo +1.85.0 install wasm-bindgen-cli --version 0.2.100 --locked
+          cargo +1.85.0 test --locked --manifest-path apps/wasm/Cargo.toml
+          pnpm --filter @fleetpulse/wasm build:wasm
 
       - name: Lint, typecheck, build and test
         run: pnpm turbo run build lint check-types test $AFFECTED --filter='!@fleetpulse/backend'

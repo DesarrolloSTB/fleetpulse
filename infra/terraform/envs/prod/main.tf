@@ -61,8 +61,10 @@ module "environment" {
   alb_security_group_id = local.shared.alb_security_group_id
   https_listener_arn    = local.shared.https_listener_arn
 
-  hostnames          = ["fleetpulse.systems"]
-  redirect_hostnames = ["www.fleetpulse.systems"]
+  hostnames          = ["grupo1prod.programacionwebuce.net"]
+  http_hostnames     = ["grupo1prod.programacionwebuce.net"]
+  redirect_hostnames = ["fleetpulse.systems", "www.fleetpulse.systems"]
+  api_hostnames      = ["fleetpulse.systems"]
   listener_priority  = 10
   git_branch         = var.git_branch
 

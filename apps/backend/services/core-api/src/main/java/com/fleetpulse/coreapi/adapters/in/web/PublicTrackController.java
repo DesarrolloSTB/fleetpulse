@@ -22,6 +22,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -43,6 +44,7 @@ class PublicTrackController implements PublicApi {
     }
 
     @Override
+    @PreAuthorize("permitAll()")
     public ResponseEntity<List<Plan>> listPlans() {
         List<Plan> plans = Arrays.stream(com.fleetpulse.coreapi.domain.account.Plan.values())
                 .map(plan -> new Plan()
@@ -56,6 +58,7 @@ class PublicTrackController implements PublicApi {
     }
 
     @Override
+    @PreAuthorize("permitAll()")
     public ResponseEntity<SignupResult> signup(SignupInput input) {
         var command = new SignupCommand(
                 input.getAccountName(),
@@ -74,6 +77,7 @@ class PublicTrackController implements PublicApi {
 
     /** {@code no-store}: the body is a live location, so no shared cache may keep or replay it. */
     @Override
+    @PreAuthorize("permitAll()")
     public ResponseEntity<PublicTrack> getPublicTrack(String token) {
         ResolvePublicTrackUseCase.PublicTrack track = resolvePublicTrack.execute(token);
         ShareLink link = track.link();

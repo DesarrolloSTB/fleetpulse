@@ -1,4 +1,4 @@
-export type Status = "online" | "parked" | "offline" | "no-data" | "alert";
+export type Status = "online" | "parked" | "stopped" | "offline" | "no-data" | "alert";
 
 export interface StatusBadgeProps {
   status: Status;
@@ -10,7 +10,8 @@ export interface StatusBadgeProps {
 const STATUS = {
   online: { icon: "●", text: "Online" },
   parked: { icon: "■", text: "Parked" },
-  offline: { icon: "○", text: "Offline" },
+  stopped: { icon: "Ⅱ", text: "Tracking stopped" },
+  offline: { icon: "○", text: "No signal" },
   "no-data": { icon: "–", text: "No data" },
   alert: { icon: "!", text: "Alert" },
 } as const;

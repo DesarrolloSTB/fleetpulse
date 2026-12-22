@@ -24,7 +24,18 @@ describe("fetchVehicles", () => {
 
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8081/api/v1/vehicles", {
       headers: { Accept: "application/json", Authorization: "Bearer token-123" },
+      signal: expect.any(AbortSignal),
     });
+  });
+
+  it("gives up when the server does not answer (FTW-230)", async () => {
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort(new DOMException("No answer", "TimeoutError")));
+    vi.stubGlobal("fetch", vi.fn((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+      if (init.signal?.aborted) reject(init.signal.reason as Error);
+    })));
+
+    await expect(fetchVehicles("t")).rejects.toThrow("No answer");
+    expect(AbortSignal.timeout).toHaveBeenCalledWith(10_000);
   });
 
   it("returns the vehicles of the response", async () => {

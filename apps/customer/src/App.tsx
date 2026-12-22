@@ -13,6 +13,7 @@ type Track = components["schemas"]["PublicTrack"];
 const SIGNAL = {
   ONLINE: { text: "Online", state: "normal" },
   PARKED: { text: "Parked", state: "parked" },
+  TRACKING_STOPPED: { text: "Tracking stopped", state: "stopped" },
   NO_SIGNAL: { text: "No signal", state: "no-signal" },
 } as const;
 
@@ -62,7 +63,7 @@ export function App() {
 
   if (!token) return <main><p role="alert">Open the tracking link you received.</p></main>;
   const live = track?.live;
-  const signal = SIGNAL[live?.status ?? "NO_SIGNAL"];
+  const signal = live?.status && Object.hasOwn(SIGNAL, live.status) ? SIGNAL[live.status] : SIGNAL.NO_SIGNAL;
   const at: [number, number] | undefined = live && [live.lat, live.lon];
 
   return (
@@ -72,8 +73,8 @@ export function App() {
       {track && !at && <p>Waiting for the first position…</p>}
       {live && (
         <p role="status">
-          {signal.text} · {Math.round(live.speed ?? 0)} km/h · updated{" "}
-          {new Date(live.recordedAt).toLocaleTimeString()}
+          {signal.text}{signal.state === "stopped" && live.stoppedAt && ` · ${new Date(live.stoppedAt).toLocaleString()}`}
+          {" · "}{Math.round(live.speed ?? 0)} km/h · Last position · {new Date(live.recordedAt).toLocaleString()}
         </p>
       )}
       {track && at && (
@@ -82,7 +83,7 @@ export function App() {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          <CircleMarker center={at} radius={10}>
+          <CircleMarker center={at} radius={10} pathOptions={{ color: signal.state === "stopped" ? "var(--color-map-stopped)" : "#3388ff" }}>
             <Tooltip permanent>
               <VehicleMapState state={signal.state} label={track.plate} />
             </Tooltip>

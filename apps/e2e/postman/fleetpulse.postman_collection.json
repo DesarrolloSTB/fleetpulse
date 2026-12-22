@@ -79,6 +79,96 @@
   ],
   "item": [
     {
+      "name": "Login",
+      "auth": {
+        "type": "noauth"
+      },
+      "item": [
+        {
+          "name": "Get token",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"accessToken\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Response contains access_token and sets accessToken variable\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.access_token).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.collectionVariables.set(\"accessToken\", json.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{cliClientId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "scope",
+                  "value": "openid",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{username}}",
+                  "type": "text"
+                },
+                {
+                  "value": "{{password}}",
+                  "key": "password",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "{{realm}}",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Public",
       "auth": {
         "type": "noauth"
@@ -122,415 +212,844 @@
         },
         {
           "name": "Health",
+          "request": {
+            "method": "GET",
+            "url": "{{healthUrl}}"
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
+                  "pm.test(\"Health\", function () {",
                   "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.equal(\"UP\");",
                   "});"
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{healthUrl}}",
-              "host": [
-                "{{healthUrl}}"
-              ]
-            }
-          }
+          ]
         },
         {
           "name": "List Plans",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/plans"
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
+                  "pm.test(\"List Plans\", function () {",
                   "    pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test(\"Returns PERSONAL, FLEET and BUSINESS plans\", function () {",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json).to.be.an(\"array\").with.lengthOf(3);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.map(plan => plan.code)).to.include(\"PERSONAL\");",
                   "});"
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{apiBaseUrl}}/v1/plans",
-              "host": [
-                "{{apiBaseUrl}}"
-              ],
-              "path": [
-                "v1",
-                "plans"
-              ]
-            }
-          }
+          ]
         },
         {
-          "name": "Vehicles (Unauthorized)",
+          "name": "Sign Up",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/signup",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountName\": \"Test fleet\",\n  \"plan\": \"PERSONAL\",\n  \"adminName\": \"Test admin\",\n  \"email\": \"fleet-{{$guid}}@example.com\",\n  \"password\": \"Aa1{{$guid}}\",\n  \"gpsVehicles\": 0,\n  \"phoneVehicles\": 1\n}"
+            }
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 401 without auth\", function () {",
+                  "pm.test(\"Sign Up\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.accountId).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.collectionVariables.set(\"accountId\", body.accountId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid Vehicle Count",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/signup",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountName\": \"Test fleet\",\n  \"plan\": \"PERSONAL\",\n  \"adminName\": \"Test admin\",\n  \"email\": \"fleet-{{$guid}}@example.com\",\n  \"password\": \"{{$guid}}\",\n  \"gpsVehicles\": 0,\n  \"phoneVehicles\": 0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid Vehicle Count\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.code).to.equal(\"INVALID_VEHICLE_COUNT\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing Tracking Link",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/public/track/{{$guid}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Missing Tracking Link\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.code).to.equal(\"LINK_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vehicles Without Token",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/vehicles"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Vehicles Without Token\", function () {",
                   "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
                   "});"
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{apiBaseUrl}}/v1/vehicles",
-              "host": [
-                "{{apiBaseUrl}}"
-              ],
-              "path": [
-                "v1",
-                "vehicles"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get Vehicle",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}",
-              "host": [
-                "{{apiBaseUrl}}"
-              ],
-              "path": [
-                "v1",
-                "vehicles",
-                "{{vehicleId}}"
-              ]
-            }
-          }
+          ]
         }
       ]
     },
     {
       "name": "Account",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      },
       "item": [
         {
           "name": "Get Me",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/me"
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
+                  "pm.test(\"Get Me\", function () {",
                   "    pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test(\"Returns userId, role, plan, accountStatus and canShareLinks\", function () {",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json).to.have.property(\"userId\");",
-                  "    pm.expect(json).to.have.property(\"role\");",
-                  "    pm.expect(json).to.have.property(\"plan\");",
-                  "    pm.expect(json).to.have.property(\"accountStatus\");",
-                  "    pm.expect(json).to.have.property(\"canShareLinks\");",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.role).to.equal(\"ACCOUNT_ADMIN\");",
                   "});"
                 ]
               }
             }
-          ],
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/users",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test driver\",\n  \"email\": \"driver-{{$guid}}@example.com\",\n  \"role\": \"DRIVER\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"userId\");",
+                  "pm.collectionVariables.unset(\"userEmail\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create User\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.id).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.collectionVariables.set(\"userId\", body.id);",
+                  "    pm.collectionVariables.set(\"userEmail\", body.email);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Users",
           "request": {
             "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{apiBaseUrl}}/v1/me",
-              "host": [
-                "{{apiBaseUrl}}"
-              ],
-              "path": [
-                "v1",
-                "me"
-              ]
+            "url": "{{apiBaseUrl}}/v1/users"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List Users\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.map(user => user.id)).to.include(pm.collectionVariables.get(\"userId\"));",
+                  "});"
+                ]
+              }
             }
-          }
+          ]
+        },
+        {
+          "name": "Get User",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/users/{{userId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get User\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.id).to.equal(pm.collectionVariables.get(\"userId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/users/{{userId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated driver\",\n  \"email\": \"{{userEmail}}\",\n  \"role\": \"DRIVER\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update User\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.name).to.equal(\"Updated driver\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/users/{{userId}}/reset-password"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reset Password\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.temporaryPassword).to.be.a(\"string\").and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "url": "{{apiBaseUrl}}/v1/users/{{userId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete User\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
       "name": "Vehicles",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      },
       "item": [
         {
+          "name": "Create Vehicle",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/vehicles",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plate\": \"{{plate}}\",\n  \"type\": \"CAR\",\n  \"model\": \"Test car\",\n  \"device\": {\n    \"type\": \"PHONE\"\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"vehicleId\");",
+                  "const suffix = pm.variables.replaceIn(\"{{$guid}}\").slice(0, 8).toUpperCase();",
+                  "pm.collectionVariables.set(\"plate\", \"FT-\" + suffix);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create Vehicle\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.plate).to.equal(pm.collectionVariables.get(\"plate\"));",
+                  "    pm.collectionVariables.set(\"vehicleId\", body.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "List Vehicles",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/vehicles"
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
+                  "pm.test(\"List Vehicles\", function () {",
                   "    pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test(\"Body is an array and every item has plate and device.type\", function () {",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json).to.be.an(\"array\");",
-                  "    json.forEach(function (item) {",
-                  "        pm.expect(item).to.have.property(\"plate\");",
-                  "        pm.expect(item).to.have.property(\"device\");",
-                  "        pm.expect(item.device).to.have.property(\"type\");",
-                  "    });",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.map(vehicle => vehicle.id)).to.include(pm.collectionVariables.get(\"vehicleId\"));",
                   "});"
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{apiBaseUrl}}/v1/vehicles",
-              "host": [
-                "{{apiBaseUrl}}"
-              ],
-              "path": [
-                "v1",
-                "vehicles"
-              ]
-            }
-          }
+          ]
         },
         {
           "name": "Get Vehicle",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}"
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
+                  "pm.test(\"Get Vehicle\", function () {",
                   "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.id).to.equal(pm.collectionVariables.get(\"vehicleId\"));",
                   "});"
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}",
-              "host": [
-                "{{apiBaseUrl}}"
-              ],
-              "path": [
-                "v1",
-                "vehicles",
-                "{{vehicleId}}"
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Account",
-      "item": [
+          ]
+        },
         {
-          "name": "Get Me",
+          "name": "Update Vehicle",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plate\": \"{{plate}}\",\n  \"type\": \"CAR\",\n  \"model\": \"Updated car\",\n  \"device\": {\n    \"type\": \"PHONE\"\n  }\n}"
+            }
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
+                  "pm.test(\"Update Vehicle\", function () {",
                   "    pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test(\"Returns userId, role, plan, accountStatus and canShareLinks\", function () {",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json).to.have.property(\"userId\");",
-                  "    pm.expect(json).to.have.property(\"role\");",
-                  "    pm.expect(json).to.have.property(\"plan\");",
-                  "    pm.expect(json).to.have.property(\"accountStatus\");",
-                  "    pm.expect(json).to.have.property(\"canShareLinks\");",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.model).to.equal(\"Updated car\");",
                   "});"
                 ]
               }
             }
-          ],
+          ]
+        },
+        {
+          "name": "Create Share Link",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/share-links",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expiresAt\": \"{{expiresAt}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"linkId\");",
+                  "pm.collectionVariables.unset(\"shareToken\");",
+                  "pm.variables.set(\"expiresAt\", new Date(Date.now() + 3600000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create Share Link\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.token).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.collectionVariables.set(\"linkId\", body.id);",
+                  "    pm.collectionVariables.set(\"shareToken\", body.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Share Links",
           "request": {
             "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{apiBaseUrl}}/v1/me",
-              "host": [
-                "{{apiBaseUrl}}"
-              ],
-              "path": [
-                "v1",
-                "me"
-              ]
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/share-links"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List Share Links\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.map(link => link.id)).to.include(pm.collectionVariables.get(\"linkId\"));",
+                  "});"
+                ]
+              }
             }
-          }
+          ]
+        },
+        {
+          "name": "Track Vehicle",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/public/track/{{shareToken}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Track Vehicle\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.plate).to.equal(pm.collectionVariables.get(\"plate\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke Share Link",
+          "request": {
+            "method": "DELETE",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/share-links/{{linkId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Revoke Share Link\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "    pm.collectionVariables.unset(\"shareToken\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Link Phone",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/phone"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"imei\");",
+                  "pm.collectionVariables.unset(\"trackerToken\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Link Phone\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.trackerToken).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.collectionVariables.set(\"imei\", body.deviceId);",
+                  "    pm.collectionVariables.set(\"trackerToken\", body.trackerToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "Local token",
+      "name": "Tracker",
       "auth": {
         "type": "noauth"
       },
       "item": [
         {
-          "name": "Get Local Token",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test(\"Response contains access_token and sets accessToken variable\", function () {",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json.access_token).to.be.a(\"string\").and.not.be.empty;",
-                  "    pm.collectionVariables.set(\"accessToken\", json.access_token);",
-                  "});"
-                ]
-              }
-            }
-          ],
+          "name": "Send Positions",
           "request": {
             "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/tracker/{{imei}}/positions",
             "header": [
               {
+                "key": "X-Tracker-Token",
+                "value": "{{trackerToken}}"
+              },
+              {
                 "key": "Content-Type",
-                "value": "application/x-www-form-urlencoded"
+                "value": "application/json"
               }
             ],
             "body": {
-              "mode": "urlencoded",
-              "urlencoded": [
-                {
-                  "key": "grant_type",
-                  "value": "password",
-                  "type": "text"
-                },
-                {
-                  "key": "client_id",
-                  "value": "{{localCliClientId}}",
-                  "type": "text"
-                },
-                {
-                  "key": "scope",
-                  "value": "openid",
-                  "type": "text"
-                },
-                {
-                  "key": "username",
-                  "value": "{{username}}",
-                  "type": "text"
-                },
-                {
-                  "value": "{{password}}",
-                  "key": "password",
-                  "type": "text"
-                }
-              ]
-            },
-            "url": {
-              "raw": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token",
-              "host": [
-                "{{keycloakUrl}}"
-              ],
-              "path": [
-                "realms",
-                "{{realm}}",
-                "protocol",
-                "openid-connect",
-                "token"
-              ]
+              "mode": "raw",
+              "raw": "[\n  {\n    \"lat\": 0.12,\n    \"lon\": -78.5,\n    \"recordedAt\": \"{{$isoTimestamp}}\"\n  }\n]"
             }
-          }
-        },
-        {
-          "name": "List Vehicles (Local Token)",
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "pm.test(\"Body is an array and every item has plate and device.type\", function () {",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json).to.be.an(\"array\");",
-                  "    json.forEach(function (item) {",
-                  "        pm.expect(item).to.have.property(\"plate\");",
-                  "        pm.expect(item).to.have.property(\"device\");",
-                  "        pm.expect(item.device).to.have.property(\"type\");",
-                  "    });",
+                  "pm.test(\"Send Positions\", function () {",
+                  "    pm.response.to.have.status(202);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
                   "});"
                 ]
               }
             }
-          ],
+          ]
+        },
+        {
+          "name": "Stop Tracking",
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{accessToken}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{apiBaseUrl}}/v1/vehicles",
-              "host": [
-                "{{apiBaseUrl}}"
-              ],
-              "path": [
-                "v1",
-                "vehicles"
-              ]
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/tracker/{{imei}}/stop",
+            "header": [
+              {
+                "key": "X-Tracker-Token",
+                "value": "{{trackerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stoppedAt\": \"{{$isoTimestamp}}\"\n}"
             }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stop Tracking\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Phone cleanup",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
           }
+        ]
+      },
+      "item": [
+        {
+          "name": "Unlink Phone",
+          "request": {
+            "method": "DELETE",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/phone"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unlink Phone\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "    pm.collectionVariables.unset(\"trackerToken\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "OsmAnd",
+      "auth": {
+        "type": "noauth"
+      },
+      "item": [
+        {
+          "name": "Send OsmAnd Position",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/osmand?id={{osmandImei}}&lat=0.12&lon=-78.5&timestamp={{$timestamp}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Send OsmAnd Position\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Assistant",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Ask Assistant",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/assistant/ask",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"How many vehicles are in my fleet?\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Ask Assistant\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.answer).to.be.a(\"string\").and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

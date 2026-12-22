@@ -41,7 +41,8 @@ describe("oidcConfig", () => {
   });
 
   it.each([
-    ["Windows and Android", "http://tauri.localhost"],
+    ["Android", "https://app.fleetpulse.systems"],
+    ["Windows", "http://tauri.localhost"],
     ["Linux and macOS", "tauri://localhost"],
     ["tauri dev", "http://localhost:1420"],
   ])("uses <origin>/callback inside Tauri on %s without offline_access on desktop", (_platform, origin) => {
