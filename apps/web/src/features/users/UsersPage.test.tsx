@@ -39,6 +39,7 @@ describe("UsersPage", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("shows the users with role and vehicle plates", async () => {
@@ -60,6 +61,7 @@ describe("UsersPage", () => {
   });
 
   it("creates a driver with a vehicle and shows the temporary password once", async () => {
+    const invalidate = vi.spyOn(QueryClient.prototype, "invalidateQueries");
     vi.mocked(createUser).mockResolvedValue({ ...luis, temporaryPassword: "Tq7-mX4p" });
     renderPage(Promise.resolve([]));
     fireEvent.click(await screen.findByRole("button", { name: "Add user" }));
@@ -71,6 +73,8 @@ describe("UsersPage", () => {
 
     expect((await screen.findByText("Tq7-mX4p")).tagName).toBe("CODE");
     expect(createUser).toHaveBeenCalledWith("t", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", phone: "+593991112222", canShareLinks: false, vehicleIds: ["v1"] });
+    // Saving the user can move a vehicle to them, so the vehicle list must refresh too (FTW-177 audit).
+    await vi.waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["vehicles"] }));
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.queryByText("Tq7-mX4p")).toBeNull();
   });
