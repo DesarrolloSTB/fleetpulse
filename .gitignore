@@ -1,4 +1,6 @@
 node_modules/
+target/
+apps/wasm/pkg/
 .idea/
 *.iml
 .turbo/
