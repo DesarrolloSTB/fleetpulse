@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fleetpulse.coreapi.adapters.out.persistence.JdbcVehicleCatalogAdapterTests;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
@@ -51,7 +52,8 @@ class VehicleListTests {
     @Test
     void returnsVisibleVehiclesWithOptionalLiveState() throws Exception {
         when(decoder.decode("test-token")).thenReturn(Jwt.withTokenValue("test-token")
-                .header("alg", "RS256").subject("admin-a").build());
+                .header("alg", "RS256").subject("admin-a")
+                .claim("realm_access", Map.of("roles", List.of("ACCOUNT_ADMIN"))).build());
         when(redis.<String, String>opsForHash()).thenReturn(hashes);
         when(hashes.entries(stateKey("A-001"))).thenReturn(Map.of(
                 "lat", "-0.224167", "lng", "-78.493333", "speed", "47.2",
@@ -87,7 +89,8 @@ class VehicleListTests {
     @Test
     void returnsSingleVisibleVehicleAnd404WhenNotVisible() throws Exception {
         when(decoder.decode("driver-token")).thenReturn(Jwt.withTokenValue("driver-token")
-                .header("alg", "RS256").subject("driver-a").build());
+                .header("alg", "RS256").subject("driver-a")
+                .claim("realm_access", Map.of("roles", List.of("DRIVER"))).build());
         when(redis.<String, String>opsForHash()).thenReturn(hashes);
         UUID a001 = vehicleId("A-001");
         UUID a002 = vehicleId("A-002");

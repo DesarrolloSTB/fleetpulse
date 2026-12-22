@@ -19,6 +19,7 @@ import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.RedisFixtures;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -69,7 +70,9 @@ class AlertsIntegrationTests {
         fixtures = VehicleFixtures.seed(jdbc);
         RedisFixtures.clear(redis);
         when(decoder.decode(anyString())).thenAnswer(call -> Jwt.withTokenValue(call.getArgument(0))
-                .header("alg", "RS256").subject(call.getArgument(0)).issuedAt(Instant.now()).build());
+                .header("alg", "RS256").subject(call.getArgument(0))
+                .claim("realm_access", Map.of("roles", List.of("driver-a".equals(call.getArgument(0)) ? "DRIVER" : "ACCOUNT_ADMIN")))
+                .issuedAt(Instant.now()).build());
     }
 
     @Test

@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fleetpulse.coreapi.support.AccessRecords;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
 import java.util.List;
@@ -179,10 +180,12 @@ class VehicleRegistrationTests {
 
     @Test
     void updatingAnotherAccountsVehicleGets404() throws Exception {
+        var before = AccessRecords.read(jdbc);
         putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleB1,
                 vehicle("B-001", "TRUCK", "350000000000099", "GT06", null))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("VEHICLE_NOT_FOUND"));
+        assertThat(AccessRecords.read(jdbc)).isEqualTo(before);
     }
 
     @Test
@@ -284,12 +287,14 @@ class VehicleRegistrationTests {
 
     @Test
     void linkingRequiresLoginVehicleAccessAndAWritableAccount() throws Exception {
+        var before = AccessRecords.read(jdbc);
         var link = "/api/v1/vehicles/{id}/phone";
         mvc.perform(post(link, fixtures.vehicleA1)).andExpect(status().isUnauthorized());
         mvc.perform(post(link, fixtures.vehicleA2).header("Authorization", "Bearer " + token("driver-a", "DRIVER")))
                 .andExpect(status().isNotFound());
         mvc.perform(post(link, fixtures.vehicleA1).header("Authorization", "Bearer " + token("admin-b", "ACCOUNT_ADMIN")))
                 .andExpect(status().isNotFound());
+        assertThat(AccessRecords.read(jdbc)).isEqualTo(before);
         jdbc.sql("UPDATE account SET status = 'READ_ONLY' WHERE id = ?").param(fixtures.accountA).update();
         mvc.perform(post(link, fixtures.vehicleA1).header("Authorization", "Bearer " + token("owner-a", "VEHICLE_OWNER")))
                 .andExpect(status().isForbidden());
@@ -329,6 +334,7 @@ class VehicleRegistrationTests {
 
     @Test
     void unlinkingRequiresLoginAndVehicleAccess() throws Exception {
+        var before = AccessRecords.read(jdbc);
         var path = "/api/v1/vehicles/{id}/phone";
         mvc.perform(delete(path, fixtures.vehicleA1)).andExpect(status().isUnauthorized());
         mvc.perform(delete(path, fixtures.vehicleA2).header("Authorization", "Bearer " + token("driver-a", "DRIVER")))
@@ -336,6 +342,7 @@ class VehicleRegistrationTests {
         mvc.perform(delete(path, fixtures.vehicleA1)
                         .header("Authorization", "Bearer " + token("admin-b", "ACCOUNT_ADMIN")))
                 .andExpect(status().isNotFound());
+        assertThat(AccessRecords.read(jdbc)).isEqualTo(before);
     }
 
     private ResultActions postAs(String subject, String role, String body) throws Exception {

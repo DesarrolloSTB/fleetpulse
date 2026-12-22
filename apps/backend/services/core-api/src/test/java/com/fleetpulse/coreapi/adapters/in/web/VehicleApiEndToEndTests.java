@@ -9,6 +9,7 @@ import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.RedisFixtures;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -146,7 +147,8 @@ class VehicleApiEndToEndTests {
     /** Calls the endpoint with a token whose subject is the given Keycloak user id. */
     private ResultActions getVehiclesAs(String subject) throws Exception {
         when(decoder.decode("e2e-token")).thenReturn(Jwt.withTokenValue("e2e-token")
-                .header("alg", "RS256").subject(subject).build());
+                .header("alg", "RS256").subject(subject)
+                .claim("realm_access", Map.of("roles", List.of(subject.equals("driver-a") ? "DRIVER" : "ACCOUNT_ADMIN"))).build());
         return mvc.perform(get("/api/v1/vehicles").header("Authorization", "Bearer e2e-token"));
     }
 }

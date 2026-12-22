@@ -7,6 +7,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -19,6 +20,7 @@ class AlertsController implements AlertsApi {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<List<Alert>> listAlerts(Boolean active) {
         var alerts = listAlerts.list(CurrentUser.subject(), Boolean.TRUE.equals(active))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Your user has no account"));
