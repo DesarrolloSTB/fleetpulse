@@ -318,10 +318,18 @@ schemas:
       conversationId: { type: string, maxLength: 64, description: Optional. Omit it to start a new conversation; send back the value of AskResult.conversationId to continue one }
   AskResult:
     type: object
-    required: [answer, conversationId]
+    required: [answer, conversationId, sources]
     properties:
       answer: { type: string }
       conversationId: { type: string, description: Conversation the answer belongs to }
+      sources:
+        type: array
+        items:
+          type: object
+          required: [source, snippet]
+          properties:
+            source: { type: string }
+            snippet: { type: string, maxLength: 200 }
   SearchInput:
     type: object
     required: [query]
@@ -335,8 +343,8 @@ schemas:
         type: array
         items:
           type: object
+          required: [source, snippet, score]
           properties:
-            type: { type: string, example: VEHICLE }
-            id: { type: string, format: uuid }
-            title: { type: string }
+            source: { type: string }
+            snippet: { type: string, maxLength: 200 }
             score: { type: number }

@@ -25,7 +25,7 @@ search:
   post:
     tags: [Assistant]
     operationId: searchAssistant
-    summary: "Not implemented yet: Semantic search with pgvector (Business plan)"
+    summary: Search shared assistant documents by meaning (Business plan)
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
@@ -35,4 +35,8 @@ search:
         description: Results, best first
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/SearchResult' } } }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '503':
+        description: No embedding model configured (ASSISTANT_UNAVAILABLE)
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Error' } } }
