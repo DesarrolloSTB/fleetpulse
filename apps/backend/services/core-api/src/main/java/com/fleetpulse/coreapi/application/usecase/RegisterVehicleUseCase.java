@@ -17,6 +17,7 @@ import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -43,7 +44,7 @@ public class RegisterVehicleUseCase {
             Account account = accounts.findBySubject(subject)
                     .orElseThrow(() -> new VehicleRegistrationRejected(NO_ACCOUNT));
             Plan plan = account.plan();
-            if (!driverAndOwnerBelongTo(account, vehicle)) {
+            if (!driverAndOwnerBelongTo(registry, account.id(), vehicle)) {
                 throw new VehicleRegistrationRejected(UNKNOWN_USER);
             }
             if (vehicle.driverId() != null && registry.driverHasAnotherVehicle(vehicle.driverId(), null)) {
@@ -62,10 +63,10 @@ public class RegisterVehicleUseCase {
                 throw new VehicleRegistrationRejected(PLAN_LIMIT_REACHED,
                         Map.of("maxGpsVehicles", account.gpsVehicles()));
             }
-            if (registry.plateExistsInAccount(account.id(), vehicle.plate())) {
+            if (registry.plateExistsInAccount(account.id(), vehicle.plate(), null)) {
                 throw new VehicleRegistrationRejected(PLATE_TAKEN);
             }
-            if (vehicle.hasImei() && registry.imeiExists(vehicle.imei())) {
+            if (vehicle.hasImei() && registry.imeiExists(vehicle.imei(), null)) {
                 throw new VehicleRegistrationRejected(IMEI_TAKEN);
             }
             return registry.save(account.id(), vehicle);
@@ -74,9 +75,9 @@ public class RegisterVehicleUseCase {
         return saved;
     }
 
-    private boolean driverAndOwnerBelongTo(Account account, NewVehicle vehicle) {
+    static boolean driverAndOwnerBelongTo(VehicleRegistryPort registry, UUID accountId, NewVehicle vehicle) {
         return Stream.of(vehicle.driverId(), vehicle.ownerId())
                 .filter(Objects::nonNull)
-                .allMatch(userId -> registry.isUserOfAccount(userId, account.id()));
+                .allMatch(userId -> registry.isUserOfAccount(userId, accountId));
     }
 }

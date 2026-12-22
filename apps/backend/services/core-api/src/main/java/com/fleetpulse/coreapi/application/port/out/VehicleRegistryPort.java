@@ -13,13 +13,9 @@ public interface VehicleRegistryPort {
     /** Vehicles with a GPS device, any type but PHONE; they cost more than a phone vehicle. */
     int countGpsByAccount(UUID accountId, @Nullable UUID excludeVehicleId);
 
-    boolean plateExistsInAccount(UUID accountId, String plate);
+    boolean plateExistsInAccount(UUID accountId, String plate, @Nullable UUID excludeVehicleId);
 
-    boolean plateExistsInAccountExcluding(UUID accountId, String plate, UUID excludeVehicleId);
-
-    boolean imeiExists(String imei);
-
-    boolean imeiExistsExcluding(String imei, UUID excludeVehicleId);
+    boolean imeiExists(String imei, @Nullable UUID excludeVehicleId);
 
     boolean isUserOfAccount(UUID userId, UUID accountId);
 

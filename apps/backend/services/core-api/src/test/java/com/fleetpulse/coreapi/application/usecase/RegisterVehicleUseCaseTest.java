@@ -210,23 +210,13 @@ class RegisterVehicleUseCaseTest {
         }
 
         @Override
-        public boolean plateExistsInAccount(UUID accountId, String plate) {
+        public boolean plateExistsInAccount(UUID accountId, String plate, UUID excludeVehicleId) {
             return accountPlates.contains(accountId + ":" + plate);
         }
 
         @Override
-        public boolean plateExistsInAccountExcluding(UUID accountId, String plate, UUID excludeVehicleId) {
-            return false;
-        }
-
-        @Override
-        public boolean imeiExists(String imei) {
+        public boolean imeiExists(String imei, UUID excludeVehicleId) {
             return imeis.contains(imei);
-        }
-
-        @Override
-        public boolean imeiExistsExcluding(String imei, UUID excludeVehicleId) {
-            return false;
         }
 
         @Override

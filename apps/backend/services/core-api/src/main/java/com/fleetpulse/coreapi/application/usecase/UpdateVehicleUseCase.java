@@ -17,10 +17,8 @@ import com.fleetpulse.coreapi.domain.audit.AuditEvent.Action;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.stream.Stream;
 
 /**
  * Updates an existing vehicle in the admin's account (FTW-192, PUT /v1/vehicles/{id}).
@@ -46,7 +44,7 @@ public class UpdateVehicleUseCase {
             if (!registry.existsInAccount(vehicleId, account.id())) {
                 throw new VehicleRegistrationRejected(VEHICLE_NOT_FOUND);
             }
-            if (!driverAndOwnerBelongTo(account, vehicle)) {
+            if (!RegisterVehicleUseCase.driverAndOwnerBelongTo(registry, account.id(), vehicle)) {
                 throw new VehicleRegistrationRejected(UNKNOWN_USER);
             }
             if (vehicle.driverId() != null && registry.driverHasAnotherVehicle(vehicle.driverId(), vehicleId)) {
@@ -56,10 +54,10 @@ public class UpdateVehicleUseCase {
                 throw new VehicleRegistrationRejected(PLAN_LIMIT_REACHED,
                         Map.of("maxGpsVehicles", account.gpsVehicles()));
             }
-            if (registry.plateExistsInAccountExcluding(account.id(), vehicle.plate(), vehicleId)) {
+            if (registry.plateExistsInAccount(account.id(), vehicle.plate(), vehicleId)) {
                 throw new VehicleRegistrationRejected(PLATE_TAKEN);
             }
-            if (vehicle.hasImei() && registry.imeiExistsExcluding(vehicle.imei(), vehicleId)) {
+            if (vehicle.hasImei() && registry.imeiExists(vehicle.imei(), vehicleId)) {
                 throw new VehicleRegistrationRejected(IMEI_TAKEN);
             }
             if (Boolean.TRUE.equals(vehicle.watch()) && !"GT06".equals(vehicle.deviceType())) {
@@ -69,11 +67,5 @@ public class UpdateVehicleUseCase {
         });
         audit.accept(AuditEvent.of(initial.id(), subject, Action.VEHICLE_UPDATED, saved.id()));
         return saved;
-    }
-
-    private boolean driverAndOwnerBelongTo(Account account, NewVehicle vehicle) {
-        return Stream.of(vehicle.driverId(), vehicle.ownerId())
-                .filter(Objects::nonNull)
-                .allMatch(userId -> registry.isUserOfAccount(userId, account.id()));
     }
 }
