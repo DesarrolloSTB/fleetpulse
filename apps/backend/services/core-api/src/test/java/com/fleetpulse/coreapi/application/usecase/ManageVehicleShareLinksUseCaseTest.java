@@ -10,6 +10,7 @@ import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase.ShareLinkRejected.Reason;
 import com.fleetpulse.coreapi.domain.account.AccountStatus;
 import com.fleetpulse.coreapi.domain.account.Plan;
+import com.fleetpulse.coreapi.domain.audit.AuditEvent;
 import com.fleetpulse.coreapi.domain.tracking.ShareLink;
 import com.fleetpulse.coreapi.domain.tracking.VehicleShareLink;
 import com.fleetpulse.coreapi.domain.user.UserProfile;
@@ -35,6 +36,7 @@ class ManageVehicleShareLinksUseCaseTest {
             VEHICLE_ID, "PBA-100", VehicleType.TRUCK, "Hino", null, null,
             new GpsDeviceInfo("123456789012345", "GT06", "INSTALLED"));
 
+    private final List<AuditEvent> events = new ArrayList<>();
     private final FakeShareLinks shareLinks = new FakeShareLinks();
 
     @Test
@@ -46,6 +48,13 @@ class ManageVehicleShareLinksUseCaseTest {
         assertThat(useCase.list("admin-sub", VEHICLE_ID)).containsExactly(created);
 
         useCase.revoke("admin-sub", VEHICLE_ID, created.id());
+        assertThat(events).extracting(AuditEvent::action)
+                .containsExactly(AuditEvent.Action.SHARE_LINK_CREATED, AuditEvent.Action.SHARE_LINK_REVOKED);
+        assertThat(events).allSatisfy(event -> {
+            assertThat(event.targetId()).isEqualTo(created.id());
+            assertThat(event.actorId()).isEqualTo("admin-sub");
+            assertThat(event.accountId()).isEqualTo(ACCOUNT_ID);
+        });
         assertThat(shareLinks.revokedIds).containsExactly(created.id());
     }
 
@@ -101,7 +110,7 @@ class ManageVehicleShareLinksUseCaseTest {
         UserProfilePort profiles = subject -> Optional.of(profile);
         VehicleCatalogPort catalog = subject -> vehicleVisible ? List.of(VEHICLE) : List.of();
         return new ManageVehicleShareLinksUseCase(
-                profiles, catalog, shareLinks, Clock.fixed(NOW, ZoneOffset.UTC), () -> "tok-1");
+                profiles, catalog, shareLinks, Clock.fixed(NOW, ZoneOffset.UTC), () -> "tok-1", events::add);
     }
 
     private static UserProfile profile(String role, AccountStatus status, boolean canShareLinks) {
