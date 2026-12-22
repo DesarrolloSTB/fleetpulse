@@ -126,7 +126,8 @@ fleetpulse:
     routes:
       signup: 5
       payments-webhook: 120
-      track: 5
+      # The customer page polls every 5 s (12/min, FTW-62); 60 leaves room for 5 people per IP.
+      track: 60
       track-root: 5
       osmand: 60
       osmand-sub: 60
