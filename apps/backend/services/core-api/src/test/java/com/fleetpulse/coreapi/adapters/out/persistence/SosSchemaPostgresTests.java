@@ -40,8 +40,15 @@ class SosSchemaPostgresTests {
     void upgradeScriptSetsOnDeleteSetNullIdempotently() throws Exception {
         var jdbc = JdbcClient.create(new DriverManagerDataSource(
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+        // The constraint as QA has it today, without ON DELETE.
+        jdbc.sql("ALTER TABLE sos_event DROP CONSTRAINT sos_event_attended_by_fkey").update();
+        jdbc.sql("ALTER TABLE sos_event ADD CONSTRAINT sos_event_attended_by_fkey "
+                + "FOREIGN KEY (attended_by) REFERENCES user_profile (id)").update();
         String upgrade = Files.readString(FleetPulseContainers.upgradeSql());
         jdbc.sql(upgrade).update();
         jdbc.sql(upgrade).update();
+
+        assertThat(jdbc.sql("SELECT confdeltype::text FROM pg_constraint WHERE conname = 'sos_event_attended_by_fkey'")
+                .query(String.class).single()).isEqualTo("n");
     }
 }
