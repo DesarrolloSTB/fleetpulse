@@ -67,7 +67,7 @@ jobs:
             prerelease="false"
           else
             env_name="qa"
-            origin="${VAR_ORIGIN_QA:-https://qa.fleetpulse.systems}"
+            origin="${VAR_ORIGIN_QA:-https://grupo1qa.programacionwebuce.net}"
             # shortcut: QA patch = run_number, wrong after 999 runs of this workflow; then bump MINOR in VERSION.
             major_minor="${base_version%.*}"
             version="${major_minor}.${GITHUB_RUN_NUMBER}"

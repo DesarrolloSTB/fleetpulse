@@ -55,7 +55,7 @@ and their digests before connecting to EC2.
 
 ## 3. Deploy to QA
 
-QA updates itself ([FTW-132](../specs/FTW-132.md)). Cloudflare sends `qa.fleetpulse.systems` to
+QA updates itself ([FTW-132](../specs/FTW-132.md)). Cloudflare sends `grupo1qa.programacionwebuce.net` to
 `fleetpulse-alb`, which forwards it to the EC2 `fleetpulse-qa-replica`. A merge to `test` runs
 `deploy.yml`, which publishes the `<service>-qa` images; every 5 minutes the replica's
 `fleetpulse-sync` timer pulls `test` and those images and runs `docker compose up -d`. The image

@@ -12,7 +12,7 @@ follows this path:
 
 ```
 browser ──HTTPS──> ALB (ACM *.fleetpulse.systems, us-east-1)
-                    ├─ host qa.fleetpulse.systems        -> tg QA   -> ASG QA   (1-3 EC2, one per AZ)
+                    ├─ host grupo1qa.programacionwebuce.net -> tg QA   -> ASG QA   (1-3 EC2, one per AZ)
                     ├─ host fleetpulse.systems           -> tg PROD -> ASG PROD (1-3 EC2, one per AZ)
                     ├─ host www.fleetpulse.systems       -> 301 to fleetpulse.systems
                     └─ anything else                     -> 404
@@ -30,7 +30,7 @@ shared state per environment:
 
 | Layer | QA | PROD |
 | --- | --- | --- |
-| Hostname | `qa.fleetpulse.systems` | `fleetpulse.systems` (`www` redirects) |
+| Hostname | `grupo1qa.programacionwebuce.net` | `fleetpulse.systems` (`www` redirects) |
 | Branch deployed | `test` | `main` |
 | Images (public Docker Hub) | `bnsampedro/fleetpulsebackend:<svc>-qa`, `bnsampedro/fleetpulsefrontend:fleet-app-qa` | `bnsampedro/fleetpulsebackend:<svc>-prod`, `bnsampedro/fleetpulsefrontend:fleet-app-prod` |
 | Replicas | `replicas` (default 3) × `t3.medium` | same |
