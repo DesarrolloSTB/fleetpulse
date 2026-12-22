@@ -1,5 +1,6 @@
 package com.fleetpulse.coreapi.application.port.out;
 
+import com.fleetpulse.coreapi.domain.account.Checkout;
 import com.fleetpulse.coreapi.domain.account.CheckoutRequest;
 import com.fleetpulse.coreapi.domain.account.Plan;
 import com.fleetpulse.coreapi.domain.account.PaymentNotification;
@@ -7,8 +8,11 @@ import java.util.Optional;
 
 /** Hosted payment gateway: Checkout Session, Customer Portal, cancellation and signed webhooks (FTW-77). */
 public interface PaymentGateway {
-    /** Creates a checkout and returns its URL; test mode only. */
-    String createCheckout(CheckoutRequest request);
+    /** Creates a checkout and returns its URL and session id; test mode only. */
+    Checkout createCheckout(CheckoutRequest request);
+
+    /** Returns the URL of a checkout session that is still open; null when it is not open. */
+    String openCheckoutUrl(String sessionId);
 
     /** Returns a Customer Portal link so the admin can see payments and the card. */
     String createPortalLink(String stripeCustomerId);

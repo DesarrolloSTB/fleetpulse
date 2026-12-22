@@ -3,6 +3,7 @@ package com.fleetpulse.coreapi.adapters.out.stripe;
 import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.usecase.PaymentGatewayException;
 import com.fleetpulse.coreapi.application.usecase.PaymentWebhookRejected;
+import com.fleetpulse.coreapi.domain.account.Checkout;
 import com.fleetpulse.coreapi.domain.account.CheckoutRequest;
 import com.fleetpulse.coreapi.domain.account.PaymentNotification;
 import com.fleetpulse.coreapi.domain.account.Plan;
@@ -40,7 +41,7 @@ class StripePaymentGateway implements PaymentGateway {
     }
 
     @Override
-    public String createCheckout(CheckoutRequest request) {
+    public Checkout createCheckout(CheckoutRequest request) {
         SessionCreateParams.Builder params = SessionCreateParams.builder()
                 .setMode(request.subscription()
                         ? SessionCreateParams.Mode.SUBSCRIPTION
@@ -63,9 +64,20 @@ class StripePaymentGateway implements PaymentGateway {
             params.addLineItem(lineItem("FleetPulse plan change difference", request.amount(), 1L, false));
         }
         try {
-            return client().checkout().sessions().create(params.build()).getUrl();
+            com.stripe.model.checkout.Session session = client().checkout().sessions().create(params.build());
+            return new Checkout(session.getUrl(), session.getId());
         } catch (StripeException e) {
             throw new PaymentGatewayException("Stripe checkout failed", e);
+        }
+    }
+
+    @Override
+    public String openCheckoutUrl(String sessionId) {
+        try {
+            com.stripe.model.checkout.Session session = client().checkout().sessions().retrieve(sessionId);
+            return "open".equals(session.getStatus()) ? session.getUrl() : null;
+        } catch (StripeException e) {
+            throw new PaymentGatewayException("Stripe checkout lookup failed", e);
         }
     }
 
@@ -175,6 +187,12 @@ class StripePaymentGateway implements PaymentGateway {
         String rawJson = event.getDataObjectDeserializer().getRawJson();
         JsonNode object = rawJson == null || rawJson.isBlank()
                 ? JSON.createObjectNode() : JSON.readTree(rawJson);
+        // Review 7: activate only when the checkout was actually paid; an unpaid
+        // checkout.session.completed is ignored like an unused event type.
+        if (type == PaymentNotification.Type.CHECKOUT_SESSION_COMPLETED
+                && !"paid".equals(string(object, "payment_status"))) {
+            return null;
+        }
         Instant createdAt = event.getCreated() == null
                 ? Instant.now() : Instant.ofEpochSecond(event.getCreated());
         String customerId = idOf(object.get("customer"));
