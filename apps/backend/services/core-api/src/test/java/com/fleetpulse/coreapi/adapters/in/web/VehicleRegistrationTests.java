@@ -173,6 +173,23 @@ class VehicleRegistrationTests {
     }
 
     @Test
+    void driverWithAVehicleCannotGetAnotherButKeepsTheirOwn() throws Exception {
+        String driver = fixtures.driverA.toString();
+        jdbc.sql("UPDATE vehicle SET driver_id = NULL WHERE id = ?").param(fixtures.vehicleA3).update();
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "TRUCK", "350000000000099", "GT06", driver))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("ONE_VEHICLE_PER_DRIVER"));
+        putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleA2,
+                vehicle("A-002", "CAR", "350000000000002", "GT06", driver))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("ONE_VEHICLE_PER_DRIVER"));
+        putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleA1,
+                vehicle("A-001", "PICKUP", "350000000000001", "PHONE", driver))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.driverId").value(driver));
+    }
+
+    @Test
     void missingPlateGets400() throws Exception {
         postAs("admin-a", "ACCOUNT_ADMIN", vehicle("", "TRUCK", "350000000000099", "GT06", null))
                 .andExpect(status().isBadRequest())

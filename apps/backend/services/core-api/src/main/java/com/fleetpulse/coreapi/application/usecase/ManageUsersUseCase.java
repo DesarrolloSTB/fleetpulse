@@ -81,7 +81,8 @@ public class ManageUsersUseCase {
 
     public ManagedUser update(String adminSubject, UUID userId, NewUser change) {
         UUID accountId = accountManagingUsers(adminSubject).id();
-        ManagedUser updated = directory.withLockedUser(accountId, userId, entry -> update(adminSubject, accountId, entry, change));
+        ManagedUser updated = directory.withLockedUser(accountId, userId,
+                entry -> update(adminSubject, accountId, entry, change));
         audit.accept(AuditEvent.of(accountId, adminSubject, Action.USER_UPDATED, userId));
         return updated;
     }
