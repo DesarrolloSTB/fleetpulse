@@ -123,6 +123,8 @@ fleetpulse:
   ratelimit:
     window-seconds: 60
     default-rate: 20
+    # Trusted proxies in front of the gateway that append to X-Forwarded-For (FTW-50 audit fix).
+    trusted-hops: ${GATEWAY_TRUSTED_HOPS:1}
     routes:
       signup: 5
       payments-webhook: 120

@@ -204,6 +204,30 @@ class ApiGatewayApplicationTests {
     }
 
     @Test
+    void imeiHeaderDoesNotAvoidTheTrackLimit() {
+        client.get().uri("/api/public/track/a").header("X-IMEI", "1").exchange().expectStatus().isOk();
+        client.get().uri("/api/public/track/a").header("X-IMEI", "2").exchange()
+            .expectStatus().isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    @Test
+    void imeiQueryDoesNotAvoidTheTrackLimit() {
+        client.get().uri("/api/public/track/a?imei=1").exchange().expectStatus().isOk();
+        client.get().uri("/api/public/track/a?imei=2").exchange()
+            .expectStatus().isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    // With trusted-hops=1 the gateway reads the last X-Forwarded-For entry, so a spoofed
+    // first entry cannot pick a new counter (FTW-50 audit fix).
+    @Test
+    void theFirstForwardedForEntryDoesNotAvoidTheTrackLimit() {
+        client.get().uri("/api/public/track/a").header("X-Forwarded-For", "1.1.1.1, 2.2.2.2").exchange()
+            .expectStatus().isOk();
+        client.get().uri("/api/public/track/a").header("X-Forwarded-For", "3.3.3.3, 2.2.2.2").exchange()
+            .expectStatus().isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    @Test
     void exceedingRateLimitReturns429() {
         client.get().uri("/api/public/track/abc123")
             .exchange()

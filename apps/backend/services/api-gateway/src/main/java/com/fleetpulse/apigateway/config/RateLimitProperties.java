@@ -20,6 +20,9 @@ public class RateLimitProperties {
     /** Default per-window limit for routes without an explicit entry. */
     private int defaultRate = 20;
 
+    /** Trusted proxy hops in front of the gateway that append to {@code X-Forwarded-For}. */
+    private int trustedHops = 1;
+
     /** Per-window limit keyed by gateway route id. */
     private Map<String, Integer> routes = new HashMap<>();
 
@@ -37,6 +40,14 @@ public class RateLimitProperties {
 
     public void setDefaultRate(int defaultRate) {
         this.defaultRate = defaultRate;
+    }
+
+    public int getTrustedHops() {
+        return trustedHops;
+    }
+
+    public void setTrustedHops(int trustedHops) {
+        this.trustedHops = trustedHops;
     }
 
     public Map<String, Integer> getRoutes() {
