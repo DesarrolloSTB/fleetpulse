@@ -54,7 +54,7 @@ public final class FleetPulseContainers {
      * core-api/build.gradle.kts). The fallback is the path from apps/backend/services/core-api, which is
      * the working directory when an IDE runs the test.
      */
-    static Path schemaSql() {
+    public static Path schemaSql() {
         String configured = System.getProperty("fleetpulse.schema-sql");
         Path path = configured != null
                 ? Path.of(configured)

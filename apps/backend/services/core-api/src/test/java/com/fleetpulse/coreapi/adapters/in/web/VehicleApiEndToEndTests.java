@@ -85,6 +85,8 @@ class VehicleApiEndToEndTests {
                 .andExpect(jsonPath("$[0].id").value(fixtures.vehicleA1.toString()))
                 .andExpect(jsonPath("$[0].plate").value("A-001"))
                 .andExpect(jsonPath("$[0].model").value("Hilux"))
+                .andExpect(jsonPath("$[0].watch").value(false))
+                .andExpect(jsonPath("$[0].speedLimit").isNumber())
                 .andExpect(jsonPath("$[0].driverId").value(fixtures.driverA.toString()))
                 .andExpect(jsonPath("$[0].device.imei").value("350000000000001"))
                 .andExpect(jsonPath("$[0].device.type").value("PHONE"))
