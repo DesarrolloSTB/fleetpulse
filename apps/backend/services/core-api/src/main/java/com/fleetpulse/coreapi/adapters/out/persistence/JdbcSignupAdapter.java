@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class JdbcSignupAdapter implements SignupPort {
+    private static final System.Logger LOG = System.getLogger(JdbcSignupAdapter.class.getName());
+
     private final JdbcClient jdbc;
 
     private final ApplicationEventPublisher events;
@@ -85,6 +87,32 @@ public class JdbcSignupAdapter implements SignupPort {
                         row.getObject("account_id", UUID.class),
                         row.getString("keycloak_id")))
                 .list();
+    }
+
+    @Override
+    @Transactional
+    public boolean purgePendingAccount(UUID accountId, Runnable beforeCommit) {
+        if (jdbc.sql("SELECT id FROM account WHERE id = :id AND status = 'PENDING_PAYMENT' FOR UPDATE")
+                .param("id", accountId)
+                .query(UUID.class)
+                .optional()
+                .isEmpty()) {
+            return false;
+        }
+        boolean hasPayments = Boolean.TRUE.equals(jdbc.sql(
+                "SELECT EXISTS(SELECT 1 FROM payment WHERE account_id = :id)")
+                .param("id", accountId)
+                .query(Boolean.class)
+                .single());
+        if (hasPayments) {
+            LOG.log(System.Logger.Level.WARNING, "Skipping purge for account with payments account=" + accountId);
+            return false;
+        }
+        jdbc.sql("DELETE FROM account WHERE id = :id")
+                .param("id", accountId)
+                .update();
+        beforeCommit.run();
+        return true;
     }
 
     @Override

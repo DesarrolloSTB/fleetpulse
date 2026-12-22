@@ -131,8 +131,9 @@ class VehicleConfiguration {
     }
 
     @Bean
-    PurgePendingAccountsUseCase purgePendingAccountsUseCase(SignupPort signupPort, IdentityProviderPort identity) {
-        return new PurgePendingAccountsUseCase(signupPort, identity, Clock.systemUTC());
+    PurgePendingAccountsUseCase purgePendingAccountsUseCase(SignupPort signupPort, IdentityProviderPort identity,
+                                                            StartCheckoutUseCase startCheckout) {
+        return new PurgePendingAccountsUseCase(signupPort, identity, startCheckout, Clock.systemUTC());
     }
 
     @Bean
