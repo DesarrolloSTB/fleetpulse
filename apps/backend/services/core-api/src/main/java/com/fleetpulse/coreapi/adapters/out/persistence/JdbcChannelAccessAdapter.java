@@ -21,4 +21,14 @@ public class JdbcChannelAccessAdapter implements ChannelAccessPort {
                 """).param("subject", subject).param("accountId", accountId)
                 .query(Long.class).single() > 0;
     }
+
+    @Override
+    public boolean isVehicleOwner(String subject, UUID vehicleId) {
+        return jdbc.sql("""
+                SELECT COUNT(*) FROM vehicle v
+                JOIN user_profile p ON p.id = v.owner_id AND p.account_id = v.account_id
+                WHERE v.id = :vehicleId AND p.keycloak_id = :subject AND p.role = 'VEHICLE_OWNER'
+                """).param("vehicleId", vehicleId).param("subject", subject)
+                .query(Long.class).single() > 0;
+    }
 }

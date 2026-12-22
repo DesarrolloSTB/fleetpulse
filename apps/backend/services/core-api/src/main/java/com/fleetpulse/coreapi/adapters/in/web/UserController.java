@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.AccountApi;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.AccountStatus;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.EmergencyContact;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Me;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.PlanCode;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Role;
@@ -9,7 +10,9 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.TemporaryPassword;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.User;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.UserInput;
 import com.fleetpulse.coreapi.application.usecase.GetMeUseCase;
+import com.fleetpulse.coreapi.application.usecase.ManageEmergencyContactUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageUsersUseCase;
+import com.fleetpulse.coreapi.application.usecase.SosRejectedException;
 import com.fleetpulse.coreapi.application.usecase.UserManagementRejected;
 import com.fleetpulse.coreapi.domain.user.ManagedUser;
 import com.fleetpulse.coreapi.domain.user.UserProfile;
@@ -32,10 +35,13 @@ class UserController implements AccountApi {
 
     private final ManageUsersUseCase users;
     private final GetMeUseCase getMe;
+    private final ManageEmergencyContactUseCase emergencyContacts;
 
-    UserController(ManageUsersUseCase users, GetMeUseCase getMe) {
+    UserController(ManageUsersUseCase users, GetMeUseCase getMe,
+                   ManageEmergencyContactUseCase emergencyContacts) {
         this.users = users;
         this.getMe = getMe;
+        this.emergencyContacts = emergencyContacts;
     }
 
     @Override
@@ -101,6 +107,27 @@ class UserController implements AccountApi {
         ManagedUser deleted = users.delete(admin, userId);
         log.info("User deleted admin={} user={} role={}", admin, userId, deleted.role());
         return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<EmergencyContact> getEmergencyContact() {
+        var contact = emergencyContacts.get(CurrentUser.subject());
+        return ResponseEntity.ok(new EmergencyContact(contact.name(), contact.phone(), contact.email()));
+    }
+
+    @Override
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<EmergencyContact> setEmergencyContact(EmergencyContact emergencyContact) {
+        var saved = emergencyContacts.set(CurrentUser.subject(),
+                new com.fleetpulse.coreapi.domain.sos.EmergencyContact(
+                        emergencyContact.getName(), emergencyContact.getPhone(), emergencyContact.getEmail()));
+        return ResponseEntity.ok(new EmergencyContact(saved.name(), saved.phone(), saved.email()));
+    }
+
+    @ExceptionHandler(SosRejectedException.class)
+    ResponseEntity<ErrorResponse> sosRejected(SosRejectedException rejection) {
+        return SosMapper.toErrorResponse(rejection);
     }
 
     @ExceptionHandler

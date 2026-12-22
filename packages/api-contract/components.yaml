@@ -254,6 +254,33 @@ schemas:
       url: { type: string, format: uri }
       expiresAt: { type: string, format: date-time }
       revoked: { type: boolean }
+  SosInput:
+    type: object
+    properties:
+      clientId:
+        type: string
+        format: uuid
+        nullable: true
+        description: Client-generated idempotency key; repeated sends create one alert.
+      lat: { type: number, minimum: -90, maximum: 90, nullable: true }
+      lon: { type: number, minimum: -180, maximum: 180, nullable: true }
+      sentAt:
+        type: string
+        format: date-time
+        nullable: true
+        description: Timestamp when the SOS was triggered on the device.
+  SosAttendInput:
+    type: object
+    required: [note]
+    properties:
+      note: { type: string, minLength: 1, maxLength: 500 }
+  EmergencyContact:
+    type: object
+    required: [name, phone, email]
+    properties:
+      name: { type: string, minLength: 1, maxLength: 150 }
+      phone: { type: string, minLength: 1, maxLength: 30 }
+      email: { type: string, format: email, maxLength: 255 }
   Alert:
     type: object
     required: [id, vehicleId, type, startedAt]
@@ -263,7 +290,18 @@ schemas:
       type: { type: string, enum: [SOS, OFF_ROUTE, OVER_SPEED, LOW_BATTERY, NO_SIGNAL, ENGINE_ON] }
       value: { type: string, nullable: true }
       startedAt: { type: string, format: date-time }
+      sentAt: { type: string, format: date-time, nullable: true }
+      receivedAt: { type: string, format: date-time, nullable: true }
       closedAt: { type: string, format: date-time, nullable: true }
+      lat: { type: number, minimum: -90, maximum: 90, nullable: true }
+      lon: { type: number, minimum: -180, maximum: 180, nullable: true }
+      positionAt:
+        type: string
+        format: date-time
+        nullable: true
+        description: When the position was recorded; it can be older than the SOS. Without lat and lon the position is unknown.
+      note: { type: string, maxLength: 500, nullable: true }
+      attendedBy: { type: string, format: uuid, nullable: true }
   PublicTrack:
     type: object
     properties:

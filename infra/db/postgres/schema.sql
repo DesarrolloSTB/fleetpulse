@@ -174,13 +174,32 @@ CREATE INDEX IF NOT EXISTS idx_outbox_event_pending
 -- 10. SOS Events
 CREATE TABLE IF NOT EXISTS sos_event (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    alert_id UUID REFERENCES alert (id) ON DELETE CASCADE,
     vehicle_id UUID NOT NULL REFERENCES vehicle (id) ON DELETE CASCADE,
+    client_id UUID,
     source VARCHAR(20) NOT NULL CHECK (source IN ('APP', 'GT06')),
     raised_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    position JSONB NOT NULL,
+    sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    position JSONB,
+    published_at TIMESTAMPTZ,
+    contact_notified_at TIMESTAMPTZ,
     attended_by UUID REFERENCES user_profile (id),
     attended_at TIMESTAMPTZ,
+    attend_note VARCHAR(500),
     escalated BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sos_event_vehicle_client
+    ON sos_event (vehicle_id, client_id) WHERE client_id IS NOT NULL;
+
+-- FTW-186: Personal account emergency contact notified on SOS.
+CREATE TABLE IF NOT EXISTS emergency_contact (
+    account_id UUID PRIMARY KEY REFERENCES account (id) ON DELETE CASCADE,
+    name VARCHAR(150) NOT NULL,
+    phone VARCHAR(30) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- 11. Engine Stop Approval Requests
