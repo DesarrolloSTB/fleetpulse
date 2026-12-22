@@ -1,6 +1,7 @@
 package com.fleetpulse.coreapi.application.port.out;
 
 import com.fleetpulse.coreapi.domain.account.CheckoutRequest;
+import com.fleetpulse.coreapi.domain.account.Plan;
 import com.fleetpulse.coreapi.domain.account.PaymentNotification;
 import java.util.Optional;
 
@@ -14,6 +15,13 @@ public interface PaymentGateway {
 
     /** Cancels the Stripe subscription at the end of the paid period. */
     void cancelAtPeriodEnd(String stripeSubscriptionId);
+
+    /**
+     * Updates the items of an existing subscription so the monthly charge follows the new plan and
+     * paid counts, without charging twice (FTW-77 review 1): the difference was already paid in
+     * Checkout and no proration invoice is created.
+     */
+    void updateSubscriptionItems(String stripeSubscriptionId, Plan plan, int phoneVehicles, int gpsVehicles);
 
     /**
      * Verifies the signature on the exact raw body and maps the event; rejects invalid signatures.

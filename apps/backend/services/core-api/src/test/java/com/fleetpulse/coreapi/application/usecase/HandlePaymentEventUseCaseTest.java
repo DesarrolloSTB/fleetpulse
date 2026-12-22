@@ -56,6 +56,27 @@ class HandlePaymentEventUseCaseTest {
         assertThat(event.getValue().type()).isEqualTo(PaymentNotification.Type.CHECKOUT_SESSION_COMPLETED);
         assertThat(applied.get()).isEqualTo(new Subscription(accountId, Plan.FLEET,
                 AccountStatus.ACTIVE, null, 2, 8, "cus_1", "sub_1", eventAt));
+        // A sign-up checkout created the subscription itself: its items are already correct.
+        assertThat(gateway.subscriptionUpdates).isEmpty();
+    }
+
+    @Test
+    void aDifferenceCheckoutSyncsTheStripeItemsOfTheExistingSubscription() {
+        Subscription active = new Subscription(accountId, Plan.FLEET, AccountStatus.ACTIVE,
+                null, 2, 8, "cus_1", "sub_1", null);
+        when(subscriptions.applyEvent(any(), any())).thenAnswer(invocation -> {
+            change(invocation).apply(active);
+            return true;
+        });
+        // A one-time difference checkout carries no subscription id (review 1).
+        gateway.webhookEvent = new PaymentNotification("evt_diff",
+                PaymentNotification.Type.CHECKOUT_SESSION_COMPLETED, eventAt, accountId,
+                "cus_1", null, Plan.BUSINESS, 2, 8, new BigDecimal("30.00"), "USD");
+
+        assertThat(useCase.handle("{}", "sig")).isTrue();
+
+        assertThat(gateway.subscriptionUpdates).containsExactly(
+                new StubPaymentGateway.ItemsUpdate("sub_1", Plan.BUSINESS, 2, 8));
     }
 
     @Test
@@ -77,6 +98,8 @@ class HandlePaymentEventUseCaseTest {
 
         assertThat(applied.get()).isEqualTo(new Subscription(accountId, Plan.BUSINESS,
                 AccountStatus.ACTIVE, null, 3, 9, "cus_1", "sub_1", eventAt.plusSeconds(60)));
+        assertThat(gateway.subscriptionUpdates).containsExactly(
+                new StubPaymentGateway.ItemsUpdate("sub_1", Plan.BUSINESS, 3, 9));
     }
 
     @Test

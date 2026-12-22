@@ -98,6 +98,11 @@ public class ManageSubscriptionUseCase {
                             subscriptions.findAdminEmail(subject).orElse(null), newPlan, newPhone, newGps);
             return new Result(current, url);
         }
+        // Review 1: a downgrade or a free change only touches our database, so the Stripe items
+        // are updated first: if either call fails nothing is saved and the admin can retry.
+        if (current.stripeSubscriptionId() != null) {
+            gateway.updateSubscriptionItems(current.stripeSubscriptionId(), newPlan, newPhone, newGps);
+        }
         Subscription updated = new Subscription(current.accountId(), newPlan, current.status(),
                 current.graceUntil(), newPhone, newGps, current.stripeCustomerId(),
                 current.stripeSubscriptionId(), current.lastEventAt());
