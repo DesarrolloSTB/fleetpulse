@@ -17,7 +17,7 @@ subscription:
   get:
     tags: [Account]
     operationId: getSubscription
-    summary: "Not implemented yet: Plan, limits and status of the account"
+    summary: Plan, limits and status of the account
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '200':
@@ -34,7 +34,8 @@ subscription:
       the Stripe portal, to pay the failed invoice; nothing else changes until it is paid. A higher
       plan or more paid vehicles returns a checkoutUrl to pay the difference. A lower plan is
       checked against the registered vehicles and users (409 PLAN_LIMIT_REACHED or
-      REMOVE_USERS_FIRST). cancel=true cancels at period end (409 NO_SUBSCRIPTION without one).
+      REMOVE_USERS_FIRST). cancel=true cancels at period end (409 NO_SUBSCRIPTION without one);
+      a later plan or vehicle change keeps the subscription.
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true

@@ -131,6 +131,7 @@ Confluence 1.4, 2.1, 4.6, 7.1, 8.1.
 - A GPS vehicle (any device but `PHONE`) needs a paid GPS slot, when it is added and when a phone
   vehicle changes to GPS (`402 PLAN_LIMIT_REACHED` with `maxGpsVehicles`). A phone may use a GPS slot.
 - `409 REMOVE_USERS_FIRST`: Personal has one user, so the others are deleted before that change.
+- A plan or vehicle change after `cancel: true` drops the pending cancellation, once it is paid or free.
 - `409 NO_SUBSCRIPTION`: `cancel: true` on an account that never paid through Stripe.
 
 A daily job:

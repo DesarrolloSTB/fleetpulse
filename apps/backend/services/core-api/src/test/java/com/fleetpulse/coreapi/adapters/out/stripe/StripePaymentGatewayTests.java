@@ -167,7 +167,8 @@ class StripePaymentGatewayTests {
             assertThat(writes.get(0)).startsWith("POST /v1/prices").contains("unit_amount=800");
             assertThat(writes.get(1)).startsWith("POST /v1/subscriptions/sub_1")
                     .contains("items[0][id]=si_old", "items[0][deleted]=true",
-                            "items[1][price]=price_new", "items[1][quantity]=3", "proration_behavior=none");
+                            "items[1][price]=price_new", "items[1][quantity]=3", "proration_behavior=none",
+                            "cancel_at_period_end=false");
             assertThat(writes.get(2)).startsWith("DELETE /v1/subscriptions/sub_gone");
         } finally {
             stripe.stop(0);

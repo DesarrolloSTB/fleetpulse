@@ -141,7 +141,9 @@ class StripePaymentGateway implements PaymentGateway {
             // One request replaces every item: Stripe refuses a subscription without items, and a
             // failure half way would leave a wrong monthly charge. Never prorated: the difference
             // was already paid in Checkout.
+            // It also drops a pending cancellation: who pays for a new plan wants to keep the account.
             SubscriptionUpdateParams.Builder params = SubscriptionUpdateParams.builder()
+                    .setCancelAtPeriodEnd(false)
                     .setProrationBehavior(SubscriptionUpdateParams.ProrationBehavior.NONE);
             for (com.stripe.model.SubscriptionItem item : subscription.getItems().getData()) {
                 params.addItem(SubscriptionUpdateParams.Item.builder()
