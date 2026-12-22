@@ -60,6 +60,8 @@ class ApiSecurityTests {
 
     @Test
     void protectsEveryApiRouteNotOnlyTheVehicleList() throws Exception {
+        mvc.perform(get("/api/v1/audit-events")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/audit-events").with(jwt())).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/anything-new")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/me")).andExpect(status().isUnauthorized());
         mvc.perform(get(ME)).andExpect(status().isUnauthorized());
