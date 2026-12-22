@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { StatusBadge } from "@fleetpulse/ui";
 import type { Role } from "../../model/user";
+import type { Page } from "../../shell/AppShell";
 import { engineText, type VehicleRow } from "../vehicles/vehicleRow";
 import { ShareDialog } from "./ShareDialog";
 
@@ -11,6 +12,7 @@ export interface VehicleDetailPanelProps {
   /** From GET /v1/me (FTW-180): gates the Share button of the dialog (FTW-181). */
   canShareLinks: boolean;
   accessToken: string;
+  onNavigate: (page: Page) => void;
   onClose: () => void;
 }
 
@@ -29,7 +31,7 @@ const ACTIONS: readonly PanelAction[] = [
 
 // View: summary of the selected vehicle (Figma "Web · 5 Vehicle detail – Summary"). Read only,
 // except Share, which opens the share dialog when the user may share links (FTW-181).
-export function VehicleDetailPanel({ row, role, canShareLinks, accessToken, onClose }: VehicleDetailPanelProps) {
+export function VehicleDetailPanel({ row, role, canShareLinks, accessToken, onNavigate, onClose }: VehicleDetailPanelProps) {
   const [sharing, setSharing] = useState(false);
   const actions = ACTIONS.filter((action) => !(action.hiddenForDriver && role === "DRIVER"));
   return (
@@ -75,11 +77,15 @@ export function VehicleDetailPanel({ row, role, canShareLinks, accessToken, onCl
         )}
         {actions.map((action) => (
           <li key={action.label}>
-            {/* Disabled until its task lands: Sprint 5 (FTW-189). */}
-            <button type="button" className="fp-vehicle-panel__action" disabled>
+            <button
+              type="button"
+              className="fp-vehicle-panel__action"
+              disabled={action.label !== "Alerts"}
+              onClick={() => action.label === "Alerts" && onNavigate("alerts")}
+            >
               {action.label}
             </button>
-            <span className="fp-vehicle-panel__soon">Coming soon</span>
+            {action.label !== "Alerts" && <span className="fp-vehicle-panel__soon">Coming soon</span>}
           </li>
         ))}
       </ul>

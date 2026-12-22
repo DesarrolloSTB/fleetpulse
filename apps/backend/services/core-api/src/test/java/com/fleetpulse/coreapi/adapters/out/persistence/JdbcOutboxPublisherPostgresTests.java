@@ -118,7 +118,7 @@ class JdbcOutboxPublisherPostgresTests {
     void signupStoresOnlyAccountIdAndPlanInEventData() {
         var command = new SignupCommand("New fleet", Plan.FLEET, "Admin", "admin@example.invalid",
                 "password", 0, 1, null, null);
-        new JdbcSignupAdapter(jdbc).createPendingAccount(command, "keycloak-user");
+        new JdbcSignupAdapter(jdbc, event -> { }).createPendingAccount(command, "keycloak-user");
 
         assertThat(count("outbox_event")).isEqualTo(1);
         String data = jdbc.sql("SELECT data::text FROM outbox_event").query(String.class).single();

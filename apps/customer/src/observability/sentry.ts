@@ -1,16 +1,16 @@
 import * as Sentry from "@sentry/react";
 
 function cleanPath(value: string) {
-  return value.replace(/[?#].*$/, "").replace(/(\/track\/)[^/\s]+/g, "$1[redacted]");
+  return value.split(/[?#]/, 1)[0]!.replace(/(\/track\/)[^/\s]+/g, "$1[redacted]");
 }
 
-export function initSentry() {
-  const dsn = import.meta.env.VITE_SENTRY_DSN;
+export function initSentry(config?: { sentryDsn?: string; sentryEnvironment?: string }) {
+  const dsn = config?.sentryDsn ?? import.meta.env.VITE_SENTRY_DSN;
   if (!dsn) return;
 
   Sentry.init({
     dsn,
-    environment: import.meta.env.VITE_SENTRY_ENVIRONMENT || import.meta.env.MODE,
+    environment: config?.sentryEnvironment || import.meta.env.VITE_SENTRY_ENVIRONMENT || import.meta.env.MODE,
     sendDefaultPii: false,
     tracesSampleRate: 0,
     maxBreadcrumbs: 0,

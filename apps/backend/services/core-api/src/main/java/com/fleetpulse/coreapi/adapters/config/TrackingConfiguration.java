@@ -9,6 +9,7 @@ import com.fleetpulse.coreapi.application.usecase.GetVehicleHistoryUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase;
 import com.fleetpulse.coreapi.application.usecase.ResolvePublicTrackUseCase;
 import java.time.Clock;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -29,7 +30,7 @@ class TrackingConfiguration {
     ManageVehicleShareLinksUseCase manageVehicleShareLinksUseCase(
             UserProfilePort profiles,
             VehicleCatalogPort vehicles,
-            ShareLinkPort shareLinks) {
-        return new ManageVehicleShareLinksUseCase(profiles, vehicles, shareLinks, Clock.systemUTC());
+            ShareLinkPort shareLinks, ApplicationEventPublisher events) {
+        return new ManageVehicleShareLinksUseCase(profiles, vehicles, shareLinks, Clock.systemUTC(), events::publishEvent);
     }
 }
