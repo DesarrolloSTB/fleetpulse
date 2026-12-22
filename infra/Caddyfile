@@ -63,6 +63,11 @@
 		reverse_proxy {$GATEWAY_UPSTREAM}
 	}
 
+	@assistant path /assistant/*
+	handle @assistant {
+		reverse_proxy {$GATEWAY_UPSTREAM}
+	}
+
 	handle /app/* {
 		# Fleet SPA (Vite). It loads only its own bundle, API and Keycloak, all same origin, and
 		# sends errors to Sentry (FTW-63, https://<org>.ingest.<region>.sentry.io).
