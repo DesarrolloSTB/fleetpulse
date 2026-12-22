@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS account (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     stripe_customer_id VARCHAR(255),
     stripe_subscription_id VARCHAR(255),
-    last_event_at TIMESTAMPTZ
+    last_event_at TIMESTAMPTZ,
+    open_checkout_session_id VARCHAR(255)
 );
 
 -- 2. User profiles linked to Keycloak via keycloak_id (sub)

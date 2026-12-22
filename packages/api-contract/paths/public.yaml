@@ -34,7 +34,7 @@ paymentWebhook:
     tags: [Public]
     operationId: paymentWebhook
     summary: Payment result from the payment gateway
-    description: Stripe calls this path with a Stripe-Signature header. The signature is checked on the raw body; an invalid or missing signature changes nothing.
+    description: Stripe calls this path with a Stripe-Signature header. The signature is checked on the raw body; an invalid or missing signature changes nothing. An event type FleetPulse does not use also answers 204 and changes nothing.
     security: [{ paymentSignature: [] }]
     x-roles: [PAYMENT_GATEWAY]
     requestBody:

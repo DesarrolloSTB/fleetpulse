@@ -5,7 +5,7 @@ import java.util.Map;
 /** Why a subscription request was rejected; the web adapter turns it into the HTTP answer. */
 public class SubscriptionRejected extends RuntimeException {
 
-    public enum Reason { NO_ACCOUNT, INVALID_VEHICLE_COUNT, PLAN_LIMIT_REACHED, CANCELED }
+    public enum Reason { NO_ACCOUNT, INVALID_VEHICLE_COUNT, PLAN_LIMIT_REACHED, PAYMENT_IN_PROGRESS, CANCELED }
 
     private final Reason reason;
     private final Map<String, Object> details;

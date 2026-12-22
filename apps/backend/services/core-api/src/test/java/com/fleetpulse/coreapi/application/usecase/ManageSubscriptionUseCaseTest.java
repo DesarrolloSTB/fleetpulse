@@ -3,20 +3,26 @@ package com.fleetpulse.coreapi.application.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fleetpulse.coreapi.application.port.out.MainAdminPort;
+import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.port.out.SubscriptionPort;
 import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
 import com.fleetpulse.coreapi.domain.account.AccountStatus;
 import com.fleetpulse.coreapi.domain.account.Plan;
 import com.fleetpulse.coreapi.domain.account.Subscription;
 import com.fleetpulse.coreapi.support.StubPaymentGateway;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -28,13 +34,14 @@ class ManageSubscriptionUseCaseTest {
     private final VehicleRegistryPort registry = mock();
     private final StubPaymentGateway gateway = new StubPaymentGateway();
     private final ManageSubscriptionUseCase useCase = new ManageSubscriptionUseCase(
-            subscriptions, new StartCheckoutUseCase(gateway), gateway, registry,
+            subscriptions, new StartCheckoutUseCase(gateway, subscriptions), gateway, registry,
             new RequireMainAdminUseCase(mainAdmins));
     private final UUID accountId = UUID.randomUUID();
 
     @BeforeEach
     void mainAdminPasses() {
         when(mainAdmins.isMainAdmin(any())).thenReturn(true);
+        when(subscriptions.findOpenCheckoutSession(any())).thenReturn(Optional.empty());
     }
 
     @Test
@@ -59,6 +66,22 @@ class ManageSubscriptionUseCaseTest {
         assertThatThrownBy(() -> useCase.update("admin-b", change(null, null, null, true)))
                 .isInstanceOf(MainAdminRequiredException.class);
         assertThat(useCase.get("admin-a")).isEqualTo(subscription);
+    }
+
+    @Test
+    void pendingPaymentUpdateReusesTheOneOpenCheckoutSession() {
+        // Review 7: a second checkout request reuses the open session instead of opening another
+        // one that could also be paid.
+        Subscription pending = subscription(Plan.FLEET, AccountStatus.PENDING_PAYMENT, 2, 8);
+        when(subscriptions.findBySubject("pending")).thenReturn(Optional.of(pending));
+        when(subscriptions.findOpenCheckoutSession(accountId)).thenReturn(Optional.of("cs_old"));
+        gateway.openSessions.put("cs_old", "https://checkout.stripe.test/reused");
+
+        var result = useCase.update("pending", change(null, null, null, false));
+
+        assertThat(result.checkoutUrl()).isEqualTo("https://checkout.stripe.test/reused");
+        assertThat(gateway.checkouts).isEmpty();
+        verify(subscriptions, never()).save(any());
     }
 
     @Test
@@ -120,12 +143,13 @@ class ManageSubscriptionUseCaseTest {
     void downgradeAppliesWhenVehiclesFitAndRejectsWithWhatToRemoveWhenTheyDoNot() {
         Subscription smallFleet = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 1);
         when(subscriptions.findBySubject("small")).thenReturn(Optional.of(smallFleet));
+        AtomicReference<Subscription> saved = lockedRowIs(smallFleet);
 
         var applied = useCase.update("small", change(Plan.PERSONAL, null, null, false));
         assertThat(applied.subscription().plan()).isEqualTo(Plan.PERSONAL);
         assertThat(applied.checkoutUrl()).isNull();
         assertThat(gateway.checkouts).isEmpty();
-        verify(subscriptions).save(applied.subscription());
+        assertThat(saved.get()).isEqualTo(applied.subscription());
 
         Subscription bigFleet = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 8);
         when(subscriptions.findBySubject("big")).thenReturn(Optional.of(bigFleet));
@@ -163,15 +187,62 @@ class ManageSubscriptionUseCaseTest {
     }
 
     @Test
-    void readOnlyAccountCanStillPayTheDifference() {
-        Subscription readOnly = subscription(Plan.FLEET, AccountStatus.READ_ONLY, 2, 8);
-        when(subscriptions.findBySubject("ro")).thenReturn(Optional.of(readOnly));
+    void anOverdueAccountPaysTheFailedInvoiceInThePortalInsteadOfADifference() {
+        for (AccountStatus overdue : List.of(AccountStatus.GRACE, AccountStatus.READ_ONLY)) {
+            when(subscriptions.findBySubject("ro"))
+                    .thenReturn(Optional.of(subscription(Plan.FLEET, overdue, 2, 8)));
 
-        var result = useCase.update("ro", change(Plan.BUSINESS, null, null, false));
+            var result = useCase.update("ro", change(Plan.BUSINESS, null, null, false));
 
-        assertThat(result.checkoutUrl()).isNotBlank();
-        assertThat(result.subscription().status()).isEqualTo(AccountStatus.READ_ONLY);
-        verify(subscriptions, never()).save(any());
+            assertThat(result.checkoutUrl()).isEqualTo("https://billing.stripe.test/portal");
+            assertThat(result.subscription().status()).isEqualTo(overdue);
+        }
+        assertThat(gateway.checkouts).isEmpty();
+        verify(subscriptions, never()).applyLockedChange(any(), any());
+    }
+
+    @Test
+    void aStripeFailureOnADowngradeSavesNothing() {
+        PaymentGateway failing = mock();
+        doThrow(new PaymentGatewayException("Stripe down"))
+                .when(failing).updateSubscriptionItems("sub_1", Plan.PERSONAL, 2, 1);
+        ManageSubscriptionUseCase failingCase = new ManageSubscriptionUseCase(subscriptions,
+                new StartCheckoutUseCase(failing, subscriptions), failing, registry,
+                new RequireMainAdminUseCase(mainAdmins));
+        Subscription smallFleet = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 1);
+        when(subscriptions.findBySubject("small")).thenReturn(Optional.of(smallFleet));
+        AtomicReference<Subscription> saved = lockedRowIs(smallFleet);
+
+        assertThatThrownBy(() -> failingCase.update("small", change(Plan.PERSONAL, null, null, false)))
+                .isInstanceOf(PaymentGatewayException.class);
+        assertThat(saved.get()).isNull();
+    }
+
+    @Test
+    void aDowngradeDoesNotOverwriteAPaymentThatArrivedMeanwhile() {
+        Subscription read = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 1);
+        when(subscriptions.findBySubject("small")).thenReturn(Optional.of(read));
+        AtomicReference<Subscription> saved = lockedRowIs(subscription(Plan.BUSINESS, AccountStatus.ACTIVE, 2, 1));
+
+        assertThatThrownBy(() -> useCase.update("small", change(Plan.PERSONAL, null, null, false)))
+                .isInstanceOfSatisfying(SubscriptionRejected.class, r -> assertThat(r.reason())
+                        .isEqualTo(SubscriptionRejected.Reason.PAYMENT_IN_PROGRESS));
+        assertThat(saved.get()).isNull();
+        assertThat(gateway.subscriptionUpdates).isEmpty();
+    }
+
+    @Test
+    void aNewChangeExpiresThePreviousOpenCheckout() {
+        when(subscriptions.findBySubject("admin-a"))
+                .thenReturn(Optional.of(subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 8)));
+        when(subscriptions.findOpenCheckoutSession(accountId)).thenReturn(Optional.of("cs_old"));
+        gateway.openSessions.put("cs_old", "https://checkout.stripe.test/old");
+
+        var result = useCase.update("admin-a", change(null, 3, null, false));
+
+        assertThat(gateway.expiredSessions).containsExactly("cs_old");
+        assertThat(result.checkoutUrl()).isNotEqualTo("https://checkout.stripe.test/old");
+        verify(subscriptions).saveOpenCheckoutSession(accountId, "cs_test_1");
     }
 
     @Test
@@ -208,9 +279,21 @@ class ManageSubscriptionUseCaseTest {
             assertThat(request.plan()).isEqualTo(Plan.BUSINESS);
             assertThat(request.phoneVehicles()).isEqualTo(2);
             assertThat(request.gpsVehicles()).isEqualTo(8);
-            assertThat(request.amount()).isEqualByComparingTo("854");
+            assertThat(request.amount()).isEqualByComparingTo("142"); // it already owns the 8 devices
+            assertThat(request.newGpsDevices()).isZero();
         });
         verify(subscriptions, never()).save(any());
+    }
+
+    /** The locked row holds {@code latest}; the reference gets what the change saves. */
+    private AtomicReference<Subscription> lockedRowIs(Subscription latest) {
+        AtomicReference<Subscription> saved = new AtomicReference<>();
+        when(subscriptions.applyLockedChange(eq(accountId), any())).thenAnswer(invocation -> {
+            Function<Subscription, Subscription> change = invocation.getArgument(1);
+            saved.set(change.apply(latest));
+            return true;
+        });
+        return saved;
     }
 
     private Subscription subscription(Plan plan, AccountStatus status, int phone, int gps) {

@@ -60,7 +60,7 @@ class SubscriptionSchemaPostgresTests {
         seedVehicle(legacy, "PHONE");
         seedVehicle(legacy, "GT06");
         seedVehicle(legacy, "OSMAND");
-        seedVehicle(legacy, null); // a vehicle without a device is not paid
+        seedVehicle(legacy, null); // registered without a device: counts as PHONE
 
         UUID paid = UUID.randomUUID();
         jdbc.sql("""
@@ -75,7 +75,7 @@ class SubscriptionSchemaPostgresTests {
 
         var legacyCounts = jdbc.sql("SELECT phone_vehicles, gps_vehicles FROM account WHERE id = ?")
                 .param(legacy).query().singleRow();
-        assertThat(legacyCounts.get("phone_vehicles")).isEqualTo(2);
+        assertThat(legacyCounts.get("phone_vehicles")).isEqualTo(3);
         assertThat(legacyCounts.get("gps_vehicles")).isEqualTo(2);
         var paidCounts = jdbc.sql("SELECT phone_vehicles, gps_vehicles FROM account WHERE id = ?")
                 .param(paid).query().singleRow();

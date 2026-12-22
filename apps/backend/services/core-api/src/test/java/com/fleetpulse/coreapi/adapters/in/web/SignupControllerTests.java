@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
 import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.usecase.PaymentGatewayException;
+import com.fleetpulse.coreapi.domain.account.Checkout;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -52,6 +53,7 @@ class SignupControllerTests {
                 CREATE TABLE account (
                     id UUID PRIMARY KEY, name VARCHAR, plan VARCHAR, status VARCHAR,
                     gps_vehicles INT, phone_vehicles INT, contact_phone VARCHAR, city VARCHAR,
+                    open_checkout_session_id VARCHAR,
                     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
                 )
                 """).update();
@@ -69,7 +71,8 @@ class SignupControllerTests {
         jdbc.sql("DELETE FROM user_profile").update();
         jdbc.sql("DELETE FROM account").update();
         when(identity.createAdminUser(anyString(), anyString(), anyString())).thenReturn("kc-new-admin");
-        when(gateway.createCheckout(any())).thenReturn("https://checkout.stripe.test/session");
+        when(gateway.createCheckout(any()))
+                .thenReturn(new Checkout("https://checkout.stripe.test/session", "cs_test_1"));
     }
 
     @Test

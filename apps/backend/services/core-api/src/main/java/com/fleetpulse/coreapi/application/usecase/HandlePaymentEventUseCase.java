@@ -5,13 +5,14 @@ import static com.fleetpulse.coreapi.application.usecase.PaymentWebhookRejected.
 import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.port.out.SubscriptionPort;
 import com.fleetpulse.coreapi.domain.account.PaymentNotification;
-import com.fleetpulse.coreapi.domain.account.PaymentRecord;
 import com.fleetpulse.coreapi.domain.account.Subscription;
 import java.time.Instant;
 
 /**
- * Handles a signed payment webhook (FTW-77): verifies the signature on the raw body, applies the
- * event to the subscription and saves the event id with the account change in one transaction.
+ * Handles a signed payment webhook (FTW-77): verifies the signature on the raw body and applies the
+ * event to the subscription. The account row is locked and the decision runs on its latest state
+ * inside one transaction (review 5), so concurrent events and the daily job cannot overwrite each
+ * other. An event type FleetPulse does not use answers 204 and changes nothing (review 6).
  */
 public class HandlePaymentEventUseCase {
     private final PaymentGateway gateway;
@@ -22,56 +23,50 @@ public class HandlePaymentEventUseCase {
         this.subscriptions = subscriptions;
     }
 
-    /** True when the event changed the account, false when it was repeated or unknown. */
+    /** True when the event changed the account, false when it was ignored, repeated or unknown. */
     public boolean handle(String payload, String signatureHeader) {
-        PaymentNotification event = gateway.verifyWebhook(payload, signatureHeader);
-        Subscription current = resolve(event);
-        if (current == null) {
+        PaymentNotification event = gateway.verifyWebhook(payload, signatureHeader).orElse(null);
+        if (event == null) {
             return false;
         }
-        Instant eventAt = event.createdAt();
-        Subscription updated;
-        PaymentRecord.Status status;
-        Instant paidAt = null;
-        switch (event.type()) {
-            case CHECKOUT_SESSION_COMPLETED -> {
-                if (event.plan() == null || event.phoneVehicles() == null || event.gpsVehicles() == null) {
-                    throw new PaymentWebhookRejected(INVALID_EVENT);
-                }
-                updated = current.checkoutCompleted(event.plan(), event.phoneVehicles(),
-                        event.gpsVehicles(), event.stripeCustomerId(), event.stripeSubscriptionId(), eventAt);
-                status = PaymentRecord.Status.PAID;
-                paidAt = eventAt;
-            }
-            case INVOICE_PAID -> {
-                updated = current.paymentConfirmed(eventAt);
-                status = PaymentRecord.Status.PAID;
-                paidAt = eventAt;
-            }
-            case INVOICE_PAYMENT_FAILED -> {
-                updated = current.paymentFailed(eventAt, eventAt);
-                status = PaymentRecord.Status.FAILED;
-            }
-            case CUSTOMER_SUBSCRIPTION_DELETED -> {
-                updated = current.subscriptionDeleted(eventAt);
-                status = PaymentRecord.Status.PENDING;
-            }
-            default -> throw new PaymentWebhookRejected(INVALID_EVENT);
+        if (event.type() == PaymentNotification.Type.CHECKOUT_SESSION_COMPLETED
+                && (event.plan() == null || event.phoneVehicles() == null || event.gpsVehicles() == null)) {
+            throw new PaymentWebhookRejected(INVALID_EVENT);
         }
-        PaymentRecord payment = new PaymentRecord(current.accountId(), event.eventId(),
-                event.amount() == null ? java.math.BigDecimal.ZERO : event.amount(),
-                event.currency() == null ? "USD" : event.currency(), status, paidAt);
-        return subscriptions.applyEvent(payment, updated);
+        return subscriptions.applyEvent(event, current -> decide(event, current));
     }
 
-    private Subscription resolve(PaymentNotification event) {
-        if (event.accountId() != null) {
-            var byId = subscriptions.findById(event.accountId());
-            if (byId.isPresent()) {
-                return byId.get();
-            }
+    private Subscription decide(PaymentNotification event, Subscription current) {
+        Instant eventAt = event.createdAt();
+        // An event of an older subscription of the same customer must not move this account.
+        if (event.type() != PaymentNotification.Type.CHECKOUT_SESSION_COMPLETED
+                && event.stripeSubscriptionId() != null && current.stripeSubscriptionId() != null
+                && !event.stripeSubscriptionId().equals(current.stripeSubscriptionId())) {
+            return current;
         }
-        return subscriptions.findByStripeCustomerOrSubscription(
-                event.stripeCustomerId(), event.stripeSubscriptionId()).orElse(null);
+        return switch (event.type()) {
+            case CHECKOUT_SESSION_COMPLETED -> checkoutCompleted(event, current);
+            case INVOICE_PAID -> current.paymentConfirmed(eventAt);
+            case INVOICE_PAYMENT_FAILED -> current.paymentFailed(eventAt, eventAt);
+            case CUSTOMER_SUBSCRIPTION_DELETED -> current.subscriptionDeleted(eventAt);
+        };
+    }
+
+    private Subscription checkoutCompleted(PaymentNotification event, Subscription current) {
+        Subscription updated = current.checkoutCompleted(event.plan(), event.phoneVehicles(),
+                event.gpsVehicles(), event.stripeCustomerId(), event.stripeSubscriptionId(),
+                event.createdAt());
+        // A difference checkout does not carry a Stripe subscription: sync the items of the
+        // existing one so the monthly charge follows the new plan, without charging twice
+        // (review 1). A failure here rolls back the transaction, so database and Stripe stay
+        // in step and Stripe retries the event.
+        boolean differenceCheckout = current.stripeSubscriptionId() != null
+                && (event.stripeSubscriptionId() == null
+                    || event.stripeSubscriptionId().equals(current.stripeSubscriptionId()));
+        if (differenceCheckout && !updated.equals(current)) {
+            gateway.updateSubscriptionItems(current.stripeSubscriptionId(), updated.plan(),
+                    updated.phoneVehicles(), updated.gpsVehicles());
+        }
+        return updated;
     }
 }
