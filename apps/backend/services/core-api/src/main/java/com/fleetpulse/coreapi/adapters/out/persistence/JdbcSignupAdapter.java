@@ -3,10 +3,12 @@ package com.fleetpulse.coreapi.adapters.out.persistence;
 import com.fleetpulse.coreapi.application.port.out.SignupPort;
 import com.fleetpulse.coreapi.domain.account.PendingAccountUser;
 import com.fleetpulse.coreapi.domain.account.SignupCommand;
+import com.fleetpulse.coreapi.domain.audit.AuditEvent;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,7 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class JdbcSignupAdapter implements SignupPort {
     private final JdbcClient jdbc;
 
-    public JdbcSignupAdapter(JdbcClient jdbc) {
+    private final ApplicationEventPublisher events;
+
+    public JdbcSignupAdapter(JdbcClient jdbc, ApplicationEventPublisher events) {
+        this.events = events;
         this.jdbc = jdbc;
     }
 
@@ -55,6 +60,14 @@ public class JdbcSignupAdapter implements SignupPort {
                 .param("name", command.adminName())
                 .param("email", command.email())
                 .update();
+        jdbc.sql("""
+                INSERT INTO outbox_event (type, account_id, data)
+                VALUES ('AccountSignedUp', :accountId, jsonb_build_object('accountId', :accountId, 'plan', :plan))
+                """)
+                .param("accountId", accountId)
+                .param("plan", command.plan().name())
+                .update();
+        events.publishEvent(AuditEvent.of(accountId, keycloakUserId, AuditEvent.Action.USER_CREATED, userId));
         return accountId;
     }
 

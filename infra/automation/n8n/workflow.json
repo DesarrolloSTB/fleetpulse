@@ -1,0 +1,208 @@
+{
+  "name": "FleetPulse signed event email",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fleetpulse-events",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "f7a16666-0001-4000-8000-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [240, 300],
+      "webhookId": "ftw66-fleetpulse-events"
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "type": "SHA256",
+        "dataPropertyName": "hmac",
+        "encoding": "hex"
+      },
+      "id": "f7a16666-0002-4000-8000-000000000002",
+      "name": "HMAC raw body",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [460, 300],
+      "credentials": {
+        "crypto": {
+          "id": "ftw66-hmac",
+          "name": "FleetPulse webhook HMAC"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const input = $input.first().json;\nconst signature = String(input.headers?.['x-fleetpulse-signature'] ?? '');\nconst digest = String(input.hmac ?? '');\nconst valid = /^[0-9a-f]{64}$/.test(digest)\n  && /^sha256=[0-9a-f]{64}$/.test(signature)\n  && signature === `sha256=${digest}`;\nconst event = input.body && typeof input.body === 'object' ? input.body : {};\nconst type = JSON.stringify(event.type ?? null);\nconst occurredAt = JSON.stringify(event.occurredAt ?? null);\nreturn [{ json: {\n  valid,\n  subject: `FleetPulse event ${type} at ${occurredAt}`,\n  text: `Type: ${type}\\nTime: ${occurredAt}`\n} }];"
+      },
+      "id": "f7a16666-0003-4000-8000-000000000003",
+      "name": "Check signature and format email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f7a16666-0004-4000-8000-000000000004",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f7a16666-0005-4000-8000-000000000005",
+      "name": "Signature valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "ALERT_EMAIL_FROM",
+        "toEmail": "ALERT_EMAIL_TO",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {}
+      },
+      "id": "f7a16666-0006-4000-8000-000000000006",
+      "name": "Send plain-text email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1120, 200],
+      "credentials": {
+        "smtp": {
+          "id": "ftw66-smtp",
+          "name": "FleetPulse SMTP"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"ok\": true\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "f7a16666-0007-4000-8000-000000000007",
+      "name": "Respond 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1340, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"ok\": false\n}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "f7a16666-0008-4000-8000-000000000008",
+      "name": "Respond 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1120, 400]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HMAC raw body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HMAC raw body": {
+      "main": [
+        [
+          {
+            "node": "Check signature and format email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check signature and format email": {
+      "main": [
+        [
+          {
+            "node": "Signature valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature valid?": {
+      "main": [
+        [
+          {
+            "node": "Send plain-text email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send plain-text email": {
+      "main": [
+        [
+          {
+            "node": "Respond 200",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1f7a1666-0001-4000-8000-000000000066",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "ftw66-fleetpulse-events",
+  "tags": []
+}

@@ -28,6 +28,7 @@ const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
 function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true) {
   vi.mocked(fetchShareLinks).mockResolvedValue([]);
   const onClose = vi.fn();
+  const onNavigate = vi.fn();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
@@ -36,11 +37,12 @@ function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUN
         role={role}
         canShareLinks={canShareLinks}
         accessToken="t"
+        onNavigate={onNavigate}
         onClose={onClose}
       />
     </QueryClientProvider>,
   );
-  return { onClose };
+  return { onClose, onNavigate };
 }
 
 describe("VehicleDetailPanel", () => {
@@ -78,9 +80,10 @@ describe("VehicleDetailPanel", () => {
     renderPanel();
 
     expect(screen.getByRole("button", { name: "Share" }).hasAttribute("disabled")).toBe(false);
-    for (const name of ["History", "Alerts", "Statistics"]) {
+    for (const name of ["History", "Statistics"]) {
       expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(true);
     }
+    expect(screen.getByRole("button", { name: "Alerts" }).hasAttribute("disabled")).toBe(false);
   });
 
   it("hides Share when /v1/me says the user may not share links", () => {
@@ -105,5 +108,11 @@ describe("VehicleDetailPanel", () => {
     expect(screen.getByRole("button", { name: "Alerts" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "History" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Statistics" })).toBeNull();
+  });
+
+  it("opens Alerts from the vehicle panel", () => {
+    const { onNavigate } = renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Alerts" }));
+    expect(onNavigate).toHaveBeenCalledWith("alerts");
   });
 });

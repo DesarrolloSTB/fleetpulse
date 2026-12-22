@@ -3,15 +3,17 @@ import type { Role } from "../../model/user";
 import { VehicleListView } from "../vehicles/VehicleListView";
 import type { VehicleListState } from "../vehicles/useVehicleList";
 import type { VehicleRow } from "../vehicles/vehicleRow";
+import type { Page } from "../../shell/AppShell";
 import { LiveMapView } from "./LiveMapView";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
 
-export type SignalFilter = "all" | "online" | "parked" | "no-signal";
+export type SignalFilter = "all" | "online" | "parked" | "stopped" | "no-signal";
 
 const FILTERS: readonly { id: SignalFilter; label: string }[] = [
   { id: "all", label: "All statuses" },
   { id: "online", label: "Online" },
   { id: "parked", label: "Parked" },
+  { id: "stopped", label: "Tracking stopped" },
   { id: "no-signal", label: "No signal" },
 ];
 
@@ -30,6 +32,7 @@ export interface LiveMapPageProps {
   /** From GET /v1/me (FTW-180): gates the Share button of the detail panel (FTW-181). */
   canShareLinks: boolean;
   accessToken: string;
+  onNavigate: (page: Page) => void;
   /** Plate search of the top bar (Figma screen 4). */
   query: string;
   onRetry: () => void;
@@ -37,7 +40,7 @@ export interface LiveMapPageProps {
 }
 
 // View model of the live map screen: the selected vehicle, and what the list shows (FTW-178).
-export function LiveMapPage({ state, rows, connected, role, canShareLinks, accessToken, query, onRetry, onSignIn }: LiveMapPageProps) {
+export function LiveMapPage({ state, rows, connected, role, canShareLinks, accessToken, query, onNavigate, onRetry, onSignIn }: LiveMapPageProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<SignalFilter>("all");
 
@@ -96,6 +99,7 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, acces
           role={role}
           canShareLinks={canShareLinks}
           accessToken={accessToken}
+          onNavigate={onNavigate}
           onClose={() => setSelectedId(null)}
         />
       )}

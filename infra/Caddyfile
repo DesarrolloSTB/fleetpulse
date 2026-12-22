@@ -13,6 +13,7 @@
 #   /auth/*                              -> 404 (/auth/admin console is NOT exposed)
 #   /api/*, /ws and /ws/*                -> API Gateway (includes SSE/WebSocket)
 #   /actuator/health                     -> API Gateway status only (uptime check, FTW-121)
+#   /track/* and customer assets         -> Customer tracking page
 #   /app/*                               -> Fleet web app (React SPA)
 #   fallback                             -> Landing (Astro)
 {
@@ -24,12 +25,12 @@
 }
 
 {$SITE_ADDRESS} {
-	# A CDN may end HTTPS and reach the ALB over HTTP, and the ALB then reports "http". Keycloak
-	# needs the scheme of the browser for the issuer and the cookies.
-	@https_at_cdn header CF-Visitor *https*
-	request_header @https_at_cdn X-Forwarded-Proto https
-
 	encode zstd gzip
+
+	# The public address is always HTTPS, also when Cloudflare calls the ALB on port 80 (FTW-227).
+	# Without this Keycloak builds http:// addresses and the login fails.
+	request_header X-Forwarded-Proto https
+	request_header X-Forwarded-Port 443
 
 	@health path /healthz
 	handle @health {
@@ -50,6 +51,12 @@
 		respond 404
 	}
 
+	@customer path /track /track/* /assets/* /config.json
+	handle @customer {
+		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.sentry.io"
+		reverse_proxy {$CUSTOMER_PAGE_UPSTREAM}
+	}
+
 	# SSE y WebSocket: no almacenar en buffer la respuesta.
 	@stream path /ws /ws/* /api/ws/* /api/stream/* /api/events/*
 	handle @stream {
@@ -60,6 +67,11 @@
 
 	@api path /api/*
 	handle @api {
+		reverse_proxy {$GATEWAY_UPSTREAM}
+	}
+
+	@assistant path /assistant/*
+	handle @assistant {
 		reverse_proxy {$GATEWAY_UPSTREAM}
 	}
 

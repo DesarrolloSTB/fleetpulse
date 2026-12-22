@@ -60,10 +60,11 @@ module "environment" {
   data_subnet_ids       = local.shared.data_subnet_ids
   alb_security_group_id = local.shared.alb_security_group_id
   https_listener_arn    = local.shared.https_listener_arn
-  http_listener_arn     = local.shared.http_listener_arn
 
   hostnames          = ["grupo1qa.programacionwebuce.net"]
-  redirect_hostnames = []
+  http_hostnames     = ["grupo1qa.programacionwebuce.net"]
+  redirect_hostnames = ["qa.fleetpulse.systems"]
+  api_hostnames      = ["qa.fleetpulse.systems"]
   listener_priority  = 20
   git_branch         = var.git_branch
 

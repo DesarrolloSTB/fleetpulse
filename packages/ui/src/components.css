@@ -104,6 +104,11 @@
   color: var(--color-map-parked);
 }
 
+.fp-map-state--stopped,
+.fp-badge--stopped {
+  color: var(--color-map-stopped);
+}
+
 .fp-map-state--no-signal {
   color: var(--color-map-no-signal);
 }

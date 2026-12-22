@@ -18,6 +18,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./db/init-keycloak.sql:/docker-entrypoint-initdb.d/00-init-keycloak.sql:ro,z
+      - ./db/init-n8n.sql:/docker-entrypoint-initdb.d/01-init-n8n.sql:ro,z
       - ./db/postgres/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro,z
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d fleetpulse"]
@@ -114,6 +115,11 @@ services:
       <<: *service-build
       args: { SERVICE: core-api }
     environment:
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      DYNAMODB_AUDIT_TABLE: ${DYNAMODB_AUDIT_TABLE:-command_audit}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/fleetpulse
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
@@ -123,7 +129,10 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/fleetpulse/protocol/openid-connect/certs
       KEYCLOAK_ADMIN_URL: http://keycloak:8080
       KEYCLOAK_BACKEND_SECRET: ${KEYCLOAK_BACKEND_SECRET}
+      N8N_WEBHOOK_URL: http://n8n:5678/webhook
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-}
     depends_on:
+      dynamodb-init: { condition: service_completed_successfully }
       postgres: { condition: service_healthy }
       mongodb: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -149,12 +158,22 @@ services:
       <<: *service-build
       args: { SERVICE: assistant }
     environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/fleetpulse
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       KEYCLOAK_ISSUER_URI: http://localhost:8080/realms/fleetpulse
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/fleetpulse/protocol/openid-connect/certs
       ASSISTANT_LLM_PROVIDER: "${ASSISTANT_LLM_PROVIDER:-none}"
       ASSISTANT_LLM_BASE_URL: "${ASSISTANT_LLM_BASE_URL:-https://api.openai.com/v1}"
       ASSISTANT_LLM_API_KEY: "${ASSISTANT_LLM_API_KEY:-}"
       ASSISTANT_LLM_MODEL: "${ASSISTANT_LLM_MODEL:-gpt-4o-mini}"
+      ASSISTANT_EMBEDDING_PROVIDER: "${ASSISTANT_EMBEDDING_PROVIDER:-none}"
+      ASSISTANT_EMBEDDING_BASE_URL: "${ASSISTANT_EMBEDDING_BASE_URL:-https://api.openai.com/v1}"
+      ASSISTANT_EMBEDDING_API_KEY: "${ASSISTANT_EMBEDDING_API_KEY:-}"
+      ASSISTANT_EMBEDDING_MODEL: "${ASSISTANT_EMBEDDING_MODEL:-text-embedding-3-small}"
+      ASSISTANT_EMBEDDING_DIMENSIONS: "${ASSISTANT_EMBEDDING_DIMENSIONS:-1536}"
+      ASSISTANT_RAG_MINIMUM_SCORE: "${ASSISTANT_RAG_MINIMUM_SCORE:-0.2}"
+      ASSISTANT_RAG_DEFAULT_LIMIT: "${ASSISTANT_RAG_DEFAULT_LIMIT:-5}"
     depends_on:
       postgres: { condition: service_healthy }
       core-api: { condition: service_started }
@@ -177,6 +196,47 @@ services:
       - core-api
       - gps-gateway
       - assistant
+
+  n8n:
+    profiles: ["automation"]
+    image: docker.io/n8nio/n8n:2.50.3
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/opt/fleetpulse/n8n/start.sh"]
+    environment:
+      N8N_HOST: localhost
+      N8N_PORT: "5678"
+      N8N_PROTOCOL: http
+      N8N_SECURE_COOKIE: "false"
+      N8N_WEBHOOK_URL: http://n8n:5678/
+      N8N_ENCRYPTION_KEY: "${N8N_ENCRYPTION_KEY:-change-this-local-n8n-key}"
+      N8N_WEBHOOK_SECRET: "${N8N_WEBHOOK_SECRET:-ftw66-local-webhook-secret}"
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: "5432"
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: ${POSTGRES_USER}
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
+      SMTP_HOST: "${SMTP_HOST:-mailpit}"
+      SMTP_PORT: "${SMTP_PORT:-1025}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+      ALERT_EMAIL_FROM: "${ALERT_EMAIL_FROM:-alerts@fleetpulse.local}"
+      ALERT_EMAIL_TO: "${ALERT_EMAIL_TO:-ops@fleetpulse.local}"
+      TZ: "${TZ:-America/Guayaquil}"
+    ports:
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - ./automation/n8n:/opt/fleetpulse/n8n:ro,z
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  mailpit:
+    profiles: ["automation"]
+    image: docker.io/axllent/mailpit:v1.34.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
 
 volumes:
   postgres_data:

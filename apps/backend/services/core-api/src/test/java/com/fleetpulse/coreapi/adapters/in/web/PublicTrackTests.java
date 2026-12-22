@@ -49,7 +49,8 @@ class PublicTrackTests {
         ResolvePublicTrackUseCase fixedClockUseCase(ShareLinkPort shareLinks) {
             // Speed and heading unknown: the JSON must leave them out.
             LiveStatePort liveState = (id, now) -> Optional.of(new LiveState(-0.22, -78.49, null, null, null,
-                    Instant.parse("2026-12-10T17:58:00Z"), true, VehicleStatus.ONLINE));
+                    Instant.parse("2026-12-10T17:58:00Z"), false, VehicleStatus.TRACKING_STOPPED,
+                    Instant.parse("2026-12-10T17:58:30Z"), Instant.parse("2026-12-10T17:58:00Z")));
             return new ResolvePublicTrackUseCase(shareLinks, liveState,
                     Clock.fixed(JdbcShareLinkAdapterTests.EXPIRES.minusSeconds(60), ZoneOffset.UTC));
         }
@@ -70,7 +71,9 @@ class PublicTrackTests {
                 .andExpect(jsonPath("$.tripStatus").doesNotExist())
                 .andExpect(jsonPath("$.live.lat").value(-0.22))
                 .andExpect(jsonPath("$.live.recordedAt").value("2026-12-10T17:58:00Z"))
-                .andExpect(jsonPath("$.live.online").value(true))
+                .andExpect(jsonPath("$.live.stoppedAt").value("2026-12-10T17:58:30Z"))
+                .andExpect(jsonPath("$.live.status").value("TRACKING_STOPPED"))
+                .andExpect(jsonPath("$.live.online").value(false))
                 .andExpect(jsonPath("$.live.speed").doesNotExist())
                 .andExpect(header().string("Cache-Control", "no-store"));
     }

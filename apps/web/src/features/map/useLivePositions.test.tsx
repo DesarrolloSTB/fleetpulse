@@ -7,14 +7,18 @@ import { setApiBaseUrl } from "../../services/apiClient";
 import { POLL_MILLIS, useLivePositions } from "./useLivePositions";
 
 type Listener = (frame: { body: string }) => void;
-const stomp = vi.hoisted(() => ({ config: {} as Record<string, unknown>, connectOnActivate: true, listeners: new Map<string, Listener>() }));
+const stomp = vi.hoisted(() => ({ config: {} as Record<string, unknown>, created: 0, client: {} as { connectHeaders?: object }, connectOnActivate: true, listeners: new Map<string, Listener>() }));
 
 vi.mock("@stomp/stompjs", () => ({
   Client: class {
+    connectHeaders?: object;
     constructor(config: Record<string, unknown>) {
       stomp.config = config;
+      stomp.created += 1;
+      stomp.client = this;
     }
     activate() {
+      (stomp.config.beforeConnect as () => void)();
       if (stomp.connectOnActivate) (stomp.config.onConnect as () => void)();
     }
     subscribe(topic: string, listener: Listener) {
@@ -39,7 +43,7 @@ function setup() {
   const queryClient = new QueryClient();
   queryClient.setQueryData(["vehicles"], [vehicle]);
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
-  const hook = renderHook(() => useLivePositions("token-123", [ID]), { wrapper });
+  const hook = renderHook(({ token }) => useLivePositions(token, [ID]), { wrapper, initialProps: { token: "token-123" } });
   return { queryClient, hook };
 }
 
@@ -54,7 +58,8 @@ describe("useLivePositions", () => {
   it("connects to /ws with the token and moves the vehicle on each message", () => {
     const { queryClient, hook } = setup();
 
-    expect(stomp.config).toMatchObject({ brokerURL: "ws://localhost:8081/ws", connectHeaders: { Authorization: "Bearer token-123" } });
+    expect(stomp.config).toMatchObject({ brokerURL: "ws://localhost:8081/ws" });
+    expect(stomp.client.connectHeaders).toEqual({ Authorization: "Bearer token-123" });
     expect(hook.result.current).toBe(true);
 
     const message = { vehicleId: ID, time: "2026-12-10T10:05:00Z", lat: -0.22, lng: -78.49, speed: 40, online: true };
@@ -70,6 +75,18 @@ describe("useLivePositions", () => {
       // The message has no ignition: the engine state the vehicle already had is kept.
       ignition: true,
     });
+  });
+
+  it("keeps the socket when the token is renewed and reconnects with the new one", () => {
+    const { hook } = setup();
+    const created = stomp.created;
+
+    hook.rerender({ token: "token-456" });
+    expect(stomp.created).toBe(created);
+    expect(hook.result.current).toBe(true);
+
+    (stomp.config.beforeConnect as () => void)();
+    expect(stomp.client.connectHeaders).toEqual({ Authorization: "Bearer token-456" });
   });
 
   it("parks the vehicle when the message says the engine is off", () => {
@@ -89,6 +106,23 @@ describe("useLivePositions", () => {
     act(() => stomp.listeners.get(`/topic/vehicle.${ID}.position`)!({ body: JSON.stringify(message) }));
 
     expect(queryClient.getQueryData<Vehicle[]>(["vehicles"])?.[0]?.live).toMatchObject({ lat: 1, status: "NO_SIGNAL" });
+  });
+
+  it.each([
+    ["older", "2026-12-10T10:04:59Z", "TRACKING_STOPPED"],
+    ["equal", "2026-12-10T10:05:00Z", "TRACKING_STOPPED"],
+    ["newer", "2026-12-10T10:05:01Z", "ONLINE"],
+  ])("sets the right status when an %s position arrives after the stop", (_, time, status) => {
+    const { queryClient } = setup();
+    const stoppedAt = "2026-12-10T10:05:00Z";
+    queryClient.setQueryData(["vehicles"], [{ ...vehicle, live: { ...vehicle.live, status: "TRACKING_STOPPED", stoppedAt } }]);
+
+    const message = { vehicleId: ID, time, lat: 1, lng: 1, online: true };
+    act(() => stomp.listeners.get(`/topic/vehicle.${ID}.position`)!({ body: JSON.stringify(message) }));
+
+    const live = queryClient.getQueryData<Vehicle[]>(["vehicles"])?.[0]?.live;
+    expect(live?.status).toBe(status);
+    expect(live?.stoppedAt).toBe(status === "ONLINE" ? undefined : stoppedAt);
   });
 
   it.each([true, false])("polls the vehicle list with the socket connected: %s", (connected) => {

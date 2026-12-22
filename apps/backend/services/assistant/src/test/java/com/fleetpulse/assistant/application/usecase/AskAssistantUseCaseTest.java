@@ -7,16 +7,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fleetpulse.assistant.adapters.out.memory.InMemoryConversationMemoryAdapter;
 import com.fleetpulse.assistant.application.port.out.ChatModelPort;
 import com.fleetpulse.assistant.application.port.out.ConversationMemoryPort;
-import com.fleetpulse.assistant.application.port.out.LoadFleetContextPort;
+import com.fleetpulse.assistant.application.port.out.EmbeddingPort;
+import com.fleetpulse.assistant.application.port.out.KnowledgePort;
 import com.fleetpulse.assistant.domain.assistant.AssistantAnswer;
 import com.fleetpulse.assistant.domain.assistant.ChatMessage;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class AskAssistantUseCaseTest {
-
-    private static final String CONTEXT = "vehicles of the account: DEMO-001 online, DEMO-002 offline";
 
     /** Fake ChatModelPort that captures the prompt and answers with a fixed text. */
     private static final class FakeChatModel implements ChatModelPort {
@@ -31,12 +32,23 @@ class AskAssistantUseCaseTest {
     }
 
     private final FakeChatModel chatModel = new FakeChatModel();
-    private final LoadFleetContextPort fleetContext = subject -> CONTEXT + " (subject " + subject + ")";
     private final ConversationMemoryPort memory = new InMemoryConversationMemoryAdapter(10, 100);
-    private final AskAssistantUseCase useCase = new AskAssistantUseCase(chatModel, fleetContext, memory);
+    private final EmbeddingPort embeddings = new EmbeddingPort() {
+        @Override public boolean isAvailable() { return false; }
+        @Override public float[] embed(String text) { throw new UnsupportedOperationException(); }
+    };
+    private final KnowledgePort knowledge = new KnowledgePort() {
+        @Override public Optional<UUID> accountForSubject(String subject) { return Optional.empty(); }
+        @Override public Optional<String> textForSource(String source) { return Optional.empty(); }
+        @Override public void save(com.fleetpulse.assistant.domain.assistant.KnowledgeDocument doc, float[] vector) {}
+        @Override public List<com.fleetpulse.assistant.domain.assistant.KnowledgeResult> search(
+                UUID accountId, float[] vector, int limit, double minimumScore) { return List.of(); }
+    };
+    private final AskAssistantUseCase useCase = new AskAssistantUseCase(
+            chatModel, memory, embeddings, new SearchKnowledgeUseCase(embeddings, knowledge, 0.2, 5));
 
     @Test
-    void buildsSystemPromptWithContextAndUserMessage() {
+    void buildsSystemPromptWithoutRetrievedContextAndWithUserMessage() {
         AssistantAnswer answer = useCase.execute("user-1", "Is DEMO-001 online?", null);
 
         assertEquals("DEMO-001 is online", answer.answer());
@@ -45,9 +57,8 @@ class AskAssistantUseCaseTest {
         ChatMessage system = chatModel.captured.get(0);
         assertEquals(ChatMessage.Role.SYSTEM, system.role());
         assertTrue(system.text().contains("FleetPulse's fleet assistant"), "system prompt identity");
-        assertTrue(system.text().contains("don't know"), "system prompt must say it doesn't know outside the context");
-        assertTrue(system.text().contains(CONTEXT), "system prompt must contain the fleet context");
-        assertTrue(system.text().contains("user-1"), "context is loaded for the token subject");
+        assertTrue(system.text().contains("never guess"), "system prompt must not invent information");
+        assertTrue(system.text().contains("There is no information about that in your account."));
 
         ChatMessage last = chatModel.captured.get(chatModel.captured.size() - 1);
         assertEquals(ChatMessage.Role.USER, last.role());

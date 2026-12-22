@@ -12,6 +12,8 @@ springBoot {
 extra["mongodb.version"] = "5.15.0"
 
 dependencies {
+    implementation(libs.aws.dynamodb)
+    implementation(project(":libs:sentry-privacy"))
     implementation(project(":libs:web-security"))
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-validation")
@@ -41,9 +43,13 @@ dependencies {
 
 // FTW-55: the Testcontainers PostgreSQL starts with the real schema of infra/db/postgres.
 tasks.test {
+    val contract = rootDir.resolve("../../packages/api-contract/paths")
+    inputs.dir(contract).withPropertyName("contractPaths")
+    systemProperty("fleetpulse.contract-paths", contract.absolutePath)
     val schema = rootDir.resolve("../../infra/db/postgres/schema.sql")
     inputs.file(schema).withPropertyName("postgresSchema")
     systemProperty("fleetpulse.schema-sql", schema.absolutePath)
+    systemProperty("fleetpulse.alerts.enabled", "false")
     val realm = rootDir.resolve("../../infra/keycloak/realm-fleetpulse.json")
     inputs.file(realm).withPropertyName("keycloakRealm")
     systemProperty("fleetpulse.realm-file", realm.absolutePath)

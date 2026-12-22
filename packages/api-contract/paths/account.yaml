@@ -17,7 +17,7 @@ subscription:
   get:
     tags: [Account]
     operationId: getSubscription
-    summary: Plan, limits and status of the account
+    summary: "Not implemented yet: Plan, limits and status of the account"
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '200':
@@ -28,7 +28,7 @@ subscription:
   put:
     tags: [Account]
     operationId: updateSubscription
-    summary: Change the plan or cancel
+    summary: "Not implemented yet: Change the plan or cancel"
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
@@ -124,3 +124,21 @@ resetPassword:
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/TemporaryPassword' } } }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
+
+auditEvents:
+  get:
+    tags: [Audit]
+    operationId: listAuditEvents
+    summary: Latest sensitive actions in the caller's account, newest first
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: Up to 50 events
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 50
+              items: { $ref: '../components.yaml#/schemas/AuditEvent' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }

@@ -29,6 +29,7 @@ services:
       - postgres-data:/var/lib/postgresql/data
       - ./db/init-keycloak.sql:/docker-entrypoint-initdb.d/00-init-keycloak.sql:ro
       - ./db/init-cms.sql:/docker-entrypoint-initdb.d/01-init-cms.sql:ro
+      - ./db/init-n8n.sql:/docker-entrypoint-initdb.d/02-init-n8n.sql:ro
       - ./db/postgres/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
     expose:
       - "5432"
@@ -174,9 +175,10 @@ services:
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/auth/realms/fleetpulse/protocol/openid-connect/certs
       # Origins allowed by core-api CORS (FTW-56): the web app and the Tauri app (FTW-89).
       # core-api does not start without it.
-      CORS_ALLOWED_ORIGINS: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env},http://tauri.localhost,tauri://localhost"
+      CORS_ALLOWED_ORIGINS: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env},https://app.fleetpulse.systems,http://tauri.localhost,tauri://localhost"
       KEYCLOAK_BACKEND_SECRET: "${KEYCLOAK_BACKEND_SECRET:?Define KEYCLOAK_BACKEND_SECRET in .env}"
       N8N_WEBHOOK_URL: http://n8n:5678/webhook
+      N8N_WEBHOOK_SECRET: "${N8N_WEBHOOK_SECRET:-}"
       AWS_REGION: "${AWS_REGION:-us-east-1}"
       DYNAMODB_ENDPOINT: ""
       DYNAMODB_AUDIT_TABLE: "fleetpulse-prod-command-audit"
@@ -277,7 +279,7 @@ services:
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: "6379"
       SPRING_DATA_REDIS_PASSWORD: "${REDIS_PASSWORD:?Define REDIS_PASSWORD in .env}"
-      CORS_ALLOWED_ORIGINS: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env},http://tauri.localhost,tauri://localhost"
+      CORS_ALLOWED_ORIGINS: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env},https://app.fleetpulse.systems,http://tauri.localhost,tauri://localhost"
       RATE_LIMIT_ENABLED: "true"
       RATE_LIMIT_RPS: "${GATEWAY_RATE_LIMIT_RPS:-20}"
       RATE_LIMIT_BURST: "${GATEWAY_RATE_LIMIT_BURST:-40}"
@@ -330,6 +332,13 @@ services:
       ASSISTANT_LLM_BASE_URL: "${ASSISTANT_LLM_BASE_URL:-https://api.openai.com/v1}"
       ASSISTANT_LLM_API_KEY: "${ASSISTANT_LLM_API_KEY:-}"
       ASSISTANT_LLM_MODEL: "${ASSISTANT_LLM_MODEL:-gpt-4o-mini}"
+      ASSISTANT_EMBEDDING_PROVIDER: "${ASSISTANT_EMBEDDING_PROVIDER:-none}"
+      ASSISTANT_EMBEDDING_BASE_URL: "${ASSISTANT_EMBEDDING_BASE_URL:-https://api.openai.com/v1}"
+      ASSISTANT_EMBEDDING_API_KEY: "${ASSISTANT_EMBEDDING_API_KEY:-}"
+      ASSISTANT_EMBEDDING_MODEL: "${ASSISTANT_EMBEDDING_MODEL:-text-embedding-3-small}"
+      ASSISTANT_EMBEDDING_DIMENSIONS: "${ASSISTANT_EMBEDDING_DIMENSIONS:-1536}"
+      ASSISTANT_RAG_MINIMUM_SCORE: "${ASSISTANT_RAG_MINIMUM_SCORE:-0.2}"
+      ASSISTANT_RAG_DEFAULT_LIMIT: "${ASSISTANT_RAG_DEFAULT_LIMIT:-5}"
       TZ: "${TZ:-America/Guayaquil}"
     expose:
       - "8080"
@@ -343,17 +352,38 @@ services:
     logging: *default-logging
 
   n8n:
-    image: docker.io/n8nio/n8n:1.70.3
+    image: docker.io/n8nio/n8n:2.50.3
     restart: unless-stopped
+    entrypoint: ["/bin/sh", "/opt/fleetpulse/n8n/start.sh"]
     environment:
-      N8N_HOST: "n8n"
+      N8N_HOST: localhost
       N8N_PORT: "5678"
+      N8N_PROTOCOL: http
+      N8N_SECURE_COOKIE: "false"
+      N8N_EDITOR_BASE_URL: http://localhost:5678/
+      N8N_WEBHOOK_URL: http://n8n:5678/
       N8N_ENCRYPTION_KEY: "${N8N_ENCRYPTION_KEY:?Define N8N_ENCRYPTION_KEY in .env}"
+      N8N_WEBHOOK_SECRET: "${N8N_WEBHOOK_SECRET:-REPLACE_ME}"
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: "5432"
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: "${POSTGRES_USER:?Define POSTGRES_USER in .env}"
+      DB_POSTGRESDB_PASSWORD: "${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in .env}"
+      SMTP_HOST: "${SMTP_HOST:-REPLACE_ME}"
+      SMTP_PORT: "${SMTP_PORT:-REPLACE_ME}"
+      SMTP_USER: "${SMTP_USER:-REPLACE_ME}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-REPLACE_ME}"
+      ALERT_EMAIL_FROM: "${ALERT_EMAIL_FROM:-REPLACE_ME}"
+      ALERT_EMAIL_TO: "${ALERT_EMAIL_TO:-REPLACE_ME}"
       TZ: "${TZ:-America/Guayaquil}"
     expose:
       - "5678"
     volumes:
-      - n8n-data:/home/node/.n8n
+      - ./automation/n8n:/opt/fleetpulse/n8n:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - internal
     logging: *default-logging
@@ -452,7 +482,8 @@ services:
     image: "${CUSTOMER_PAGE_IMAGE:-fleetpulse-customer-page:prod}"
     restart: unless-stopped
     environment:
-      PUBLIC_API_URL: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}/api"
+      PUBLIC_SENTRY_DSN: "${CUSTOMER_PAGE_SENTRY_DSN:-}"
+      PUBLIC_SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-production}"
       TZ: "${TZ:-America/Guayaquil}"
     expose:
       - "4174"
@@ -474,7 +505,7 @@ services:
       GATEWAY_UPSTREAM: api-gateway:8080
       LANDING_UPSTREAM: landing:4321
       FLEET_APP_UPSTREAM: fleet-app:4173
-      CUSTOMER_PAGE_UPSTREAM: customer-page:4174
+      CUSTOMER_PAGE_UPSTREAM: "${CUSTOMER_PAGE_UPSTREAM:-customer-page:4174}"
       KEYCLOAK_UPSTREAM: keycloak:8080
     ports:
       - "80:80"
@@ -513,8 +544,6 @@ volumes:
     name: fleetpulse-prod-mongo
   redis-data:
     name: fleetpulse-prod-redis
-  n8n-data:
-    name: fleetpulse-prod-n8n
   cms-uploads:
     name: fleetpulse-prod-cms-uploads
   caddy-data:

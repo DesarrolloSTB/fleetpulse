@@ -36,12 +36,6 @@ variable "https_listener_arn" {
   type = string
 }
 
-variable "http_listener_arn" {
-  description = "Set it to also serve the hostnames over plain HTTP, when the CDN in front connects to port 80. Null keeps the HTTPS redirect."
-  type        = string
-  default     = null
-}
-
 # --- Routing -----------------------------------------------------------------
 
 variable "hostnames" {
@@ -50,7 +44,19 @@ variable "hostnames" {
 }
 
 variable "redirect_hostnames" {
-  description = "Host headers answered with a 301 to hostnames[0], e.g. www."
+  description = "Host headers answered with a 302 to hostnames[0], e.g. www."
+  type        = list(string)
+  default     = []
+}
+
+variable "http_hostnames" {
+  description = "Hosts served on port 80, because their Cloudflare connects to the ALB over HTTP."
+  type        = list(string)
+  default     = []
+}
+
+variable "api_hostnames" {
+  description = "Redirected hosts whose API, login and WebSocket still answer (one host: a rule takes 5 values)."
   type        = list(string)
   default     = []
 }

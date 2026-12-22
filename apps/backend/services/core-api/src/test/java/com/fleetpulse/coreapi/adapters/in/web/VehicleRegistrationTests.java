@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fleetpulse.coreapi.support.AccessRecords;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
 import java.util.List;
@@ -80,6 +81,8 @@ class VehicleRegistrationTests {
                 .andExpect(jsonPath("$.plate").value("PBA-1234"))
                 .andExpect(jsonPath("$.type").value("TRUCK"))
                 .andExpect(jsonPath("$.driverId").value(fixtures.driverA.toString()))
+                .andExpect(jsonPath("$.watch").value(false))
+                .andExpect(jsonPath("$.speedLimit").value(70))
                 .andExpect(jsonPath("$.device.installationStatus").value("PENDING"))
                 .andReturn().getResponse().getContentAsString();
 
@@ -177,10 +180,12 @@ class VehicleRegistrationTests {
 
     @Test
     void updatingAnotherAccountsVehicleGets404() throws Exception {
+        var before = AccessRecords.read(jdbc);
         putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleB1,
                 vehicle("B-001", "TRUCK", "350000000000099", "GT06", null))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("VEHICLE_NOT_FOUND"));
+        assertThat(AccessRecords.read(jdbc)).isEqualTo(before);
     }
 
     @Test
@@ -194,6 +199,65 @@ class VehicleRegistrationTests {
                 vehicle("A-001", "PICKUP", "350000000000003", "GT06", null))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("IMEI_TAKEN"));
+    }
+
+    @Test
+    void enablingWatchWithoutGt06ReturnsBadRequest() throws Exception {
+        putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleA1,
+                """
+                {"plate":"A-001","type":"PICKUP","model":"Hilux",
+                 "device":{"type":"PHONE","imei":null},"watch":true}
+                """)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("WATCH_NEEDS_GPS"));
+    }
+
+    @Test
+    void omittedSettingsKeepTheirValues() throws Exception {
+        jdbc.sql("UPDATE vehicle SET watch = TRUE, watch_armed = TRUE, speed_limit = 85 WHERE id = ?")
+                .param(fixtures.vehicleA2).update();
+
+        putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleA2,
+                """
+                {"plate":"A-002","type":"PICKUP","model":"D-Max",
+                 "device":{"type":"GT06","imei":null}}
+                """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.watch").value(true))
+                .andExpect(jsonPath("$.speedLimit").value(85));
+        assertVehicleSettings(fixtures.vehicleA2, true, true, 85);
+    }
+
+    @Test
+    void turningWatchOffDisarmsGt06() throws Exception {
+        jdbc.sql("UPDATE vehicle SET watch = TRUE, watch_armed = TRUE, speed_limit = 90 WHERE id = ?")
+                .param(fixtures.vehicleA2).update();
+
+        putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleA2,
+                """
+                {"plate":"A-002","type":"PICKUP","model":"D-Max",
+                 "device":{"type":"GT06","imei":null},"watch":false}
+                """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.watch").value(false))
+                .andExpect(jsonPath("$.speedLimit").value(90));
+        assertVehicleSettings(fixtures.vehicleA2, false, false, 90);
+    }
+
+    @Test
+    void switchingToPhoneTurnsWatchOffAndDisarmsIt() throws Exception {
+        jdbc.sql("UPDATE vehicle SET watch = TRUE, watch_armed = TRUE, speed_limit = 90 WHERE id = ?")
+                .param(fixtures.vehicleA1).update();
+
+        putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleA1,
+                """
+                {"plate":"A-001","type":"PICKUP","model":"Hilux",
+                 "device":{"type":"PHONE","imei":null}}
+                """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.watch").value(false))
+                .andExpect(jsonPath("$.speedLimit").value(90));
+        assertVehicleSettings(fixtures.vehicleA1, false, false, 90);
     }
 
     @ParameterizedTest
@@ -223,12 +287,14 @@ class VehicleRegistrationTests {
 
     @Test
     void linkingRequiresLoginVehicleAccessAndAWritableAccount() throws Exception {
+        var before = AccessRecords.read(jdbc);
         var link = "/api/v1/vehicles/{id}/phone";
         mvc.perform(post(link, fixtures.vehicleA1)).andExpect(status().isUnauthorized());
         mvc.perform(post(link, fixtures.vehicleA2).header("Authorization", "Bearer " + token("driver-a", "DRIVER")))
                 .andExpect(status().isNotFound());
         mvc.perform(post(link, fixtures.vehicleA1).header("Authorization", "Bearer " + token("admin-b", "ACCOUNT_ADMIN")))
                 .andExpect(status().isNotFound());
+        assertThat(AccessRecords.read(jdbc)).isEqualTo(before);
         jdbc.sql("UPDATE account SET status = 'READ_ONLY' WHERE id = ?").param(fixtures.accountA).update();
         mvc.perform(post(link, fixtures.vehicleA1).header("Authorization", "Bearer " + token("owner-a", "VEHICLE_OWNER")))
                 .andExpect(status().isForbidden());
@@ -268,6 +334,7 @@ class VehicleRegistrationTests {
 
     @Test
     void unlinkingRequiresLoginAndVehicleAccess() throws Exception {
+        var before = AccessRecords.read(jdbc);
         var path = "/api/v1/vehicles/{id}/phone";
         mvc.perform(delete(path, fixtures.vehicleA1)).andExpect(status().isUnauthorized());
         mvc.perform(delete(path, fixtures.vehicleA2).header("Authorization", "Bearer " + token("driver-a", "DRIVER")))
@@ -275,6 +342,7 @@ class VehicleRegistrationTests {
         mvc.perform(delete(path, fixtures.vehicleA1)
                         .header("Authorization", "Bearer " + token("admin-b", "ACCOUNT_ADMIN")))
                 .andExpect(status().isNotFound());
+        assertThat(AccessRecords.read(jdbc)).isEqualTo(before);
     }
 
     private ResultActions postAs(String subject, String role, String body) throws Exception {
@@ -289,6 +357,15 @@ class VehicleRegistrationTests {
                 .header("Authorization", "Bearer " + token(subject, role))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
+    }
+
+    private void assertVehicleSettings(UUID vehicleId, boolean watch, boolean armed, int speedLimit) {
+        var settings = jdbc.sql("SELECT watch, watch_armed, speed_limit FROM vehicle WHERE id = ?")
+                .param(vehicleId)
+                .query((rs, rowNum) -> new Object[] {
+                    rs.getBoolean("watch"), rs.getBoolean("watch_armed"), rs.getInt("speed_limit")
+                }).single();
+        assertThat(settings).containsExactly(watch, armed, speedLimit);
     }
 
     /** A token value per user, decoded by the mock into a JWT with that subject and Keycloak role. */

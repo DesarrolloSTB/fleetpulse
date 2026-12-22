@@ -56,19 +56,19 @@
       "protocol": "openid-connect",
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5173/*##https://grupo1qa.programacionwebuce.net/*##https://fleetpulse.systems/*##https://${env.PUBLIC_HOSTNAME:localhost}/*"
+        "post.logout.redirect.uris": "http://localhost:5173/*##https://qa.fleetpulse.systems/*##https://fleetpulse.systems/*##https://${env.PUBLIC_HOSTNAME:localhost}/*"
       },
       "redirectUris": [
         "http://localhost:5173/app/callback",
-        "https://grupo1qa.programacionwebuce.net/app/callback",
-        "https://grupo1qa.programacionwebuce.net/app/*",
+        "https://qa.fleetpulse.systems/app/callback",
+        "https://qa.fleetpulse.systems/app/*",
         "https://fleetpulse.systems/app/callback",
         "https://fleetpulse.systems/app/*",
         "https://${env.PUBLIC_HOSTNAME:localhost}/app/callback"
       ],
       "webOrigins": [
         "http://localhost:5173",
-        "https://grupo1qa.programacionwebuce.net",
+        "https://qa.fleetpulse.systems",
         "https://fleetpulse.systems",
         "https://${env.PUBLIC_HOSTNAME:localhost}"
       ],
@@ -100,7 +100,7 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
       "clientAuthenticatorType": "client-secret",
-      "secret": "${env.KEYCLOAK_BACKEND_SECRET}",
+      "secret": "${KEYCLOAK_BACKEND_SECRET}",
       "fullScopeAllowed": false,
       "protocol": "openid-connect"
     },
@@ -117,20 +117,22 @@
       "protocol": "openid-connect",
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://tauri.localhost/*##tauri://localhost/*##http://localhost:1420/*"
+        "post.logout.redirect.uris": "https://app.fleetpulse.systems/*##http://tauri.localhost/*##tauri://localhost/*##http://localhost:1420/*"
       },
       "redirectUris": [
         "tauri://localhost",
         "tauri://localhost/callback",
+        "https://app.fleetpulse.systems/callback",
         "http://tauri.localhost/callback",
         "http://localhost:1420/callback",
         "fleetpulse://auth/callback",
-        "https://grupo1qa.programacionwebuce.net/callback",
+        "https://qa.fleetpulse.systems/callback",
         "https://fleetpulse.systems/callback",
         "https://${env.PUBLIC_HOSTNAME:localhost}/callback"
       ],
       "webOrigins": [
         "tauri://localhost",
+        "https://app.fleetpulse.systems",
         "http://tauri.localhost",
         "http://localhost:1420"
       ],

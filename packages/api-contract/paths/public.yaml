@@ -33,7 +33,7 @@ paymentWebhook:
   post:
     tags: [Public]
     operationId: paymentWebhook
-    summary: Payment result from the payment gateway
+    summary: "Not implemented yet: Payment result from the payment gateway"
     security: [{ paymentSignature: [] }]
     x-roles: [PAYMENT_GATEWAY]
     requestBody:
@@ -64,7 +64,7 @@ trackPositions:
   get:
     tags: [Public]
     operationId: getPublicTrackPositions
-    summary: Path travelled since the link or trip started
+    summary: "Not implemented yet: Path travelled since the link or trip started"
     security: []
     x-roles: [PUBLIC]
     responses:
@@ -81,7 +81,7 @@ trackRoute:
   get:
     tags: [Public]
     operationId: getPublicTrackRoute
-    summary: Planned route of the trip link
+    summary: "Not implemented yet: Planned route of the trip link"
     security: []
     x-roles: [PUBLIC]
     responses:

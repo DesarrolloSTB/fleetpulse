@@ -5,12 +5,15 @@ import { useSession } from "./auth/useSession";
 import type { Me } from "./model/user";
 import type { Vehicle } from "./model/vehicle";
 import { fetchMe } from "./services/userService";
+import { fetchAlerts } from "./services/alertService";
 import bellIcon from "./assets/bell.svg";
 import { AppShell, TopBar, menuFor, type Page } from "./shell/AppShell";
 import { PhoneShell } from "./shell/PhoneShell";
+import { usePage } from "./shell/usePage";
 import { AccountPage } from "./features/account/AccountPage";
 import { PaymentPending, SignupLayout } from "./features/signup/SignupPage";
 import { LiveMapPage } from "./features/map/LiveMapPage";
+import { AlertsPage } from "./features/alerts/AlertsPage";
 import { useLivePositions } from "./features/map/useLivePositions";
 import { UsersPage } from "./features/users/UsersPage";
 import { AddVehicleForm } from "./features/vehicles/AddVehicleForm";
@@ -24,6 +27,7 @@ interface VehiclesPageProps {
   accessToken: string;
   me: Me;
   onSignIn: () => void;
+  onNavigate: (page: Page) => void;
 }
 
 const ROLES: Record<Me["role"], string> = {
@@ -34,12 +38,20 @@ const ROLES: Record<Me["role"], string> = {
 const PLANS: Record<Me["plan"], string> = { PERSONAL: "Personal", FLEET: "Fleet", BUSINESS: "Business" };
 
 // Figma operator app screens 4 (Live map) and 11 (Vehicles), both fed by the same hooks.
-function VehiclesPage({ page, title, accessToken, me, onSignIn }: VehiclesPageProps) {
+function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigate }: VehiclesPageProps) {
   const [editing, setEditing] = useState<Vehicle | "new" | null>(null);
   const [query, setQuery] = useState("");
   const vehicles = useVehicleList(accessToken);
   const connected = useLivePositions(accessToken, vehicles.rows.map((row) => row.id));
   const isAdmin = me.role === "ACCOUNT_ADMIN";
+  // Fleet counters only for the account admin of Fleet or Business (FTW-182).
+  const withCounters = isAdmin && me.plan !== "PERSONAL";
+  const activeAlerts = useQuery({
+    queryKey: ["alerts", true],
+    queryFn: () => fetchAlerts(accessToken, true),
+    refetchInterval: 15_000,
+    enabled: withCounters,
+  });
   const total = vehicles.rows.length;
   const online = vehicles.rows.filter((row) => row.status === "online").length;
   const list = (
@@ -102,8 +114,7 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn }: VehiclesPagePr
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        {/* Fleet counters only for the account admin of Fleet or Business (FTW-182). */}
-        {isAdmin && me.plan !== "PERSONAL" && (
+        {withCounters && (
           <>
             <span className="fp-counter">
               <strong>{total}</strong> vehicles
@@ -111,14 +122,13 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn }: VehiclesPagePr
             <span className="fp-counter fp-counter--online">
               <strong>{online}</strong> online
             </span>
-            {/* Trips and alerts come with their tasks: shown as in Figma, with no data yet. */}
             <span className="fp-counter fp-counter--trip">
               <strong>0</strong> on trip
             </span>
             <span className="fp-counter fp-counter--alert">
-              <strong>0</strong> alerts
+              <strong>{activeAlerts.data?.length ?? "—"}</strong> alerts
             </span>
-            <button type="button" className="fp-bell" aria-label="Notifications" disabled>
+            <button type="button" className="fp-bell" aria-label="Notifications" onClick={() => onNavigate("alerts")}>
               <span className="fp-icon" style={{ maskImage: `url("${bellIcon}")` }} aria-hidden="true" />
             </button>
           </>
@@ -132,6 +142,7 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn }: VehiclesPagePr
         canShareLinks={me.canShareLinks}
         accessToken={accessToken}
         query={query}
+        onNavigate={onNavigate}
         onRetry={vehicles.retry}
         onSignIn={onSignIn}
       />
@@ -141,7 +152,7 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn }: VehiclesPagePr
 
 export function App() {
   const session = useSession();
-  const [page, setPage] = useState<Page>("map");
+  const [page, setPage] = usePage();
   // Role, plan and account status are read once after login (FTW-182).
   const me = useQuery({
     queryKey: ["me"],
@@ -207,7 +218,9 @@ export function App() {
   const currentPage = current.id ?? menu[0].id;
 
   const content =
-    currentPage === "account" ? (
+    currentPage === "alerts" ? (
+      <AlertsPage accessToken={session.accessToken} phone={me.data.role === "DRIVER"} onSignIn={session.signIn} />
+    ) : currentPage === "account" ? (
       <AccountPage accessToken={session.accessToken} name={me.data.name} onSignOut={session.signOut} />
     ) : currentPage === "users" ? (
       <UsersPage accessToken={session.accessToken} />
@@ -218,6 +231,7 @@ export function App() {
         accessToken={session.accessToken}
         me={me.data}
         onSignIn={session.signIn}
+        onNavigate={setPage}
       />
     );
 

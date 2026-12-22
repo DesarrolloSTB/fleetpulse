@@ -37,7 +37,8 @@ const row = (id: string, plate: string, status: VehicleRow["status"]): VehicleRo
   ignition: null,
 });
 
-const rows = [row("1", "PBA-1234", "online"), row("2", "PBB-5678", "offline"), row("3", "PCC-90", "no-data"), row("4", "PDD-12", "parked")];
+const rows = [row("1", "PBA-1234", "online"), row("2", "PBB-5678", "offline"), row("3", "PCC-90", "no-data"), row("4", "PDD-12", "parked"),
+  { ...row("5", "PEE-15", "stopped"), stoppedAt: "10/12/26, 11:00 AM" }];
 
 function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
   vi.mocked(fetchShareLinks).mockResolvedValue([]);
@@ -52,6 +53,7 @@ function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
         canShareLinks
         accessToken="t"
         query={query}
+        onNavigate={vi.fn()}
         onRetry={vi.fn()}
         onSignIn={vi.fn()}
       />
@@ -114,6 +116,13 @@ describe("LiveMapPage", () => {
 
     fireEvent.change(filter, { target: { value: "parked" } });
     expect(plates()).toEqual(["PDD-12"]);
+
+    fireEvent.change(filter, { target: { value: "stopped" } });
+    expect(plates()).toEqual(["PEE-15"]);
+    fireEvent.click(card("PEE-15"));
+    const panel = within(screen.getByRole("complementary", { name: "Vehicle PEE-15" }));
+    expect(panel.getByText("Tracking stopped", { selector: "dt" }).nextElementSibling?.textContent).toBe("10/12/26, 11:00 AM");
+    expect(panel.getByText("Last position").nextElementSibling?.textContent).toBe("10/12/26, 10:05 AM");
   });
 
   it("hides History and Statistics from a driver", () => {
