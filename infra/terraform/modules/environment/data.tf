@@ -2,7 +2,7 @@
 # state of one environment, so the EC2 replicas stay stateless and the ALB can
 # send any request to any of them.
 #
-#   PostgreSQL 16 (RDS, pgvector) - business data and the Keycloak database
+#   PostgreSQL 16 (RDS, pgvector) - business data, Keycloak and n8n databases
 #   Redis 7 (ElastiCache)         - live map state and gateway rate limits
 #   SQS + DLQ                     - asynchronous vector indexing
 #   DynamoDB                      - command audit (ADR-012 / ADR-025)
