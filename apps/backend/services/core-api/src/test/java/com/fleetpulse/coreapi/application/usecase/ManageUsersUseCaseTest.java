@@ -11,17 +11,20 @@ import com.fleetpulse.coreapi.application.port.out.UserDirectoryPort;
 import com.fleetpulse.coreapi.domain.account.Account;
 import com.fleetpulse.coreapi.domain.account.AccountStatus;
 import com.fleetpulse.coreapi.domain.account.Plan;
+import com.fleetpulse.coreapi.domain.audit.AuditEvent;
 import com.fleetpulse.coreapi.domain.user.ManagedRole;
 import com.fleetpulse.coreapi.domain.user.ManagedUser;
 import com.fleetpulse.coreapi.domain.user.NewUser;
 import com.fleetpulse.coreapi.domain.user.TemporaryPassword;
 import com.fleetpulse.coreapi.domain.user.UserIdentity;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class ManageUsersUseCaseTest {
+    private final List<AuditEvent> events = new ArrayList<>();
     private final IdentityProviderPort identity = mock();
     private final UserDirectoryPort directory = mock();
     private final UUID account = UUID.randomUUID();
@@ -37,6 +40,7 @@ class ManageUsersUseCaseTest {
         when(directory.save(account, "subject", driver)).thenThrow(failure);
         assertThatThrownBy(() -> users(Plan.FLEET).create("admin", driver)).isSameAs(failure);
         verify(identity).deleteUser("subject");
+        assertThat(events).isEmpty();
     }
 
     @Test
@@ -167,6 +171,6 @@ class ManageUsersUseCaseTest {
 
     private ManageUsersUseCase users(Plan plan) {
         return new ManageUsersUseCase(subject -> Optional.of(new Account(account, plan, AccountStatus.ACTIVE, 10, 0)),
-                identity, directory);
+                identity, directory, events::add);
     }
 }

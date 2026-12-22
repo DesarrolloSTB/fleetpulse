@@ -115,6 +115,11 @@ services:
       <<: *service-build
       args: { SERVICE: core-api }
     environment:
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      DYNAMODB_AUDIT_TABLE: ${DYNAMODB_AUDIT_TABLE:-command_audit}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/fleetpulse
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
@@ -130,6 +135,7 @@ services:
       N8N_WEBHOOK_URL: http://n8n:5678/webhook
       N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-}
     depends_on:
+      dynamodb-init: { condition: service_completed_successfully }
       postgres: { condition: service_healthy }
       mongodb: { condition: service_healthy }
       redis: { condition: service_healthy }

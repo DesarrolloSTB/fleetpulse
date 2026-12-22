@@ -8,12 +8,15 @@ import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Re
 import com.fleetpulse.coreapi.domain.account.Account;
 import com.fleetpulse.coreapi.domain.account.AccountStatus;
 import com.fleetpulse.coreapi.domain.account.Plan;
+import com.fleetpulse.coreapi.domain.audit.AuditEvent;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -31,6 +34,7 @@ class UpdateVehicleUseCaseTest {
     private static final UUID OTHER_VEHICLE = UUID.randomUUID();
     private static final UUID OWN_USER = UUID.randomUUID();
 
+    private final List<AuditEvent> events = new ArrayList<>();
     private final FakeRegistry registry = new FakeRegistry();
     private int paidGps = 2;
 
@@ -46,6 +50,11 @@ class UpdateVehicleUseCaseTest {
         VehicleSummary updated = useCase().update("admin", VEHICLE_1,
                 new NewVehicle("A-001", VehicleType.CAR, "Corolla", OWN_USER, null, "350000000000001", "GT06"));
 
+        assertThat(events).singleElement().satisfies(event -> {
+            assertThat(event.action()).isEqualTo(AuditEvent.Action.VEHICLE_UPDATED);
+            assertThat(event.targetId()).isEqualTo(updated.id());
+            assertThat(event.accountId()).isEqualTo(ACCOUNT);
+        });
         assertThat(updated.type()).isEqualTo(VehicleType.CAR);
         assertThat(updated.device().imei()).isEqualTo("350000000000001");
         assertThat(updated.device().installationStatus()).isEqualTo("INSTALLED");
@@ -106,7 +115,7 @@ class UpdateVehicleUseCaseTest {
 
     private UpdateVehicleUseCase useCase() {
         Account account = new Account(ACCOUNT, Plan.FLEET, AccountStatus.ACTIVE, 8, paidGps);
-        return new UpdateVehicleUseCase(subject -> Optional.of(account), registry);
+        return new UpdateVehicleUseCase(subject -> Optional.of(account), registry, events::add);
     }
 
     private static NewVehicle vehicle(String plate, String imei) {

@@ -12,6 +12,7 @@ springBoot {
 extra["mongodb.version"] = "5.15.0"
 
 dependencies {
+    implementation(libs.aws.dynamodb)
     implementation(project(":libs:sentry-privacy"))
     implementation(project(":libs:web-security"))
     implementation("org.springframework.boot:spring-boot-starter-actuator")

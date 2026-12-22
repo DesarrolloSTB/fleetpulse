@@ -25,6 +25,8 @@ tags:
     description: Vehicles, live state, history, share links and SOS
   - name: Alerts
     description: No signal, speed and engine alerts of the vehicles
+  - name: Audit
+    description: Sensitive account actions
   - name: Account
     description: Subscription and users of the account
   - name: Trips
@@ -97,6 +99,8 @@ paths:
     $ref: paths/vehicles.yaml#/alerts
 
   # Account: subscription and users
+  /v1/audit-events:
+    $ref: paths/account.yaml#/auditEvents
   /v1/me:
     $ref: paths/account.yaml#/me
   /v1/account/subscription:

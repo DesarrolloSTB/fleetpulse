@@ -12,21 +12,27 @@ import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationReje
 import com.fleetpulse.coreapi.application.port.out.AccountPort;
 import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
 import com.fleetpulse.coreapi.domain.account.Account;
+import com.fleetpulse.coreapi.domain.audit.AuditEvent;
+import com.fleetpulse.coreapi.domain.audit.AuditEvent.Action;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /**
  * Updates an existing vehicle in the admin's account (FTW-192, PUT /v1/vehicles/{id}).
  */
 public class UpdateVehicleUseCase {
+    private final Consumer<AuditEvent> audit;
     private final AccountPort accounts;
     private final VehicleRegistryPort registry;
 
-    public UpdateVehicleUseCase(AccountPort accounts, VehicleRegistryPort registry) {
+    public UpdateVehicleUseCase(AccountPort accounts, VehicleRegistryPort registry,
+            Consumer<AuditEvent> audit) {
+        this.audit = audit;
         this.accounts = accounts;
         this.registry = registry;
     }
@@ -56,7 +62,9 @@ public class UpdateVehicleUseCase {
         if (Boolean.TRUE.equals(vehicle.watch()) && !"GT06".equals(vehicle.deviceType())) {
             throw new VehicleRegistrationRejected(WATCH_NEEDS_GPS);
         }
-        return registry.update(account.id(), vehicleId, vehicle);
+        VehicleSummary saved = registry.update(account.id(), vehicleId, vehicle);
+        audit.accept(AuditEvent.of(account.id(), subject, Action.VEHICLE_UPDATED, saved.id()));
+        return saved;
     }
 
     private boolean driverAndOwnerBelongTo(Account account, NewVehicle vehicle) {
