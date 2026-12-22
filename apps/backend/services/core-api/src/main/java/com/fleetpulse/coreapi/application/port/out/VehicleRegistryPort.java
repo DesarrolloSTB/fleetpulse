@@ -3,6 +3,7 @@ package com.fleetpulse.coreapi.application.port.out;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /** Stores and updates vehicles and answers the checks needed before saving one. */
@@ -25,6 +26,8 @@ public interface VehicleRegistryPort {
     boolean driverHasAnotherVehicle(UUID driverId, @Nullable UUID excludeVehicleId);
 
     boolean existsInAccount(UUID vehicleId, UUID accountId);
+
+    <T> T withLockedAccount(UUID accountId, Supplier<T> work);
 
     VehicleSummary save(UUID accountId, NewVehicle vehicle);
 

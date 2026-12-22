@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -128,6 +129,11 @@ class UpdateVehicleUseCaseTest {
     private static final class FakeRegistry implements VehicleRegistryPort {
         final Map<UUID, Stored> vehicles = new HashMap<>();
         final Set<UUID> gpsVehicles = new HashSet<>();
+
+        @Override
+        public <T> T withLockedAccount(UUID accountId, Supplier<T> work) {
+            return work.get();
+        }
 
         @Override
         public int countGpsByAccount(UUID accountId, UUID excludeVehicleId) {
