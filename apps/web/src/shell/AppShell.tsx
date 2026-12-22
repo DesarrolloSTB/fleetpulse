@@ -16,7 +16,7 @@ import userIcon from "../assets/user.svg";
 import sunIcon from "../assets/sun.svg";
 import moonIcon from "../assets/moon.svg";
 
-export type Page = "map" | "vehicles" | "users" | "account";
+export type Page = "map" | "vehicles" | "users" | "alerts" | "account";
 
 export interface MenuItem {
   /** Null: the entry is in the Figma menu but its screen comes with a later task, so it does nothing yet. */
@@ -31,14 +31,19 @@ const soon = (label: string, icon: string): MenuItem => ({ id: null, label, icon
 export function menuFor({ role, plan }: Me): [MenuItem & { id: Page }, ...MenuItem[]] {
   // The driver sees only the assigned vehicle (FTW-183); the other tabs of the Figma bottom bar come later.
   if (role === "DRIVER") {
-    const tabs = [soon("Tracking", radioIcon), soon("History", historyIcon), soon("Alerts", bellIcon), { id: "account", label: "Account", icon: userIcon } as const];
+    const tabs = [
+      soon("Tracking", radioIcon),
+      soon("History", historyIcon),
+      { id: "alerts", label: "Alerts", icon: bellIcon } as const,
+      { id: "account", label: "Account", icon: userIcon } as const,
+    ];
     return [{ id: "map", label: "My vehicle", icon: carIcon }, ...tabs];
   }
   const map = { id: "map", label: "Live map", icon: mapIcon } as const;
   // The owner sees only their vehicles: the API filters them too.
-  if (role === "VEHICLE_OWNER") return [map, { id: "vehicles", label: "My vehicles", icon: truckIcon }];
+  if (role === "VEHICLE_OWNER") return [map, { id: "vehicles", label: "My vehicles", icon: truckIcon }, { id: "alerts", label: "Alerts", icon: bellIcon }];
   const vehicles: MenuItem = { id: "vehicles", label: "Vehicles", icon: truckIcon };
-  const tail = [soon("Alerts", bellIcon), soon("Route history", historyIcon), soon("Subscription", cardIcon)];
+  const tail = [{ id: "alerts", label: "Alerts", icon: bellIcon } as const, soon("Route history", historyIcon), soon("Subscription", cardIcon)];
   if (plan === "PERSONAL") return [map, vehicles, ...tail];
   return [
     map,
