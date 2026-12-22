@@ -24,8 +24,8 @@ spring:
 # LLM provider (FTW-78). provider=openai builds an OpenAI-compatible chat model, so any
 # OpenAI-compatible endpoint works (OpenAI, vLLM, Ollama /v1, LM Studio, ...). provider=none
 # (default) runs without a key and /assistant/ask answers 503 ASSISTANT_UNAVAILABLE.
-# ASSISTANT_LLM_API_KEY is a secret: in QA/PROD it comes from AWS Secrets Manager
-# (LLM_API_KEY_NAME), never from a committed file.
+# ASSISTANT_LLM_API_KEY is a secret: in QA/PROD it comes from AWS Secrets Manager,
+# never from a committed file.
 assistant:
   llm:
     provider: ${ASSISTANT_LLM_PROVIDER:none}
