@@ -201,7 +201,7 @@ CREATE TABLE IF NOT EXISTS payment (
 -- 14. Knowledge Chunks for AI Assistant RAG (pgvector)
 CREATE TABLE IF NOT EXISTS knowledge_chunk (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    account_id UUID NOT NULL REFERENCES account (id) ON DELETE CASCADE,
+    account_id UUID REFERENCES account (id) ON DELETE CASCADE,
     source VARCHAR(255) NOT NULL,
     text TEXT NOT NULL,
     embedding VECTOR(1536) NOT NULL
@@ -222,3 +222,4 @@ CREATE INDEX IF NOT EXISTS idx_engine_request_vehicle ON engine_request (vehicle
 CREATE INDEX IF NOT EXISTS idx_vehicle_command_vehicle_created ON vehicle_command (vehicle_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_payment_account ON payment (account_id, paid_at DESC);
 CREATE INDEX IF NOT EXISTS idx_knowledge_chunk_account ON knowledge_chunk (account_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_knowledge_chunk_shared ON knowledge_chunk (source) WHERE account_id IS NULL;
