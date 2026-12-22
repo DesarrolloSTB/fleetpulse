@@ -4,11 +4,11 @@
 | --- | --- |
 | Jira | [FTW-80](https://brunosapedro123.atlassian.net/browse/FTW-80) (spec written in [FTW-69](https://brunosapedro123.atlassian.net/browse/FTW-69)) |
 | Owner | Esteban Narváez (Backend) |
-| Sprint | Sprint 4 |
+| Sprint | Sprint 5B |
 | Spec status | Draft |
 | Course requirement | #21 RAG and #25 Embeddings architecture (Confluence 1.3 Scope and technology checklist) |
 | Product requirement | US-17 Ask the AI assistant, criterion 2 (FR-17); NFR-07 account isolation |
-| Branch | `feature/FTW-80-rag-pgvector` |
+| Branch | `feature/FTW-80-rag` |
 
 ## 1. Context
 
@@ -158,3 +158,20 @@ Test case IDs from 8.1 covered by this task: TC-US17-02, TC-US17-05, TC-NFR07.
 - Jira: FTW-80, FTW-69, FTW-78, FTW-82
 - Confluence: 2.1 (US-17), 5.1, 8.1, 11.2 Spike, ADR-009
 - Pull request: <link when opened>
+
+## First part (Sprint 5B)
+
+Done in this branch, so the assistant has something to cite before the CMS part:
+
+- Four guides in `apps/backend/services/assistant/src/main/resources/knowledge/` (live map,
+  vehicles and users, sharing links, phone as GPS), shared by every account (`account_id` null).
+- They are indexed when the service starts and checked every hour. An advisory lock lets one replica
+  index at a time, and a text that did not change is not embedded again.
+- `POST /assistant/search` returns `source`, `snippet` and `score`; `/assistant/ask` adds
+  `sources`. The account comes from the token; a user without an account gets no results.
+- No embedding provider (`ASSISTANT_EMBEDDING_PROVIDER=none`, the default): search answers 503
+  and ask works without documents.
+
+Still pending: CMS policies, closed alerts and SOS events, reindex on publish, and the
+evaluation with 10 questions. Removing a heading from a guide does not delete its old chunk yet, and
+changing the embedding model needs an empty `knowledge_chunk` table first.

@@ -8,6 +8,16 @@
 
 const fleetDb = db.getSiblingDB("fleetpulse");
 
+// Points saved twice before FTW-194 would stop the unique index: keep one of each.
+let removed = 0;
+fleetDb.positions.aggregate([
+  { $group: { _id: { vehicleId: "$vehicleId", time: "$time" }, ids: { $push: "$_id" } } },
+  { $match: { "ids.1": { $exists: true } } }
+], { allowDiskUse: true }).forEach((point) => {
+  removed += fleetDb.positions.deleteMany({ _id: { $in: point.ids.slice(1) } }).deletedCount;
+});
+print(`Repeated points removed: ${removed}`);
+
 // One point per vehicle and capture time: a retried point must not duplicate the history
 fleetDb.positions.createIndex(
   { vehicleId: 1, time: 1 },

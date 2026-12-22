@@ -1,5 +1,7 @@
 package com.fleetpulse.assistant.domain.assistant;
 
-/** Answer of the fleet assistant and the conversation it belongs to. */
-public record AssistantAnswer(String answer, String conversationId) {
+import java.util.List;
+
+/** Answer of the fleet assistant and the sources used to make it. */
+public record AssistantAnswer(String answer, String conversationId, List<AnswerSource> sources) {
 }

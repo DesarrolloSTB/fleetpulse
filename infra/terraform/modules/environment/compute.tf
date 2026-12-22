@@ -85,7 +85,61 @@ resource "aws_lb_listener_rule" "forward" {
   }
 }
 
-# www.fleetpulse.systems -> fleetpulse.systems (301), at the ALB.
+# The Cloudflare of the course domain calls the ALB on port 80 (FTW-227): these hosts skip the
+# redirect to HTTPS, or the browser would loop.
+data "aws_lb_listener" "https" {
+  arn = var.https_listener_arn
+}
+
+data "aws_lb_listener" "http" {
+  load_balancer_arn = data.aws_lb_listener.https.load_balancer_arn
+  port              = 80
+}
+
+resource "aws_lb_listener_rule" "http_forward" {
+  count = length(var.http_hostnames) > 0 ? 1 : 0
+
+  listener_arn = data.aws_lb_listener.http.arn
+  priority     = var.listener_priority
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.this.arn
+  }
+
+  condition {
+    host_header {
+      values = var.http_hostnames
+    }
+  }
+}
+
+# Installed apps and trackers keep calling the previous host: its API and login are not redirected.
+resource "aws_lb_listener_rule" "api_forward" {
+  count = length(var.api_hostnames) > 0 ? 1 : 0
+
+  listener_arn = var.https_listener_arn
+  priority     = var.listener_priority - 1
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.this.arn
+  }
+
+  condition {
+    host_header {
+      values = var.api_hostnames
+    }
+  }
+
+  condition {
+    path_pattern {
+      values = ["/api/*", "/auth/*", "/ws*", "/actuator/health"]
+    }
+  }
+}
+
+# Pages of the other hosts -> hostnames[0], at the ALB. 302: browsers must not remember it after a rollback.
 resource "aws_lb_listener_rule" "redirect" {
   count = length(var.redirect_hostnames) > 0 ? 1 : 0
 
@@ -99,7 +153,7 @@ resource "aws_lb_listener_rule" "redirect" {
       host        = var.hostnames[0]
       port        = "443"
       protocol    = "HTTPS"
-      status_code = "HTTP_301"
+      status_code = "HTTP_302"
     }
   }
 
@@ -223,6 +277,7 @@ resource "aws_autoscaling_group" "replicas" {
   depends_on = [
     aws_ssm_parameter.plain,
     aws_ssm_parameter.secret,
+    aws_ssm_parameter.automation,
     aws_ssm_parameter.mongodb_uri,
     aws_ssm_parameter.dockerhub_username,
     aws_ssm_parameter.dockerhub_token,

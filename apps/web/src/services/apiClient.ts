@@ -13,6 +13,8 @@ export class ApiError extends Error {
   }
 }
 
+const READ_TIMEOUT_MILLIS = 10_000;
+
 let baseUrl = "";
 
 /** Called once at startup with the runtime config. */
@@ -52,6 +54,8 @@ async function request<T>(method: string, path: string, accessToken: string, bod
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   const init: RequestInit = { headers };
   if (method !== "GET") init.method = method;
+  // On a phone network a read can stay without an answer forever: give up, so the screen offers "Try again" (FTW-230).
+  else init.signal = AbortSignal.timeout(READ_TIMEOUT_MILLIS);
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(body);

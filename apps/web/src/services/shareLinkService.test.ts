@@ -36,6 +36,7 @@ describe("shareLinkService", () => {
     await expect(fetchShareLinks("t", "v1")).resolves.toEqual([link]);
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8081/api/v1/vehicles/v1/share-links", {
       headers: { Accept: "application/json", Authorization: "Bearer t" },
+      signal: expect.any(AbortSignal),
     });
   });
 
