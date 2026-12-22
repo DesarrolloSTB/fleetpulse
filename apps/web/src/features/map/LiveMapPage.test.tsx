@@ -53,6 +53,7 @@ function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
         canShareLinks
         accessToken="t"
         query={query}
+        onNavigate={vi.fn()}
         onRetry={vi.fn()}
         onSignIn={vi.fn()}
       />

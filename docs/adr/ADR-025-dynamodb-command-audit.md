@@ -19,3 +19,7 @@ Append-only immutability is enforced by design via conditional `PutItem` with `a
 ## Consequences
 - **Good:** Satisfies course requirement 1.3 #11 with four independent databases (PostgreSQL + pgvector, MongoDB, Redis, DynamoDB), provides append-only tamper-evident command auditing with PITR and Multi-AZ out of the box, and keeps operational tables in PostgreSQL focused on current state.
 - **Bad:** Operational command state lives in PostgreSQL while audit history lives in DynamoDB (`5.4`); `core-api` adds AWS SDK v2 for DynamoDB; local development runs `amazon/dynamodb-local` in `infra/compose.yaml`.
+
+## Update on 2026-12-21
+
+Engine and door commands will never be built. The existing table and index now store sensitive user, vehicle and share link actions after PostgreSQL commits. FTW-96 defines the event fields and account view.

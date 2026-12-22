@@ -24,6 +24,7 @@ import com.fleetpulse.coreapi.application.usecase.SignupUseCase;
 import com.fleetpulse.coreapi.application.usecase.UnlinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.UpdateVehicleUseCase;
 import java.time.Clock;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -50,19 +51,21 @@ class VehicleConfiguration {
     }
 
     @Bean
-    RegisterVehicleUseCase registerVehicleUseCase(AccountPort accounts, VehicleRegistryPort registry) {
-        return new RegisterVehicleUseCase(accounts, registry);
+    RegisterVehicleUseCase registerVehicleUseCase(AccountPort accounts, VehicleRegistryPort registry,
+            ApplicationEventPublisher events) {
+        return new RegisterVehicleUseCase(accounts, registry, events::publishEvent);
     }
 
     @Bean
-    UpdateVehicleUseCase updateVehicleUseCase(AccountPort accounts, VehicleRegistryPort registry) {
-        return new UpdateVehicleUseCase(accounts, registry);
+    UpdateVehicleUseCase updateVehicleUseCase(AccountPort accounts, VehicleRegistryPort registry,
+            ApplicationEventPublisher events) {
+        return new UpdateVehicleUseCase(accounts, registry, events::publishEvent);
     }
 
     @Bean
     ManageUsersUseCase manageUsersUseCase(AccountPort accounts, IdentityProviderPort identity,
-                                          UserDirectoryPort directory) {
-        return new ManageUsersUseCase(accounts, identity, directory);
+                                          UserDirectoryPort directory, ApplicationEventPublisher events) {
+        return new ManageUsersUseCase(accounts, identity, directory, events::publishEvent);
     }
 
     @Bean
