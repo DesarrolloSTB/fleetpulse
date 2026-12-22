@@ -25,6 +25,8 @@ final class VehicleMapper {
                 vehicle.model(), toDevice(vehicle.device()))
                 .id(vehicle.id())
                 .driverId(vehicle.driverId())
+                .driverName(vehicle.driverName())
+                .driverPhone(vehicle.driverPhone())
                 .ownerId(vehicle.ownerId())
                 .watch(vehicle.watch())
                 .speedLimit(vehicle.speedLimit())

@@ -76,11 +76,11 @@ class VehicleRegistrationTests {
     @Test
     void adminRegistersAVehicleWithoutImeiAsPendingThenAddsImeiViaPutToBecomeInstalled() throws Exception {
         String createdJson = postAs("admin-a", "ACCOUNT_ADMIN",
-                vehicle("PBA-1234", "TRUCK", null, "GT06", fixtures.driverA.toString()))
+                vehicle("PBA-1234", "TRUCK", null, "GT06", null))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.plate").value("PBA-1234"))
                 .andExpect(jsonPath("$.type").value("TRUCK"))
-                .andExpect(jsonPath("$.driverId").value(fixtures.driverA.toString()))
+                .andExpect(jsonPath("$.driverId").doesNotExist())
                 .andExpect(jsonPath("$.watch").value(false))
                 .andExpect(jsonPath("$.speedLimit").value(70))
                 .andExpect(jsonPath("$.device.installationStatus").value("PENDING"))
@@ -93,7 +93,7 @@ class VehicleRegistrationTests {
                 .andExpect(jsonPath("$[?(@.plate == 'PBA-1234')].device.installationStatus").value("PENDING"));
 
         putAs("admin-a", "ACCOUNT_ADMIN", UUID.fromString(id),
-                vehicle("PBA-1234", "CAR", "350000000000099", "GT06", fixtures.driverA.toString()))
+                vehicle("PBA-1234", "CAR", "350000000000099", "GT06", null))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.type").value("CAR"))
                 .andExpect(jsonPath("$.device.imei").value("350000000000099"))
@@ -149,6 +149,23 @@ class VehicleRegistrationTests {
                 fixtures.driverA.toString()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("UNKNOWN_USER"));
+    }
+
+    @Test
+    void driverWithAVehicleCannotGetAnotherButKeepsTheirOwn() throws Exception {
+        String driver = fixtures.driverA.toString();
+        jdbc.sql("UPDATE vehicle SET driver_id = NULL WHERE id = ?").param(fixtures.vehicleA3).update();
+        postAs("admin-a", "ACCOUNT_ADMIN", vehicle("PBA-1234", "TRUCK", "350000000000099", "GT06", driver))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("ONE_VEHICLE_PER_DRIVER"));
+        putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleA2,
+                vehicle("A-002", "CAR", "350000000000002", "GT06", driver))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("ONE_VEHICLE_PER_DRIVER"));
+        putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleA1,
+                vehicle("A-001", "PICKUP", "350000000000001", "PHONE", driver))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.driverId").value(driver));
     }
 
     @Test

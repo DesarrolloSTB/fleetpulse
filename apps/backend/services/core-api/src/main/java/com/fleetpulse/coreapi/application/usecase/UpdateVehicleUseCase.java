@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.application.usecase;
 
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.IMEI_TAKEN;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.NO_ACCOUNT;
+import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.ONE_VEHICLE_PER_DRIVER;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.PLATE_TAKEN;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.UNKNOWN_USER;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.VEHICLE_NOT_FOUND;
@@ -42,6 +43,9 @@ public class UpdateVehicleUseCase {
         }
         if (!driverAndOwnerBelongTo(account, vehicle)) {
             throw new VehicleRegistrationRejected(UNKNOWN_USER);
+        }
+        if (vehicle.driverId() != null && registry.driverHasAnotherVehicle(vehicle.driverId(), vehicleId)) {
+            throw new VehicleRegistrationRejected(ONE_VEHICLE_PER_DRIVER);
         }
         if (registry.plateExistsInAccountExcluding(account.id(), vehicle.plate(), vehicleId)) {
             throw new VehicleRegistrationRejected(PLATE_TAKEN);

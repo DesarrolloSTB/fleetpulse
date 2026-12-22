@@ -51,8 +51,8 @@ public class JdbcSignupAdapter implements SignupPort {
                 .update();
         jdbc.sql("""
                 INSERT INTO user_profile (id, account_id, keycloak_id, role, name, email,
-                                          can_stop_engine, can_share_links)
-                VALUES (:id, :accountId, :keycloakId, 'ACCOUNT_ADMIN', :name, :email, FALSE, TRUE)
+                                          is_main_admin, can_stop_engine, can_share_links)
+                VALUES (:id, :accountId, :keycloakId, 'ACCOUNT_ADMIN', :name, :email, TRUE, FALSE, TRUE)
                 """)
                 .param("id", userId)
                 .param("accountId", accountId)

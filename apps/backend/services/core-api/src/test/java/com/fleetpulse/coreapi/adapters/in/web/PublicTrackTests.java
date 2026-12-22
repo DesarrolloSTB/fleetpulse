@@ -75,6 +75,8 @@ class PublicTrackTests {
                 .andExpect(jsonPath("$.live.status").value("TRACKING_STOPPED"))
                 .andExpect(jsonPath("$.live.online").value(false))
                 .andExpect(jsonPath("$.live.speed").doesNotExist())
+                .andExpect(jsonPath("$.driverName").doesNotExist())
+                .andExpect(jsonPath("$.driverPhone").doesNotExist())
                 .andExpect(header().string("Cache-Control", "no-store"));
     }
 

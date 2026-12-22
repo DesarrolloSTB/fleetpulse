@@ -65,7 +65,8 @@ class JdbcVehicleCatalogAdapterPostgresTests {
         VehicleSummary first = adapter.findVisibleTo("admin-a").getFirst();
 
         assertThat(first).isEqualTo(new VehicleSummary(
-                fixtures.vehicleA1, "A-001", VehicleType.PICKUP, "Hilux", fixtures.driverA, fixtures.ownerA,
+                fixtures.vehicleA1, "A-001", VehicleType.PICKUP, "Hilux", fixtures.driverA,
+                "driver-a", "+593991112222", fixtures.ownerA,
                 new GpsDeviceInfo("350000000000001", "PHONE", "INSTALLED")));
     }
 

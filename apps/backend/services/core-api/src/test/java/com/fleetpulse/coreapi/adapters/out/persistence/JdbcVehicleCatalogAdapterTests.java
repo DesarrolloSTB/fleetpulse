@@ -3,6 +3,7 @@ package com.fleetpulse.coreapi.adapters.out.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,7 +27,7 @@ public class JdbcVehicleCatalogAdapterTests {
     }
 
     public static void seedVehicles(JdbcClient jdbc) {
-        jdbc.sql("CREATE TABLE user_profile (id UUID, account_id INT, keycloak_id VARCHAR, role VARCHAR)").update();
+        jdbc.sql("CREATE TABLE user_profile (id UUID, account_id INT, keycloak_id VARCHAR, role VARCHAR, name VARCHAR, phone VARCHAR)").update();
         jdbc.sql("""
                 CREATE TABLE vehicle (id UUID, account_id INT, plate VARCHAR, type VARCHAR, model VARCHAR,
                                       driver_id UUID, owner_id UUID,
@@ -40,9 +41,9 @@ public class JdbcVehicleCatalogAdapterTests {
         UUID admin = UUID.randomUUID();
         UUID driver = UUID.randomUUID();
         UUID owner = UUID.randomUUID();
-        insertProfile(jdbc, admin, "admin-a", "ACCOUNT_ADMIN");
-        insertProfile(jdbc, driver, "driver-a", "DRIVER");
-        insertProfile(jdbc, owner, "owner-a", "VEHICLE_OWNER");
+        insertProfile(jdbc, admin, "admin-a", "ACCOUNT_ADMIN", "Admin", null);
+        insertProfile(jdbc, driver, "driver-a", "DRIVER", "Carlos", "+593991112222");
+        insertProfile(jdbc, owner, "owner-a", "VEHICLE_OWNER", "Owner", null);
         insertVehicle(jdbc, 1, "A-001", driver, owner);
         insertVehicle(jdbc, 1, "A-002", null, null);
         insertVehicle(jdbc, 2, "B-001", driver, owner);
@@ -63,8 +64,19 @@ public class JdbcVehicleCatalogAdapterTests {
     void driverAndOwnerOnlySeeAssignedVehiclesInTheirAccount() {
         assertThat(adapter.findVisibleTo("driver-a")).extracting(VehicleSummary::plate)
                 .containsExactly("A-001");
-        assertThat(adapter.findVisibleTo("owner-a")).extracting(VehicleSummary::plate)
-                .containsExactly("A-001");
+        List<VehicleSummary> ownerVehicles = adapter.findVisibleTo("owner-a");
+        assertThat(ownerVehicles).extracting(VehicleSummary::plate).containsExactly("A-001");
+        assertThat(ownerVehicles.getFirst().driverName()).isEqualTo("Carlos");
+        assertThat(ownerVehicles.getFirst().driverPhone()).isEqualTo("+593991112222");
+    }
+
+    @Test
+    void adminSeesDriverNameAndPhoneOnAssignedVehicles() {
+        List<VehicleSummary> vehicles = adapter.findVisibleTo("admin-a");
+        assertThat(vehicles.get(0).driverName()).isEqualTo("Carlos");
+        assertThat(vehicles.get(0).driverPhone()).isEqualTo("+593991112222");
+        assertThat(vehicles.get(1).driverName()).isNull();
+        assertThat(vehicles.get(1).driverPhone()).isNull();
     }
 
     @Test
@@ -85,9 +97,9 @@ public class JdbcVehicleCatalogAdapterTests {
         assertThat(adapter.findVisibleById("driver-a", UUID.randomUUID())).isEmpty();
     }
 
-    private static void insertProfile(JdbcClient jdbc, UUID id, String subject, String role) {
-        jdbc.sql("INSERT INTO user_profile VALUES (?, 1, ?, ?)")
-                .param(id).param(subject).param(role).update();
+    private static void insertProfile(JdbcClient jdbc, UUID id, String subject, String role, String name, String phone) {
+        jdbc.sql("INSERT INTO user_profile VALUES (?, 1, ?, ?, ?, ?)")
+                .param(id).param(subject).param(role).param(name).param(phone).update();
     }
 
     private static void insertVehicle(JdbcClient jdbc, int account, String plate, UUID driver, UUID owner) {

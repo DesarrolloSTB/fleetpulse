@@ -45,7 +45,7 @@ users:
   get:
     tags: [Account]
     operationId: listUsers
-    summary: Drivers and vehicle owners of the account
+    summary: Users of the account (admins, vehicle owners and drivers)
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '200':

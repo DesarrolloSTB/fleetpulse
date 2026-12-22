@@ -1,6 +1,7 @@
 package com.fleetpulse.coreapi.adapters.out.persistence;
 
 import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
+import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
@@ -61,6 +62,29 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
     }
 
     @Override
+    public boolean driverHasAnotherVehicle(UUID driverId, @Nullable UUID excludeVehicleId) {
+        if (excludeVehicleId == null) {
+            return jdbc.sql("SELECT COUNT(*) FROM vehicle WHERE driver_id = :driverId")
+                    .param("driverId", driverId).query(Integer.class).single() > 0;
+        }
+        return jdbc.sql("SELECT COUNT(*) FROM vehicle WHERE driver_id = :driverId AND id <> :excludeVehicleId")
+                .param("driverId", driverId).param("excludeVehicleId", excludeVehicleId)
+                .query(Integer.class).single() > 0;
+    }
+
+    private void lockAndEnsureSingleVehicle(@Nullable UUID driverId, @Nullable UUID excludeVehicleId) {
+        if (driverId == null) {
+            return;
+        }
+        // Serialize concurrent vehicle saves/updates for the same driver without breaking existing multi-vehicle rows.
+        jdbc.sql("SELECT id FROM user_profile WHERE id = :driverId FOR UPDATE")
+                .param("driverId", driverId).query(UUID.class).optional();
+        if (driverHasAnotherVehicle(driverId, excludeVehicleId)) {
+            throw new VehicleRegistrationRejected(VehicleRegistrationRejected.Reason.ONE_VEHICLE_PER_DRIVER);
+        }
+    }
+
+    @Override
     public boolean existsInAccount(UUID vehicleId, UUID accountId) {
         return jdbc.sql("SELECT COUNT(*) FROM vehicle WHERE id = :vehicleId AND account_id = :accountId")
                 .param("vehicleId", vehicleId).param("accountId", accountId).query(Integer.class).single() > 0;
@@ -70,6 +94,7 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
     @Override
     @Transactional
     public VehicleSummary save(UUID accountId, NewVehicle vehicle) {
+        lockAndEnsureSingleVehicle(vehicle.driverId(), null);
         UUID id = UUID.randomUUID();
         jdbc.sql("""
                 INSERT INTO vehicle (id, account_id, driver_id, owner_id, plate, type, model, engine_state, doors_state)
@@ -93,6 +118,7 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
     @Override
     @Transactional
     public VehicleSummary update(UUID accountId, UUID vehicleId, NewVehicle vehicle) {
+        lockAndEnsureSingleVehicle(vehicle.driverId(), vehicleId);
         var settings = jdbc.sql("""
                 UPDATE vehicle
                 SET driver_id = :driverId, owner_id = :ownerId, plate = :plate, type = :type, model = :model,

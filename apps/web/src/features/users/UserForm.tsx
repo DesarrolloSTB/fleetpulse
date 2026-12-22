@@ -19,6 +19,12 @@ function errorMessage(error: unknown): string {
   switch (error instanceof ApiError ? error.code : undefined) {
     case "EMAIL_TAKEN":
       return "This email is already used.";
+    case "PHONE_REQUIRED":
+      return "Phone is required for a driver.";
+    case "ONE_VEHICLE_PER_DRIVER":
+      return "A driver can have only one vehicle at a time.";
+    case "MAIN_ADMIN_PROTECTED":
+      return "Only the main admin can modify this user.";
     case "UNKNOWN_VEHICLE":
       return "A vehicle is not in this account.";
     default:
@@ -69,12 +75,14 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    const phone = String(form.get("phone") ?? "").trim();
     save.mutate({
       name: String(form.get("name")).trim(),
       email: String(form.get("email")).trim(),
       role,
+      phone: phone || null,
       canShareLinks: user?.canShareLinks ?? false,
-      vehicleIds: form.getAll("vehicleIds").map(String).filter(Boolean),
+      vehicleIds: role === "ACCOUNT_ADMIN" ? [] : form.getAll("vehicleIds").map(String).filter(Boolean),
     });
   }
 
@@ -92,29 +100,36 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
         <input name="email" type="email" required maxLength={255} defaultValue={user?.email} />
       </label>
       <label>
+        Phone
+        <input name="phone" type="tel" maxLength={30} required={role === "DRIVER"} defaultValue={user?.phone ?? ""} />
+      </label>
+      <label>
         Role
         <select value={role} disabled={user !== undefined} onChange={(event) => setRole(event.target.value as Role)}>
+          {user?.role === "ACCOUNT_ADMIN" && <option value="ACCOUNT_ADMIN">Account admin</option>}
           <option value="DRIVER">Driver</option>
           <option value="VEHICLE_OWNER">Vehicle owner</option>
         </select>
         {user && <small>The role cannot change after the user is created.</small>}
       </label>
-      {/* A driver has one vehicle, a vehicle owner can have several (US-03 #5). */}
-      <label key={role}>
-        {role === "DRIVER" ? "Assigned vehicle" : "Vehicles"}
-        <select
-          name="vehicleIds"
-          multiple={role === "VEHICLE_OWNER"}
-          defaultValue={role === "DRIVER" ? (user?.vehicleIds?.[0] ?? "") : (user?.vehicleIds ?? [])}
-        >
-          {role === "DRIVER" && <option value="">No vehicle</option>}
-          {vehicles.map(({ id, plate }) => (
-            <option key={id} value={id}>
-              {plate}
-            </option>
-          ))}
-        </select>
-      </label>
+      {role !== "ACCOUNT_ADMIN" && (
+        /* A driver has one vehicle, a vehicle owner can have several (US-03 #5). */
+        <label key={role}>
+          {role === "DRIVER" ? "Assigned vehicle" : "Vehicles"}
+          <select
+            name="vehicleIds"
+            multiple={role === "VEHICLE_OWNER"}
+            defaultValue={role === "DRIVER" ? (user?.vehicleIds?.[0] ?? "") : (user?.vehicleIds ?? [])}
+          >
+            {role === "DRIVER" && <option value="">No vehicle</option>}
+            {vehicles.map(({ id, plate }) => (
+              <option key={id} value={id}>
+                {plate}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {user && (
         <Button type="button" variant="secondary" disabled={reset.isPending} onClick={() => reset.mutate()}>
           Reset password

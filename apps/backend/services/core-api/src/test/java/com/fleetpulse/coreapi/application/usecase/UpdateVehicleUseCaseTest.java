@@ -37,9 +37,9 @@ class UpdateVehicleUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        registry.vehicles.put(VEHICLE_1, new Stored(ACCOUNT, "A-001", null));
-        registry.vehicles.put(VEHICLE_2, new Stored(ACCOUNT, "A-002", "350000000000002"));
-        registry.vehicles.put(OTHER_VEHICLE, new Stored(OTHER_ACCOUNT, "B-001", "350000000000003"));
+        registry.vehicles.put(VEHICLE_1, new Stored(ACCOUNT, "A-001", null, OWN_USER));
+        registry.vehicles.put(VEHICLE_2, new Stored(ACCOUNT, "A-002", "350000000000002", null));
+        registry.vehicles.put(OTHER_VEHICLE, new Stored(OTHER_ACCOUNT, "B-001", "350000000000003", null));
     }
 
     @Test
@@ -83,6 +83,17 @@ class UpdateVehicleUseCaseTest {
         assertThat(updated.plate()).isEqualTo("B-001");
     }
 
+    @Test
+    void rejectsAssigningDriverWhoAlreadyHasAnotherVehicleWhileKeepingSameDriverAllowed() {
+        assertThat(useCase().update("admin", VEHICLE_1,
+                new NewVehicle("A-001", VehicleType.TRUCK, "Hino", OWN_USER, null, "111", "GT06"))
+                .driverId()).isEqualTo(OWN_USER);
+
+        assertRejected(VEHICLE_2,
+                new NewVehicle("A-002", VehicleType.TRUCK, "Hino", OWN_USER, null, "350000000000002", "GT06"),
+                Reason.ONE_VEHICLE_PER_DRIVER);
+    }
+
     private void assertRejected(UUID vehicleId, NewVehicle input, Reason reason) {
         assertThatThrownBy(() -> useCase().update("admin", vehicleId, input))
                 .isInstanceOfSatisfying(VehicleRegistrationRejected.class,
@@ -98,7 +109,7 @@ class UpdateVehicleUseCaseTest {
         return new NewVehicle(plate, VehicleType.TRUCK, "Hino", null, null, imei, "GT06");
     }
 
-    private record Stored(UUID accountId, String plate, String imei) {
+    private record Stored(UUID accountId, String plate, String imei, UUID driverId) {
     }
 
     private static final class FakeRegistry implements VehicleRegistryPort {
@@ -140,6 +151,12 @@ class UpdateVehicleUseCaseTest {
         }
 
         @Override
+        public boolean driverHasAnotherVehicle(UUID driverId, UUID excludeVehicleId) {
+            return vehicles.entrySet().stream()
+                    .anyMatch(e -> !e.getKey().equals(excludeVehicleId) && driverId.equals(e.getValue().driverId()));
+        }
+
+        @Override
         public boolean existsInAccount(UUID vehicleId, UUID accountId) {
             Stored s = vehicles.get(vehicleId);
             return s != null && s.accountId().equals(accountId);
@@ -152,7 +169,7 @@ class UpdateVehicleUseCaseTest {
 
         @Override
         public VehicleSummary update(UUID accountId, UUID vehicleId, NewVehicle v) {
-            vehicles.put(vehicleId, new Stored(accountId, v.plate(), v.imei()));
+            vehicles.put(vehicleId, new Stored(accountId, v.plate(), v.imei(), v.driverId()));
             return new VehicleSummary(vehicleId, v.plate(), v.type(), v.model(), v.driverId(), v.ownerId(),
                     new GpsDeviceInfo(v.imei(), v.deviceType(), v.installationStatus()));
         }

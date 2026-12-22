@@ -76,6 +76,9 @@ class SignupControllerTests {
 
         String status = jdbc.sql("SELECT status FROM account").query(String.class).single();
         assertThat(status).isEqualTo("PENDING_PAYMENT");
+        Boolean mainAdmin = jdbc.sql("SELECT is_main_admin FROM user_profile WHERE keycloak_id = 'kc-new-admin'")
+                .query(Boolean.class).single();
+        assertThat(mainAdmin).isTrue();
 
         when(decoder.decode("ana-token")).thenReturn(Jwt.withTokenValue("ana-token").header("alg", "RS256")
                 .subject("kc-new-admin").claim("realm_access", Map.of("roles", List.of("ACCOUNT_ADMIN"))).build());
@@ -100,7 +103,7 @@ class SignupControllerTests {
         UUID accountId = UUID.randomUUID();
         jdbc.sql("INSERT INTO account (id, name, plan, status, gps_vehicles, phone_vehicles) VALUES (?, 'A', 'FLEET', 'ACTIVE', 1, 0)")
                 .param(accountId).update();
-        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'kc-1', 'ACCOUNT_ADMIN', 'Existing', 'ana@transandes.test', FALSE, TRUE)")
+        jdbc.sql("INSERT INTO user_profile (id, account_id, keycloak_id, role, name, email, is_main_admin, can_stop_engine, can_share_links) VALUES (?, ?, 'kc-1', 'ACCOUNT_ADMIN', 'Existing', 'ana@transandes.test', TRUE, FALSE, TRUE)")
                 .params(UUID.randomUUID(), accountId).update();
 
         String body = """

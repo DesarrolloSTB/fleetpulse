@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.application.usecase;
 
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.IMEI_TAKEN;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.NO_ACCOUNT;
+import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.ONE_VEHICLE_PER_DRIVER;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.PLAN_LIMIT_REACHED;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.PLATE_TAKEN;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.UNKNOWN_USER;
@@ -41,6 +42,9 @@ public class RegisterVehicleUseCase {
         Plan plan = account.plan();
         if (!driverAndOwnerBelongTo(account, vehicle)) {
             throw new VehicleRegistrationRejected(UNKNOWN_USER);
+        }
+        if (vehicle.driverId() != null && registry.driverHasAnotherVehicle(vehicle.driverId(), null)) {
+            throw new VehicleRegistrationRejected(ONE_VEHICLE_PER_DRIVER);
         }
         if (!plan.allowsAnotherVehicle(registry.countByAccount(account.id()))) {
             throw new VehicleRegistrationRejected(PLAN_LIMIT_REACHED,
