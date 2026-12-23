@@ -76,8 +76,9 @@ There are no AWS credentials in CI. Every replica runs
 2. rebuilds `/opt/fleetpulse/.env` from every SSM parameter under
    `/fleetpulse/<env>/env/` (the parameter name is the variable name);
 3. logs in to Docker Hub with `/fleetpulse/<env>/dockerhub/{USERNAME,TOKEN}` only when a token is set (the repositories are public);
-4. on first run, creates the `keycloak` database and applies
-   `infra/db/postgres/schema.sql` on RDS (idempotent);
+4. on first run, and when `infra/db/postgres/` changes, creates the missing databases on
+   RDS, runs every `upgrade-*.sql` in name order if the database has data, and then
+   `schema.sql`. Every file must be safe to run more than once;
 5. `docker compose pull` and `up -d` with `compose.<env>.yaml` + `compose.aws.yaml`;
 6. takes the Elastic IP of the GPS trackers when no other replica has it.
 
