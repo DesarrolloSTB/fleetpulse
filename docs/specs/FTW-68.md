@@ -26,11 +26,12 @@ signature. Delivery is at least once; consumers use the event `id` for deduplica
 | `AlertOpened` | An alert row is inserted | `alertId`, `vehicleId`, `plate`, `type`, `value`, `startedAt`, `closedAt` |
 | `AlertClosed` | An open alert row is closed | `alertId`, `vehicleId`, `plate`, `type`, `value`, `startedAt`, `closedAt` |
 | `AccountSignedUp` | An account is created | `accountId`, `plan` |
+| `DailyReportReady` | The daily report of a Business account is ready (FTW-118) | `reportDate`, `recipients`, `subject`, `text` |
 | `SosEscalated` | An unattended open SOS on a FLEET or BUSINESS account is still unattended after 5 minutes (and no older than 24 hours) | `alertId`, `vehicleId`, `plate`, `raisedAt`, `position` (may be null), `recipients` |
 
-No person name, password or token is included. `SosEscalated` is the only event with emails:
-`recipients` is the JSON array of distinct `ACCOUNT_ADMIN` emails of the account plus the vehicle
-owner's email, because n8n cannot read the database. `accountId` is also present at the event
+No person name, password or token is included. Only `SosEscalated` and
+`DailyReportReady` have emails, because n8n cannot read the database: `recipients` is the JSON array
+of distinct `ACCOUNT_ADMIN` emails of the account, plus the email of the vehicle owner in an SOS. `accountId` is also present at the event
 envelope level. The event data is written only by the statement that changes the alert or SOS row.
 
 ## 4. Delivery
