@@ -123,10 +123,13 @@ fleetpulse:
   ratelimit:
     window-seconds: 60
     default-rate: 20
+    # Trusted proxies in front of the gateway that append to X-Forwarded-For (FTW-50 audit fix).
+    trusted-hops: ${GATEWAY_TRUSTED_HOPS:1}
     routes:
       signup: 5
       payments-webhook: 120
-      track: 5
+      # The customer page polls every 5 s (12/min, FTW-62); 60 leaves room for 5 people per IP.
+      track: 60
       track-root: 5
       osmand: 60
       osmand-sub: 60

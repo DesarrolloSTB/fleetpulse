@@ -36,7 +36,7 @@ in 10.5 and 7.2). FTW-60 and FTW-44 depend on it.
 | --- | --- |
 | Routes | `/api/public/track/**`, `/api/osmand/**`, `/api/**`, `/graphql/**`, `/ws/**` → `core-api` (`CORE_API_URI`); `/assistant/**` → `assistant` (`ASSISTANT_URI`) |
 | Authentication | JWT from Keycloak (`KEYCLOAK_ISSUER_URI`); missing or invalid token → **401**, the request never reaches the backend; public paths: `/actuator/health`, `/actuator/info`, `/healthz`, `/api/public/**`, `/api/osmand/**`, `/api/positions` and `OPTIONS` |
-| Rate limit | Redis key `ratelimit:{scope}:{key}:{window}` (Confluence 5.3); key by IMEI, then user, then IP; limits per route (`track` 5/min, `osmand` 1/min, `api` 60/min, `graphql` 30/min, `assistant` 30/min); over the limit → **429** with `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `Retry-After`; fail-open if Redis is down |
+| Rate limit | Redis key `ratelimit:{scope}:{key}:{window}` (Confluence 5.3); key by IMEI, then user, then IP; limits per route (`track` 60/min, `osmand` 1/min, `api` 60/min, `graphql` 30/min, `assistant` 30/min); over the limit → **429** with `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `Retry-After`; fail-open if Redis is down |
 | Headers | CSP, HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`; `Server` removed; `X-Request-Id` generated or propagated |
 | Configuration | `backend/api-gateway/src/main/resources/application.yml` (prefix `spring.cloud.gateway.server.webflux.*`), variables in `.env.example` |
 | Deployment | Service `api-gateway` in `infra/compose.yaml`, `compose.qa.yaml` and `compose.prod.yaml`; Caddy sends `/api/*` and `/ws/*` to `api-gateway:8080` |

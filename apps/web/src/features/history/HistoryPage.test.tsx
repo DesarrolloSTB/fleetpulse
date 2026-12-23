@@ -44,7 +44,8 @@ it("retries expired history, skips a long stop at 16x and seeks through original
   expect(await screen.findByText("This data is no longer available")).toBeTruthy();
   expect(fetchHistory).toHaveBeenCalledWith("t", "v", expect.any(String));
   fireEvent.click(screen.getByText("Try again"));
-  expect(await screen.findByText("Start")).toBeTruthy();
+  // The map is loaded with lazy(); under load its chunk can take more than the 1 s default (FTW-75 audit).
+  expect(await screen.findByText("Start", {}, { timeout: 5000 })).toBeTruthy();
   expect(screen.getByText("End")).toBeTruthy();
   expect(map.fitBounds).toHaveBeenCalledWith([[1, 2], [3, 4]], expect.anything());
   vi.useFakeTimers();

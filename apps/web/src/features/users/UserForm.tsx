@@ -44,6 +44,8 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
       user?.id ? updateUser(accessToken, user.id, input) : createUser(accessToken, input),
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: ["users"] });
+      // Saving can move a vehicle to this user, so the vehicle list must refresh too (FTW-177 audit).
+      await queryClient.invalidateQueries({ queryKey: ["vehicles"] });
       if (saved.temporaryPassword) setPassword(saved.temporaryPassword);
       else onClose();
     },
