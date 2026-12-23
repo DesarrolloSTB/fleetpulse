@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Jira | [FTW-93](https://brunosapedro123.atlassian.net/browse/FTW-93) |
-| Spec status | Draft |
+| Spec status | Accepted |
 | Product requirement | WebAssembly vs JavaScript benchmark |
 
 ## 1. Context
@@ -69,7 +69,35 @@ pnpm --filter @fleetpulse/wasm run check-types
 
 ## 6. Results
 
-Pending: filled after the real run
+Measured on 2026-12-23 on a laptop (Intel Core i5-1035G1, Fedora 44). Second of two runs; both gave similar numbers. Not measured in QA yet: the route history screen is not deployed there.
+
+Chromium 159 (headless):
+
+| Points | Operation | JS median (ms) | JS p95 (ms) | WASM median (ms) | WASM p95 (ms) | JS/WASM |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1000 | simplify_route | 0.194 | 0.203 | 0.140 | 0.150 | 1.38 |
+| 1000 | distance_to_route | 0.038 | 0.044 | 0.026 | 0.030 | 1.46 |
+| 10000 | simplify_route | 1.850 | 1.990 | 1.340 | 1.430 | 1.38 |
+| 10000 | distance_to_route | 0.330 | 0.370 | 0.240 | 0.260 | 1.37 |
+| 100000 | simplify_route | 18.600 | 19.500 | 13.200 | 14.000 | 1.41 |
+| 100000 | distance_to_route | 3.200 | 3.500 | 2.500 | 2.900 | 1.28 |
+
+Node 24.22.1:
+
+| Points | Operation | JS median (ms) | JS p95 (ms) | WASM median (ms) | WASM p95 (ms) | JS/WASM |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1000 | simplify_route | 0.243 | 0.256 | 0.138 | 0.147 | 1.76 |
+| 1000 | distance_to_route | 0.043 | 0.048 | 0.021 | 0.025 | 2.04 |
+| 10000 | simplify_route | 2.323 | 2.490 | 1.342 | 1.410 | 1.73 |
+| 10000 | distance_to_route | 0.421 | 0.485 | 0.210 | 0.249 | 2.01 |
+| 100000 | simplify_route | 23.386 | 24.683 | 13.729 | 14.724 | 1.70 |
+| 100000 | distance_to_route | 4.168 | 4.583 | 2.554 | 2.797 | 1.63 |
+
+WebAssembly is faster in every case: 1.3 to 1.5 times in Chromium and 1.6 to 2 times in Node, with the array conversions included. The gain is small in absolute time: simplifying 10,000 points saves about 0.5 ms in the browser, which a user does not notice. With 100,000 points it saves about 5 ms.
+
+FTW-92 noted JavaScript as slightly faster (2.0 ms against 2.2 ms, 10,000 points, Node 22). That run was not repeated here, so the cause of the difference is not known.
+
+Conclusion: WebAssembly gives steady, faster maths for long routes, and the JavaScript version is fast enough to stay as the fallback.
 
 ## 7. Risks
 
