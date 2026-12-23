@@ -188,7 +188,7 @@ CREATE TABLE IF NOT EXISTS sos_event (
     position JSONB,
     published_at TIMESTAMPTZ,
     contact_notified_at TIMESTAMPTZ,
-    attended_by UUID REFERENCES user_profile (id),
+    attended_by UUID REFERENCES user_profile (id) ON DELETE SET NULL,
     attended_at TIMESTAMPTZ,
     attend_note VARCHAR(500),
     escalated BOOLEAN NOT NULL DEFAULT FALSE

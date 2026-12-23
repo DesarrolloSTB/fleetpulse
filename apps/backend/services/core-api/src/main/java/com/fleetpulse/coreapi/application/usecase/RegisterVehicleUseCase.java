@@ -17,6 +17,7 @@ import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -37,42 +38,46 @@ public class RegisterVehicleUseCase {
     }
 
     public VehicleSummary register(String subject, NewVehicle vehicle) {
-        Account account = accounts.findBySubject(subject)
+        Account initial = accounts.findBySubject(subject)
                 .orElseThrow(() -> new VehicleRegistrationRejected(NO_ACCOUNT));
-        Plan plan = account.plan();
-        if (!driverAndOwnerBelongTo(account, vehicle)) {
-            throw new VehicleRegistrationRejected(UNKNOWN_USER);
-        }
-        if (vehicle.driverId() != null && registry.driverHasAnotherVehicle(vehicle.driverId(), null)) {
-            throw new VehicleRegistrationRejected(ONE_VEHICLE_PER_DRIVER);
-        }
-        int vehicleCount = registry.countByAccount(account.id());
-        if (!plan.allowsAnotherVehicle(vehicleCount)) {
-            throw new VehicleRegistrationRejected(PLAN_LIMIT_REACHED,
-                    Map.of("maxVehicles", plan.maxVehicles().getAsInt()));
-        }
-        if (vehicleCount >= account.paidVehicles()) {
-            throw new VehicleRegistrationRejected(PLAN_LIMIT_REACHED,
-                    Map.of("maxVehicles", account.paidVehicles()));
-        }
-        if (vehicle.isGps() && registry.countGpsByAccount(account.id(), null) >= account.gpsVehicles()) {
-            throw new VehicleRegistrationRejected(PLAN_LIMIT_REACHED,
-                    Map.of("maxGpsVehicles", account.gpsVehicles()));
-        }
-        if (registry.plateExistsInAccount(account.id(), vehicle.plate())) {
-            throw new VehicleRegistrationRejected(PLATE_TAKEN);
-        }
-        if (vehicle.hasImei() && registry.imeiExists(vehicle.imei())) {
-            throw new VehicleRegistrationRejected(IMEI_TAKEN);
-        }
-        VehicleSummary saved = registry.save(account.id(), vehicle);
-        audit.accept(AuditEvent.of(account.id(), subject, Action.VEHICLE_CREATED, saved.id()));
+        VehicleSummary saved = registry.withLockedAccount(initial.id(), () -> {
+            Account account = accounts.findBySubject(subject)
+                    .orElseThrow(() -> new VehicleRegistrationRejected(NO_ACCOUNT));
+            Plan plan = account.plan();
+            if (!driverAndOwnerBelongTo(registry, account.id(), vehicle)) {
+                throw new VehicleRegistrationRejected(UNKNOWN_USER);
+            }
+            if (vehicle.driverId() != null && registry.driverHasAnotherVehicle(vehicle.driverId(), null)) {
+                throw new VehicleRegistrationRejected(ONE_VEHICLE_PER_DRIVER);
+            }
+            int vehicleCount = registry.countByAccount(account.id());
+            if (!plan.allowsAnotherVehicle(vehicleCount)) {
+                throw new VehicleRegistrationRejected(PLAN_LIMIT_REACHED,
+                        Map.of("maxVehicles", plan.maxVehicles().getAsInt()));
+            }
+            if (vehicleCount >= account.paidVehicles()) {
+                throw new VehicleRegistrationRejected(PLAN_LIMIT_REACHED,
+                        Map.of("maxVehicles", account.paidVehicles()));
+            }
+            if (vehicle.isGps() && registry.countGpsByAccount(account.id(), null) >= account.gpsVehicles()) {
+                throw new VehicleRegistrationRejected(PLAN_LIMIT_REACHED,
+                        Map.of("maxGpsVehicles", account.gpsVehicles()));
+            }
+            if (registry.plateExistsInAccount(account.id(), vehicle.plate(), null)) {
+                throw new VehicleRegistrationRejected(PLATE_TAKEN);
+            }
+            if (vehicle.hasImei() && registry.imeiExists(vehicle.imei(), null)) {
+                throw new VehicleRegistrationRejected(IMEI_TAKEN);
+            }
+            return registry.save(account.id(), vehicle);
+        });
+        audit.accept(AuditEvent.of(initial.id(), subject, Action.VEHICLE_CREATED, saved.id()));
         return saved;
     }
 
-    private boolean driverAndOwnerBelongTo(Account account, NewVehicle vehicle) {
+    static boolean driverAndOwnerBelongTo(VehicleRegistryPort registry, UUID accountId, NewVehicle vehicle) {
         return Stream.of(vehicle.driverId(), vehicle.ownerId())
                 .filter(Objects::nonNull)
-                .allMatch(userId -> registry.isUserOfAccount(userId, account.id()));
+                .allMatch(userId -> registry.isUserOfAccount(userId, accountId));
     }
 }

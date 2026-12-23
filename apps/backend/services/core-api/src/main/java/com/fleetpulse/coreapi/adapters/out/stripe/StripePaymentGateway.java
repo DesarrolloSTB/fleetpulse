@@ -349,7 +349,11 @@ class StripePaymentGateway implements PaymentGateway {
         if (properties.secretKey() == null || properties.secretKey().isBlank()) {
             throw new PaymentGatewayException("STRIPE_SECRET_KEY is not configured");
         }
-        return new StripeClient(properties.secretKey());
+        return StripeClient.builder()
+                .setApiKey(properties.secretKey())
+                .setConnectTimeout(2_000)
+                .setReadTimeout(20_000)
+                .build();
     }
 
     private static void validateTestMode(StripeProperties properties) {

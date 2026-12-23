@@ -191,6 +191,18 @@ class ManageSubscriptionUseCaseTest {
     }
 
     @Test
+    void samePlanAndCountsCallsUpdateSubscriptionItemsOnceToClearPendingCancel() {
+        Subscription active = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 8);
+        when(subscriptions.findBySubject("admin-a")).thenReturn(Optional.of(active));
+        lockedRowIs(active);
+
+        useCase.update("admin-a", change(Plan.FLEET, 2, 8, false));
+
+        assertThat(gateway.subscriptionUpdates)
+                .containsExactly(new StubPaymentGateway.ItemsUpdate("sub_1", Plan.FLEET, 2, 8));
+    }
+
+    @Test
     void anOverdueAccountPaysTheFailedInvoiceInThePortalInsteadOfADifference() {
         for (AccountStatus overdue : List.of(AccountStatus.GRACE, AccountStatus.READ_ONLY)) {
             when(subscriptions.findBySubject("ro"))

@@ -3,6 +3,7 @@ package com.fleetpulse.coreapi.application.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -185,17 +186,22 @@ class SignupUseCaseTest {
     @Test
     void purgeDeletesExpiredPendingAccountsAndTheirKeycloakUsers() {
         Instant now = Instant.parse("2026-12-17T12:00:00Z");
+        StartCheckoutUseCase startCheckout = mock();
         PurgePendingAccountsUseCase purge = new PurgePendingAccountsUseCase(
-                signupPort, identity, Clock.fixed(now, ZoneOffset.UTC));
+                signupPort, identity, startCheckout, Clock.fixed(now, ZoneOffset.UTC));
         UUID id1 = UUID.randomUUID();
         when(signupPort.findPendingOlderThan(Instant.parse("2026-12-10T12:00:00Z")))
                 .thenReturn(List.of(new PendingAccountUser(id1, "kc-old")));
+        when(signupPort.purgePendingAccount(eq(id1), any())).thenAnswer(inv -> {
+            inv.<Runnable>getArgument(1).run();
+            return true;
+        });
 
         int count = purge.purgeOlderThan(Duration.ofDays(7));
 
         assertThat(count).isEqualTo(1);
+        verify(startCheckout).expireOpen(id1);
         verify(identity).deleteUser("kc-old");
-        verify(signupPort).deleteAccount(id1);
     }
 
     private void assertRejected(SignupCommand cmd, Reason reason) {

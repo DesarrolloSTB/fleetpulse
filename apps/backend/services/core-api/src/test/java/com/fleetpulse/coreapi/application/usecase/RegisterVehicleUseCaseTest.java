@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
 /** FTW-116, FTW-192: rules of US-03 #1 to #4 with an in-memory registry. */
@@ -194,6 +195,11 @@ class RegisterVehicleUseCaseTest {
         final List<VehicleSummary> saved = new ArrayList<>();
 
         @Override
+        public <T> T withLockedAccount(UUID accountId, Supplier<T> work) {
+            return work.get();
+        }
+
+        @Override
         public int countByAccount(UUID accountId) {
             return count;
         }
@@ -204,23 +210,13 @@ class RegisterVehicleUseCaseTest {
         }
 
         @Override
-        public boolean plateExistsInAccount(UUID accountId, String plate) {
+        public boolean plateExistsInAccount(UUID accountId, String plate, UUID excludeVehicleId) {
             return accountPlates.contains(accountId + ":" + plate);
         }
 
         @Override
-        public boolean plateExistsInAccountExcluding(UUID accountId, String plate, UUID excludeVehicleId) {
-            return false;
-        }
-
-        @Override
-        public boolean imeiExists(String imei) {
+        public boolean imeiExists(String imei, UUID excludeVehicleId) {
             return imeis.contains(imei);
-        }
-
-        @Override
-        public boolean imeiExistsExcluding(String imei, UUID excludeVehicleId) {
-            return false;
         }
 
         @Override

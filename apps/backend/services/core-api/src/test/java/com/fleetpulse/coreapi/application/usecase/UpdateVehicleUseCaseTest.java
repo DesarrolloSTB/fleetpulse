@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -130,6 +131,11 @@ class UpdateVehicleUseCaseTest {
         final Set<UUID> gpsVehicles = new HashSet<>();
 
         @Override
+        public <T> T withLockedAccount(UUID accountId, Supplier<T> work) {
+            return work.get();
+        }
+
+        @Override
         public int countGpsByAccount(UUID accountId, UUID excludeVehicleId) {
             return (int) gpsVehicles.stream().filter(id -> !id.equals(excludeVehicleId)).count();
         }
@@ -140,13 +146,7 @@ class UpdateVehicleUseCaseTest {
         }
 
         @Override
-        public boolean plateExistsInAccount(UUID accountId, String plate) {
-            return vehicles.values().stream()
-                    .anyMatch(v -> v.accountId().equals(accountId) && v.plate().equals(plate));
-        }
-
-        @Override
-        public boolean plateExistsInAccountExcluding(UUID accountId, String plate, UUID excludeVehicleId) {
+        public boolean plateExistsInAccount(UUID accountId, String plate, UUID excludeVehicleId) {
             return vehicles.entrySet().stream()
                     .anyMatch(e -> !e.getKey().equals(excludeVehicleId)
                             && e.getValue().accountId().equals(accountId)
@@ -154,12 +154,7 @@ class UpdateVehicleUseCaseTest {
         }
 
         @Override
-        public boolean imeiExists(String imei) {
-            return vehicles.values().stream().anyMatch(v -> imei.equals(v.imei()));
-        }
-
-        @Override
-        public boolean imeiExistsExcluding(String imei, UUID excludeVehicleId) {
+        public boolean imeiExists(String imei, UUID excludeVehicleId) {
             return vehicles.entrySet().stream()
                     .anyMatch(e -> !e.getKey().equals(excludeVehicleId) && imei.equals(e.getValue().imei()));
         }

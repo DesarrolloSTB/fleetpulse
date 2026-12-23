@@ -7,6 +7,7 @@ import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import java.sql.Types;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -38,32 +39,25 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
     }
 
     @Override
-    public boolean plateExistsInAccount(UUID accountId, String plate) {
-        return jdbc.sql("SELECT COUNT(*) FROM vehicle WHERE account_id = :accountId AND plate = :plate")
-                .param("accountId", accountId).param("plate", plate).query(Integer.class).single() > 0;
-    }
-
-    @Override
-    public boolean plateExistsInAccountExcluding(UUID accountId, String plate, UUID excludeVehicleId) {
+    public boolean plateExistsInAccount(UUID accountId, String plate, @Nullable UUID excludeVehicleId) {
         return jdbc.sql("""
                 SELECT COUNT(*) FROM vehicle
-                WHERE account_id = :accountId AND plate = :plate AND id <> :excludeVehicleId
+                WHERE account_id = :accountId AND plate = :plate
+                  AND (CAST(:excludeVehicleId AS UUID) IS NULL OR id <> :excludeVehicleId)
                 """)
                 .param("accountId", accountId).param("plate", plate)
-                .param("excludeVehicleId", excludeVehicleId)
+                .param("excludeVehicleId", excludeVehicleId, Types.OTHER)
                 .query(Integer.class).single() > 0;
     }
 
     @Override
-    public boolean imeiExists(String imei) {
-        return jdbc.sql("SELECT COUNT(*) FROM gps_device WHERE imei = :imei")
-                .param("imei", imei).query(Integer.class).single() > 0;
-    }
-
-    @Override
-    public boolean imeiExistsExcluding(String imei, UUID excludeVehicleId) {
-        return jdbc.sql("SELECT COUNT(*) FROM gps_device WHERE imei = :imei AND vehicle_id <> :excludeVehicleId")
-                .param("imei", imei).param("excludeVehicleId", excludeVehicleId)
+    public boolean imeiExists(String imei, @Nullable UUID excludeVehicleId) {
+        return jdbc.sql("""
+                SELECT COUNT(*) FROM gps_device
+                WHERE imei = :imei
+                  AND (CAST(:excludeVehicleId AS UUID) IS NULL OR vehicle_id <> :excludeVehicleId)
+                """)
+                .param("imei", imei).param("excludeVehicleId", excludeVehicleId, Types.OTHER)
                 .query(Integer.class).single() > 0;
     }
 
@@ -75,12 +69,12 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
 
     @Override
     public boolean driverHasAnotherVehicle(UUID driverId, @Nullable UUID excludeVehicleId) {
-        if (excludeVehicleId == null) {
-            return jdbc.sql("SELECT COUNT(*) FROM vehicle WHERE driver_id = :driverId")
-                    .param("driverId", driverId).query(Integer.class).single() > 0;
-        }
-        return jdbc.sql("SELECT COUNT(*) FROM vehicle WHERE driver_id = :driverId AND id <> :excludeVehicleId")
-                .param("driverId", driverId).param("excludeVehicleId", excludeVehicleId)
+        return jdbc.sql("""
+                SELECT COUNT(*) FROM vehicle
+                WHERE driver_id = :driverId
+                  AND (CAST(:excludeVehicleId AS UUID) IS NULL OR id <> :excludeVehicleId)
+                """)
+                .param("driverId", driverId).param("excludeVehicleId", excludeVehicleId, Types.OTHER)
                 .query(Integer.class).single() > 0;
     }
 
@@ -100,6 +94,15 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
     public boolean existsInAccount(UUID vehicleId, UUID accountId) {
         return jdbc.sql("SELECT COUNT(*) FROM vehicle WHERE id = :vehicleId AND account_id = :accountId")
                 .param("vehicleId", vehicleId).param("accountId", accountId).query(Integer.class).single() > 0;
+    }
+
+    @Override
+    @Transactional
+    public <T> T withLockedAccount(UUID accountId, Supplier<T> work) {
+        jdbc.sql("SELECT id FROM account WHERE id = :accountId FOR UPDATE")
+                .param("accountId", accountId).query(UUID.class).optional()
+                .orElseThrow(() -> new VehicleRegistrationRejected(VehicleRegistrationRejected.Reason.NO_ACCOUNT));
+        return work.get();
     }
 
     /** A new vehicle starts with the engine off and the doors locked, until the device reports. */
