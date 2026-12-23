@@ -16,7 +16,8 @@
     "build:wasm": "cargo +1.85.0 build --locked --release --target wasm32-unknown-unknown && wasm-bindgen target/wasm32-unknown-unknown/release/fleetpulse_wasm.wasm --target web --out-dir pkg --out-name wasm",
     "lint": "eslint . --max-warnings 0",
     "check-types": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bench": "node bench/node.js"
   },
   "devDependencies": {
     "@fleetpulse/eslint-config": "workspace:*",

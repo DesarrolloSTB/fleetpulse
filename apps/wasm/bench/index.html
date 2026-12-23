@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FleetPulse: WebAssembly vs JavaScript benchmark</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; color: #1f2937; }
+      table { border-collapse: collapse; margin-top: 1rem; }
+      th, td { border: 1px solid #cbd5e1; padding: 0.4rem 0.6rem; text-align: right; }
+      th:nth-child(2), td:nth-child(2) { text-align: left; }
+      #status { color: #475569; }
+    </style>
+  </head>
+  <body>
+    <h1>WebAssembly vs JavaScript benchmark</h1>
+    <p id="status">Running benchmark...</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Points</th>
+          <th>Operation</th>
+          <th>JS median (ms)</th>
+          <th>JS p95 (ms)</th>
+          <th>WASM median (ms)</th>
+          <th>WASM p95 (ms)</th>
+          <th>JS/WASM</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <script type="module">
+      import { loadWasm, runBenchmarks } from "./bench.js";
+
+      const status = document.querySelector("#status");
+      const rows = document.querySelector("#rows");
+      const columns = ["points", "operation", "jsMedian", "jsP95", "wasmMedian", "wasmP95", "ratio"];
+
+      function format(column, value) {
+        if (column === "operation") return String(value);
+        if (column === "points") return value.toLocaleString("en-US");
+        if (column === "ratio") return value.toFixed(2);
+        return value.toFixed(3);
+      }
+
+      try {
+        const wasm = await loadWasm();
+        const results = await runBenchmarks(wasm);
+        for (const row of results) {
+          const tr = document.createElement("tr");
+          for (const column of columns) {
+            const td = document.createElement("td");
+            td.textContent = format(column, row[column]);
+            tr.append(td);
+          }
+          rows.append(tr);
+        }
+        status.textContent =
+          "Median and p95 in ms. Ratio uses the medians (JavaScript / WebAssembly).";
+      } catch (error) {
+        status.textContent = `Benchmark failed: ${error.message}`;
+      }
+    </script>
+  </body>
+</html>
