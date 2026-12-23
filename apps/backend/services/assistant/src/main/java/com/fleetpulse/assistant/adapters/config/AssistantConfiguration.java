@@ -10,6 +10,7 @@ import com.fleetpulse.assistant.application.port.out.ConversationMemoryPort;
 import com.fleetpulse.assistant.application.port.out.EmbeddingPort;
 import com.fleetpulse.assistant.application.port.out.KnowledgePort;
 import com.fleetpulse.assistant.application.usecase.AskAssistantUseCase;
+import com.fleetpulse.assistant.application.usecase.DailyReportText;
 import com.fleetpulse.assistant.application.usecase.IndexKnowledgeUseCase;
 import com.fleetpulse.assistant.application.usecase.SearchKnowledgeUseCase;
 import org.springframework.ai.chat.client.ChatClient;
@@ -58,6 +59,11 @@ class AssistantConfiguration {
                 .build();
         OpenAiChatModel chatModel = OpenAiChatModel.builder().options(options).build();
         return new SpringAiChatModelAdapter(ChatClient.builder(chatModel).build());
+    }
+
+    @Bean
+    DailyReportText dailyReportText(ChatModelPort model) {
+        return new DailyReportText(model);
     }
 
     @Bean
