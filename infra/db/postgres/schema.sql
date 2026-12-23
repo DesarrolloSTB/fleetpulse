@@ -175,6 +175,12 @@ CREATE INDEX IF NOT EXISTS idx_outbox_event_pending
     ON outbox_event (next_attempt_at, occurred_at)
     WHERE sent_at IS NULL AND failed_at IS NULL;
 
+CREATE TABLE IF NOT EXISTS daily_report_claim (
+    account_id UUID NOT NULL REFERENCES account (id) ON DELETE CASCADE,
+    report_date DATE NOT NULL,
+    PRIMARY KEY (account_id, report_date)
+);
+
 -- 10. SOS Events
 CREATE TABLE IF NOT EXISTS sos_event (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
