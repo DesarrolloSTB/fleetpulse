@@ -79,8 +79,8 @@ action: releases use the `gh` CLI, Firebase uses `npx firebase-tools@15.39.0`.
 
 | Branch | Environment | Origin | Identifier | Product name | Version | Release tag | Release type |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `test` | `qa` | `https://qa.fleetpulse.systems` | `com.fleetpulse.fleet.qa` | FleetPulse Fleet QA | `<MAJOR>.<MINOR>.<run_number>` from `VERSION` | `fleet-qa-v<version>` | pre-release |
-| `main` | `prod` | `https://fleetpulse.systems` | `com.fleetpulse.fleet` | FleetPulse Fleet | `VERSION` | `fleet-v<version>` | release (job fails if the tag already exists) |
+| `test` | `qa` | `https://grupo1qa.programacionwebuce.net` | `com.fleetpulse.fleet.qa` | FleetPulse Fleet QA | `<MAJOR>.<MINOR>.<run_number>` from `VERSION` | `fleet-qa-v<version>` | pre-release |
+| `main` | `prod` | `https://grupo1prod.programacionwebuce.net` | `com.fleetpulse.fleet` | FleetPulse Fleet | `VERSION` | `fleet-v<version>` | release (job fails if the tag already exists) |
 
 The origins can be overridden with the repository variables `FLEET_ORIGIN_QA` and
 `FLEET_ORIGIN_PROD`. Tauri derives the Android `versionCode` from the version
