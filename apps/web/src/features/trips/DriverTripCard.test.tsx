@@ -1,3 +1,4 @@
+import { active, arrived, planned, route, second } from "./tripFixtures";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -15,25 +16,6 @@ vi.mock("../../services/tripService", () => ({
 const listMock = vi.mocked(fetchTrips);
 const startMock = vi.mocked(startTrip);
 const arriveMock = vi.mocked(arriveTrip);
-
-const planned: Trip = {
-  id: "t1",
-  vehicleId: "v1",
-  vehiclePlate: "PBA-1234",
-  customerId: "c1",
-  customerName: "Ana Torres",
-  origin: { name: "Quito", lat: -0.18, lon: -78.47 },
-  destination: { name: "Guayaquil", lat: -2.17, lon: -79.92 },
-  plannedGeometry: { type: "LineString", coordinates: [] },
-  status: "PLANNED",
-  createdAt: "2026-12-20T10:00:00Z",
-  startedAt: null,
-  arrivedFar: false,
-  arrivedAt: null,
-  endedAt: null,
-};
-const active: Trip = { ...planned, status: "ACTIVE", startedAt: "2026-12-20T10:05:00Z" };
-const arrived: Trip = { ...active, status: "ARRIVED", arrivedAt: "2026-12-20T12:00:00Z" };
 
 function renderCard(trips: Trip[], position: [number, number] = [-0.18, -78.47]) {
   listMock.mockResolvedValue(trips);
@@ -54,7 +36,7 @@ describe("DriverTripCard", () => {
 
   it("shows a planned trip and starts it after one inline confirmation", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    startMock.mockResolvedValue(active);
+    startMock.mockResolvedValue({ ...active, id: planned.id });
     renderCard([planned]);
 
     expect(await screen.findByText("Ana Torres")).toBeTruthy();
@@ -62,7 +44,7 @@ describe("DriverTripCard", () => {
     expect(screen.getByText("Guayaquil")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Start trip" }));
 
-    expect(screen.getByText("Start the trip to Guayaquil?")).toBeTruthy();
+    expect(screen.getByText("Start the route to Guayaquil?")).toBeTruthy();
     expect(startMock).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
@@ -77,21 +59,21 @@ describe("DriverTripCard", () => {
   });
 
   it("reports arrival from an active trip after confirmation", async () => {
-    arriveMock.mockResolvedValue(arrived);
+    arriveMock.mockResolvedValue({ ...arrived, id: active.id });
     renderCard([active], [-2.17, -79.92]);
 
     fireEvent.click(await screen.findByRole("button", { name: "I have arrived" }));
     expect(screen.queryByText(/from the destination/)).toBeNull();
-    expect(screen.getByText("Mark this trip as arrived?")).toBeTruthy();
+    expect(screen.getByText("Mark this route as arrived?")).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Confirm" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
-    await waitFor(() => expect(arriveMock).toHaveBeenCalledWith("t", "t1"));
+    await waitFor(() => expect(arriveMock).toHaveBeenCalledWith("t", "t2"));
     expect(await screen.findByText("No trip planned.")).toBeTruthy();
   });
 
   it("warns when the vehicle is more than 200 m away and lets the driver continue", async () => {
-    const far: Trip = { ...active, destination: { name: "Drop", lat: 0, lon: 0.01 } };
+    const far: Trip = { ...active, routes: [{ ...active.routes[0]!, destination: { name: "Drop", lat: 0, lon: 0.01 } }] };
     arriveMock.mockResolvedValue({ ...far, status: "ARRIVED", arrivedAt: "2026-12-20T12:00:00Z" });
     renderCard([far], [0, 0]);
 
@@ -99,7 +81,17 @@ describe("DriverTripCard", () => {
     expect(screen.getByText("You are about 1.1 km from the destination")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
-    await waitFor(() => expect(arriveMock).toHaveBeenCalledWith("t", "t1"));
+    await waitFor(() => expect(arriveMock).toHaveBeenCalledWith("t", "t2"));
+  });
+
+  it("starts the next route between stops", async () => {
+    startMock.mockResolvedValue(active);
+    renderCard([{ ...active, routes: [{ ...route, status: "ARRIVED" }, second] }]);
+    expect(await screen.findByText("Route 2 of 2")).toBeTruthy();
+    expect(screen.getByText("It starts alone when you leave Quito.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start route" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(startMock).toHaveBeenCalledWith("t", "t2"));
   });
 
   it("shows no trip for an already arrived trip", async () => {
