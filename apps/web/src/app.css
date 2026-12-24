@@ -69,11 +69,6 @@ body {
   font-weight: 600;
 }
 
-.fp-brand__logo {
-  border-radius: 9px;
-  background: var(--color-brand-primary);
-}
-
 .fp-sidebar__nav {
   display: flex;
   flex-direction: column;
