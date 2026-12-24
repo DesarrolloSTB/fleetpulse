@@ -2,6 +2,8 @@
    Figma variables; values follow the soft palette of the Operator app (FTW-135, Confluence 3. UX/UI).
    Change a value here and every app follows. */
 :root {
+  color-scheme: light;
+
   /* Brand */
   --color-brand-primary: #3b62ad;
   --color-brand-primary-soft: #ecf1f9;
