@@ -4,6 +4,7 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.GpsDevice;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.LiveState;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleState;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleUpdateInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleType;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
@@ -24,6 +25,8 @@ final class VehicleMapper {
         return new Vehicle(vehicle.plate(), VehicleType.fromValue(vehicle.type().name()),
                 vehicle.model(), toDevice(vehicle.device()))
                 .id(vehicle.id())
+                .state(VehicleState.fromValue(vehicle.state().name()))
+                .archivedAt(vehicle.archivedAt() == null ? null : vehicle.archivedAt().atOffset(ZoneOffset.UTC))
                 .driverId(vehicle.driverId())
                 .driverName(vehicle.driverName())
                 .driverPhone(vehicle.driverPhone())

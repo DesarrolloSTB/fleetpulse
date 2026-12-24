@@ -11,6 +11,9 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.SosInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleDailyStats;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleState;
+import com.fleetpulse.coreapi.application.usecase.ArchiveVehicleUseCase;
+import com.fleetpulse.coreapi.application.usecase.ArchiveVehicleUseCase.VehicleHasTripsException;
 import com.fleetpulse.coreapi.application.usecase.AttendSosUseCase;
 import com.fleetpulse.coreapi.application.usecase.GetVehicleHistoryUseCase;
 import com.fleetpulse.coreapi.application.usecase.GetVehicleHistoryUseCase.HistoryRejected;
@@ -42,7 +45,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestController;
@@ -57,6 +62,7 @@ class VehiclesController implements VehiclesApi {
     private final ListVisibleVehiclesUseCase listVisibleVehicles;
     private final RegisterVehicleUseCase registerVehicle;
     private final UpdateVehicleUseCase updateVehicle;
+    private final ArchiveVehicleUseCase archiveVehicle;
     private final ManageVehicleShareLinksUseCase shareLinks;
 
     private final LinkVehiclePhoneUseCase phones;
@@ -70,6 +76,7 @@ class VehiclesController implements VehiclesApi {
             ListVisibleVehiclesUseCase listVisibleVehicles,
             RegisterVehicleUseCase registerVehicle,
             UpdateVehicleUseCase updateVehicle,
+            ArchiveVehicleUseCase archiveVehicle,
             ManageVehicleShareLinksUseCase shareLinks,
             LinkVehiclePhoneUseCase phones,
             UnlinkVehiclePhoneUseCase phoneUnlinks,
@@ -80,6 +87,7 @@ class VehiclesController implements VehiclesApi {
         this.listVisibleVehicles = listVisibleVehicles;
         this.registerVehicle = registerVehicle;
         this.updateVehicle = updateVehicle;
+        this.archiveVehicle = archiveVehicle;
         this.shareLinks = shareLinks;
         this.phones = phones;
         this.phoneUnlinks = phoneUnlinks;
@@ -154,10 +162,46 @@ class VehiclesController implements VehiclesApi {
 
     @Override
     @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
-    public ResponseEntity<List<Vehicle>> listVehicles() {
-        return ResponseEntity.ok(listVisibleVehicles.execute(CurrentUser.subject()).stream()
+    public ResponseEntity<List<Vehicle>> listVehicles(VehicleState state) {
+        var domainState = state == null
+                ? com.fleetpulse.coreapi.domain.vehicle.VehicleState.ACTIVE
+                : com.fleetpulse.coreapi.domain.vehicle.VehicleState.valueOf(state.getValue());
+        if (domainState == com.fleetpulse.coreapi.domain.vehicle.VehicleState.ARCHIVED && !isAdmin()) {
+            throw new AccessDeniedException("Only account admins can list archived vehicles");
+        }
+        return ResponseEntity.ok(listVisibleVehicles.execute(CurrentUser.subject(), domainState).stream()
                 .map(VehicleMapper::toVehicle)
                 .toList());
+    }
+
+    private static boolean isAdmin() {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ACCOUNT_ADMIN".equals(a.getAuthority()));
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<Void> archiveVehicle(UUID vehicleId) {
+        String subject = CurrentUser.subject();
+        archiveVehicle.archive(subject, vehicleId);
+        log.info("Vehicle archived user={} vehicle={}", subject, vehicleId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<Vehicle> restoreVehicle(UUID vehicleId) {
+        String subject = CurrentUser.subject();
+        var restored = archiveVehicle.restore(subject, vehicleId);
+        log.info("Vehicle restored user={} vehicle={}", subject, vehicleId);
+        return ResponseEntity.ok(VehicleMapper.toVehicle(new VehicleWithLiveState(restored, null)));
+    }
+
+    @ExceptionHandler(VehicleHasTripsException.class)
+    ResponseEntity<ErrorResponse> vehicleHasTrips(VehicleHasTripsException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse("VEHICLE_HAS_TRIPS", "Archive is blocked while the vehicle has active or planned trips"));
     }
 
     @Override

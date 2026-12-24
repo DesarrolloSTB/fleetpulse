@@ -27,7 +27,7 @@ public class JdbcChannelAccessAdapter implements ChannelAccessPort {
         return jdbc.sql("""
                 SELECT COUNT(*) FROM vehicle v
                 JOIN user_profile p ON p.id = v.owner_id AND p.account_id = v.account_id
-                WHERE v.id = :vehicleId AND p.keycloak_id = :subject AND p.role = 'VEHICLE_OWNER'
+                WHERE v.id = :vehicleId AND v.state = 'ACTIVE' AND p.keycloak_id = :subject AND p.role = 'VEHICLE_OWNER'
                 """).param("vehicleId", vehicleId).param("subject", subject)
                 .query(Long.class).single() > 0;
     }

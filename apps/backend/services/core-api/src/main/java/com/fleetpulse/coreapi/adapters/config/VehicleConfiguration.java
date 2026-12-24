@@ -19,6 +19,7 @@ import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
 import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
 import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
 import com.fleetpulse.coreapi.application.usecase.AdvanceSubscriptionsUseCase;
+import com.fleetpulse.coreapi.application.usecase.ArchiveVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.AttendSosUseCase;
 import com.fleetpulse.coreapi.application.usecase.AuthorizeChannelSubscriptionUseCase;
 import com.fleetpulse.coreapi.application.usecase.CheckWriteAccessUseCase;
@@ -74,6 +75,12 @@ class VehicleConfiguration {
     UpdateVehicleUseCase updateVehicleUseCase(AccountPort accounts, VehicleRegistryPort registry,
             ApplicationEventPublisher events) {
         return new UpdateVehicleUseCase(accounts, registry, events::publishEvent);
+    }
+
+    @Bean
+    ArchiveVehicleUseCase archiveVehicleUseCase(AccountPort accounts, VehicleRegistryPort registry,
+            LiveStatePort liveState, ApplicationEventPublisher events) {
+        return new ArchiveVehicleUseCase(accounts, registry, liveState, events::publishEvent);
     }
 
     @Bean
