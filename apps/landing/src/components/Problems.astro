@@ -12,25 +12,32 @@ const { header, items } = Astro.props;
 
 {
   items.length > 0 && (
-    <section class="section section--subtle" id="problems" aria-labelledby="problems-title">
+    <section class="section" id="problems" aria-labelledby="problems-title">
       <div class="container">
         <SectionHeader header={header} id="problems-title" />
-        <div class="grid-3">
+        <div class="list">
           {items.map((p) => (
-            <article class="card problem">
-              <span class="icon-tile">
-                <Icon name={p.icon} />
-              </span>
-              <h3>{p.problem}</h3>
-              {p.problemText && <p class="muted">{p.problemText}</p>}
-              <hr />
-              <p class="solution">
-                <Icon name="check" />
-                <span>
-                  <strong>{p.solution}.</strong>{" "}
-                  {p.solutionText}
-                </span>
-              </p>
+            <article class="card pair">
+              <div class="side">
+                <p class="label">
+                  <span class="icon-tile">
+                    <Icon name={p.icon} />
+                  </span>
+                  Before
+                </p>
+                <h3>{p.problem}</h3>
+                {p.problemText && <p>{p.problemText}</p>}
+              </div>
+              <div class="side side--after">
+                <p class="label">
+                  <span class="icon-tile">
+                    <Icon name="check" />
+                  </span>
+                  After, with FleetPulse
+                </p>
+                <h3>{p.solution}</h3>
+                {p.solutionText && <p>{p.solutionText}</p>}
+              </div>
             </article>
           ))}
         </div>
@@ -40,35 +47,50 @@ const { header, items } = Astro.props;
 }
 
 <style>
-  .problem {
+  .list {
     display: grid;
-    gap: 14px;
+    gap: 24px;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0;
+  }
+  .side {
+    display: grid;
+    gap: 12px;
     align-content: start;
-  }
-  h3 {
-    font-size: 20px;
-    line-height: 28px;
-  }
-  .muted {
-    font-size: 14px;
-    line-height: 22px;
+    padding: 32px;
     color: var(--color-text-secondary);
   }
-  hr {
-    width: 100%;
-    border: 0;
-    border-top: 1px solid var(--color-border-default);
-    margin: 4px 0;
+  .side--after {
+    border-radius: 0 15px 15px 0;
+    background: linear-gradient(100deg, var(--color-surface-card), var(--color-after-bg));
+    color: var(--color-after-text);
   }
-  .solution {
-    display: flex;
-    gap: 10px;
-    font-size: 14px;
-    line-height: 22px;
-  }
-  .solution :global(svg) {
+  .side--after :global(svg) {
     color: var(--color-status-success);
-    flex: none;
-    margin-top: 1px;
+    stroke-width: 4;
+  }
+  .label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 700;
+  }
+  .side:not(.side--after) .icon-tile {
+    background: var(--color-status-danger-bg);
+    color: var(--color-status-danger);
+  }
+  @media (max-width: 719px) {
+    .pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .side {
+      padding: 24px;
+    }
+    .side--after {
+      border-radius: 0 0 15px 15px;
+    }
   }
 </style>
