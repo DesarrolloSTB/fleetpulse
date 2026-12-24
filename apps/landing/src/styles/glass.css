@@ -1,0 +1,53 @@
+/* The street maps follow the light or dark mode */
+.map-image {
+  filter: var(--map-filter);
+}
+
+/* Liquid glass: a clear tint and a thin line of light. lib/glass.ts bends what is behind
+   and adds the .lens class. Safari and Firefox get frosted glass, and it is solid for people
+   who ask for less transparency, so the text is always easy to read. */
+@property --glass-tint {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 35%;
+}
+
+.glass {
+  position: relative;
+  background: var(--color-bg-inverse);
+  border: 0;
+  box-shadow: 0 6px 20px var(--glass-shadow);
+}
+
+/* The reflection that lib/glass.ts draws for this shape. There is no outline. */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--glass-light) 0 0 / 100% 100%;
+  pointer-events: none;
+}
+
+.lens .glass {
+  background: color-mix(in srgb, var(--color-bg-inverse) var(--glass-tint), transparent);
+}
+
+@media not (prefers-reduced-transparency: reduce) {
+  :root:not(.lens) .glass {
+    background: color-mix(in srgb, var(--color-bg-inverse) 78%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+}
+
+/* A solid center for texts and controls, so only the edge of the glass is clear */
+.glass:has(> .glass__center) {
+  padding: var(--glass-edge, 18px);
+  border-radius: calc(14px + var(--glass-edge, 18px));
+}
+
+.glass__center {
+  border-radius: 14px;
+  background: var(--color-surface-card);
+}
