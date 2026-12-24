@@ -280,10 +280,6 @@ body {
   margin-bottom: 16px;
 }
 
-.fp-phone-title + .fp-alerts__filters {
-  margin-top: 14px;
-}
-
 .fp-alerts__list {
   display: grid;
   gap: 12px;
@@ -1287,6 +1283,7 @@ body {
 }
 
 .fp-phone__main {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -1294,7 +1291,7 @@ body {
   overflow: auto;
   /* The page scrolls above the floating bar, also when a button takes the focus. */
   padding-bottom: calc(88px + env(safe-area-inset-bottom));
-  scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  scroll-padding: calc(64px + env(safe-area-inset-top)) 0 calc(96px + env(safe-area-inset-bottom));
 }
 
 .fp-myvehicle {
@@ -1496,12 +1493,38 @@ body {
   padding: 16px 20px 24px;
 }
 
-/* The logo of the driver app, over every screen. */
-.fp-phone > .fp-logo {
-  position: absolute;
-  top: calc(16px + env(safe-area-inset-top));
-  left: 16px;
+/* Top bar of the driver app: the page scrolls below it (FTW-264). */
+.fp-phone__bar {
+  position: sticky;
   z-index: 1000;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(16px + env(safe-area-inset-top)) 16px 8px;
+  background: var(--color-bg-page);
+}
+
+.fp-phone__bar h1 {
+  flex: 1;
+  margin: 0;
+  font: 700 1.25rem/1.75rem var(--font-display);
+}
+
+/* On the page of the vehicle it is over the map, and it moves with it. */
+.fp-phone__bar:has(+ .fp-myvehicle) {
+  position: absolute;
+  inset: 0 0 auto;
+  background: none;
+  pointer-events: none;
+}
+
+.fp-phone__bar .fp-round {
+  pointer-events: auto;
+}
+
+.fp-phone__bar .fp-logo {
   width: 36px;
   height: 36px;
   border-radius: 9px;
@@ -1510,24 +1533,6 @@ body {
 
 .fp-phone .leaflet-top {
   top: calc(54px + env(safe-area-inset-top));
-}
-
-/* In line with the logo. */
-.fp-phone .fp-phone-title {
-  padding-left: 48px;
-  line-height: 36px;
-}
-
-.fp-phone__theme {
-  position: absolute;
-  top: calc(16px + env(safe-area-inset-top));
-  right: 16px;
-  z-index: 1000;
-}
-
-.fp-phone-title {
-  margin: 0;
-  font: 700 1.25rem/1.75rem var(--font-display);
 }
 
 .fp-novehicle__body {

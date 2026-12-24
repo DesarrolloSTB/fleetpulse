@@ -29,7 +29,7 @@ function location({ lat, lon, positionAt }: Alert) {
 
 export interface AlertsPageProps {
   accessToken: string;
-  /** The driver app has its own title: the phone shell already has the heading of the page. */
+  /** The driver app has its own title: the phone shell shows it. */
   phone: boolean;
   onSignIn: () => void;
 }
@@ -41,11 +41,6 @@ export function AlertsPage({ accessToken, phone, onSignIn }: AlertsPageProps) {
     <>
       {!phone && <TopBar title="Alerts" />}
       <div className="fp-content fp-alerts">
-        {phone && (
-          <p className="fp-phone-title" aria-hidden="true">
-            Alerts
-          </p>
-        )}
         <div className="fp-alerts__filters">
           <GlassPicker label="Alert filter" options={FILTERS} value={filter} onChange={setFilter} />
         </div>
