@@ -52,6 +52,7 @@ class QueueBatchTest {
         assertEquals("2026-12-20T10:15:30Z", json.getString("recordedAt"))
         assertFalse(json.has("speed"))
         assertFalse(json.has("heading"))
+        assertFalse(json.has("battery"))
     }
 
     @Test
