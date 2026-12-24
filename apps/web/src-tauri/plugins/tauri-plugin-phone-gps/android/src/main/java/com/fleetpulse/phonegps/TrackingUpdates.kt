@@ -47,7 +47,7 @@ internal class TrackingUpdates(
                 ),
             )
         }
-        UploadWorker.schedule(context)
+        LiveUpload.start(context)
     }
 
     companion object {

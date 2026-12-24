@@ -35,8 +35,8 @@ class PermissionArgs {
     Permission(alias = "notifications", strings = [permission.POST_NOTIFICATIONS]),
 ])
 class PhoneGpsPlugin(activity: Activity) : Plugin(activity) {
-    private val tracking = TrackingControl(activity)
     private val context = activity.applicationContext
+    private val tracking = TrackingControl(context)
     private val executor = Executors.newSingleThreadExecutor()
 
     override fun getPermissionStates(): Map<String, PermissionState> {
