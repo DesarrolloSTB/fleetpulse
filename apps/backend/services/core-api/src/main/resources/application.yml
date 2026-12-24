@@ -27,6 +27,10 @@ spring:
 fleetpulse:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  # Routing engines for saved routes and trips (ADR-013).
+  routing:
+    valhalla-url: ${VALHALLA_URL:https://valhalla1.openstreetmap.de}
+    osrm-url: ${OSRM_URL:https://router.project-osrm.org}
   # Keycloak Admin REST API used to create drivers and vehicle owners (FTW-117).
   keycloak:
     admin-url: ${KEYCLOAK_ADMIN_URL:http://localhost:8080}
