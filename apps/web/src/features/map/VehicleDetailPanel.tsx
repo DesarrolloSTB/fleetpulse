@@ -2,6 +2,7 @@ import { useState } from "react";
 import { StatusBadge } from "@fleetpulse/ui";
 import type { Role } from "../../model/user";
 import type { Navigate } from "../../shell/menu";
+import { PhoneGpsControls } from "../vehicles/PhoneGpsControls";
 import { engineText, type VehicleRow } from "../vehicles/vehicleRow";
 import { ShareDialog } from "./ShareDialog";
 
@@ -11,6 +12,8 @@ export interface VehicleDetailPanelProps {
   role: Role | null;
   /** From GET /v1/me (FTW-180): gates the Share button of the dialog (FTW-181). */
   canShareLinks: boolean;
+  /** The user can turn this phone into the GPS of the vehicle (FTW-194). Only the Android app shows it. */
+  canUsePhoneGps: boolean;
   accessToken: string;
   onNavigate: Navigate;
   onClose: () => void;
@@ -30,7 +33,7 @@ const ACTIONS: readonly PanelAction[] = [
 
 // View: summary of the selected vehicle (Figma "Web · 5 Vehicle detail – Summary"). Read only,
 // except Share, which opens the share dialog when the user may share links (FTW-181).
-export function VehicleDetailPanel({ row, role, canShareLinks, accessToken, onNavigate, onClose }: VehicleDetailPanelProps) {
+export function VehicleDetailPanel({ row, role, canShareLinks, canUsePhoneGps, accessToken, onNavigate, onClose }: VehicleDetailPanelProps) {
   const [sharing, setSharing] = useState(false);
   const actions = ACTIONS.filter((action) => !(action.hiddenForDriver && role === "DRIVER"));
   return (
@@ -69,6 +72,7 @@ export function VehicleDetailPanel({ row, role, canShareLinks, accessToken, onNa
           <dd>{row.battery}</dd>
         </div>
       </dl>
+      {canUsePhoneGps && <PhoneGpsControls key={row.id} vehicleId={row.id} plate={row.plate} />}
       <ul className="fp-vehicle-panel__menu">
         {/* Only with "Can share links" (GET /v1/me); the API checks it again. */}
         {canShareLinks && (

@@ -38,8 +38,8 @@ describe("useSession", () => {
 
   it("returns the user name and token when signed in", () => {
     auth.isAuthenticated = true;
-    auth.user = { access_token: "t", profile: { preferred_username: "ana" } };
-    expect(session()).toMatchObject({ status: "signedIn", userName: "ana", accessToken: "t" });
+    auth.user = { access_token: "t", profile: { preferred_username: "ana", email: "ana@example.com" } };
+    expect(session()).toMatchObject({ status: "signedIn", userName: "ana", email: "ana@example.com", accessToken: "t" });
   });
 
   it("waits for phone cleanup before redirecting even if cleanup fails", async () => {
@@ -55,6 +55,12 @@ describe("useSession", () => {
     await logout;
     expect(auth.signoutRedirect).toHaveBeenCalledOnce();
     auth.signoutRedirect.mockClear();
+  });
+
+  it("asks Keycloak for its page to change the password", () => {
+    session().changePassword();
+    expect(auth.signinRedirect).toHaveBeenCalledExactlyOnceWith({ extraQueryParams: { kc_action: "UPDATE_PASSWORD" } });
+    auth.signinRedirect.mockClear();
   });
 
   it("calls the Keycloak redirects", () => {

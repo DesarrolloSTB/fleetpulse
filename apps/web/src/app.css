@@ -1551,7 +1551,36 @@ body {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 20px 20px 24px;
+  width: 100%;
+  max-width: 560px;
+  box-sizing: border-box;
+}
+
+.fp-account__contact {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 16px;
+  background: var(--color-surface-card);
+}
+
+.fp-account__contact h2,
+.fp-account__contact p {
+  margin: 0;
+}
+
+.fp-account__contact h2 {
+  font-size: 1rem;
+}
+
+.fp-account__contact label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .fp-account__who {
@@ -1584,12 +1613,6 @@ body {
   font-weight: 600;
 }
 
-.fp-account__menu {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .fp-account__row {
   display: flex;
   align-items: center;
@@ -1602,6 +1625,7 @@ body {
   color: var(--color-text-primary);
   font: 400 1rem/1.5rem var(--font-body);
   text-align: left;
+  cursor: pointer;
 }
 
 .fp-account__row span:last-child {

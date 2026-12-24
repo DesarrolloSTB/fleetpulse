@@ -25,7 +25,7 @@ describe("TabBar", () => {
     vi.unstubAllGlobals();
   });
 
-  it("gives the admin four daily sections, and the other five and Logout in More", () => {
+  it("gives the admin four daily sections, and the other six and Logout in More", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     const onSignOut = vi.fn();
     render(
@@ -35,7 +35,7 @@ describe("TabBar", () => {
     );
     expect(labels(bar())).toEqual(["Live map", "Trips", "Vehicles", "Alerts", "More"]);
     const more = screen.getByRole("group", { name: "More sections", hidden: true });
-    expect(labels(more)).toEqual(["Saved routes", "Customers", "Users", "Route history", "Subscription", "Logout"]);
+    expect(labels(more)).toEqual(["Saved routes", "Customers", "Users", "Route history", "Subscription", "Account", "Logout"]);
     // Users is inside More, so the glass is on More.
     expect(within(bar()).getByText("More").getAttribute("aria-current")).toBe("true");
     fireEvent.click(within(more).getByText("Logout"));

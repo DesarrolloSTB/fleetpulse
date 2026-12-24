@@ -12,6 +12,8 @@ vi.mock("../../services/shareLinkService", () => ({
   revokeShareLink: vi.fn(),
 }));
 
+vi.mock("../vehicles/PhoneGpsControls", () => ({ PhoneGpsControls: ({ plate }: { plate: string }) => <p>{`phone GPS of ${plate}`}</p> }));
+
 const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
   id: "1",
   plate: "PBA-1234",
@@ -27,7 +29,7 @@ const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
   ...over,
 });
 
-function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true) {
+function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true, canUsePhoneGps = false) {
   vi.mocked(fetchShareLinks).mockResolvedValue([]);
   const onNavigate = vi.fn();
   const onClose = vi.fn();
@@ -38,6 +40,7 @@ function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUN
         row={row(over)}
         role={role}
         canShareLinks={canShareLinks}
+        canUsePhoneGps={canUsePhoneGps}
         accessToken="t"
         onNavigate={onNavigate}
         onClose={onClose}
@@ -60,6 +63,14 @@ describe("VehicleDetailPanel", () => {
     const facts = screen.getAllByRole("definition").map((dd) => dd.textContent);
     expect(facts).toEqual(["Toyota Hilux", "GT06", "43 km/h", "10/12/26, 10:05 AM", "Not available", "—"]);
     expect(screen.getByText("Online").closest(".fp-badge--online")?.textContent).toBe("●Online");
+  });
+
+  it("offers the phone as GPS only to who carries it in the vehicle", () => {
+    renderPanel();
+    expect(screen.queryByText("phone GPS of PBA-1234")).toBeNull();
+    cleanup();
+    renderPanel({}, "ACCOUNT_ADMIN", true, true);
+    expect(screen.getByText("phone GPS of PBA-1234")).toBeTruthy();
   });
 
   it.each([
