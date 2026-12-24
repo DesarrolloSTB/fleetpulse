@@ -1,12 +1,16 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePage } from "./usePage";
 
 const back = (state: unknown) => act(() => void window.dispatchEvent(new PopStateEvent("popstate", { state })));
 
+const drop = () => act(() => void vi.runAllTimers());
+
 describe("usePage", () => {
+  beforeEach(() => void vi.useFakeTimers());
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     window.history.replaceState(null, "", "/");
   });
 
@@ -15,10 +19,29 @@ describe("usePage", () => {
     expect(result.current[0]).toBe("map");
 
     act(() => result.current[1]("vehicles"));
+    expect(result.current[0]).toBe("map");
+    drop();
     expect(result.current[0]).toBe("vehicles");
     expect(window.history.state).toEqual({ page: "vehicles" });
 
     back(null);
+    expect(result.current[0]).toBe("map");
+  });
+
+  it("opens the last page after two fast taps, also when it is the first one", () => {
+    const { result } = renderHook(() => usePage());
+    act(() => result.current[1]("alerts"));
+    act(() => result.current[1]("map"));
+    drop();
+    expect(result.current[0]).toBe("map");
+    expect(window.history.state).toEqual({ page: "map" });
+  });
+
+  it("does not open a page that waits when the user goes back", () => {
+    const { result } = renderHook(() => usePage());
+    act(() => result.current[1]("alerts"));
+    back(null);
+    drop();
     expect(result.current[0]).toBe("map");
   });
 

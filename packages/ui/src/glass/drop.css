@@ -7,8 +7,8 @@
   --grow-y: 1.16;
   --give: 1;
   --stretch: 0;
-  /* It starts softly: with a sudden start it was already there after six frames, and looked like a jump. */
-  --glide: 0.55s cubic-bezier(0.4, 0.35, 0.2, 1.06);
+  /* Fast at the start and soft at the end, as the bars of a phone. */
+  --glide: 0.42s cubic-bezier(0.32, 0.72, 0, 1);
   position: relative;
   touch-action: none;
   user-select: none;
