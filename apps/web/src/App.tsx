@@ -161,7 +161,7 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigate }: Ve
 
 export function App() {
   const session = useSession();
-  const [page, setPage] = usePage();
+  const [page, setPage, vehicleId] = usePage();
   // Role, plan and account status are read once after login (FTW-182).
   const me = useQuery({
     queryKey: ["me"],
@@ -235,7 +235,7 @@ export function App() {
     currentPage === "alerts" ? (
       <AlertsPage accessToken={session.accessToken} phone={me.data.role === "DRIVER"} onSignIn={session.signIn} />
     ) : currentPage === "history" ? (
-      <HistoryPage token={session.accessToken} plan={me.data.plan} initial={window.history.state?.vehicleId} />
+      <HistoryPage token={session.accessToken} plan={me.data.plan} initial={vehicleId} />
     ) : currentPage === "account" ? (
       <AccountPage session={session} me={me.data} detail={detail} />
     ) : currentPage === "users" ? (
