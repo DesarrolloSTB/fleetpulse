@@ -1,0 +1,55 @@
+---
+// Section with a row of cards: "Who it is for", "Results" and "Service".
+import type { Card, SectionHeader as Header } from "../lib/types";
+import Icon from "./Icon.astro";
+import SectionHeader from "./SectionHeader.astro";
+
+interface Props {
+  id: string;
+  header?: Header | null;
+  items: Card[];
+}
+const { id, header, items } = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <section class="section" id={id} aria-labelledby={`${id}-title`}>
+      <div class="container">
+        <SectionHeader header={header} id={`${id}-title`} />
+        <div class="grid-3">
+          {items.map((item) => (
+            <article class="card card--stack">
+              {item.badge ? (
+                <span class="badge" aria-hidden="true">
+                  {item.badge}
+                </span>
+              ) : (
+                <span class="icon-tile">
+                  <Icon name={item.icon} />
+                </span>
+              )}
+              <h3>{item.title}</h3>
+              {item.description && <p>{item.description}</p>}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .badge {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border: 1px solid var(--color-border-brand);
+    border-radius: 50%;
+    background: var(--color-brand-primary-soft);
+    color: var(--color-text-brand);
+    font: 800 16px/1 var(--font-display);
+    margin-bottom: 8px;
+  }
+</style>

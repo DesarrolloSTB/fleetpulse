@@ -4,12 +4,24 @@
       "siteName": "FleetPulse",
       "menuLinks": [
         {
+          "label": "About",
+          "url": "#about"
+        },
+        {
           "label": "Features",
           "url": "#features"
         },
         {
+          "label": "Demo",
+          "url": "#demo"
+        },
+        {
           "label": "Plans",
           "url": "#plans"
+        },
+        {
+          "label": "Security",
+          "url": "#security"
         },
         {
           "label": "Contact",
@@ -18,13 +30,10 @@
       ],
       "signInLabel": "Sign in",
       "signInUrl": "/app/",
-      "ctaLabel": "Choose a plan",
-      "ctaUrl": "#plans",
-      "androidDownloadUrl": "https://github.com/sampedro2002/fleetpulse/releases",
       "contactEyebrow": "Contact",
       "contactTitle": "Let's talk about your fleet",
       "contactText": "Tell us how many vehicles you have and how you track them today. We will show you FleetPulse working with your own trucks.",
-      "contactEmail": "hello@fleetpulse.app",
+      "contactEmail": "hello@fleetpulse.systems",
       "contactLocation": "Quito, Ecuador",
       "formName": {
         "label": "Name",
@@ -70,8 +79,16 @@
           "title": "Company",
           "links": [
             {
+              "label": "About",
+              "url": "#about"
+            },
+            {
               "label": "Who it is for",
               "url": "#who-it-is-for"
+            },
+            {
+              "label": "Security",
+              "url": "#security"
             },
             {
               "label": "Contact",
@@ -93,8 +110,7 @@
           ]
         }
       ],
-      "copyright": "© 2026 FleetPulse. All rights reserved.",
-      "footerNote": "Made in Ecuador"
+      "copyright": "© 2026 FleetPulse. All rights reserved."
     },
     "hero": {
       "badge": "Live GPS fleet tracking",
@@ -105,61 +121,225 @@
         "url": "#plans"
       },
       "secondaryCta": {
-        "label": "Download the Android app",
-        "url": "https://github.com/sampedro2002/fleetpulse/releases"
+        "label": "Get FleetPulse",
+        "url": "#platforms"
       },
-      "trustItems": [
-        {
-          "text": "Web"
-        },
-        {
-          "text": "Desktop"
-        },
-        {
-          "text": "Android"
-        }
-      ]
+      "ctaNote": "Your customers follow the trip without an account."
     },
     "landing-page": {
       "seo": {
         "metaTitle": "FleetPulse – Live GPS fleet tracking",
-        "metaDescription": "See every truck on one live map, get alerts and share the location with your customers. Plans from $8 per vehicle per month."
+        "metaDescription": "See every truck on one live map, get alerts and share the location with your customers. Plans from $4 per vehicle per month."
       },
+      "aboutHeader": {
+        "eyebrow": "About",
+        "title": "Fleet control for companies that deliver",
+        "subtitle": "FleetPulse shows where every vehicle is, warns your team when something needs attention and keeps your customers informed."
+      },
+      "aboutCards": [
+        {
+          "icon": "truck",
+          "title": "Made for transport",
+          "description": "For freight companies with many trucks, and for people who want to protect their own vehicle."
+        },
+        {
+          "icon": "activity",
+          "title": "From the road to your office",
+          "description": "A GPS device or the driver's phone sends the position every few seconds."
+        },
+        {
+          "icon": "monitor",
+          "title": "On the screens you have",
+          "description": "The browser in the office, the Windows app on your desk and the Android app on the road."
+        }
+      ],
       "problemsHeader": {
         "eyebrow": "The problem today",
         "title": "Tracking trucks by phone is slow and blind",
-        "subtitle": "We listened to a freight company with 15 trucks. These are the three problems FleetPulse solves first."
+        "subtitle": "What changes in your operation when the whole fleet is on one map."
       },
+      "valueHeader": {
+        "eyebrow": "Why FleetPulse",
+        "title": "Start small and keep one system",
+        "subtitle": "Four reasons to put your fleet on FleetPulse."
+      },
+      "valueCards": [
+        {
+          "icon": "smartphone",
+          "title": "Start with the phones you have",
+          "description": "You do not need to buy a device first. Add a GPS later, and mix both in the same fleet."
+        },
+        {
+          "icon": "check",
+          "title": "A price you can see",
+          "description": "The price of each plan is on this page. Calculate your total before you talk to us."
+        },
+        {
+          "icon": "lock",
+          "title": "Each person sees only their part",
+          "description": "Admins, vehicle owners and drivers use the same system, each one with their own access."
+        },
+        {
+          "icon": "message",
+          "title": "Ask in your own words",
+          "description": "In the Business plan, write a question about your fleet and the assistant looks for the answer."
+        }
+      ],
+      "howHeader": {
+        "eyebrow": "How it works",
+        "title": "Start in three steps",
+        "subtitle": "From choosing a plan to your fleet on the map."
+      },
+      "howCards": [
+        {
+          "icon": "check",
+          "title": "Choose a plan",
+          "description": "Pick the plan for your number of vehicles and pay by card."
+        },
+        {
+          "icon": "smartphone",
+          "title": "Connect your vehicles",
+          "description": "Use the driver's phone today, or let us install a GPS device."
+        },
+        {
+          "icon": "map",
+          "title": "Follow every trip",
+          "description": "See your fleet on the live map and share a link with your customer."
+        }
+      ],
       "featuresHeader": {
         "eyebrow": "Features",
         "title": "Everything your fleet needs, in one place",
         "subtitle": "Built for logistics teams that move freight every day."
       },
+      "demoHeader": {
+        "eyebrow": "Demo",
+        "title": "See FleetPulse in action",
+        "subtitle": "Real screens of the FleetPulse web app, with demo vehicles."
+      },
+      "demoCards": [
+        {
+          "icon": "map",
+          "title": "Live map",
+          "description": "Every vehicle on one map, with its state and speed."
+        },
+        {
+          "icon": "bell",
+          "title": "Alerts",
+          "description": "Everything that needs your attention, in one list."
+        },
+        {
+          "icon": "history",
+          "title": "Route history",
+          "description": "The route of a vehicle on the day you choose."
+        },
+        {
+          "icon": "qr",
+          "title": "Customer link",
+          "description": "Your customer follows the vehicle with a link, without an account."
+        }
+      ],
       "audiencesHeader": {
         "eyebrow": "Who it is for",
         "title": "One platform, three kinds of users",
         "subtitle": "Each person sees exactly what they need, and nothing more."
       },
+      "benefitsHeader": {
+        "eyebrow": "Results",
+        "title": "What your company gains",
+        "subtitle": "Less time on the phone and more control of every delivery."
+      },
+      "benefitsCards": [
+        {
+          "icon": "phone",
+          "title": "Fewer calls",
+          "description": "Your team looks at the map instead of calling drivers, and your customers open a link instead of calling you."
+        },
+        {
+          "icon": "history",
+          "title": "A record of every trip",
+          "description": "Check where a vehicle was, and when, with the route history of your plan."
+        },
+        {
+          "icon": "bell",
+          "title": "Faster answers",
+          "description": "Alerts reach your administrators at once, with the vehicle and its position."
+        }
+      ],
       "platformsHeader": {
         "eyebrow": "Platforms",
         "title": "Use FleetPulse wherever you work",
         "subtitle": "The same account on the web, on your desktop and on Android."
       },
+      "securityHeader": {
+        "eyebrow": "Security",
+        "title": "Your data stays yours",
+        "subtitle": "How we protect the information of your company, your drivers and your customers."
+      },
+      "securityCards": [
+        {
+          "icon": "lock",
+          "title": "Access control",
+          "description": "Each person signs in with their own account and sees only what their role needs.",
+          "tags": "Roles per person, Data separated by company, Automatic sign out, Links that expire"
+        },
+        {
+          "icon": "shield",
+          "title": "Protected connection",
+          "description": "The web, the Windows app and the Android app talk to our servers over an encrypted connection.",
+          "tags": "HTTPS, Card payments by Stripe"
+        },
+        {
+          "icon": "history",
+          "title": "Traceability",
+          "description": "Important changes and alerts are recorded, so you know what happened and when.",
+          "tags": "Audit log, Alert history, Route history"
+        },
+        {
+          "icon": "package",
+          "title": "Daily backups",
+          "description": "Your account and your vehicles are copied every day, so they can be recovered.",
+          "tags": "Automatic copies, Kept for 7 days"
+        }
+      ],
       "pricingHeader": {
         "eyebrow": "Plans",
         "title": "One price per vehicle, every month",
         "subtitle": "Pay by card. Change or cancel your plan at any time. Prices in US dollars, plus IVA."
       },
+      "plansNote": "The phone works in every plan. You do not need to buy a GPS.",
       "gpsOptionsTitle": "How will we track your vehicle?",
+      "faqHeader": {
+        "eyebrow": "FAQ",
+        "title": "Frequently asked questions"
+      },
+      "serviceHeader": {
+        "eyebrow": "Service",
+        "title": "We install it, you drive",
+        "subtitle": "What you get when you choose the GPS device."
+      },
+      "serviceCards": [
+        {
+          "badge": "GPS",
+          "title": "Installation included",
+          "description": "A technician installs and sets up the GPS in your vehicle. You pay $89 once."
+        },
+        {
+          "badge": "SIM",
+          "title": "SIM card included",
+          "description": "The SIM card and its mobile data are part of the monthly price with GPS."
+        },
+        {
+          "badge": "1 yr",
+          "title": "One year of warranty",
+          "description": "The device is yours, with one year of warranty."
+        }
+      ],
       "finalCtaTitle": "Ready to see your fleet live?",
-      "finalCtaText": "Install the app on a driver phone and see the truck on the map in minutes.",
+      "finalCtaText": "Choose a plan, install the app on a driver phone and see the truck on the map in minutes.",
       "finalCtaPrimary": {
         "label": "Choose a plan",
         "url": "#plans"
-      },
-      "finalCtaSecondary": {
-        "label": "Download the Android app",
-        "url": "https://github.com/sampedro2002/fleetpulse/releases"
       }
     }
   },
@@ -258,7 +438,7 @@
         "order": 2,
         "icon": "monitor",
         "name": "Desktop",
-        "description": "App for Windows, macOS and Linux.",
+        "description": "App for Windows.",
         "linkLabel": "Download",
         "linkUrl": "https://github.com/sampedro2002/fleetpulse/releases"
       },
@@ -267,7 +447,7 @@
         "icon": "smartphone",
         "name": "Android",
         "description": "App for drivers, with location and SOS.",
-        "linkLabel": "Download the APK",
+        "linkLabel": "Download the Android app",
         "linkUrl": "https://github.com/sampedro2002/fleetpulse/releases"
       }
     ],
@@ -277,16 +457,12 @@
         "name": "Personal",
         "slug": "personal",
         "pricePerVehicle": 4,
+        "gpsPricePerVehicle": 8,
+        "maxVehicles": 3,
         "currency": "USD",
         "highlighted": false,
-        "ctaLabel": "Choose plan",
+        "ctaLabel": "Choose this plan",
         "features": [
-          {
-            "text": "Up to 3 vehicles"
-          },
-          {
-            "text": "Phone $4 or GPS $8 per vehicle per month"
-          },
           {
             "text": "Live map, alerts and SOS"
           },
@@ -303,17 +479,13 @@
         "name": "Fleet",
         "slug": "fleet",
         "pricePerVehicle": 8,
+        "gpsPricePerVehicle": 12,
+        "maxVehicles": 25,
         "currency": "USD",
         "highlighted": true,
         "badge": "Most popular",
-        "ctaLabel": "Choose plan",
+        "ctaLabel": "Choose this plan",
         "features": [
-          {
-            "text": "Up to 25 vehicles"
-          },
-          {
-            "text": "Phone $8 or GPS $12 per vehicle per month"
-          },
           {
             "text": "Account admin, vehicle owners and drivers"
           },
@@ -333,16 +505,12 @@
         "name": "Business",
         "slug": "business",
         "pricePerVehicle": 11,
+        "gpsPricePerVehicle": 15,
+        "maxVehicles": 100,
         "currency": "USD",
         "highlighted": false,
-        "ctaLabel": "Choose plan",
+        "ctaLabel": "Choose this plan",
         "features": [
-          {
-            "text": "Up to 100 vehicles"
-          },
-          {
-            "text": "Phone $11 or GPS $15 per vehicle per month"
-          },
           {
             "text": "Everything in Fleet"
           },
@@ -364,7 +532,6 @@
         "name": "Use my phone",
         "price": 0,
         "billing": "free",
-        "personalOnly": false,
         "description": "Every plan. The Android app sends the location while sharing is on."
       },
       {
@@ -372,7 +539,6 @@
         "name": "Buy the GPS installed",
         "price": 89,
         "billing": "once",
-        "personalOnly": false,
         "description": "WanWay GS10G with installation, setup and 1 year of warranty. It is yours. The SIM card is in the monthly price."
       }
     ],
@@ -391,6 +557,11 @@
         "order": 3,
         "question": "Can I change my plan later?",
         "answer": "Yes. You can change the plan from the app at any time."
+      },
+      {
+        "order": 4,
+        "question": "What happens when a vehicle loses the signal?",
+        "answer": "The map keeps its last position and marks it with no signal. If it does not come back, your administrators get an alert."
       }
     ],
     "blog-post": [

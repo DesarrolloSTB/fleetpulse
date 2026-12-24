@@ -33,17 +33,8 @@
       "component": "shared.link",
       "repeatable": false
     },
-    "image": {
-      "type": "media",
-      "multiple": false,
-      "allowedTypes": [
-        "images"
-      ]
-    },
-    "trustItems": {
-      "type": "component",
-      "component": "shared.text-item",
-      "repeatable": true
+    "ctaNote": {
+      "type": "string"
     }
   }
 }

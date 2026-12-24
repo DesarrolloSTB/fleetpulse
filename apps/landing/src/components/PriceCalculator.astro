@@ -1,0 +1,208 @@
+---
+import { estimate } from "../lib/estimate";
+import { formatMoney } from "../lib/format";
+import type { Plan } from "../lib/types";
+
+interface Props {
+  plans: Plan[];
+  gpsDevicePrice: number;
+}
+const { plans, gpsDevicePrice } = Astro.props;
+const START = 10; // vehicles
+const plan = plans.find((p) => p.highlighted) ?? plans[0];
+const first = estimate(plan, START, false);
+---
+
+<form class="calculator" data-plans={JSON.stringify(plans)} data-gps-device={gpsDevicePrice}>
+  <h3>Estimate your price</h3>
+
+  <label class="field">
+    Plan
+    <select name="plan">
+      {plans.map((p) => <option value={p.slug} selected={p === plan}>{p.name}</option>)}
+    </select>
+  </label>
+
+  <fieldset class="tracking">
+    <legend>Tracking</legend>
+    <label><input type="radio" name="tracking" value="phone" checked />Phone</label>
+    <label><input type="radio" name="tracking" value="gps" />GPS device</label>
+  </fieldset>
+
+  <label class="field">
+    <span class="count">Vehicles: {first.vehicles} of {plan.maxVehicles}</span>
+    <input type="range" name="vehicles" min="1" max={plan.maxVehicles} value={first.vehicles} />
+  </label>
+
+  <output class="total">
+    <strong>{formatMoney(first.monthly)} / month</strong>
+    <span></span>
+  </output>
+</form>
+
+<script>
+  import { estimate } from "../lib/estimate";
+  import { formatMoney } from "../lib/format";
+  import type { Plan } from "../lib/types";
+
+  for (const form of document.querySelectorAll<HTMLFormElement>(".calculator")) {
+    const plans: Plan[] = JSON.parse(form.dataset.plans ?? "[]");
+    const slider = form.querySelector<HTMLInputElement>("[name=vehicles]")!;
+    const write = (selector: string, text: string) => (form.querySelector(selector)!.textContent = text);
+    // Another plan can have a lower maximum: the number that the visitor chose is kept for the next one.
+    let wanted = slider.valueAsNumber;
+
+    const update = () => {
+      const data = new FormData(form);
+      const plan = plans.find((p) => p.slug === data.get("plan"))!;
+      const useGps = data.get("tracking") === "gps";
+      const { vehicles, monthly } = estimate(plan, wanted, useGps);
+      slider.max = String(plan.maxVehicles);
+      slider.value = String(vehicles);
+      slider.style.backgroundSize = `${((vehicles - 1) / (plan.maxVehicles - 1)) * 100}% 100%`;
+      write(".count", `Vehicles: ${vehicles} of ${plan.maxVehicles}`);
+      write(".total strong", `${formatMoney(monthly)} / month`);
+      const devices = vehicles * Number(form.dataset.gpsDevice);
+      write(".total span", useGps ? `plus ${formatMoney(devices)} once for the GPS devices` : "");
+    };
+    form.addEventListener("input", (event) => {
+      if (event.target === slider) wanted = slider.valueAsNumber;
+      update();
+    });
+    form.addEventListener("submit", (event) => event.preventDefault());
+    update();
+  }
+</script>
+
+<style>
+  .calculator {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px 32px;
+    padding: 28px;
+  }
+  .calculator h3,
+  .total {
+    grid-column: 1 / -1;
+  }
+  .field,
+  .tracking legend {
+    font-weight: 600;
+  }
+  .field {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+
+  /* Plain controls: only the panel is glass */
+  .field select,
+  .tracking label {
+    height: 52px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-button);
+    background: var(--color-control-bg);
+    color: var(--color-text-primary);
+    font: inherit;
+    cursor: pointer;
+  }
+  .field select {
+    width: 100%;
+    padding: 0 14px;
+  }
+  .field option {
+    background: var(--color-surface-card);
+  }
+
+  .tracking {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .tracking legend {
+    margin-bottom: 8px;
+    padding: 0;
+  }
+  .tracking label {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+  /* The radio is invisible but still works with the keyboard and screen readers */
+  .tracking input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .tracking label:has(:checked) {
+    border-color: var(--color-text-brand);
+    background: var(--color-brand-primary);
+    color: var(--color-text-on-brand);
+  }
+
+  .field input {
+    appearance: none;
+    width: 100%;
+    height: 12px;
+    margin: 20px 0;
+    border-radius: 999px;
+    background: linear-gradient(var(--color-text-brand), var(--color-text-brand)) no-repeat var(--color-control-track);
+    cursor: pointer;
+  }
+  .field input::-webkit-slider-thumb {
+    appearance: none;
+    width: 40px;
+    height: 28px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 1px 4px var(--glass-shadow);
+  }
+  .field input::-moz-range-thumb {
+    width: 38px;
+    height: 26px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 1px 4px var(--glass-shadow);
+  }
+
+  .field select:focus-visible,
+  .field input:focus-visible,
+  .tracking label:has(:focus-visible) {
+    outline: 3px solid var(--color-accent-live);
+    outline-offset: 3px;
+  }
+
+  .total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 16px;
+    padding-top: 24px;
+    border-top: 1px solid var(--color-border-strong);
+  }
+  .total strong {
+    color: var(--color-text-brand);
+    font: 700 40px/48px var(--font-title);
+  }
+
+  @media (max-width: 1023px) {
+    .calculator {
+      padding: 20px 16px;
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 719px) {
+    .total strong {
+      font-size: 32px;
+    }
+  }
+</style>

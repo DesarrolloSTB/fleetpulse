@@ -1,0 +1,94 @@
+:root {
+  color-scheme: dark;
+
+  /* Brand */
+  --color-brand-primary: #2f66e0;
+  --color-brand-primary-soft: #223a68;
+
+  /* Text */
+  --color-text-brand: #9dbcff;
+  --color-text-primary: #f3f5f8;
+  --color-text-secondary: #b9c5d8;
+  --color-text-muted: #9dabc2;
+  --color-text-on-brand: #ffffff;
+  --color-text-on-inverse: #f3f5f8;
+  --color-text-on-inverse-muted: #b4bfcf;
+
+  /* Backgrounds and surfaces */
+  --color-bg-page: #162133;
+  --color-bg-subtle: #101826;
+  --color-bg-edge: #131c2c;
+  --color-bg-inverse: #1f2b3d;
+  --color-bg-inverse-raised: #2a374b;
+  --color-surface-card: #1e2c43;
+  --color-after-bg: #2c4a72;
+  --color-after-text: #cfdcf0;
+
+  /* Borders */
+  --color-border-default: #30415d;
+  --color-border-strong: #63779a;
+  --color-border-brand: #6a8bc8;
+  --color-border-inverse: #36445a;
+
+  /* Status */
+  --color-accent-live: #3fb0aa;
+  --color-line: #5fd0c8;
+  --color-status-success: #4fc2a8;
+  --color-status-danger: #e2665e;
+  --color-status-danger-bg: #432c3a;
+
+  /* Glass, map and calculator controls */
+  --glass-shadow: rgba(5, 10, 20, 0.35);
+  --map-filter: none;
+  --color-control-bg: rgba(5, 10, 20, 0.35);
+  --color-control-track: rgba(5, 10, 20, 0.55);
+
+  /* Fonts */
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-body);
+  /* Big titles and prices */
+  --font-title: "Tektur", var(--font-body);
+
+  /* Radius */
+  --radius-card: 16px;
+  --radius-button: 12px;
+}
+
+/* Light mode: only the colors change. Layout.astro and SiteHeader.astro set data-theme. */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --color-brand-primary-soft: #dfe9fc;
+
+  --color-text-brand: #2457c5;
+  --color-text-primary: #17202e;
+  --color-text-secondary: #435064;
+  --color-text-muted: #55627a;
+  --color-text-on-inverse: #17202e;
+  --color-text-on-inverse-muted: #3d4a60;
+
+  --color-bg-page: #f6f8fc;
+  --color-bg-subtle: #e9eff9;
+  --color-bg-edge: #f0f4fb;
+  --color-bg-inverse: #dbe8fb;
+  --color-bg-inverse-raised: #f6f8fc;
+  --color-surface-card: #ffffff;
+  --color-after-bg: #cfe0fb;
+  --color-after-text: #35435a;
+
+  --color-border-default: #d5deec;
+  --color-border-strong: #7486a5;
+  --color-border-inverse: #c3cfe2;
+
+  --color-accent-live: #07655f;
+  --color-line: #12a89f;
+  --color-status-success: #1b7a5e;
+  --color-status-danger: #c0433b;
+  --color-status-danger-bg: #fbe6e4;
+
+  /* The same dark map with its lightness inverted, so there is no second image */
+  --map-filter: invert(1) hue-rotate(180deg) brightness(1.08);
+  --glass-shadow: rgba(36, 60, 110, 0.18);
+  --color-control-bg: rgba(255, 255, 255, 0.6);
+  --color-control-track: rgba(36, 60, 110, 0.25);
+}

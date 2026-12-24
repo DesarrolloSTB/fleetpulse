@@ -1,22 +1,27 @@
 ---
-import type { Faq } from "../lib/types";
+import type { Faq, SectionHeader as Header } from "../lib/types";
+import SectionHeader from "./SectionHeader.astro";
 
 interface Props {
+  header?: Header | null;
   items: Faq[];
 }
-const { items } = Astro.props;
+const { header, items } = Astro.props;
 ---
 
 {
   items.length > 0 && (
-    <section class="section faq" id="faq" aria-label="FAQ">
-      <div class="container faq__inner">
-        {items.map((f) => (
-          <details class="faq__item">
-            <summary>{f.question}</summary>
-            <p>{f.answer}</p>
-          </details>
-        ))}
+    <section class="section" id="faq" aria-labelledby="faq-title">
+      <div class="container faq">
+        <SectionHeader header={header} id="faq-title" />
+        <div class="faq__list">
+          {items.map((f, i) => (
+            <details class="card" name="faq" open={i === 0}>
+              <summary>{f.question}</summary>
+              <p>{f.answer}</p>
+            </details>
+          ))}
+        </div>
       </div>
     </section>
   )
@@ -24,25 +29,63 @@ const { items } = Astro.props;
 
 <style>
   .faq {
-    padding-top: 72px;
-    padding-bottom: 72px;
-  }
-  .faq__inner {
-    max-width: 840px;
     display: grid;
-    gap: 12px;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 0 64px;
+    align-items: start;
   }
-  .faq__item {
-    border: 1px solid var(--color-border-default);
-    border-radius: 12px;
-    padding: 18px 22px;
+  .faq__list {
+    display: grid;
+    gap: 16px;
+  }
+  .card {
+    padding: 0;
+  }
+  .card[open] {
+    border-color: var(--color-brand-primary);
   }
   summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 20px 20px 28px;
+    border-radius: var(--radius-card);
+    list-style: none;
     cursor: pointer;
-    font: 600 17px/26px var(--font-body);
+    font: 700 20px/28px var(--font-display);
   }
-  .faq__item p {
-    margin-top: 10px;
+  summary:focus-visible {
+    outline-offset: -3px;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  /* Plus sign that turns into a minus when the answer is open */
+  summary::after {
+    content: "";
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-button);
+    background:
+      linear-gradient(currentColor, currentColor) center / 14px 2px no-repeat,
+      linear-gradient(currentColor, currentColor) center / 2px 14px no-repeat,
+      var(--color-brand-primary-soft);
+  }
+  .card[open] summary::after {
+    color: var(--color-text-on-brand);
+    background:
+      linear-gradient(currentColor, currentColor) center / 14px 2px no-repeat,
+      var(--color-brand-primary);
+  }
+  .card p {
+    padding: 0 84px 28px 28px;
     color: var(--color-text-secondary);
+  }
+  @media (max-width: 1023px) {
+    .faq {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

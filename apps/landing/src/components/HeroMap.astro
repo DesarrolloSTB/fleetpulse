@@ -1,0 +1,299 @@
+---
+import Icon from "./Icon.astro";
+import Photo from "./Photo.astro";
+
+// Example trips on real streets. The coordinates are pixels of the map (1200 x 1000).
+const trip = "M352 933L435 473Q440 445 444 417L487 148Q491 120 518 125L849 189Q876 194 871 222L855 311Q850 339 846 367L838 432";
+const secondTrip = "M186 721L190 698Q195 675 203 648L296 336Q304 309 311 282L311 281Q318 254 324 227L350 99";
+const plannedRoute = "M802 666L888 609L975 494L1003 412";
+const detour = "M802 666L876 617Q888 609 894 622L896 624Q902 637 900 651L898 664Q896 678 908 686L929 699Q941 707 939 718L937 729";
+---
+
+<div class="visual">
+  <div class="map">
+    <Photo
+      class="map-image"
+      name="hero-map"
+      alt="Street map of Quito around La Carolina park"
+      sizes="(max-width: 1199px) max(100vw, 624px), 1000px"
+      eager
+    />
+    <svg viewBox="0 0 1200 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <symbol id="truck" viewBox="-36 -36 72 72">
+        <rect class="cargo" x="-34" y="-12" width="42" height="24" rx="4"></rect>
+        <path class="lines" d="M-24 -8V8M-14 -8V8M-4 -8V8"></path>
+        <rect class="cab" x="10" y="-11" width="23" height="22" rx="7"></rect>
+        <path class="glass" d="M19 -7L25 -8Q28 0 25 8L19 7Q21 0 19 -7Z"></path>
+        <path class="lights" d="M31 -7V-4M31 4V7"></path>
+      </symbol>
+      <path class="route" d={trip}></path>
+      <path class="route route--done" d={trip} pathLength="1"></path>
+      <circle class="stop" cx="352" cy="933" r="9"></circle>
+      <circle class="stop" cx="838" cy="432" r="9"></circle>
+      <path class="route" d={plannedRoute}></path>
+      <path class="route route--detour" d={detour} pathLength="1"></path>
+
+      <g class="truck truck--second" style={`offset-path: path("${secondTrip}")`}>
+        <use href="#truck" x="-36" y="-36" width="72" height="72"></use>
+      </g>
+      <g class="truck truck--first" style={`offset-path: path("${trip}")`}>
+        <circle class="pulse" r="34"></circle>
+        <use href="#truck" x="-36" y="-36" width="72" height="72"></use>
+      </g>
+      <g class="truck truck--alert" style={`offset-path: path("${detour}")`}>
+        <circle class="pulse" r="34"></circle>
+        <use href="#truck" x="-36" y="-36" width="72" height="72"></use>
+      </g>
+    </svg>
+  </div>
+
+  <div class="cards" aria-hidden="true">
+    <div class="card-map glass">
+      <span class="tile"><svg width="36" height="36"><use href="#truck"></use></svg></span>
+      <div>
+        <b>Truck 01</b>
+        <small>On trip · 42 km/h</small>
+      </div>
+      <span class="live">Live</span>
+    </div>
+    <div class="card-map card-map--alert glass">
+      <span class="tile"><Icon name="alert" /></span>
+      <div>
+        <b>Off route alert</b>
+        <small>Truck 02 left its route</small>
+      </div>
+    </div>
+  </div>
+
+  <p class="credit">
+    <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+  </p>
+</div>
+
+<style>
+  .visual {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(62%, 1000px);
+  }
+  .map {
+    position: absolute;
+    inset: 0;
+    mask-image: linear-gradient(to right, transparent, #000 35%);
+  }
+  .map > img,
+  .map > svg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .route {
+    fill: none;
+    stroke: var(--color-text-on-inverse-muted);
+    stroke-width: 6;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    stroke-dasharray: 1 13;
+  }
+  .route--done,
+  .route--detour {
+    stroke-width: 9;
+  }
+  .route--done {
+    stroke: var(--color-accent-live);
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0.4;
+  }
+  .route--detour {
+    stroke: var(--color-status-danger);
+    stroke-dasharray: 1;
+  }
+  .stop {
+    fill: var(--color-bg-inverse);
+    stroke: var(--color-text-on-inverse);
+    stroke-width: 5;
+  }
+
+  .cargo {
+    fill: var(--color-text-on-brand);
+  }
+  .lines,
+  .lights {
+    stroke: var(--color-text-on-inverse-muted);
+    stroke-width: 1.5;
+  }
+  .cab {
+    fill: currentColor;
+    stroke: var(--color-text-on-brand);
+    stroke-width: 2;
+  }
+  .glass {
+    fill: var(--color-bg-inverse);
+  }
+  .lights {
+    stroke: var(--color-text-on-brand);
+    stroke-width: 3;
+  }
+  .truck {
+    color: var(--color-accent-live);
+    offset-rotate: auto;
+    offset-distance: 60%;
+  }
+  .truck--second {
+    color: var(--color-border-brand);
+  }
+  .truck--alert {
+    color: var(--color-status-danger);
+    offset-distance: 100%;
+  }
+  .pulse {
+    fill: currentColor;
+    opacity: 0.3;
+  }
+
+  .cards {
+    position: absolute;
+    right: 32px;
+    bottom: 56px;
+    display: flex;
+    gap: 16px;
+  }
+  .card-map {
+    --glass-tint: 60%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: var(--radius-card);
+    font-size: 16px;
+    line-height: 20px;
+  }
+  small {
+    display: block;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--color-text-on-inverse-muted);
+  }
+  .tile {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-button);
+    background: var(--color-accent-live);
+    color: var(--color-text-on-brand);
+  }
+  .card-map--alert .tile {
+    background: var(--color-status-danger);
+  }
+  .live {
+    margin-left: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-accent-live);
+  }
+  .credit {
+    position: absolute;
+    right: 32px;
+    bottom: 16px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--color-text-on-inverse-muted);
+  }
+
+  @media (max-width: 1199px) {
+    .visual {
+      position: relative;
+      width: auto;
+      height: 640px;
+      margin: 0 -24px;
+    }
+    .map {
+      mask-image: linear-gradient(transparent, #000 20%);
+    }
+  }
+  @media (max-width: 719px) {
+    .map {
+      bottom: 180px;
+      mask-image: linear-gradient(transparent, #000 20%, #000 85%, transparent);
+    }
+    .truck {
+      transform: scale(1.4);
+    }
+    .cards {
+      inset: auto 24px 48px;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .live {
+      margin-left: auto;
+    }
+    .credit {
+      right: 24px;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .truck--first {
+      animation: drive 18s linear infinite;
+    }
+    .route--done {
+      animation: trace 18s linear infinite;
+    }
+    .truck--second {
+      animation: drive 14s -5s linear infinite;
+    }
+    .truck--alert {
+      animation: drive 6s linear infinite;
+    }
+    .route--detour {
+      animation: trace 6s linear infinite;
+    }
+    .pulse {
+      animation: pulse 2s ease-out infinite;
+    }
+    .card-map--alert {
+      animation: appear 0.5s 1.2s ease-out backwards;
+    }
+  }
+  @keyframes drive {
+    0% {
+      offset-distance: 0%;
+      opacity: 0;
+    }
+    5%,
+    95% {
+      opacity: 1;
+    }
+    100% {
+      offset-distance: 100%;
+      opacity: 0;
+    }
+  }
+  @keyframes trace {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes pulse {
+    from {
+      transform: scale(0.8);
+      opacity: 0.6;
+    }
+    to {
+      transform: scale(1.6);
+      opacity: 0;
+    }
+  }
+  @keyframes appear {
+    from {
+      transform: translateY(16px);
+      opacity: 0;
+    }
+  }
+</style>

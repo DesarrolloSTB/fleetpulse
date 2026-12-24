@@ -1,0 +1,89 @@
+---
+import type { Card, SectionHeader as Header } from "../lib/types";
+import Icon from "./Icon.astro";
+import SectionHeader from "./SectionHeader.astro";
+
+interface Props {
+  header?: Header | null;
+  items: Card[];
+}
+const { header, items } = Astro.props;
+// The CMS keeps the tags of a card in one text, separated by commas.
+const tagsOf = (card: Card) => (card.tags ?? "").split(",").map((tag) => tag.trim()).filter(Boolean);
+---
+
+{
+  items.length > 0 && (
+    <section class="section" id="security" aria-labelledby="security-title">
+      <div class="container">
+        <SectionHeader header={header} id="security-title" />
+        <div class="security-grid">
+          {items.map((item) => (
+            <article class="card card--stack security-card">
+              <div class="security-card__head">
+                <span class="icon-tile">
+                  <Icon name={item.icon} />
+                </span>
+                <div>
+                  <h3>{item.title}</h3>
+                  {item.description && <p class="security-card__desc">{item.description}</p>}
+                </div>
+              </div>
+              {tagsOf(item).length > 0 && (
+                <ul class="security-list">
+                  {tagsOf(item).map((tag) => (
+                    <li>{tag}</li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .security-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .security-card {
+    gap: 20px;
+  }
+  .security-card__head {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .security-card__head .icon-tile {
+    margin-bottom: 0;
+  }
+  .security-card__desc {
+    margin-top: 6px;
+  }
+  .security-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .security-list li {
+    padding: 6px 12px;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-button);
+    background: var(--color-bg-subtle);
+    color: var(--color-text-primary);
+    font-size: 15px;
+    line-height: 22px;
+  }
+  @media (max-width: 719px) {
+    .security-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

@@ -1,0 +1,99 @@
+---
+import { appLink, isExternal } from "../lib/format";
+import type { LandingPage } from "../lib/types";
+import Photo from "./Photo.astro";
+
+interface Props {
+  page: LandingPage | null;
+}
+const { page } = Astro.props;
+const buttonUrl = appLink(page?.finalCtaPrimary?.url ?? "");
+---
+
+{
+  page?.finalCtaTitle && (
+    <section class="cta" aria-labelledby="cta-title">
+      <Photo
+        class="map-image"
+        name="quito-map"
+        alt="Map of Quito with El Ejido park, La Alameda park and the Basílica del Voto Nacional"
+        sizes="(max-width: 1023px) 900px, max(100vw, 1440px)"
+      />
+      <div class="container">
+        <div class="cta__copy">
+          <h2 id="cta-title">{page.finalCtaTitle}</h2>
+          {page.finalCtaText && <p>{page.finalCtaText}</p>}
+          {page.finalCtaPrimary && (
+            <a
+              class="btn btn--primary"
+              href={buttonUrl}
+              target={isExternal(buttonUrl) ? "_blank" : undefined}
+              rel={isExternal(buttonUrl) ? "noopener" : undefined}
+            >
+              {page.finalCtaPrimary.label}
+            </a>
+          )}
+        </div>
+      </div>
+      <a class="credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+    </section>
+  )
+}
+
+<style>
+  .cta {
+    position: relative;
+    display: grid;
+    align-items: center;
+    min-height: clamp(720px, 44vw, 900px);
+    background: var(--color-bg-inverse);
+    overflow: hidden;
+  }
+  .cta > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 100% 15%;
+    mask-image: linear-gradient(to right, transparent 32%, #000 60%);
+  }
+  .container {
+    position: relative;
+  }
+  .cta__copy {
+    display: grid;
+    gap: 20px;
+    justify-items: start;
+    max-width: 480px;
+  }
+  .btn {
+    margin-top: 16px;
+  }
+  p {
+    font-size: 20px;
+    line-height: 32px;
+    color: var(--color-text-on-inverse-muted);
+  }
+  .credit {
+    position: absolute;
+    right: 32px;
+    bottom: 16px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--color-text-on-inverse);
+  }
+  @media (max-width: 1023px) {
+    .cta {
+      padding: 400px 0 72px;
+    }
+    .cta > img {
+      height: 440px;
+      object-position: 100% 0;
+      mask-image: linear-gradient(#000 70%, transparent);
+    }
+    .credit {
+      right: 24px;
+    }
+  }
+</style>

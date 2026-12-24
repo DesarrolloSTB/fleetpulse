@@ -151,9 +151,6 @@ importers:
       '@fleetpulse/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
-      '@fleetpulse/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.8

@@ -431,6 +431,7 @@ services:
       PORT: "4321"
       CMS_URL: http://cms:1337
       CMS_API_TOKEN: "${CMS_API_TOKEN:-}"
+      SITE_URL: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}"
       TZ: "${TZ:-America/Guayaquil}"
     expose:
       - "4321"
