@@ -77,7 +77,7 @@ describe("App", () => {
     expect(screen.getByText("PBA-1234").closest(".fp-map-state--parked")).not.toBeNull();
 
     await act(async () => vi.advanceTimersByTime(POLL_MS));
-    expect(screen.getByRole("status").textContent).toContain("No signal");
+    expect(screen.getByRole("status").textContent).toContain("No signal · Last 42 km/h");
     expect(screen.getByText("PBA-1234").closest(".fp-map-state--no-signal")).not.toBeNull();
   });
 

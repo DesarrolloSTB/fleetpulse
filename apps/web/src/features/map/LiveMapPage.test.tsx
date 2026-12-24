@@ -72,7 +72,27 @@ const plates = () => cards().map((text) => text?.match(/^[A-Z]{3}-\d+/)?.[0]);
 const card = (plate: string) => within(list()).getByRole("button", { name: new RegExp(plate) });
 
 describe("LiveMapPage", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+  });
+
+  it("hides the list with its filter, and remembers it (FTW-248)", () => {
+    renderPage();
+    fireEvent.change(screen.getByLabelText("Signal filter"), { target: { value: "parked" } });
+    expect(screen.queryByText("marker PBA-1234")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Vehicle list" }));
+    expect(screen.queryByRole("complementary", { name: "Vehicle list" })).toBeNull();
+    fireEvent.click(screen.getByText("marker PBA-1234"));
+    expect(screen.getByRole("complementary", { name: "Vehicle PBA-1234" })).toBeTruthy();
+
+    cleanup();
+    renderPage();
+    const button = screen.getByRole("button", { name: "Vehicle list" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(button);
+    expect(cards()).toHaveLength(rows.length);
+  });
 
   it("opens the panel of the vehicle whose card is clicked", () => {
     renderPage();

@@ -72,6 +72,8 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-245.md`](FTW-245.md) | Lighter icons and specs without links to missing files |
 | [`FTW-242.md`](FTW-242.md) | Trips with several routes, one link for each customer |
 | [`FTW-246.md`](FTW-246.md) | Simulator of the GT06 hardware tracker |
+| [`FTW-247.md`](FTW-247.md) | Trip states with colors, compact cards and old speeds |
+| [`FTW-248.md`](FTW-248.md) | Vehicle list and side menu that can be closed |
 
 ## How to use it
 

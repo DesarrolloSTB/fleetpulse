@@ -20,6 +20,10 @@ const ROUTE_LABELS: Record<TripRoute["status"], string> = {
 
 export type TripAction = "start" | "arrive" | "cancelRoute" | "end";
 
+const Tag = ({ state, label }: { state: string; label: string }) => (
+  <span className={`fp-tag fp-tag--${state.toLowerCase()}`}>{label}</span>
+);
+
 type MenuItem = [label: string, run: () => void];
 
 export interface TripTableProps {
@@ -63,7 +67,7 @@ export function TripTable({ rows, onForm, onAction, onShare }: TripTableProps) {
   }
 
   return (
-    <table className="fp-table">
+    <table className="fp-table fp-table--compact">
       <caption className="fp-sr-only">Trips</caption>
       <thead>
         <tr>
@@ -87,11 +91,16 @@ export function TripTable({ rows, onForm, onAction, onShare }: TripTableProps) {
               <td data-label="Routes">
                 <ol className="fp-trip-routes">
                   {trip.routes.map((route) => (
-                    <li key={route.id}>
-                      {placeLabel(route.origin)} → {placeLabel(route.destination)}
+                    <li key={route.id} aria-current={route.status === "ACTIVE" ? "step" : undefined}>
+                      <div>
+                        {placeLabel(route.origin)} → {placeLabel(route.destination)}
+                      </div>
                       <small>{route.customerName ?? "No customer"}</small>
                       {trip.status !== "PLANNED" && (
-                        <span className="fp-tag">{route === next ? "Next" : ROUTE_LABELS[route.status]}</span>
+                        <Tag
+                          state={route === next ? "next" : route.status}
+                          label={route === next ? "Next" : ROUTE_LABELS[route.status]}
+                        />
                       )}
                       {route.arrivedFar && <span className="fp-tag fp-tag--pending">Far from the destination</span>}
                     </li>
@@ -99,7 +108,7 @@ export function TripTable({ rows, onForm, onAction, onShare }: TripTableProps) {
                 </ol>
               </td>
               <td data-label="Status">
-                <span className="fp-tag">{STATUS_LABELS[trip.status]}</span>
+                <Tag state={trip.status} label={STATUS_LABELS[trip.status]} />
               </td>
               <td data-label="Times">
                 <span className="fp-trip-times">

@@ -109,7 +109,7 @@ export function VehicleListView({
   }
 
   return (
-    <table className="fp-table">
+    <table className="fp-table fp-table--compact">
       <caption className="fp-sr-only">Vehicles</caption>
       <thead>
         <tr>

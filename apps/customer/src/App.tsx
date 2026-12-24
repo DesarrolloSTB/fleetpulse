@@ -84,6 +84,7 @@ export function App() {
   }
   const live = track?.live;
   const signal = live?.status && Object.hasOwn(SIGNAL, live.status) ? SIGNAL[live.status] : SIGNAL.NO_SIGNAL;
+  const reports = signal.state === "normal" || signal.state === "parked";
   const at: [number, number] | undefined = live && [live.lat, live.lon];
   const planned = trip?.tripStatus === "PLANNED";
   const arrived = trip?.tripStatus === "ARRIVED";
@@ -105,7 +106,7 @@ export function App() {
         {live && (!trip || activeTrip) && (
           <p role="status">
             {signal.text}{signal.state === "stopped" && live.stoppedAt && ` · ${new Date(live.stoppedAt).toLocaleString()}`}
-            {" · "}{Math.round(live.speed ?? 0)} km/h · Last position · {new Date(live.recordedAt).toLocaleString()}
+            {" · "}{!reports && "Last "}{Math.round(live.speed ?? 0)} km/h · Last position · {new Date(live.recordedAt).toLocaleString()}
           </p>
         )}
       </section>
