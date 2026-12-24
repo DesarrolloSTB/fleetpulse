@@ -70,6 +70,8 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-243.md`](FTW-243.md) | Interactive liquid glass on every screen |
 | [`FTW-244.md`](FTW-244.md) | Name and logo of FleetPulse in every app |
 | [`FTW-245.md`](FTW-245.md) | Lighter icons and specs without links to missing files |
+| [`FTW-242.md`](FTW-242.md) | Trips with several routes, one link for each customer |
+| [`FTW-246.md`](FTW-246.md) | Simulator of the GT06 hardware tracker |
 
 ## How to use it
 
