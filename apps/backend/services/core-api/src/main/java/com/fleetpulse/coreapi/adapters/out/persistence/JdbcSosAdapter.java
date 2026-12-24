@@ -147,6 +147,52 @@ public class JdbcSosAdapter implements SosRepositoryPort {
     }
 
     @Override
+    public int escalateUnattended(int limit) {
+        return jdbc.sql("""
+                WITH due AS (
+                    SELECT s.id, s.alert_id, s.vehicle_id, s.raised_at, s.position,
+                           v.account_id, v.owner_id, v.plate
+                    FROM sos_event s
+                    JOIN vehicle v ON v.id = s.vehicle_id
+                    JOIN account a ON a.id = v.account_id
+                    WHERE s.escalated = FALSE
+                      AND s.attended_at IS NULL
+                      AND s.received_at BETWEEN NOW() - INTERVAL '24 hours' AND NOW() - INTERVAL '5 minutes'
+                      AND a.plan IN ('FLEET', 'BUSINESS')
+                    ORDER BY s.received_at, s.id
+                    LIMIT :limit
+                    FOR UPDATE OF s SKIP LOCKED
+                ), escalated AS (
+                    UPDATE sos_event s
+                    SET escalated = TRUE
+                    FROM due d
+                    WHERE s.id = d.id
+                    RETURNING s.id
+                ), event_written AS (
+                    INSERT INTO outbox_event (type, account_id, data)
+                    SELECT 'SosEscalated', d.account_id,
+                           jsonb_build_object(
+                               'alertId', d.alert_id,
+                               'vehicleId', d.vehicle_id,
+                               'plate', d.plate,
+                               'raisedAt', d.raised_at,
+                               'position', d.position,
+                               'recipients', COALESCE((
+                                   SELECT jsonb_agg(DISTINCT p.email)
+                                   FROM user_profile p
+                                   WHERE p.account_id = d.account_id
+                                     AND (p.role = 'ACCOUNT_ADMIN' OR p.id = d.owner_id)
+                               ), '[]'::jsonb))
+                    FROM due d
+                    JOIN escalated e ON e.id = d.id
+                )
+                SELECT COUNT(*) FROM escalated
+                """)
+                .param("limit", limit)
+                .query(Long.class).single().intValue();
+    }
+
+    @Override
     public void markContactNotified(UUID alertId, Instant notifiedAt) {
         jdbc.sql("UPDATE sos_event SET contact_notified_at = :at WHERE alert_id = :alertId AND contact_notified_at IS NULL")
                 .param("at", Timestamp.from(notifiedAt))

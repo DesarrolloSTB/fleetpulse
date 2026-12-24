@@ -25,6 +25,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.AfterEach;
@@ -143,6 +144,20 @@ class JdbcOutboxPublisherPostgresTests {
         assertThat(new String(received[0], StandardCharsets.UTF_8))
                 .contains("\"type\": \"AccountSignedUp\"")
                 .contains("\"plan\": \"FLEET\"");
+    }
+
+    @Test
+    void asksForNoHttp2UpgradeBecauseN8nAnswers404() throws Exception {
+        var upgrade = new AtomicReference<String>();
+        startServer(exchange -> {
+            upgrade.set(exchange.getRequestHeaders().getFirst("Upgrade"));
+            exchange.sendResponseHeaders(200, -1);
+            exchange.close();
+        });
+        insertEvent();
+
+        assertThat(publisher().publishNext()).isTrue();
+        assertThat(upgrade).hasNullValue();
     }
 
     @Test
