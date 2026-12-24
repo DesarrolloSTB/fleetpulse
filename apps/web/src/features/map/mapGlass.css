@@ -1,0 +1,93 @@
+/* Controls that float over the map, with the liquid glass of glass.css (FTW-240). */
+.fp-map__status {
+  --fp-glass-tint: 60%;
+  position: absolute;
+  z-index: 1000;
+  top: 20px;
+  right: 20px;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font: 600 0.8125rem/1.25rem var(--font-body);
+}
+
+.fp-map__status--live::after {
+  content: "";
+  float: left;
+  width: 8px;
+  height: 8px;
+  margin: 6px 8px 0 0;
+  border-radius: 50%;
+  background: var(--color-accent-live);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent-live) 35%, transparent);
+}
+
+.fp-map__follow {
+  position: absolute;
+  z-index: 1000;
+  bottom: 32px;
+  left: 50%;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font: 600 0.8125rem/1rem var(--font-body);
+  cursor: pointer;
+  translate: -50%;
+}
+
+.fp-map__follow[aria-pressed="true"] {
+  --fp-glass-color: var(--color-brand-primary);
+  --fp-glass-tint: 82%;
+  color: var(--color-text-on-brand);
+}
+
+.fp-map .leaflet-control.leaflet-bar {
+  border: 0;
+  border-radius: 16px;
+}
+
+.fp-map .leaflet-control.leaflet-bar a {
+  position: relative;
+  border-color: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+  background: none;
+  color: var(--color-text-primary);
+}
+
+/* State of the vehicle that is selected: symbol and name, under its marker. */
+.fp-marker__state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font: 600 0.8125rem/1rem var(--font-body);
+}
+
+.fp-marker__state .fp-map-state {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  animation: none;
+}
+
+@media (max-width: 768px) {
+  .fp-map__status {
+    top: 12px;
+    right: 12px;
+    max-width: calc(100% - 100px);
+    border-radius: 20px;
+  }
+}
+
+/* In the driver app the theme button is in that corner. */
+.fp-phone .fp-map__status {
+  top: 18px;
+  right: 68px;
+  max-width: calc(100% - 160px);
+}
+
+/* The Android WebView repaints the whole map on every frame when a floating surface bends it (FTW-223). */
+:root[data-tauri-android="true"] .fp-map .fp-glass {
+  --fp-glass-tint: 92%;
+  backdrop-filter: none;
+}

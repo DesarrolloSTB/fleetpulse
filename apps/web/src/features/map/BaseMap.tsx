@@ -1,6 +1,7 @@
 import "leaflet/dist/leaflet.css";
 import { useEffect, type ReactNode } from "react";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
+import { liquidGlass } from "../../glass/liquidGlass";
 
 /** Leaflet only hears the window: tell it when a side panel changes the size of the map. */
 function KeepSize() {
@@ -9,6 +10,17 @@ function KeepSize() {
     const observer = new ResizeObserver(() => map.invalidateSize());
     observer.observe(map.getContainer());
     return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
+
+/** The zoom buttons belong to Leaflet: give them the glass by hand. */
+function GlassZoom() {
+  const map = useMap();
+  useEffect(() => {
+    const zoom = map.zoomControl.getContainer();
+    zoom?.classList.add("fp-glass");
+    return liquidGlass(zoom ?? null);
   }, [map]);
   return null;
 }
@@ -22,6 +34,7 @@ export function BaseMap({ center, zoom, children }: { center: [number, number]; 
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <KeepSize />
+      <GlassZoom />
       {children}
     </MapContainer>
   );

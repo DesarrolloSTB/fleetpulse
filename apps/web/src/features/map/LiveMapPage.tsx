@@ -3,7 +3,7 @@ import type { Role } from "../../model/user";
 import { VehicleListView } from "../vehicles/VehicleListView";
 import type { VehicleListState } from "../vehicles/useVehicleList";
 import type { VehicleRow } from "../vehicles/vehicleRow";
-import type { Navigate } from "../../shell/AppShell";
+import type { Navigate } from "../../shell/menu";
 import { LiveMapView } from "./LiveMapView";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
 

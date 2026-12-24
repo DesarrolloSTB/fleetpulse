@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMap, useMapEvent } from "react-leaflet";
+import { liquidGlass } from "../../glass/liquidGlass";
 
 const FOLLOW_ZOOM = 16;
 
@@ -43,7 +44,7 @@ export function FollowVehicle({ plate, position: [lat, lng] }: FollowVehicleProp
   }
 
   return (
-    <button type="button" className="fp-map__follow" aria-pressed={following} onClick={toggle}>
+    <button type="button" className="fp-map__follow fp-glass" ref={liquidGlass} aria-pressed={following} onClick={toggle}>
       {following ? `Following ${plate}` : `Follow ${plate}`}
     </button>
   );

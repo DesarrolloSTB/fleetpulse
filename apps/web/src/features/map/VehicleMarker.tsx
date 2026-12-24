@@ -2,8 +2,10 @@ import { divIcon } from "leaflet";
 import { memo, useMemo } from "react";
 import { Marker, Tooltip } from "react-leaflet";
 import { MAP_STATES, VehicleMapState, type MapState } from "@fleetpulse/ui";
-import { VehicleIcon, vehicleIconClass } from "../vehicles/VehicleIcon";
+import { liquidGlass } from "../../glass/liquidGlass";
+import { vehicleIconClass } from "../vehicles/VehicleIcon";
 import type { VehicleRow } from "../vehicles/vehicleRow";
+import { VehicleCard } from "./VehicleCard";
 
 export interface VehicleMarkerProps {
   row: VehicleRow & { position: [number, number] };
@@ -22,35 +24,23 @@ function pinIcon(type: VehicleRow["type"], state: MapState, selected: boolean) {
   });
 }
 
-/** One marker: renders again only when its own row changes (FTW-223). */
+/** One marker: the pointer opens its card, a click selects it and leaves the state on the map (FTW-240). It renders again only when its own row changes (FTW-223). */
 export const VehicleMarker = memo(function VehicleMarker({ row, state, selected, onSelect }: VehicleMarkerProps) {
   const icon = useMemo(() => pinIcon(row.type, state, selected), [row.type, state, selected]);
   const handlers = useMemo(() => ({ click: () => onSelect(row.id) }), [onSelect, row.id]);
   return (
     <Marker position={row.position} icon={icon} zIndexOffset={selected ? 1000 : 0} eventHandlers={handlers}>
-      <Tooltip direction="auto" offset={[28, 0]} opacity={1} className="fp-marker__label">
-        <span className="fp-marker__card">
-          <span className="fp-marker__head">
-            <VehicleIcon type={row.type} />
-            <span>
-              <strong>{row.plate}</strong>
-              <small>{row.model}</small>
-            </span>
+      {selected ? (
+        <Tooltip key="state" permanent direction="bottom" offset={[0, 26]} opacity={1} className="fp-marker__label">
+          <span className="fp-marker__state fp-glass" ref={liquidGlass}>
+            <VehicleMapState state={state} />
           </span>
-          <VehicleMapState state={state} />
-          <span className="fp-marker__fact">
-            Speed <b>{row.speed}</b>
-          </span>
-          {row.stoppedAt && (
-            <span className="fp-marker__fact">
-              Stopped <b>{row.stoppedAt}</b>
-            </span>
-          )}
-          <span className="fp-marker__fact">
-            Last position <b>{row.lastPosition}</b>
-          </span>
-        </span>
-      </Tooltip>
+        </Tooltip>
+      ) : (
+        <Tooltip key="card" direction="auto" offset={[28, 0]} opacity={1} className="fp-marker__label">
+          <VehicleCard row={row} state={state} />
+        </Tooltip>
+      )}
     </Marker>
   );
 });

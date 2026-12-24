@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StatusBadge } from "@fleetpulse/ui";
 import type { Role } from "../../model/user";
-import type { Navigate } from "../../shell/AppShell";
+import type { Navigate } from "../../shell/menu";
 import { engineText, type VehicleRow } from "../vehicles/vehicleRow";
 import { ShareDialog } from "./ShareDialog";
 

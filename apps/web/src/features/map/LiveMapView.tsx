@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
-import { MapLegend, type MapState, type Status } from "@fleetpulse/ui";
+import type { MapState, Status } from "@fleetpulse/ui";
+import { liquidGlass } from "../../glass/liquidGlass";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { BaseMap } from "./BaseMap";
 import { FollowVehicle } from "./FollowVehicle";
@@ -40,7 +41,9 @@ export function LiveMapView({ rows, connected, selectedId = null, onSelect = NO_
   const selected = placed.find((row) => row.id === selectedId) ?? null;
   return (
     <section className="fp-map" aria-label="Live map">
-      <p className={connected ? "fp-map__status fp-map__status--live" : "fp-map__status"} role="status">{connected ? "Live" : "Reconnecting… positions refresh every 15 s"}</p>
+      <p className={`fp-map__status fp-glass${connected ? " fp-map__status--live" : ""}`} role="status" ref={liquidGlass}>
+        {connected ? "Live" : "Reconnecting… positions refresh every 15 s"}
+      </p>
       <BaseMap center={QUITO} zoom={12}>
         <FitVehicles rows={placed} />
         {placed.map((row) => (
@@ -48,7 +51,6 @@ export function LiveMapView({ rows, connected, selectedId = null, onSelect = NO_
         ))}
         {selected && <FollowVehicle key={selected.id} plate={selected.plate} position={selected.position} />}
       </BaseMap>
-      <MapLegend headingLevel="h3" />
     </section>
   );
 }
