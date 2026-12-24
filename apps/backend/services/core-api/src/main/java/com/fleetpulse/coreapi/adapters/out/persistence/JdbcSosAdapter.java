@@ -115,11 +115,29 @@ public class JdbcSosAdapter implements SosRepositoryPort {
             jdbc.sql("DELETE FROM alert WHERE id = :id").param("id", alertId).update();
             return findByClientId(vehicleId, clientId).orElseThrow();
         }
+        saveSosEvent(alertId);
 
         UUID ownerId = jdbc.sql("SELECT owner_id FROM vehicle WHERE id = :id")
                 .param("id", vehicleId).query(UUID.class).optional().orElse(null);
         return new SavedSos(new SosAlert(alertId, accountId, vehicleId, ownerId,
                 sentAt, sentAt, receivedAt, null, lat, lon, positionAt, null, null), true, false, false);
+    }
+
+    /** A Personal account has no event: its emergency contact gets an email (FTW-186). */
+    private void saveSosEvent(UUID alertId) {
+        jdbc.sql("""
+                INSERT INTO outbox_event (type, account_id, data)
+                SELECT 'SosRaised', v.account_id,
+                       jsonb_build_object('alertId', s.alert_id, 'vehicleId', v.id, 'plate', v.plate,
+                                          'raisedAt', s.sent_at, 'position', s.position, 'recipients',
+                """ + AlertRecipients.SQL + """
+                       )
+                FROM sos_event s
+                JOIN vehicle v ON v.id = s.vehicle_id
+                JOIN account a ON a.id = v.account_id
+                WHERE s.alert_id = :alertId AND a.plan IN ('FLEET', 'BUSINESS')
+                """)
+                .param("alertId", alertId).update();
     }
 
     @Override
@@ -170,21 +188,18 @@ public class JdbcSosAdapter implements SosRepositoryPort {
                     RETURNING s.id
                 ), event_written AS (
                     INSERT INTO outbox_event (type, account_id, data)
-                    SELECT 'SosEscalated', d.account_id,
+                    SELECT 'SosEscalated', v.account_id,
                            jsonb_build_object(
-                               'alertId', d.alert_id,
-                               'vehicleId', d.vehicle_id,
-                               'plate', d.plate,
-                               'raisedAt', d.raised_at,
-                               'position', d.position,
-                               'recipients', COALESCE((
-                                   SELECT jsonb_agg(DISTINCT p.email)
-                                   FROM user_profile p
-                                   WHERE p.account_id = d.account_id
-                                     AND (p.role = 'ACCOUNT_ADMIN' OR p.id = d.owner_id)
-                               ), '[]'::jsonb))
-                    FROM due d
-                    JOIN escalated e ON e.id = d.id
+                               'alertId', v.alert_id,
+                               'vehicleId', v.vehicle_id,
+                               'plate', v.plate,
+                               'raisedAt', v.raised_at,
+                               'position', v.position,
+                               'recipients',
+                """ + AlertRecipients.SQL + """
+                           )
+                    FROM due v
+                    JOIN escalated e ON e.id = v.id
                 )
                 SELECT COUNT(*) FROM escalated
                 """)
