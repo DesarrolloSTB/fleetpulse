@@ -147,6 +147,8 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigate }: Ve
         connected={connected}
         role={me.role}
         canShareLinks={me.canShareLinks}
+        // The admin of a fleet is not in the vehicle: only Personal and the owner carry the phone (FTW-241).
+        canUsePhoneGps={me.plan === "PERSONAL" || me.role === "VEHICLE_OWNER"}
         accessToken={accessToken}
         query={query}
         onNavigate={onNavigate}
@@ -226,13 +228,15 @@ export function App() {
   const current = menu.find((item) => item.id === page) ?? menu[0];
   const currentPage = current.id;
 
+  const detail = `${ROLES[me.data.role]} · ${PLANS[me.data.plan]}`;
+
   const content =
     currentPage === "alerts" ? (
       <AlertsPage accessToken={session.accessToken} phone={me.data.role === "DRIVER"} onSignIn={session.signIn} />
     ) : currentPage === "history" ? (
       <HistoryPage token={session.accessToken} plan={me.data.plan} initial={window.history.state?.vehicleId} />
     ) : currentPage === "account" ? (
-      <AccountPage accessToken={session.accessToken} name={me.data.name} onSignOut={session.signOut} />
+      <AccountPage session={session} me={me.data} detail={detail} />
     ) : currentPage === "users" ? (
       <UsersPage accessToken={session.accessToken} />
     ) : currentPage === "trips" ? (
@@ -268,7 +272,7 @@ export function App() {
       page={currentPage}
       onNavigate={setPage}
       userName={session.userName}
-      userDetail={`${ROLES[me.data.role]} · ${PLANS[me.data.plan]}`}
+      userDetail={detail}
       onSignOut={session.signOut}
     >
       {content}

@@ -10,9 +10,11 @@ import { App } from "./App";
 const session: Session = {
   status: "signedOut",
   userName: null,
+  email: null,
   accessToken: null,
   error: null,
   signIn: vi.fn(),
+  changePassword: vi.fn(),
   signOut: vi.fn(),
 };
 let current = session;
@@ -97,10 +99,10 @@ describe("App", () => {
 
   // One row per line of the FTW-182 table: home page, menu and fleet counters.
   it.each([
-    ["admin Fleet", { role: "ACCOUNT_ADMIN", plan: "FLEET" }, "Live map", ["Live map", "Trips", "Vehicles", "Saved routes", "Customers", "Users", "Alerts", "Route history", "Subscription"], true],
-    ["admin Business", { role: "ACCOUNT_ADMIN", plan: "BUSINESS" }, "Live map", ["Live map", "Trips", "Vehicles", "Saved routes", "Customers", "Users", "Alerts", "Route history", "Subscription"], true],
-    ["admin Personal", { role: "ACCOUNT_ADMIN", plan: "PERSONAL" }, "Live map", ["Live map", "Vehicles", "Alerts", "Route history", "Subscription"], false],
-    ["vehicle owner", { role: "VEHICLE_OWNER", plan: "FLEET" }, "Live map", ["Live map", "My vehicles", "Alerts", "Route history"], false],
+    ["admin Fleet", { role: "ACCOUNT_ADMIN", plan: "FLEET" }, "Live map", ["Live map", "Trips", "Vehicles", "Saved routes", "Customers", "Users", "Alerts", "Route history", "Subscription", "Account"], true],
+    ["admin Business", { role: "ACCOUNT_ADMIN", plan: "BUSINESS" }, "Live map", ["Live map", "Trips", "Vehicles", "Saved routes", "Customers", "Users", "Alerts", "Route history", "Subscription", "Account"], true],
+    ["admin Personal", { role: "ACCOUNT_ADMIN", plan: "PERSONAL" }, "Live map", ["Live map", "Vehicles", "Alerts", "Route history", "Subscription", "Account"], false],
+    ["vehicle owner", { role: "VEHICLE_OWNER", plan: "FLEET" }, "Live map", ["Live map", "My vehicles", "Alerts", "Route history", "Account"], false],
     ["driver", { role: "DRIVER", plan: "FLEET" }, "My vehicle", ["My vehicle", "Alerts", "Account"], false],
   ] as const)("%s: home, menu and counters", async (_, who, title, items, withCounters) => {
     current = signedIn;
