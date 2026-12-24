@@ -89,6 +89,45 @@ body {
   font-weight: 600;
 }
 
+/* Light mode: blue tile. Dark mode: dark tile with light lanes, like the icons of the phone (FTW-239). */
+.fp-logo {
+  --logo-tile: #2f66e0;
+  --logo-lanes: #fff;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+:root[data-theme="dark"] .fp-logo {
+  --logo-tile: #1c2b4a;
+  --logo-lanes: #9cc0ff;
+}
+
+.fp-logo__tile {
+  fill: var(--logo-tile);
+}
+
+.fp-logo__lanes {
+  fill: var(--logo-lanes);
+}
+
+.fp-logo__dot {
+  fill: #8ff3e6;
+}
+
+.fp-topbar__meta:empty {
+  display: none;
+}
+
+.fp-topbar__theme {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.fp-topbar__meta:not(:empty) + .fp-topbar__theme {
+  margin-left: 0;
+}
+
 .fp-sidebar__nav {
   display: flex;
   flex-direction: column;
@@ -115,7 +154,7 @@ body {
 
 .fp-nav-item[aria-current="page"] {
   background: var(--color-brand-primary);
-  color: var(--color-text-on-inverse);
+  color: var(--color-text-on-brand);
 }
 
 .fp-icon {
@@ -140,37 +179,6 @@ body {
   color: var(--color-text-on-inverse-muted);
   font-size: 0.75rem;
   font-weight: 400;
-}
-
-/* Light / Dark switch of the Figma sidebar: 36 px, dark surface, active half in brand blue. */
-.fp-sidebar .fp-theme {
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--color-border-inverse);
-  background: var(--color-bg-inverse-raised);
-}
-
-.fp-sidebar .fp-theme .fp-segmented__item {
-  min-height: 28px;
-  padding: 0 8px;
-  border: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border-radius: 7px;
-  color: var(--color-text-on-inverse);
-  font: 600 0.8125rem/1rem var(--font-body);
-}
-
-.fp-sidebar .fp-theme .fp-icon {
-  width: 16px;
-  height: 16px;
-}
-
-.fp-sidebar .fp-theme .fp-segmented__item[aria-pressed="true"] {
-  background: var(--color-brand-primary);
-  color: var(--color-text-on-inverse);
 }
 
 .fp-topbar .fp-topbar__search {
@@ -251,7 +259,7 @@ body {
 }
 
 .fp-counter--trip strong {
-  color: var(--color-brand-primary);
+  color: var(--color-text-brand);
 }
 
 .fp-counter--alert strong {
@@ -730,40 +738,6 @@ body {
   height: 100%;
 }
 
-.fp-map__status,
-.fp-map .fp-map-legend {
-  position: absolute;
-  z-index: 1000;
-  margin: 0;
-}
-
-.fp-map__status {
-  top: 20px;
-  right: 20px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--color-bg-inverse-raised);
-  color: var(--color-text-on-inverse);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.fp-map .fp-map-legend {
-  bottom: 20px;
-  left: 20px;
-}
-
-.fp-map__status--live::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  border-radius: 50%;
-  background: var(--color-accent-live);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent-live) 35%, transparent);
-}
-
 /* Leaflet styles load after this file: the map rules below use one more class to win. */
 
 /* Markers take the color of their state; the label is the VehicleMapState pill, not a Leaflet box. */
@@ -934,88 +908,6 @@ body {
   mask-image: url("./assets/vehicles/motorcycle.svg");
 }
 
-.fp-map__follow {
-  position: absolute;
-  top: 20px;
-  left: 50%;
-  z-index: 1000;
-  padding: 8px 16px;
-  border: 1px solid var(--color-border-brand);
-  border-radius: 999px;
-  background: var(--color-surface-card);
-  box-shadow: var(--shadow-card);
-  color: var(--color-text-brand);
-  font: 600 0.8125rem/1rem var(--font-body);
-  cursor: pointer;
-  transform: translateX(-50%);
-}
-
-.fp-map__follow[aria-pressed="true"] {
-  background: var(--color-brand-primary);
-  color: var(--color-text-on-brand);
-}
-
-/* Liquid glass, only for what floats over the map: strong blur with saturation, a light sheen
-   from the top, a bright edge where the light hits and a soft shadow. The surface keeps at least
-   half white, so the text stays readable; solid when blur is missing or less transparency is asked. */
-@supports (backdrop-filter: blur(1px)) {
-  @media not (prefers-reduced-transparency: reduce) {
-    .fp-map__status,
-    .fp-map .fp-map-legend,
-    .fp-map .leaflet-control.leaflet-bar {
-      border: 1px solid color-mix(in srgb, var(--color-surface-card) 55%, transparent);
-      backdrop-filter: blur(20px) saturate(180%);
-      box-shadow:
-        inset 0 1px 0 color-mix(in srgb, var(--color-surface-card) 90%, transparent),
-        inset 0 -1px 0 color-mix(in srgb, var(--color-surface-card) 25%, transparent),
-        0 12px 32px color-mix(in srgb, var(--color-text-primary) 18%, transparent);
-    }
-
-    .fp-map .fp-map-legend {
-      border-radius: 20px;
-      background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--color-surface-card) 78%, transparent),
-        color-mix(in srgb, var(--color-surface-card) 50%, transparent)
-      );
-    }
-
-    .fp-map__status {
-      border-color: color-mix(in srgb, var(--color-surface-card) 20%, transparent);
-      background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--color-bg-inverse-raised) 70%, transparent),
-        color-mix(in srgb, var(--color-bg-inverse) 85%, transparent)
-      );
-      box-shadow:
-        inset 0 1px 0 color-mix(in srgb, var(--color-surface-card) 30%, transparent),
-        0 12px 32px color-mix(in srgb, var(--color-text-primary) 25%, transparent);
-    }
-
-    .fp-map .leaflet-control.leaflet-bar {
-      overflow: hidden;
-      border-radius: 16px;
-      background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--color-surface-card) 78%, transparent),
-        color-mix(in srgb, var(--color-surface-card) 50%, transparent)
-      );
-    }
-
-    .fp-map .leaflet-control.leaflet-bar a {
-      border-color: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
-      background: none;
-    }
-  }
-}
-
-/* The Android WebView repaints the whole map on every frame when a floating surface blurs it. */
-:root[data-tauri-android="true"] .fp-map__status,
-:root[data-tauri-android="true"] .fp-map .fp-map-legend,
-:root[data-tauri-android="true"] .fp-map .leaflet-control.leaflet-bar {
-  backdrop-filter: none;
-}
-
 .fp-table {
   width: 100%;
   border-collapse: separate;
@@ -1109,48 +1001,13 @@ body {
    the list goes under the map and the table becomes cards. */
 @media (max-width: 768px) {
   .fp-shell {
-    flex-direction: column-reverse;
+    height: 100dvh;
   }
 
-  .fp-sidebar {
-    flex-direction: row;
-    width: auto;
-    padding: 8px;
-  }
-
-  .fp-sidebar .fp-brand,
-  .fp-sidebar__who {
-    display: none;
-  }
-
-  .fp-sidebar__nav {
-    min-width: 0;
-    overflow-x: auto;
-    flex-direction: row;
-    flex: 1;
-  }
-
-  .fp-sidebar__user {
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  .fp-map__status {
-    top: 12px;
-    right: 12px;
-  }
-
-  .fp-map .fp-map-legend {
-    right: 12px;
-    bottom: 12px;
-    left: 12px;
-    padding: 10px 12px;
-  }
-
-  .fp-map .fp-map-legend .fp-map-state {
-    padding: 2px 8px;
-    font-size: 0.75rem;
+  /* The end of each page scrolls above the floating bar. */
+  .fp-content,
+  .fp-livemap {
+    padding-bottom: 96px;
   }
 
   .fp-main {
@@ -1165,6 +1022,20 @@ body {
 
   .fp-topbar__meta {
     flex-wrap: wrap;
+  }
+
+  /* The bottom bar already opens the alerts. */
+  .fp-bell {
+    display: none;
+  }
+
+  .fp-topbar__meta:has(.fp-topbar__search) {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .fp-topbar__meta:has(.fp-topbar__search) + .fp-topbar__theme {
+    margin-left: auto;
   }
 
   /* The search takes its own line, so the counters stay inside the screen. */
@@ -1190,7 +1061,9 @@ body {
     border-right: 0;
   }
 
+  /* Under the map and above the list, so a tap on a vehicle shows it. */
   .fp-vehicle-panel {
+    order: -1;
     width: auto;
     overflow: visible;
     border-top: 1px solid var(--color-border-default);
@@ -1393,75 +1266,6 @@ body {
   border-radius: var(--radius-button);
 }
 
-/* Map legend as in Figma screen 4: one dark row with a color dot and the state name. */
-.fp-map .fp-map-legend {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 14px;
-  border: 1px solid var(--color-border-inverse);
-  border-radius: 12px;
-  background: var(--color-bg-inverse-raised);
-  backdrop-filter: none;
-  box-shadow: none;
-}
-
-.fp-map .fp-map-legend__title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.fp-map .fp-map-legend__list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-}
-
-.fp-map .fp-map-legend .fp-map-state {
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-text-on-inverse-muted);
-  font-size: 0.75rem;
-  font-weight: 400;
-  animation: none;
-}
-
-/* The icon keeps the state color (NFR-05: icon and text, never color alone). */
-.fp-map .fp-map-legend .fp-map-state--normal > [aria-hidden] {
-  color: var(--color-status-success);
-}
-
-.fp-map .fp-map-legend .fp-map-state--parked > [aria-hidden] {
-  color: #a78bfa;
-}
-
-.fp-map .fp-map-legend .fp-map-state--stopped > [aria-hidden] {
-  color: #dfd1c1;
-}
-
-.fp-map .fp-map-legend .fp-map-state--no-signal > [aria-hidden] {
-  color: #7a8594;
-}
-
-.fp-map .fp-map-legend .fp-map-state--speeding > [aria-hidden] {
-  color: #d4a04a;
-}
-
-.fp-map .fp-map-legend .fp-map-state--engine-on > [aria-hidden] {
-  color: var(--color-accent-live);
-}
-
-.fp-map .fp-map-legend .fp-map-state--sos > [aria-hidden] {
-  color: var(--color-status-danger);
-}
-
 /* Driver app (FTW-183), Figma owner-driver "Web · My vehicle": phone width centered on a lavender page. */
 .fp-phone-page {
   display: flex;
@@ -1505,48 +1309,9 @@ body {
   flex-direction: column;
   min-height: 0;
   overflow: auto;
-}
-
-.fp-tabs ul {
-  display: flex;
-  margin: 0;
-  padding: 8px 4px 10px;
-  border-top: 1px solid var(--color-border-default);
-  background: var(--color-surface-card);
-  list-style: none;
-}
-
-.fp-tabs li {
-  flex: 1;
-}
-
-.fp-tab {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-text-muted);
-  font: 500 0.6875rem/1rem var(--font-body);
-}
-
-.fp-tab__icon {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 26px;
-  border-radius: 999px;
-}
-
-.fp-tab[aria-current="page"] {
-  color: var(--color-text-brand);
-}
-
-.fp-tab[aria-current="page"] .fp-tab__icon {
-  background: var(--color-brand-primary-soft);
+  /* The page scrolls above the floating bar, also when a button takes the focus. */
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
 }
 
 .fp-myvehicle {
@@ -1558,12 +1323,6 @@ body {
 .fp-myvehicle .fp-map {
   flex: none;
   height: 300px;
-}
-
-/* The Figma screen shows only the vehicle on the map: no legend and no connection label. */
-.fp-myvehicle .fp-map-legend,
-.fp-myvehicle .fp-map__status {
-  display: none;
 }
 
 .fp-myvehicle__side {
@@ -1871,7 +1630,7 @@ body {
 
   .fp-phone {
     max-width: none;
-    height: 100vh;
+    height: 100dvh;
     border: 0;
     border-radius: 0;
   }
@@ -1959,7 +1718,7 @@ body {
 .fp-stepper .is-current span {
   border-color: var(--color-brand-primary);
   background: var(--color-brand-primary);
-  color: var(--color-text-on-inverse);
+  color: var(--color-text-on-brand);
 }
 
 .fp-signup__card {
