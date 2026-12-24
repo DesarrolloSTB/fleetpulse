@@ -84,7 +84,7 @@ trackRoute:
   get:
     tags: [Public]
     operationId: getPublicTrackRoute
-    summary: "Not implemented yet: Planned route of the trip link"
+    summary: "Planned route of an ACTIVE trip link"
     security: []
     x-roles: [PUBLIC]
     responses:

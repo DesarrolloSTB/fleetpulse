@@ -1,6 +1,7 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.PublicApi;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.LineString;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.PaymentEvent;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Plan;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.PlanCode;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Public endpoints without a Keycloak token (contract {@code paths/public.yaml}):
@@ -43,12 +45,14 @@ class PublicTrackController implements PublicApi {
 
     private static final Logger log = LoggerFactory.getLogger(PublicTrackController.class);
 
+    private final JsonMapper json;
     private final ResolvePublicTrackUseCase resolvePublicTrack;
     private final SignupUseCase signupUseCase;
     private final HandlePaymentEventUseCase handlePaymentEvent;
 
     PublicTrackController(ResolvePublicTrackUseCase resolvePublicTrack, SignupUseCase signupUseCase,
-                          HandlePaymentEventUseCase handlePaymentEvent) {
+                          HandlePaymentEventUseCase handlePaymentEvent, JsonMapper json) {
+        this.json = json;
         this.resolvePublicTrack = resolvePublicTrack;
         this.signupUseCase = signupUseCase;
         this.handlePaymentEvent = handlePaymentEvent;
@@ -98,7 +102,15 @@ class PublicTrackController implements PublicApi {
                 .plate(link.plate())
                 .tripStatus(link.tripStatus() == null ? null : PublicTrack.TripStatusEnum.fromValue(link.tripStatus()))
                 .expiresAt(link.expiresAt().atOffset(ZoneOffset.UTC))
+                .arrivedAt("ARRIVED".equals(link.tripStatus()) && link.arrivedAt() != null ? link.arrivedAt().atOffset(ZoneOffset.UTC) : null)
                 .live(VehicleMapper.toLiveState(track.live())));
+    }
+
+    @Override
+    @PreAuthorize("permitAll()")
+    public ResponseEntity<LineString> getPublicTrackRoute(String token) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(json.readValue(resolvePublicTrack.route(token), LineString.class));
     }
 
     /** The body is already bound for the contract but never trusted: Stripe verifies the raw bytes. */
@@ -140,13 +152,13 @@ class PublicTrackController implements PublicApi {
 
     @ExceptionHandler(LinkNotFoundException.class)
     ResponseEntity<ErrorResponse> notFound() {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).cacheControl(CacheControl.noStore())
                 .body(new ErrorResponse("LINK_NOT_FOUND", "This tracking link does not exist"));
     }
 
     @ExceptionHandler(LinkGoneException.class)
     ResponseEntity<ErrorResponse> gone(LinkGoneException error) {
-        return ResponseEntity.status(HttpStatus.GONE)
+        return ResponseEntity.status(HttpStatus.GONE).cacheControl(CacheControl.noStore())
                 .body(new ErrorResponse(error.reason().name(), "This tracking link is no longer available"));
     }
 }

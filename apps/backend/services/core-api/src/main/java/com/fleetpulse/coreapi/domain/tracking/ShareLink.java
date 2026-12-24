@@ -2,16 +2,20 @@ package com.fleetpulse.coreapi.domain.tracking;
 
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A customer tracking link ({@code share_link}) with the vehicle it shows. {@code tripStatus} is
  * {@code null} for a {@code VEHICLE} link.
  */
-public record ShareLink(String kind, UUID vehicleId, String plate, String tripStatus,
-                        Instant expiresAt, boolean revoked) {
+public record ShareLink(String kind, UUID vehicleId, String plate, @Nullable String tripStatus,
+                        Instant expiresAt, boolean revoked, @Nullable Instant arrivedAt, @Nullable String activeRoute) {
+    public ShareLink(String kind, UUID vehicleId, String plate, @Nullable String tripStatus, Instant expiresAt, boolean revoked) {
+        this(kind, vehicleId, plate, tripStatus, expiresAt, revoked, null, null);
+    }
 
     /** Why a link no longer works, or {@code null} while it is valid at {@code now}. */
-    public Unavailable unavailableAt(Instant now) {
+    public @Nullable Unavailable unavailableAt(Instant now) {
         if (revoked) {
             return Unavailable.LINK_REVOKED;
         }

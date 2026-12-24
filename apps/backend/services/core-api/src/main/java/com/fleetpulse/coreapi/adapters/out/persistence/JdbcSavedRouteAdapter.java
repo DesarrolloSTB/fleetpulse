@@ -1,0 +1,111 @@
+package com.fleetpulse.coreapi.adapters.out.persistence;
+
+import com.fleetpulse.coreapi.application.port.out.SavedRoutePort;
+import com.fleetpulse.coreapi.domain.trip.CalculationType;
+import com.fleetpulse.coreapi.domain.trip.LineString;
+import com.fleetpulse.coreapi.domain.trip.Place;
+import com.fleetpulse.coreapi.domain.trip.SavedRoute;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class JdbcSavedRouteAdapter implements SavedRoutePort {
+    private static final String SELECT = """
+            SELECT id, account_id, name,
+                   CAST(origin AS TEXT) AS origin_json,
+                   CAST(destination AS TEXT) AS destination_json,
+                   CAST(geometry AS TEXT) AS geometry_json,
+                   calculation_type
+            FROM saved_route
+            """;
+
+    private final JdbcClient jdbc;
+
+    public JdbcSavedRouteAdapter(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public List<SavedRoute> findByAccount(UUID accountId) {
+        return jdbc.sql(SELECT + " WHERE account_id = :accountId ORDER BY name, id")
+                .param("accountId", accountId)
+                .query(this::map)
+                .list();
+    }
+
+    @Override
+    public Optional<SavedRoute> findById(UUID accountId, UUID routeId) {
+        return jdbc.sql(SELECT + " WHERE account_id = :accountId AND id = :routeId")
+                .param("accountId", accountId)
+                .param("routeId", routeId)
+                .query(this::map)
+                .optional();
+    }
+
+    @Override
+    public SavedRoute create(UUID accountId, String name, Place origin, Place destination,
+                             LineString geometry, CalculationType calculationType) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO saved_route (id, account_id, name, origin, destination, geometry, calculation_type)
+                VALUES (:id, :accountId, :name, CAST(:origin AS jsonb), CAST(:destination AS jsonb),
+                        CAST(:geometry AS jsonb), :calculationType)
+                """)
+                .param("id", id)
+                .param("accountId", accountId)
+                .param("name", name)
+                .param("origin", RouteJson.writePlace(origin), Types.VARCHAR)
+                .param("destination", RouteJson.writePlace(destination), Types.VARCHAR)
+                .param("geometry", RouteJson.writeGeometry(geometry), Types.VARCHAR)
+                .param("calculationType", calculationType.name())
+                .update();
+        return new SavedRoute(id, accountId, name, origin, destination, geometry, calculationType);
+    }
+
+    @Override
+    public Optional<SavedRoute> update(UUID accountId, UUID routeId, String name, Place origin,
+                                       Place destination, LineString geometry, CalculationType calculationType) {
+        int updated = jdbc.sql("""
+                UPDATE saved_route
+                SET name = :name, origin = CAST(:origin AS jsonb), destination = CAST(:destination AS jsonb),
+                    geometry = CAST(:geometry AS jsonb), calculation_type = :calculationType
+                WHERE id = :routeId AND account_id = :accountId
+                """)
+                .param("name", name)
+                .param("origin", RouteJson.writePlace(origin), Types.VARCHAR)
+                .param("destination", RouteJson.writePlace(destination), Types.VARCHAR)
+                .param("geometry", RouteJson.writeGeometry(geometry), Types.VARCHAR)
+                .param("calculationType", calculationType.name())
+                .param("routeId", routeId)
+                .param("accountId", accountId)
+                .update();
+        return updated == 0 ? Optional.empty()
+                : Optional.of(new SavedRoute(routeId, accountId, name, origin, destination,
+                        geometry, calculationType));
+    }
+
+    @Override
+    public boolean delete(UUID accountId, UUID routeId) {
+        return jdbc.sql("DELETE FROM saved_route WHERE id = :routeId AND account_id = :accountId")
+                .param("routeId", routeId)
+                .param("accountId", accountId)
+                .update() > 0;
+    }
+
+    private SavedRoute map(ResultSet row, int index) throws SQLException {
+        return new SavedRoute(
+                row.getObject("id", UUID.class),
+                row.getObject("account_id", UUID.class),
+                row.getString("name"),
+                RouteJson.readPlace(row.getString("origin_json")),
+                RouteJson.readPlace(row.getString("destination_json")),
+                RouteJson.readGeometry(row.getString("geometry_json")),
+                CalculationType.valueOf(row.getString("calculation_type")));
+    }
+}

@@ -2,10 +2,11 @@ trips:
   get:
     tags: [Trips]
     operationId: listTrips
-    summary: "Not implemented yet: Trips of the account"
-    x-roles: [ACCOUNT_ADMIN]
+    summary: "Trips of the account"
+    description: Limited to vehicles visible to the caller.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     parameters:
-      - { name: status, in: query, schema: { type: string, enum: [ACTIVE, ARRIVED, ENDED] } }
+      - { name: status, in: query, schema: { type: string, enum: [PLANNED, ACTIVE, ARRIVED, ENDED] } }
     responses:
       '200':
         description: Trips
@@ -15,18 +16,19 @@ trips:
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
   post:
     tags: [Trips]
-    operationId: startTrip
-    summary: "Not implemented yet: Start a trip (one active trip per vehicle)"
+    operationId: planTrip
+    summary: "Plan a trip"
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
       content: { application/json: { schema: { $ref: '../components.yaml#/schemas/TripInput' } } }
     responses:
       '201':
-        description: Trip started
+        description: PLANNED trip
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Trip' } } }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
       '409': { $ref: '../components.yaml#/responses/Conflict' }
 
 trip:
@@ -34,8 +36,9 @@ trip:
   get:
     tags: [Trips]
     operationId: getTrip
-    summary: "Not implemented yet: One trip"
-    x-roles: [ACCOUNT_ADMIN]
+    summary: "One trip"
+    description: Limited to vehicles visible to the caller.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     responses:
       '200':
         description: Trip
@@ -43,12 +46,42 @@ trip:
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
 
+tripStart:
+  parameters: [{ $ref: '../components.yaml#/parameters/TripId' }]
+  put:
+    tags: [Trips]
+    operationId: startTrip
+    summary: "Start a planned trip"
+    x-roles: [ACCOUNT_ADMIN, DRIVER]
+    responses:
+      '200':
+        description: ACTIVE trip
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Trip' } } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
+tripArrive:
+  parameters: [{ $ref: '../components.yaml#/parameters/TripId' }]
+  put:
+    tags: [Trips]
+    operationId: arriveTrip
+    summary: "Mark an active trip as arrived"
+    x-roles: [ACCOUNT_ADMIN, DRIVER]
+    responses:
+      '200':
+        description: ARRIVED trip
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Trip' } } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
 tripEnd:
   parameters: [{ $ref: '../components.yaml#/parameters/TripId' }]
   put:
     tags: [Trips]
     operationId: endTrip
-    summary: "Not implemented yet: End a trip; its share link stops working (410)"
+    summary: "End a trip; its share link stops working (410)"
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '200':
@@ -63,7 +96,7 @@ tripShare:
   get:
     tags: [Trips]
     operationId: getTripShareLink
-    summary: "Not implemented yet: Trip link for the customer (the app draws the QR from url)"
+    summary: "Trip link for the customer (the app draws the QR from url)"
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     responses:
       '200':
@@ -74,9 +107,9 @@ tripShare:
 
 routes:
   get:
-    tags: [Trips]
+    tags: [Routes]
     operationId: listRoutes
-    summary: "Not implemented yet: Saved routes"
+    summary: "Saved routes"
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '200':
@@ -86,9 +119,9 @@ routes:
             schema: { type: array, items: { $ref: '../components.yaml#/schemas/SavedRoute' } }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
   post:
-    tags: [Trips]
+    tags: [Routes]
     operationId: createRoute
-    summary: "Not implemented yet: Save a route (the server calculates the geometry)"
+    summary: "Save a route (the server calculates the geometry)"
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
@@ -103,9 +136,9 @@ routes:
 route:
   parameters: [{ $ref: '../components.yaml#/parameters/RouteId' }]
   put:
-    tags: [Trips]
+    tags: [Routes]
     operationId: updateRoute
-    summary: "Not implemented yet: Update a saved route"
+    summary: "Update a saved route"
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
@@ -115,21 +148,23 @@ route:
         description: Updated
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/SavedRoute' } } }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
   delete:
-    tags: [Trips]
+    tags: [Routes]
     operationId: deleteRoute
-    summary: "Not implemented yet: Delete a saved route"
+    summary: "Delete a saved route"
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
 
 routeCalculate:
   post:
-    tags: [Trips]
+    tags: [Routes]
     operationId: calculateRoute
-    summary: "Not implemented yet: Calculate a truck, car or straight line route without saving it"
+    summary: "Calculate a truck, car or straight line route without saving it"
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
@@ -139,15 +174,16 @@ routeCalculate:
         description: Calculated route
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/RouteCalculation' } } }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '422':
         description: No route between the two places
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Error' } } }
 
 customers:
   get:
-    tags: [Trips]
+    tags: [Customers]
     operationId: listCustomers
-    summary: "Not implemented yet: Customers (shipment recipients)"
+    summary: "Customers (shipment recipients)"
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '200':
@@ -157,9 +193,9 @@ customers:
             schema: { type: array, items: { $ref: '../components.yaml#/schemas/Customer' } }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
   post:
-    tags: [Trips]
+    tags: [Customers]
     operationId: createCustomer
-    summary: "Not implemented yet: Create a customer"
+    summary: "Create a customer"
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
@@ -169,14 +205,15 @@ customers:
         description: Created
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Customer' } } }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '409': { $ref: '../components.yaml#/responses/Conflict' }
 
 customer:
   parameters: [{ $ref: '../components.yaml#/parameters/CustomerId' }]
   put:
-    tags: [Trips]
+    tags: [Customers]
     operationId: updateCustomer
-    summary: "Not implemented yet: Update a customer"
+    summary: "Update a customer"
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
@@ -186,13 +223,16 @@ customer:
         description: Updated
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Customer' } } }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
   delete:
-    tags: [Trips]
+    tags: [Customers]
     operationId: deleteCustomer
-    summary: "Not implemented yet: Delete a customer"
+    summary: "Delete a customer"
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
       '409': { $ref: '../components.yaml#/responses/Conflict' }

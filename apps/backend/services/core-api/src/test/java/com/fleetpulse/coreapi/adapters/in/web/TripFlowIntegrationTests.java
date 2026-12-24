@@ -1,0 +1,120 @@
+package com.fleetpulse.coreapi.adapters.in.web;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fleetpulse.coreapi.support.FleetPulseContainers;
+import com.fleetpulse.coreapi.support.VehicleFixtures;
+import com.jayway.jsonpath.JsonPath;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+/** Customers, saved routes and trips from the API down to the real database (FTW-199). */
+@SpringBootTest(properties = "fleetpulse.trips.enabled=false")
+@AutoConfigureMockMvc
+@Testcontainers(disabledWithoutDocker = true)
+class TripFlowIntegrationTests {
+    private static final String ROUTE = """
+            {"name":"%s","origin":{"name":"Depot","lat":-0.18,"lon":-78.48},
+             "destination":{"lat":-0.25,"lon":-78.52},"calculationType":"STRAIGHT_LINE"}
+            """;
+
+    @Container @ServiceConnection
+    static final PostgreSQLContainer POSTGRES = FleetPulseContainers.postgres();
+    @Container @ServiceConnection(name = "redis")
+    static final GenericContainer<?> REDIS = FleetPulseContainers.redis();
+
+    @Autowired MockMvc mvc;
+    @Autowired JdbcClient jdbc;
+    VehicleFixtures fixtures;
+
+    @BeforeEach
+    void seed() {
+        fixtures = VehicleFixtures.seed(jdbc);
+    }
+
+    @Test
+    void customerIsCreatedChangedAndDeleted() throws Exception {
+        UUID id = created("/api/v1/customers", "{\"name\":\"Client\",\"email\":\"client@example.invalid\"}");
+        admin(post("/api/v1/customers"), "{\"name\":\"Client\"}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CUSTOMER_NAME_TAKEN"));
+        admin(put("/api/v1/customers/{id}", id), "{\"name\":\"New name\"}").andExpect(status().isOk());
+        admin(get("/api/v1/customers"), "").andExpect(jsonPath("$[0].name").value("New name"));
+        admin(delete("/api/v1/customers/{id}", id), "").andExpect(status().isNoContent());
+        admin(delete("/api/v1/customers/{id}", id), "").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void routeIsCalculatedSavedChangedAndDeleted() throws Exception {
+        admin(post("/api/v1/routes/calculate"), ROUTE.formatted("-")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.geometry.coordinates[0][0]").value(-78.48));
+        UUID id = created("/api/v1/routes", ROUTE.formatted("North"));
+        admin(put("/api/v1/routes/{id}", id), ROUTE.formatted("South")).andExpect(status().isOk());
+        admin(get("/api/v1/routes"), "").andExpect(jsonPath("$[0].name").value("South"))
+                .andExpect(jsonPath("$[0].origin.name").value("Depot"))
+                .andExpect(jsonPath("$[0].geometry.coordinates[1][1]").value(-0.25));
+        admin(delete("/api/v1/routes/{id}", id), "").andExpect(status().isNoContent());
+        admin(put("/api/v1/routes/{id}", id), ROUTE.formatted("Gone")).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ROUTE_NOT_FOUND"));
+    }
+
+    @Test
+    void tripIsPlannedStartedArrivedAndEnded() throws Exception {
+        UUID customer = created("/api/v1/customers", "{\"name\":\"Client\"}");
+        UUID route = created("/api/v1/routes", ROUTE.formatted("North"));
+        UUID trip = created("/api/v1/trips", """
+                {"vehicleId":"%s","customerId":"%s","routeId":"%s"}
+                """.formatted(fixtures.vehicleA1, customer, route));
+
+        driver(put("/api/v1/trips/{id}/start", trip)).andExpect(jsonPath("$.status").value("ACTIVE"));
+        // No live position: the arrival is saved, but marked as far from the destination.
+        driver(put("/api/v1/trips/{id}/arrive", trip)).andExpect(jsonPath("$.status").value("ARRIVED"))
+                .andExpect(jsonPath("$.arrivedFar").value(true));
+        jdbc.sql("UPDATE user_profile SET can_share_links = FALSE WHERE keycloak_id = 'driver-a'").update();
+        driver(get("/api/v1/trips/{id}/share", trip)).andExpect(status().isForbidden());
+        admin(get("/api/v1/trips/{id}/share", trip), "").andExpect(jsonPath("$.kind").value("TRIP"));
+        admin(put("/api/v1/trips/{id}/end", trip), "").andExpect(jsonPath("$.status").value("ENDED"));
+        driver(get("/api/v1/trips/{id}", trip)).andExpect(jsonPath("$.vehiclePlate").value("A-001"));
+        admin(get("/api/v1/trips"), "").andExpect(jsonPath("$.length()").value(1));
+        admin(delete("/api/v1/customers/{id}", customer), "").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CUSTOMER_HAS_TRIPS"));
+    }
+
+    private UUID created(String path, String body) throws Exception {
+        String json = admin(post(path), body).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return UUID.fromString(JsonPath.read(json, "$.id"));
+    }
+
+    private ResultActions admin(MockHttpServletRequestBuilder request, String body) throws Exception {
+        return as("admin-a", "ACCOUNT_ADMIN", request.contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private ResultActions driver(MockHttpServletRequestBuilder request) throws Exception {
+        return as("driver-a", "DRIVER", request);
+    }
+
+    private ResultActions as(String subject, String role, MockHttpServletRequestBuilder request) throws Exception {
+        return mvc.perform(request.with(jwt().jwt(token -> token.subject(subject))
+                .authorities(new SimpleGrantedAuthority("ROLE_" + role))));
+    }
+}

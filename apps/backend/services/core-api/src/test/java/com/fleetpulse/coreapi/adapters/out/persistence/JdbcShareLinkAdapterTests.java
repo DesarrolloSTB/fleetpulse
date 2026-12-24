@@ -38,7 +38,7 @@ public class JdbcShareLinkAdapterTests {
     public static void seedLinks(JdbcClient jdbc) {
         jdbc.sql("CREATE TABLE IF NOT EXISTS vehicle (id UUID, account_id INT, plate VARCHAR, model VARCHAR,"
                 + " driver_id UUID, owner_id UUID)").update();
-        jdbc.sql("CREATE TABLE trip (id UUID, vehicle_id UUID, status VARCHAR)").update();
+        jdbc.sql("CREATE TABLE trip (id UUID, vehicle_id UUID, status VARCHAR, arrived_at TIMESTAMP WITH TIME ZONE, planned_geometry VARCHAR)").update();
         jdbc.sql("""
                 CREATE TABLE share_link (id UUID, token VARCHAR, kind VARCHAR, trip_id UUID, vehicle_id UUID,
                                          created_by UUID, expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN)
@@ -47,7 +47,7 @@ public class JdbcShareLinkAdapterTests {
         UUID trip = UUID.randomUUID();
         OffsetDateTime expires = OffsetDateTime.ofInstant(EXPIRES, ZoneOffset.UTC);
         jdbc.sql("INSERT INTO vehicle (id, account_id, plate) VALUES (?, 1, 'T-100')").param(VEHICLE).update();
-        jdbc.sql("INSERT INTO trip VALUES (?, ?, 'ENDED')").params(trip, VEHICLE).update();
+        jdbc.sql("INSERT INTO trip (id, vehicle_id, status) VALUES (?, ?, 'ENDED')").params(trip, VEHICLE).update();
         jdbc.sql("INSERT INTO share_link VALUES (?, 'vehicle-link', 'VEHICLE', NULL, ?, NULL, ?, FALSE)")
                 .params(UUID.randomUUID(), VEHICLE, expires).update();
         jdbc.sql("INSERT INTO share_link VALUES (?, 'trip-link', 'TRIP', ?, NULL, NULL, ?, TRUE)")

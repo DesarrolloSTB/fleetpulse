@@ -30,7 +30,11 @@ tags:
   - name: Account
     description: Subscription and users of the account
   - name: Trips
-    description: Trips, saved routes and customers
+    description: Trip lifecycle and tracking links
+  - name: Routes
+    description: Saved routes and route calculation
+  - name: Customers
+    description: Shipment recipients
   - name: Assistant
     description: AI assistant and semantic search (Business plan)
   - name: system
@@ -121,6 +125,10 @@ paths:
     $ref: paths/trips.yaml#/trips
   /v1/trips/{tripId}:
     $ref: paths/trips.yaml#/trip
+  /v1/trips/{tripId}/start:
+    $ref: paths/trips.yaml#/tripStart
+  /v1/trips/{tripId}/arrive:
+    $ref: paths/trips.yaml#/tripArrive
   /v1/trips/{tripId}/end:
     $ref: paths/trips.yaml#/tripEnd
   /v1/trips/{tripId}/share:
