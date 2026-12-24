@@ -4,11 +4,13 @@ import type { MenuItem, Page } from "./menu";
 export interface SideMenuProps {
   menu: MenuItem[];
   page: Page;
+  /** Only the icons: the name is a tip of the mouse. */
+  narrow?: boolean;
   onNavigate: (page: Page) => void;
 }
 
 /** Sections of the side menu: click one, or drag the glass over the list and let it go (FTW-243). */
-export function SideMenu({ menu, page, onNavigate }: SideMenuProps) {
+export function SideMenu({ menu, page, narrow = false, onNavigate }: SideMenuProps) {
   const { className, ...track } = useGlassDrag({
     count: menu.length,
     active: menu.findIndex(({ id }) => id === page),
@@ -25,11 +27,12 @@ export function SideMenu({ menu, page, onNavigate }: SideMenuProps) {
               type="button"
               className="fp-nav-item"
               aria-current={page === id ? "page" : undefined}
+              title={narrow ? label : undefined}
               onClick={() => onNavigate(id)}
             >
               {/* The Figma icon is a mask, so it takes the text color of the item. */}
               <span className="fp-icon" style={{ maskImage: `url("${icon}")` }} aria-hidden="true" />
-              {label}
+              <span className={narrow ? "fp-sr-only" : undefined}>{label}</span>
             </button>
           </li>
         ))}
