@@ -78,6 +78,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-249.md`](FTW-249.md) | Each trip as a line of stops, also between two routes |
 | [`FTW-251.md`](FTW-251.md) | Off-route alert only after the vehicle was on the road |
 | [`FTW-257.md`](FTW-257.md) | Emails of the SOS and the alerts for the admins and the vehicle owner |
+| [`FTW-259.md`](FTW-259.md) | The phone GPS plugin compiles for the Windows app |
 
 ## How to use it
 
