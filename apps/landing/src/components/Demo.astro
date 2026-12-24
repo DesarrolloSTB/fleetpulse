@@ -1,0 +1,80 @@
+---
+import type { Card, SectionHeader as Header } from "../lib/types";
+import Photo from "./Photo.astro";
+import SectionHeader from "./SectionHeader.astro";
+
+interface Props {
+  header?: Header | null;
+  items: Card[];
+}
+const { header, items } = Astro.props;
+
+// Screenshot of each card. The key is the icon of the card in the CMS, like in FeatureVisual.
+const PHOTOS: Record<string, string> = { map: "live-map", bell: "alerts", history: "route-history", qr: "customer-link" };
+const cards = items.filter((item) => PHOTOS[item.icon ?? ""]);
+---
+
+{
+  cards.length > 0 && (
+    <section class="section" id="demo" aria-labelledby="demo-title">
+      <div class="container">
+        <SectionHeader header={header} id="demo-title" />
+        <div class="demo-grid">
+          {cards.map((item, index) => (
+            <figure class="card demo-card">
+              <Photo
+                class="demo-card__image"
+                name={PHOTOS[item.icon ?? ""]}
+                alt={`FleetPulse: ${item.title}`}
+                sizes={index === 0 ? "(max-width: 1247px) calc(100vw - 48px), 1200px" : "(max-width: 1023px) calc(100vw - 48px), 384px"}
+              />
+              <figcaption class="demo-card__caption">
+                <h3>{item.title}</h3>
+                <p>{item.description}</p>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .demo-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .demo-card {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    display: grid;
+    align-content: start;
+  }
+  .demo-card__image {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-bottom: 1px solid var(--color-border-default);
+  }
+  .demo-card__caption {
+    display: grid;
+    gap: 8px;
+    padding: 24px;
+    color: var(--color-text-secondary);
+  }
+  .demo-card__caption h3 {
+    color: var(--color-text-primary);
+  }
+  @media (min-width: 1024px) {
+    .demo-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .demo-card:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

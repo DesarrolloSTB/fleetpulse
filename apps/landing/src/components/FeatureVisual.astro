@@ -354,4 +354,68 @@ const alerts = [
     border-radius: 16px 16px 16px 4px;
   }
 
+  @media (max-width: 719px) {
+    .map {
+      left: calc(50% - 628px);
+    }
+    .visual--qr {
+      gap: 20px;
+    }
+  }
+
+  /* The example of an open square card in Features.astro */
+  @media (hover: hover) and (min-width: 1024px) and (scripting: enabled) {
+    .visual {
+      padding: 32px;
+    }
+    b,
+    .question,
+    ul li {
+      font-size: 17px;
+    }
+    small:not(.credit) {
+      font-size: 15px;
+    }
+    .panel:not(.data) {
+      padding: 16px 20px;
+    }
+    .tile {
+      width: 44px;
+      height: 44px;
+    }
+    .qr {
+      width: 180px;
+      height: 180px;
+    }
+    .map {
+      top: -560px;
+      left: auto;
+      right: -270px;
+    }
+  }
+
+  /* Under the pointer each example moves a little */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .panel,
+    .question {
+      transition: transform 0.4s ease;
+    }
+    :global(.card:hover) .truck {
+      offset-distance: 90%;
+    }
+    :global(.card:hover) ol::before {
+      animation: draw 1.2s ease;
+    }
+    :global(.card:hover) .visual--bell .panel {
+      transform: translateX(6px);
+    }
+    :global(.card:hover) .answer {
+      transform: translateY(-4px);
+    }
+  }
+  @keyframes draw {
+    from {
+      transform: scaleY(0);
+    }
+  }
 </style>
