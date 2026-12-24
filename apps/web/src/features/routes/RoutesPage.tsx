@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@fleetpulse/ui";
 import bookmarkIcon from "../../assets/bookmark.svg";
 import type { SavedRoute } from "../../model/trips";
+import { ApiError } from "../../services/apiClient";
 import { deleteRoute, fetchRoutes } from "../../services/routeService";
 import { TopBar } from "../../shell/TopBar";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
@@ -10,6 +11,12 @@ import { placeLabel } from "../shared/format";
 import { EmptyState, ErrorState, LoadingRows } from "../shared/ListStates";
 import { CALCULATION_LABELS } from "./calculationLabels";
 import { RouteForm } from "./RouteForm";
+
+function deleteError(error: unknown): string {
+  return error instanceof ApiError && error.code === "ROUTE_IN_USE"
+    ? "A planned trip still uses this route."
+    : "Could not delete the route. Try again.";
+}
 
 // Admin screen: saved routes of the account (FTW-199). Distance and duration are calculation results only.
 export function RoutesPage({ accessToken }: { accessToken: string }) {
@@ -88,7 +95,7 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
           message={`Delete ${routeName(deleting)}?`}
           confirmLabel="Delete"
           busy={remove.isPending}
-          error={remove.error ? "Could not delete the route. Try again." : null}
+          error={remove.error && deleteError(remove.error)}
           onCancel={() => setDeleting(null)}
           onConfirm={() => remove.mutate(deleting.id)}
         />

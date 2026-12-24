@@ -3,34 +3,38 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@fleetpulse/ui";
 import routeIcon from "../../assets/route.svg";
 import type { Trip, TripStatus } from "../../model/trips";
-import { errorMessage as transitionError } from "./tripCard";
 import { fetchCustomers } from "../../services/customerService";
 import { fetchRoutes } from "../../services/routeService";
-import { arriveTrip, endTrip, fetchTrips, startTrip } from "../../services/tripService";
+import { arriveTrip, cancelTripRoute, endTrip, fetchTrips, startTrip } from "../../services/tripService";
 import { TopBar } from "../../shell/TopBar";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
+import { placeLabel } from "../shared/format";
 import { EmptyState, ErrorState, LoadingRows } from "../shared/ListStates";
 import { useVehicleList } from "../vehicles/useVehicleList";
-import { TripForm } from "./TripForm";
+import { currentRoute, errorMessage as transitionError, nextRoute } from "./tripCard";
+import { TripForm, type TripFormProps } from "./TripForm";
 import { TripSharePanel } from "./TripSharePanel";
 import { STATUS_LABELS, TripTable, type TripAction } from "./TripTable";
 
 /** Title and question of the confirmation; ending a planned trip cancels it. */
 function confirmation(trip: Trip, action: TripAction) {
   const plate = trip.vehiclePlate;
-  if (action === "start") return { title: "Start trip", message: `Start the trip for ${plate}?` };
-  if (action === "arrive") return { title: "Mark as arrived", message: `Mark the trip for ${plate} as arrived?` };
+  const route = currentRoute(trip) ?? nextRoute(trip);
+  const path = route && `${placeLabel(route.origin)} → ${placeLabel(route.destination)}`;
+  if (action === "start") return { title: "Start route", message: `Start the route ${path} for ${plate}?` };
+  if (action === "arrive") return { title: "Mark as arrived", message: `Mark the route ${path} for ${plate} as arrived?` };
+  if (action === "cancelRoute") return { title: "Cancel route", message: `Cancel the route ${path} for ${plate}?` };
   if (trip.status === "PLANNED") return { title: "Cancel trip", message: `Cancel the planned trip for ${plate}?` };
   return { title: "End trip", message: `End the trip for ${plate}?` };
 }
 
-const RUN = { start: startTrip, arrive: arriveTrip, end: endTrip };
+const RUN = { start: startTrip, arrive: arriveTrip, cancelRoute: cancelTripRoute, end: endTrip };
 
 // Admin screen: trips of all account vehicles, refreshed every 15 seconds (FTW-199).
 export function TripsPage({ accessToken }: { accessToken: string }) {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<TripStatus | "">("");
-  const [planning, setPlanning] = useState(false);
+  const [planning, setPlanning] = useState<(TripFormProps["start"] & { key: string }) | null>(null);
   const [confirming, setConfirming] = useState<{ trip: Trip; action: TripAction } | null>(null);
   const [sharing, setSharing] = useState<Trip | null>(null);
   const vehicles = useVehicleList(accessToken);
@@ -49,6 +53,11 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
     },
   });
 
+  /** Each opening has its own key, so the rows of another trip never stay in the form. */
+  function openForm(start: TripFormProps["start"]) {
+    setPlanning({ ...start, key: crypto.randomUUID() });
+  }
+
   let content;
   if (trips.isPending) {
     content = <LoadingRows label="Loading trips…" />;
@@ -64,17 +73,33 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
     content = (
       <TripTable
         rows={trips.data}
-        onAction={(trip, action) => setConfirming({ trip, action })}
+        onAction={(trip, action) => {
+          transition.reset();
+          setConfirming({ trip, action });
+        }}
+        onForm={openForm}
         onShare={setSharing}
       />
     );
   }
 
-  const dialog = confirming ? confirmation(confirming.trip, confirming.action) : null;
+  // The question closes when the vehicle changed its route while the admin was reading it.
+  const changed = trips.data?.some(
+    (trip) => trip.id === confirming?.trip.id && currentRoute(trip)?.id !== currentRoute(confirming.trip)?.id,
+  );
+  const dialog = confirming && !changed ? confirmation(confirming.trip, confirming.action) : null;
   return (
     <>
       <TopBar title="Trips">
-        <Button type="button" onClick={() => setPlanning(true)}>
+        <Button
+          type="button"
+          onClick={() =>
+            openForm({
+              title: "Plan a trip",
+              routes: (routes.data ?? []).slice(0, 1).map((route) => ({ routeId: route.id, reverse: false })),
+            })
+          }
+        >
           Plan a trip
         </Button>
       </TopBar>
@@ -100,11 +125,13 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
       </div>
       {planning && (
         <TripForm
+          key={planning.key}
           accessToken={accessToken}
+          start={planning}
           vehicles={vehicles.data}
           customers={customers.data ?? []}
           routes={routes.data ?? []}
-          onClose={() => setPlanning(false)}
+          onClose={() => setPlanning(null)}
         />
       )}
       {confirming && dialog && (
