@@ -157,7 +157,7 @@ class SendSosUseCaseTest {
         when(emergencyEmail.isConfigured()).thenReturn(true);
         EmergencyContact contact = new EmergencyContact("Ana", "+593991112222", "ana@example.org");
         when(emergencyContacts.findByAccountId(ACCOUNT)).thenReturn(Optional.of(contact));
-        when(shareLinks.save(eq(VEHICLE), anyString(), eq(NOW.plus(Duration.ofHours(24)))))
+        when(shareLinks.save(eq(VEHICLE), anyString(), eq(NOW.plus(Duration.ofHours(24))), eq(ADMIN)))
                 .thenReturn(new VehicleShareLink(UUID.randomUUID(), "tok24h", "VEHICLE", VEHICLE,
                         NOW.plus(Duration.ofHours(24)), false));
         doThrow(new IllegalStateException("SMTP down"))
@@ -184,7 +184,7 @@ class SendSosUseCaseTest {
         when(emergencyEmail.isConfigured()).thenReturn(true);
         EmergencyContact contact = new EmergencyContact("Ana", "+593991112222", "ana@example.org");
         when(emergencyContacts.findByAccountId(ACCOUNT)).thenReturn(Optional.of(contact));
-        when(shareLinks.save(eq(VEHICLE), anyString(), eq(NOW.plus(Duration.ofHours(24)))))
+        when(shareLinks.save(eq(VEHICLE), anyString(), eq(NOW.plus(Duration.ofHours(24))), eq(ADMIN)))
                 .thenReturn(new VehicleShareLink(UUID.randomUUID(), "tok24h", "VEHICLE", VEHICLE,
                         NOW.plus(Duration.ofHours(24)), false));
         doThrow(new IllegalStateException("Redis down"))
@@ -215,7 +215,7 @@ class SendSosUseCaseTest {
         EmergencyContact contact = new EmergencyContact("Ana", "+593991112222", "ana@example.org");
         when(emergencyContacts.findByAccountId(ACCOUNT)).thenReturn(Optional.of(contact));
         ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
-        when(shareLinks.save(eq(VEHICLE), tokenCaptor.capture(), eq(NOW.plus(Duration.ofHours(24)))))
+        when(shareLinks.save(eq(VEHICLE), tokenCaptor.capture(), eq(NOW.plus(Duration.ofHours(24))), eq(ADMIN)))
                 .thenReturn(new VehicleShareLink(UUID.randomUUID(), "tok", "VEHICLE", VEHICLE,
                         NOW.plus(Duration.ofHours(24)), false));
 
@@ -236,7 +236,7 @@ class SendSosUseCaseTest {
         when(emergencyEmail.isConfigured()).thenReturn(false);
 
         useCase.send("personal-admin", VEHICLE, new SendSosCommand(null, -0.22, -78.51, NOW));
-        verify(shareLinks, never()).save(any(), anyString(), any());
+        verify(shareLinks, never()).save(any(), anyString(), any(), any());
         verify(sosRepo, never()).markContactNotified(any(), any());
     }
 

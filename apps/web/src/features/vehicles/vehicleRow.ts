@@ -6,6 +6,8 @@ export interface VehicleRow {
   id: string;
   plate: string;
   model: string;
+  /** Picks the silhouette on the map and in the list (FTW-236). */
+  type: Vehicle["type"];
   deviceType: string;
   /** Shown with StatusBadge (color, icon and text, NFR-05). */
   status: Status;
@@ -27,24 +29,27 @@ const NO_VALUE = "—";
 /** core-api decides the status (FTW-195); the web only picks the badge. */
 const BADGES = { ONLINE: "online", PARKED: "parked", NO_SIGNAL: "offline", TRACKING_STOPPED: "stopped" } as const;
 
-function formatTime(iso: string, locale?: string): string {
+const DATE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
+
+function formatTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return NO_VALUE;
-  return new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(date);
+  return DATE_TIME.format(date);
 }
 
 /** Pure mapping from the API model to a row. `live` is absent when the device never reported. */
-export function toVehicleRow(vehicle: Vehicle, locale?: string): VehicleRow {
+export function toVehicleRow(vehicle: Vehicle): VehicleRow {
   const live = vehicle.live ?? null;
   return {
     id: vehicle.id ?? "",
     plate: vehicle.plate,
     model: vehicle.model,
+    type: vehicle.type,
     deviceType: vehicle.device.type,
     status: live === null ? "no-data" : live.status && Object.hasOwn(BADGES, live.status) ? BADGES[live.status] : "offline",
     speed: live?.speed == null ? NO_VALUE : `${Math.round(live.speed)} km/h`,
-    lastPosition: live === null ? "Never reported" : formatTime(live.recordedAt, locale),
-    stoppedAt: live?.status === "TRACKING_STOPPED" && live.stoppedAt ? formatTime(live.stoppedAt, locale) : undefined,
+    lastPosition: live === null ? "Never reported" : formatTime(live.recordedAt),
+    stoppedAt: live?.status === "TRACKING_STOPPED" && live.stoppedAt ? formatTime(live.stoppedAt) : undefined,
     position: live === null ? null : [live.lat, live.lon],
     ignition: live?.ignition ?? null,
     battery: live?.powered === false ? "No power" : live?.battery == null ? NO_VALUE : `${live.battery}%`,

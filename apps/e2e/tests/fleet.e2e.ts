@@ -6,6 +6,7 @@ const REALM = `${ORIGIN}/auth/realms/fleetpulse`;
 const vehicle = {
   id: "v1",
   plate: "PBA-1234",
+  type: "TRUCK",
   model: "Toyota Hilux",
   device: { imei: "359710045678901", type: "GT06", ownership: "BOUGHT" },
   live: { online: true, status: "ONLINE", ignition: true, lat: -0.18, lon: -78.47, speed: 40, recordedAt: new Date().toISOString() },
@@ -82,7 +83,7 @@ test("live map shows the vehicle and moves with STOMP updates", async ({ page })
   const map = page.getByRole("region", { name: "Live map" });
   await expect(map.getByText("Live", { exact: true })).toBeVisible();
   // The plate is in the hover card of the marker (FTW-178).
-  await map.locator(".fp-marker").hover();
+  await map.locator(".fp-pin-anchor").hover();
   await expect(map.getByText("PBA-1234")).toBeVisible();
   // Retry: the list reload done on connect can land after the first update.
   await expect(async () => {

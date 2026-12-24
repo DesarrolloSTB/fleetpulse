@@ -16,8 +16,9 @@ const credentials = [
 ];
 const flow = JSON.parse(fs.readFileSync('/opt/fleetpulse/n8n/workflow.json', 'utf8'));
 const email = flow.nodes.find((node) => node.type === 'n8n-nodes-base.emailSend').parameters;
+const fallback = JSON.stringify(env.ALERT_EMAIL_TO ?? 'ALERT_EMAIL_TO');
 email.fromEmail = env.ALERT_EMAIL_FROM;
-email.toEmail = env.ALERT_EMAIL_TO;
+email.toEmail = `={{ $json.toEmail || ${fallback} }}`;
 fs.writeFileSync(`${env.WORK}/credentials.json`, JSON.stringify(credentials));
 fs.writeFileSync(`${env.WORK}/flow.json`, JSON.stringify(flow));
 NODE

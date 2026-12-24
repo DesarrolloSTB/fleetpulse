@@ -23,6 +23,8 @@ public interface SosRepositoryPort {
 
     List<SosAlert> findUndeliveredOpenAppSos(int limit);
 
+    int escalateUnattended(int limit);
+
     void markContactNotified(UUID alertId, Instant notifiedAt);
 
     Optional<UUID> findAdminUserId(String subject, UUID accountId);

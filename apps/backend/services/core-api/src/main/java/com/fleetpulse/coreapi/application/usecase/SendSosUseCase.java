@@ -137,7 +137,7 @@ public class SendSosUseCase {
             try {
                 String token = ManageVehicleShareLinksUseCase.randomToken();
                 VehicleShareLink link = shareLinks.save(
-                        context.vehicleId(), token, receivedAt.plus(EMERGENCY_LINK_TTL));
+                        context.vehicleId(), token, receivedAt.plus(EMERGENCY_LINK_TTL), context.callerUserId());
                 emergencyEmail.sendSosAlert(contact, context.plate(), "/track/" + link.token(), alert.sentAt());
                 sosRepo.markContactNotified(alert.id(), receivedAt);
             } catch (RuntimeException ex) {

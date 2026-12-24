@@ -1,5 +1,6 @@
 import { Button, StatusBadge } from "@fleetpulse/ui";
 import truckIcon from "../../assets/truck.svg";
+import { VehicleIcon } from "./VehicleIcon";
 import type { VehicleListState } from "./useVehicleList";
 import type { VehicleRow } from "./vehicleRow";
 
@@ -90,6 +91,7 @@ export function VehicleListView({
               onClick={() => onSelect?.(row.id)}
             >
               <span className="fp-vehicle-card__line">
+                <VehicleIcon type={row.type} />
                 <strong>{row.plate}</strong>
                 <StatusBadge status={row.status} />
               </span>

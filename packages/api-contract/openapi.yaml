@@ -91,6 +91,8 @@ paths:
     $ref: paths/vehicles.yaml#/live
   /v1/vehicles/{vehicleId}/history:
     $ref: paths/vehicles.yaml#/history
+  /v1/vehicles/{vehicleId}/stats:
+    $ref: paths/vehicles.yaml#/stats
   /v1/vehicles/{vehicleId}/share-links:
     $ref: paths/vehicles.yaml#/shareLinks
   /v1/vehicles/{vehicleId}/share-links/{linkId}:

@@ -17,6 +17,18 @@ export interface VehicleList {
 
 const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401;
 
+// Unchanged Vehicle objects keep their row object, so memoized markers do not render again (FTW-223).
+const rowsByVehicle = new WeakMap<Vehicle, VehicleRow>();
+
+function cachedRow(vehicle: Vehicle): VehicleRow {
+  let row = rowsByVehicle.get(vehicle);
+  if (row === undefined) {
+    row = toVehicleRow(vehicle);
+    rowsByVehicle.set(vehicle, row);
+  }
+  return row;
+}
+
 // View model of the vehicle list: TanStack Query does the fetching and caching.
 export function useVehicleList(accessToken: string | null): VehicleList {
   const query = useQuery({
@@ -27,7 +39,7 @@ export function useVehicleList(accessToken: string | null): VehicleList {
     retry: (failures, error) => !isUnauthorized(error) && failures < 2,
   });
 
-  const rows = useMemo(() => (query.data ?? []).map((vehicle) => toVehicleRow(vehicle)), [query.data]);
+  const rows = useMemo(() => (query.data ?? []).map(cachedRow), [query.data]);
 
   let state: VehicleListState = "ready";
   if (query.isPending) state = "loading";

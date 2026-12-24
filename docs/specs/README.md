@@ -57,9 +57,11 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-182.md`](FTW-182.md) | Menu and home page by role and plan from `GET /v1/me` (web) |
 | [`FTW-183.md`](FTW-183.md) | Driver "My vehicle" screen (web) |
 | [`FTW-185.md`](FTW-185.md) | Sign-up flow: plan, account, GPS, summary and "Complete your payment" (web) |
+| [`FTW-188.md`](FTW-188.md) | Vehicle statistics per day |
 | [`FTW-190.md`](FTW-190.md) | Spike: GT06 packets of the WanWay GS10G tracker |
 | [`FTW-193.md`](FTW-193.md) | Vehicle form: type, GPS installation pending and edit (web) |
 | [`FTW-195.md`](FTW-195.md) | Vehicle status: online, parked and no signal |
+| [`FTW-202.md`](FTW-202.md) | Cancel the share links of a person who loses the vehicle |
 
 ## How to use it
 

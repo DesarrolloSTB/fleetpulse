@@ -241,6 +241,15 @@ schemas:
       speed: { type: number, description: km/h }
       heading: { type: number, minimum: 0, maximum: 360 }
       recordedAt: { type: string, format: date-time }
+  VehicleDailyStats:
+    type: object
+    required: [date, distanceKm, movingMinutes, maxSpeedKmh, alertCount]
+    properties:
+      date: { type: string, format: date }
+      distanceKm: { type: number }
+      movingMinutes: { type: number }
+      maxSpeedKmh: { type: number }
+      alertCount: { type: integer }
   TrackerPosition:
     allOf:
       - $ref: '#/schemas/Position'

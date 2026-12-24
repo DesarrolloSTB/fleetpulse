@@ -12,10 +12,14 @@ import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -84,6 +88,34 @@ public class JdbcAlertAdapter implements AlertPort {
                 LIMIT 200
                 """).param("subject", subject).param("onlyActive", onlyActive)
                 .query((rs, row) -> withPosition(toAlert(rs), rs)).list();
+    }
+
+    @Override
+    public Map<LocalDate, Integer> countByVehiclePerDay(
+            UUID accountId, UUID vehicleId, Instant from, Instant to, ZoneId zone) {
+        Map<LocalDate, Integer> counts = new LinkedHashMap<>();
+        jdbc.sql("""
+                SELECT (a.started_at AT TIME ZONE :zone)::date AS day, COUNT(*) AS cnt
+                FROM alert a
+                JOIN vehicle v ON v.id = a.vehicle_id
+                WHERE v.account_id = :accountId
+                  AND v.id = :vehicleId
+                  AND a.started_at >= :from
+                  AND a.started_at < :to
+                GROUP BY 1
+                ORDER BY 1
+                """)
+                .param("zone", zone.getId())
+                .param("accountId", accountId)
+                .param("vehicleId", vehicleId)
+                .param("from", from.atOffset(ZoneOffset.UTC))
+                .param("to", to.atOffset(ZoneOffset.UTC))
+                .query((rs, rowNum) -> {
+                    counts.put(rs.getObject("day", LocalDate.class), rs.getInt("cnt"));
+                    return null;
+                })
+                .list();
+        return counts;
     }
 
     private Optional<Alert> open(UUID vehicleId, AlertType type, Change change) {

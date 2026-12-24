@@ -12,6 +12,7 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,23 @@ class RouteCalculatorFallbackTest {
             {"code":"Ok","routes":[{"geometry":{"type":"LineString",
             "coordinates":[[0.0,0.0],[1.0,0.0]]},"distance":1200.0,"duration":600.0}]}
             """;
+
+    @Test
+    void truckRouteComesFromValhalla() throws IOException {
+        HttpServer server = server(exchange -> respond(exchange, 200, """
+                {"trip":{"summary":{"length":4.5,"time":720},"legs":[{"shape":"__upzA_kk~SSg@"}]}}
+                """));
+        try {
+            RouteCalculation result = calculator(server).calculate(ORIGIN, DESTINATION, CalculationType.TRUCK);
+
+            assertThat(result.calculationType()).isEqualTo(CalculationType.TRUCK);
+            assertThat(result.distanceKm()).isEqualTo(4.5);
+            assertThat(result.durationMin()).isEqualTo(12.0);
+            assertThat(result.geometry().coordinates()).hasSize(2);
+        } finally {
+            server.stop(0);
+        }
+    }
 
     @Test
     void truckFailureFallsBackToOsrmCarRoute() throws IOException {
@@ -60,6 +78,23 @@ class RouteCalculatorFallbackTest {
                     List.of(0.0, 0.0), List.of(1.0, 0.0));
             assertThat(result.distanceKm()).isCloseTo(111.195, within(0.01));
             assertThat(result.durationMin()).isCloseTo(result.distanceKm() / 40.0 * 60.0, within(0.0001));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    /** The public OSRM server answers gzip but names it deflate, so Java cannot read it. */
+    @Test
+    void osrmIsNeverAskedForACompressedAnswer() throws IOException {
+        List<String> encodings = new ArrayList<>();
+        HttpServer server = server(exchange -> {
+            encodings.add(exchange.getRequestHeaders().getFirst("Accept-Encoding"));
+            respond(exchange, 200, OSRM_OK);
+        });
+        try {
+            calculator(server).calculate(ORIGIN, DESTINATION, CalculationType.CAR);
+
+            assertThat(encodings).hasSize(1).containsOnlyNulls();
         } finally {
             server.stop(0);
         }

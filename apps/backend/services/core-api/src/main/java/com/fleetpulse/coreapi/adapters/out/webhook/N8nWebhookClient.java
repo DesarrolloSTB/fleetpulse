@@ -30,7 +30,9 @@ public class N8nWebhookClient {
             @Value("${N8N_WEBHOOK_SECRET:}") String secret) {
         this.secret = secret;
         endpoint = URI.create(webhookUrl.replaceAll("/+$", "") + "/fleetpulse-events");
-        var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
+        // n8n answers 404 to the HTTP/2 upgrade that the JDK client sends by default.
+        var http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(Duration.ofSeconds(2)).build();
         var requests = new JdkClientHttpRequestFactory(http);
         requests.setReadTimeout(Duration.ofSeconds(5));
         client = RestClient.builder().requestFactory(requests).build();

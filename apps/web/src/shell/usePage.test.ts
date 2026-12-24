@@ -7,7 +7,7 @@ const back = (state: unknown) => act(() => void window.dispatchEvent(new PopStat
 describe("usePage", () => {
   afterEach(() => {
     cleanup();
-    window.history.replaceState(null, "");
+    window.history.replaceState(null, "", "/");
   });
 
   it("saves each page in the history and goes back to the previous one", () => {
@@ -28,6 +28,11 @@ describe("usePage", () => {
 
     act(() => result.current[1]("map"));
     expect(window.history.length).toBe(entries);
+  });
+
+  it("opens Subscription when Stripe sends the customer back", () => {
+    window.history.replaceState(null, "", "/app/account/subscription?checkout=success");
+    expect(renderHook(() => usePage()).result.current[0]).toBe("subscription");
   });
 
   it("opens the saved page after a reload", () => {

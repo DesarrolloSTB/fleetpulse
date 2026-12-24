@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import type { Page } from "./AppShell";
 
-const pageOf = (state: unknown): Page => (state as { page?: Page } | null)?.page ?? "map";
+// Stripe sends the customer back to /app/account/subscription (FTW-77).
+const firstPage = (): Page => (window.location.pathname.endsWith("/account/subscription") ? "subscription" : "map");
+const pageOf = (state: unknown): Page => (state as { page?: Page } | null)?.page ?? firstPage();
 
 /** Current page, kept in the browser history: Back returns to the previous page, also in the Android app (FTW-217). */
 export function usePage() {
