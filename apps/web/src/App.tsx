@@ -17,6 +17,7 @@ import { LiveMapPage } from "./features/map/LiveMapPage";
 import { AlertsPage } from "./features/alerts/AlertsPage";
 import { useLivePositions } from "./features/map/useLivePositions";
 import { UsersPage } from "./features/users/UsersPage";
+import { SubscriptionPage } from "./features/subscription/SubscriptionPage";
 import { AddVehicleForm } from "./features/vehicles/AddVehicleForm";
 import { MyVehiclePage } from "./features/vehicles/MyVehiclePage";
 import { VehicleListView } from "./features/vehicles/VehicleListView";
@@ -161,6 +162,8 @@ export function App() {
     enabled: session.accessToken !== null,
     // Role and plan do not change during the session: no refetch on focus or remount.
     staleTime: Infinity,
+    // An unpaid account opens by itself when the payment is confirmed (FTW-83).
+    refetchInterval: (query) => (query.state.data?.accountStatus === "PENDING_PAYMENT" ? 5_000 : false),
   });
 
   if (session.status === "error") {
@@ -204,7 +207,7 @@ export function App() {
   if (me.data.accountStatus === "PENDING_PAYMENT") {
     return (
       <SignupLayout step={3}>
-        <PaymentPending>
+        <PaymentPending accessToken={session.accessToken}>
           <Button type="button" variant="secondary" onClick={session.signOut}>
             Logout
           </Button>
@@ -227,6 +230,8 @@ export function App() {
       <AccountPage accessToken={session.accessToken} name={me.data.name} onSignOut={session.signOut} />
     ) : currentPage === "users" ? (
       <UsersPage accessToken={session.accessToken} />
+    ) : currentPage === "subscription" ? (
+      <SubscriptionPage accessToken={session.accessToken} />
     ) : (
       <VehiclesPage
         page={currentPage}
