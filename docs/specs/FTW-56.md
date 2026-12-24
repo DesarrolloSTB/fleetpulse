@@ -60,6 +60,10 @@ Depends on: Confluence 7.1 Keycloak, roles and permission matrix (FTW-8), 4.2 C4
   | `KEYCLOAK_JWK_SET_URI` | not used (read from the issuer) | `http://keycloak:8080/auth/realms/fleetpulse/protocol/openid-connect/certs` | same as QA |
   | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` (default) | `https://qa.<domain>` (required) | `https://<domain>` (required) |
 
+  The gateway and the assistant use the same internal address, with the name
+  `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI`. Cloudflare blocks our server when it
+  asks for the public one (FTW-260).
+
   `<domain>` is the domain the professor assigns. In the compose files it comes from
   `PUBLIC_HOSTNAME`.
 
