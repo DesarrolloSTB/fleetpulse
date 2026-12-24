@@ -20,7 +20,7 @@ Older documents:
 ## 1. Which compose files each environment uses
 
 The replicas decide this in their bootstrap script
-(`infra/terraform/modules/environment/user_data.sh.tftpl:122`):
+(`infra/terraform/modules/environment/user_data.sh.tftpl:123`):
 
 ```
 docker compose --env-file /opt/fleetpulse/.env \
@@ -76,7 +76,7 @@ flowchart TB
     GPSIP["Elastic IP<br/>one replica takes it (fleetpulse-sync)"]
 
     CF -->|"course hosts: HTTP :80<br/>fleetpulse.systems: HTTPS :443"| ALB
-    ALB -->|"host rule to target group :80,<br/>health check /healthz"| CADDY
+    ALB -->|"host rule to target group :80,<br/>health check /actuator/health"| CADDY
 
     CADDY -->|"/app/*"| APP
     CADDY -->|"/auth/realms/* and /auth/resources/*"| KC
@@ -117,7 +117,7 @@ TCP :5023 on the Elastic IP -> gps-gateway on whichever replica took the EIP.
 flowchart TB
     subgraph VPC["VPC fleetpulse (var.vpc_cidr, 3 AZs, IGW, gateway endpoints S3 + DynamoDB, no NAT)"]
         subgraph SHARED["Shared layer (envs/shared) - exists once for QA and PROD"]
-            ALB["ALB fleetpulse-alb<br/>listeners :80 and :443 (ACM)<br/>target group :80, health /healthz,<br/>stickiness lb_cookie 86400 s"]
+            ALB["ALB fleetpulse-alb<br/>listeners :80 and :443 (ACM)<br/>target group :80, health /actuator/health,<br/>stickiness lb_cookie 86400 s"]
             SGA["sg-alb<br/>in: 80 + 443 from Cloudflare ranges only<br/>out: to the VPC"]
         end
 
@@ -217,9 +217,9 @@ nobody enables.
 
 | Service | Port | Where it runs | Public or private | Who calls it | Source (file:line) |
 | --- | --- | --- | --- | --- | --- |
-| RDS PostgreSQL 16 (pgvector) | 5432 (default) | data subnets, `publicly_accessible = false` | private: sg-data in 5432 from sg-ec2 only | core-api, gps-gateway, keycloak, assistant, cms, n8n | `data.tf:96-127` (line 113); rule: `data.tf:67-76`; hosts: `compose.qa.yaml:163`, `compose.aws.yaml:30`; DB bootstrap: `user_data.sh.tftpl:85-99` |
+| RDS PostgreSQL 16 (pgvector) | 5432 (default) | data subnets, `publicly_accessible = false` | private: sg-data in 5432 from sg-ec2 only | core-api, gps-gateway, keycloak, assistant, cms, n8n | `data.tf:96-127` (line 113); rule: `data.tf:67-76`; hosts: `compose.qa.yaml:163`, `compose.aws.yaml:30`; DB bootstrap: `user_data.sh.tftpl:87-102` |
 | ElastiCache Redis 7.1 | 6379 | data subnets, TLS in transit + AUTH | private: sg-data in 6379 from sg-ec2 only | api-gateway, core-api, gps-gateway (rate limits, live state) | `data.tf:144-167` (port line 151); rule: `data.tf:67-76`; hosts: `compose.aws.yaml:23-27`, `ssm.tf:61` |
-| MongoDB 8 (mongo_mode = ec2, default) | container 27017, host 27017 on its own EC2 | public subnet (to pull the image), fixed private IP | private: sg-mongo in 27017 from sg-ec2 only | core-api and gps-gateway via `MONGODB_URI` | `docker run -p 27017:27017`: `mongo_user_data.sh.tftpl:50-61`; rule: `mongo.tf:75-84`; URI: `ssm.tf:129-137`; IP: `mongo.tf:22-23` |
+| MongoDB 8 (mongo_mode = ec2, default) | container 27017, host 27017 on its own EC2 | public subnet (to pull the image), fixed private IP | private: sg-mongo in 27017 from sg-ec2 only | core-api and gps-gateway via `MONGODB_URI` | `docker run -p 27017:27017`: `mongo_user_data.sh.tftpl:51-62`; S3 backup: `64-70`; rule: `mongo.tf:75-84`; URI: `ssm.tf:129-137`; IP: `mongo.tf:22-23` |
 | SQS vector-sync + DLQ | HTTPS API | AWS | private (replica egress is open, but the queue is account-scoped) | nobody yet: core-api receives `SQS_VECTOR_SYNC_URL`, but no code reads it | `data.tf:173-188`; URL in `.env`: `ssm.tf:66` |
 | DynamoDB command audit | HTTPS API | AWS | private, via the VPC gateway endpoint | core-api | `data.tf:195-243`; endpoint: `network/main.tf:92-101`; table name: `ssm.tf:65` |
 
@@ -233,8 +233,8 @@ nobody enables.
 | Host rule (forward) | host header -> environment target group; QA priority 20, PROD 10 | private | ALB | `compute.tf:72-86`; priorities: `qa/main.tf:68`, `prod/main.tf:68` |
 | API-path rule | old hosts (`qa.fleetpulse.systems`, `fleetpulse.systems`): only `/api/*`, `/auth/*`, `/ws*`, `/actuator/health` are served, the rest 302 | private | ALB | `compute.tf:118-140` (paths line 137); hosts: `qa/main.tf:67`, `prod/main.tf:67` |
 | Redirect rule | `qa.fleetpulse.systems` (QA); `fleetpulse.systems`, `www.fleetpulse.systems` (PROD) -> 302 to the environment host | private | ALB | `compute.tf:143-165`; hosts: `qa/main.tf:66`, `prod/main.tf:66` |
-| Target group | :80 HTTP, health `GET /healthz` expecting 200, stickiness `lb_cookie` 86400 s | private | ALB | `compute.tf:37-65` |
-| GPS Elastic IP | TCP 5023 from the internet to one replica | public | GPS trackers (DNS record is manual, DNS only) | `compute.tf:169-172`; taken by `user_data.sh.tftpl:149-155`; output: `environment/outputs.tf:13-16` |
+| Target group | :80 HTTP, health `GET /actuator/health` expecting 200, stickiness `lb_cookie` 86400 s | private | ALB | `compute.tf:37-65` |
+| GPS Elastic IP | TCP 5023 from the internet to one replica | public | GPS trackers (DNS record is manual, DNS only) | `compute.tf:169-172`; taken by `user_data.sh.tftpl:151-156`; output: `environment/outputs.tf:13-16` |
 
 ### 4.4 Security group rules (all of them)
 
@@ -269,7 +269,7 @@ section 6 do not apply as written.
 | Extra `.env` | `RETENTION_DAYS_OVERRIDE=14`, `COMPOSE_PROFILES=web` | `COMPOSE_PROFILES=web` | `qa/variables.tf:54-61`, `prod/variables.tf:54-59` |
 | GPS retention | 14 days forced | plan-based (7/30/90) | `compose.qa.yaml:241`, `infra/.env.example:21-23` |
 | DynamoDB PITR | off | on | `qa/variables.tf:88-91`, `prod/variables.tf:86-89` |
-| MongoDB EBS encryption | off (default) | on | `environment/variables.tf:196-200`, `prod/main.tf:87` |
+| MongoDB EBS encryption | off (default) | on | `environment/variables.tf:197-201`, `prod/main.tf:87` |
 | Log rotation | 10 MB x 3 | 20 MB x 5 | `compose.qa.yaml:14-18`, `compose.prod.yaml:13-17` |
 | Redis maxmemory | 192 mb | 768 mb | `compose.qa.yaml:95`, `compose.prod.yaml:94` |
 | Container limits (db-backed) | 1 CPU / 1 GB | 2 CPU / 2 GB | `compose.qa.yaml` vs `compose.prod.yaml` `deploy.resources` blocks |
@@ -288,8 +288,9 @@ sync logs are `/var/log/fleetpulse-bootstrap.log` and
 
 1. **Web down** (the site does not load). Check the ALB target health first: if
    targets are unhealthy, log into a replica and run
-   `curl localhost/healthz` — Caddy answers it itself (`Caddyfile:35-38`), but
-   only starts once api-gateway and Keycloak are healthy (`compute.tf:46-48`).
+   `curl localhost/actuator/health` — the ALB checks `/actuator/health`
+   (`compute.tf:46-52`), and Caddy only starts once api-gateway and Keycloak are
+   healthy.
    Then `docker compose ps` and `docker compose logs fleet-app` for the app
    container. If targets are healthy but the page fails, the problem is between
    Cloudflare and the ALB (DNS record or proxy mode, manual step).
@@ -303,15 +304,15 @@ sync logs are `/var/log/fleetpulse-bootstrap.log` and
    `https://<host>/auth/realms/fleetpulse/.well-known/openid-configuration` must
    answer (route: `Caddyfile:44-47`; monitor: `6.2-infrastructure.md:124`). On the
    replica: `docker compose logs keycloak`, and confirm the realm import file was
-   rendered (`user_data.sh.tftpl:101-120`) and the clients reconciled
-   (`user_data.sh.tftpl:126-147` — redirect URIs). Sessions persist in the RDS
+   rendered (`user_data.sh.tftpl:104-121`) and the clients reconciled
+   (`user_data.sh.tftpl:129-148` — redirect URIs). Sessions persist in the RDS
    `keycloak` database; the ALB keeps a browser on one replica during login
    (stickiness, `compute.tf:58-65`).
 4. **GPS sends nothing**. The path is tracker -> EIP -> replica :5023 ->
    gps-gateway. Check in this order: (a) the DNS record for the GPS host points
    at the current EIP and is **DNS only** (manual step, `terraform.md:170`);
    (b) the EIP is associated with a running replica — one replica takes it at
-   boot (`user_data.sh.tftpl:149-155`); (c) sg-ec2 allows 5023 from
+   boot (`user_data.sh.tftpl:151-156`); (c) sg-ec2 allows 5023 from
    `0.0.0.0/0` (`data.tf:39-46`); (d) the container listens:
    `docker compose logs gps-gateway`, `GPS_TCP_PORT=5023` (`compose.aws.yaml:90`).
 5. **Database unreachable**. Test from the replica itself: `psql`/`redis-cli`/
@@ -358,7 +359,7 @@ the differences (code wins):
    only used if `terraform.tfvars` sets `mongo_mode = "atlas"`.
 5. **terraform.md lines 174-175** say the MongoDB data volume is "encrypted".
    The code encrypts it only in PROD (`prod/main.tf:87`); the default is `false`
-   (`environment/variables.tf:196-200`).
+   (`environment/variables.tf:197-201`).
 6. **terraform.md lines 15-16** say "1-3 EC2". The ASG is fixed:
    min = max = desired = `replicas` (default 3, `compute.tf:236-238`).
 7. **DNS provider**: `shared/main.tf:4-6` says the DNS for `fleetpulse.systems`
