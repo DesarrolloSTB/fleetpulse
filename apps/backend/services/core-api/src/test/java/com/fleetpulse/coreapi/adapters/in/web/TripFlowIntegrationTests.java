@@ -82,17 +82,29 @@ class TripFlowIntegrationTests {
     void tripIsPlannedStartedArrivedAndEnded() throws Exception {
         UUID customer = created("/api/v1/customers", "{\"name\":\"Client\"}");
         UUID route = created("/api/v1/routes", ROUTE.formatted("North"));
-        UUID trip = created("/api/v1/trips", """
-                {"vehicleId":"%s","customerId":"%s","routeId":"%s"}
-                """.formatted(fixtures.vehicleA1, customer, route));
-
-        driver(put("/api/v1/trips/{id}/start", trip)).andExpect(jsonPath("$.status").value("ACTIVE"));
-        // No live position: the arrival is saved, but marked as far from the destination.
-        driver(put("/api/v1/trips/{id}/arrive", trip)).andExpect(jsonPath("$.status").value("ARRIVED"))
-                .andExpect(jsonPath("$.arrivedFar").value(true));
+        String first = "{\"routeId\":\"%s\",\"customerId\":\"%s\",\"reverse\":false}".formatted(route, customer);
+        String second = "{\"routeId\":\"%s\",\"reverse\":true}".formatted(route);
+        String plan = "{\"vehicleId\":\"%s\",\"routes\":[%s]}";
+        admin(post("/api/v1/trips"), plan.formatted(fixtures.vehicleA1, "")).andExpect(status().isBadRequest());
+        UUID trip = created("/api/v1/trips", plan.formatted(fixtures.vehicleA1, first + "," + second));
+        String path = "/api/v1/trips/" + trip;
+        admin(delete("/api/v1/routes/{id}", route), "").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ROUTE_IN_USE"));
+        driver(put(path + "/arrive")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_TRIP_STATUS"));
+        driver(put(path + "/start")).andExpect(jsonPath("$.routes[0].status").value("ACTIVE"));
+        driver(put(path + "/arrive")).andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.routes[0].arrivedFar").value(true));
+        admin(put(path + "/routes"), "{\"routes\":[%s,%s]}".formatted(second, first))
+                .andExpect(jsonPath("$.routes.length()").value(3));
+        driver(put(path + "/start")).andExpect(jsonPath("$.routes[1].reversed").value(true));
+        admin(put(path + "/cancel-route"), "").andExpect(jsonPath("$.routes[1].status").value("CANCELED"));
+        driver(put(path + "/start")).andExpect(jsonPath("$.routes[2].status").value("ACTIVE"));
+        driver(put(path + "/arrive")).andExpect(jsonPath("$.status").value("ARRIVED"));
         jdbc.sql("UPDATE user_profile SET can_share_links = FALSE WHERE keycloak_id = 'driver-a'").update();
         driver(get("/api/v1/trips/{id}/share", trip)).andExpect(status().isForbidden());
-        admin(get("/api/v1/trips/{id}/share", trip), "").andExpect(jsonPath("$.kind").value("TRIP"));
+        admin(get("/api/v1/trips/{id}/share", trip), "").andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].kind").value("TRIP"));
         admin(put("/api/v1/trips/{id}/end", trip), "").andExpect(jsonPath("$.status").value("ENDED"));
         driver(get("/api/v1/trips/{id}", trip)).andExpect(jsonPath("$.vehiclePlate").value("A-001"));
         admin(get("/api/v1/trips"), "").andExpect(jsonPath("$.length()").value(1));

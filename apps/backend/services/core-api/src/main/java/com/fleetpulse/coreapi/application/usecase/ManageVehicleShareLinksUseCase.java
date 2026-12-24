@@ -93,7 +93,7 @@ public class ManageVehicleShareLinksUseCase {
         return profile;
     }
 
-    static String randomToken() {
+    public static String randomToken() {
         byte[] bytes = new byte[24];
         RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);

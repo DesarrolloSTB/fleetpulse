@@ -2,75 +2,97 @@ package com.fleetpulse.coreapi.application.usecase;
 
 import static com.fleetpulse.coreapi.application.usecase.TripRejected.Reason.*;
 
+import com.fleetpulse.coreapi.application.port.out.CustomerPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
+import com.fleetpulse.coreapi.application.port.out.SavedRoutePort;
 import com.fleetpulse.coreapi.application.port.out.TripPort;
 import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
-import com.fleetpulse.coreapi.domain.trip.GeoDistance;
+import com.fleetpulse.coreapi.domain.user.UserProfile;
+import com.fleetpulse.coreapi.domain.trip.Place;
+import com.fleetpulse.coreapi.domain.trip.PlannedRoute;
 import com.fleetpulse.coreapi.domain.trip.Trip;
 import com.fleetpulse.coreapi.domain.trip.TripLink;
-import com.fleetpulse.coreapi.domain.user.UserProfile;
+import com.fleetpulse.coreapi.domain.trip.TripRoute;
 import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 
-/** Plans, starts, ends and shows the trips of a Fleet or Business account (FTW-199). */
-public record ManageTripsUseCase(TripPort trips, TripAccess access, UserProfilePort profiles,
-                                 LiveStatePort positions, Clock clock) {
-    public Trip plan(String subject, UUID vehicle, UUID customer, UUID route) {
-        UserProfile admin = access.requireAdminWrite(subject);
-        return trips.plan(admin.accountId(), vehicle, customer, route, ManageVehicleShareLinksUseCase.randomToken(), subject);
+/** Plans, changes and shows the trips of a Fleet or Business account (FTW-199, FTW-242). */
+public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, CustomerPort customers, TripAccess access,
+                                 UserProfilePort profiles, LiveStatePort positions, Clock clock) {
+    public Trip plan(String subject, UUID vehicle, List<PlannedRoute> routes) {
+        UUID account = access.requireAdminWrite(subject).accountId();
+        return trips.plan(account, vehicle, copy(account, routes));
     }
-
+    public Trip changeRoutes(String subject, UUID id, List<PlannedRoute> routes) {
+        UUID account = access.requireAdminWrite(subject).accountId();
+        List<TripRoute> pending = copy(account, routes);
+        return change(subject, id, trip -> trip.withPending(pending, now()));
+    }
     public Trip start(String subject, UUID id) {
         requireOperator(subject);
-        return trips.start(subject, id);
+        return change(subject, id, trip -> trip.start(now()));
     }
-
     public Trip arrive(String subject, UUID id) {
         requireOperator(subject);
-        Trip trip = trips.get(subject, id);
-        var point = positions.findLiveState(trip.vehicleId(), clock.instant()).orElse(null);
-        boolean far = point == null || GeoDistance.metres(point.lat(), point.lon(),
-                trip.destinationLat(), trip.destinationLon()) > 200;
-        return trips.arrive(subject, id, point, far);
+        Place position = positions.findLiveState(trips.get(subject, id).vehicleId(), clock.instant())
+                .map(state -> new Place(null, state.lat(), state.lon())).orElse(null);
+        return change(subject, id, trip -> trip.arrive(position, now()));
     }
-
+    public Trip cancelRoute(String subject, UUID id) {
+        access.requireAdminWrite(subject);
+        return change(subject, id, trip -> trip.cancelRoute(now()));
+    }
     public Trip end(String subject, UUID id) {
         access.requireAdminWrite(subject);
-        return trips.end(subject, id);
+        return change(subject, id, trip -> trip.end(now()));
     }
-
     public Trip get(String subject, UUID id) {
         profile(subject);
         return trips.get(subject, id);
     }
-
     public List<Trip> list(String subject, @Nullable String status) {
         profile(subject);
         return trips.list(subject, status);
     }
-
-    public TripLink link(String subject, UUID id) {
+    public List<TripLink> links(String subject, UUID id) {
         UserProfile user = profile(subject);
-        var link = trips.link(subject, id);
+        var links = trips.links(subject, id);
         if (!"ACCOUNT_ADMIN".equals(user.role()) && !user.canShareLinks()) throw new TripRejected(SHARE_LINKS_NOT_ALLOWED);
-        return link;
+        return links;
     }
-
+    /** The user must see the trip. A change that is not allowed returns the same trip. */
+    private Trip change(String subject, UUID id, UnaryOperator<Trip> change) {
+        trips.get(subject, id);
+        return trips.change(id, trip -> {
+            Trip changed = change.apply(trip);
+            if (changed == trip) throw new TripRejected(INVALID_TRIP_STATUS);
+            return changed;
+        });
+    }
+    private List<TripRoute> copy(UUID account, List<PlannedRoute> routes) {
+        return routes.stream().map(planned -> {
+            var customer = planned.customerId() == null ? null : customers.findById(account, planned.customerId())
+                    .orElseThrow(() -> new TripRejected(CUSTOMER_NOT_FOUND));
+            return savedRoutes.findById(account, planned.savedRouteId())
+                    .map(route -> TripRoute.plan(route, customer, planned.reverse()))
+                    .orElseThrow(() -> new TripRejected(ROUTE_NOT_FOUND));
+        }).toList();
+    }
+    private OffsetDateTime now() {
+        return OffsetDateTime.now(clock);
+    }
     private UserProfile profile(String subject) {
         var user = profiles.findBySubject(subject).orElseThrow(() -> new TripRejected(NO_ACCOUNT));
         if (!user.plan().allowsUserManagement()) throw new TripRejected(PLAN_NOT_ALLOWED);
         return user;
     }
-
     private void requireOperator(String subject) {
         UserProfile user = profile(subject);
-        requireWritable(user);
-        if (!"DRIVER".equals(user.role()) && !"ACCOUNT_ADMIN".equals(user.role())) throw new TripRejected(ROLE_NOT_ALLOWED);
-    }
-
-    private static void requireWritable(UserProfile user) {
         if (!user.accountStatus().allowsWrites()) throw new TripRejected(ACCOUNT_READ_ONLY);
+        if (!"DRIVER".equals(user.role()) && !"ACCOUNT_ADMIN".equals(user.role())) throw new TripRejected(ROLE_NOT_ALLOWED);
     }
 }

@@ -83,6 +83,17 @@ class ManageRoutesUseCaseTest {
     }
 
     @Test
+    void aRouteOfAPendingTripIsNotDeleted() {
+        var useCase = useCase(profile("ACCOUNT_ADMIN", Plan.FLEET, AccountStatus.ACTIVE));
+        UUID id = useCase.create("admin", "North", ORIGIN, DESTINATION, CalculationType.CAR).id();
+        routes.pending.add(id);
+        assertThatThrownBy(() -> useCase.delete("admin", id)).hasMessage("ROUTE_IN_USE");
+        routes.pending.clear();
+        useCase.delete("admin", id);
+        assertThat(routes.rows).isEmpty();
+    }
+
+    @Test
     void planAndRoleAreCheckedBySharedAccess() {
         var personal = useCase(profile("ACCOUNT_ADMIN", Plan.PERSONAL, AccountStatus.ACTIVE));
         assertThatThrownBy(() -> personal.calculate("admin", ORIGIN, DESTINATION, CalculationType.CAR))
@@ -116,6 +127,7 @@ class ManageRoutesUseCaseTest {
 
     private static final class FakeRoutes implements SavedRoutePort {
         final List<SavedRoute> rows = new ArrayList<>();
+        final List<UUID> pending = new ArrayList<>();
 
         @Override
         public List<SavedRoute> findByAccount(UUID accountId) {
@@ -150,6 +162,11 @@ class ManageRoutesUseCaseTest {
                 }
             }
             return Optional.empty();
+        }
+
+        @Override
+        public boolean isPending(UUID accountId, UUID routeId) {
+            return pending.contains(routeId);
         }
 
         @Override
