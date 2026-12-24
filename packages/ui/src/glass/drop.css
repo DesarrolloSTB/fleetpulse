@@ -1,0 +1,178 @@
+/* The drop of glass of the tab bar, the side menu, the pickers and the slider (FTW-240, FTW-243).
+   --count is the number of options and --at the place of the drop, also between two options. */
+.fp-drag {
+  --pad: 0px;
+  position: relative;
+  touch-action: none;
+  user-select: none;
+}
+
+/* The selection is a flat pill. Under the finger it becomes a drop of glass: it grows, glides to the finger,
+   gets longer with the speed, and goes back to a pill when it arrives. */
+.fp-drag__pill,
+.fp-drag__drop {
+  position: absolute;
+  top: var(--pad);
+  bottom: var(--pad);
+  left: var(--pad);
+  width: calc((100% - 2 * var(--pad)) / var(--count));
+  border-radius: 999px;
+  translate: calc(var(--at) * 100%);
+  transition:
+    translate 0.45s cubic-bezier(0.3, 1.3, 0.5, 1),
+    scale 0.4s cubic-bezier(0.3, 1.5, 0.5, 1),
+    opacity 0.3s 0.15s;
+  pointer-events: none;
+}
+
+.fp-drag--vertical > .fp-drag__pill,
+.fp-drag--vertical > .fp-drag__drop {
+  right: var(--pad);
+  bottom: auto;
+  width: auto;
+  height: calc((100% - 2 * var(--pad)) / var(--count));
+  translate: 0 calc(var(--at) * 100%);
+}
+
+.fp-drag__pill {
+  background: color-mix(in srgb, var(--color-text-brand) 16%, transparent);
+}
+
+.fp-drag__drop {
+  --fp-glass-tint: 8%;
+  --fp-glass-blur: 0px;
+  z-index: 1;
+  opacity: 0;
+}
+
+.fp-drag--press > .fp-drag__pill {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+.fp-drag--press > .fp-drag__drop {
+  opacity: 1;
+  scale: calc(1.3 + var(--stretch)) calc(1.16 - var(--stretch) / 2);
+  transition-delay: 0s;
+}
+
+.fp-drag--vertical.fp-drag--press > .fp-drag__drop {
+  scale: calc(1.05 - var(--stretch) / 4) calc(1.2 + var(--stretch));
+}
+
+.fp-drag--move > .fp-drag__drop {
+  transition-duration: 0.12s, 0.25s, 0.2s;
+  transition-timing-function: ease-out;
+}
+
+.fp-picker {
+  --pad: 4px;
+  display: inline-grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  box-sizing: border-box;
+  padding: var(--pad);
+  border-radius: 999px;
+}
+
+.fp-picker__bar {
+  --fp-glass-tint: 60%;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.fp-picker button {
+  position: relative;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--color-text-secondary);
+  font: 600 0.8125rem/1rem var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fp-picker button[aria-pressed="true"] {
+  color: var(--color-text-brand);
+}
+
+/* The filled part of the line ends under the center of the thumb. */
+.fp-slider {
+  --thumb: 30px;
+  --center: calc(var(--part) * (100% - var(--thumb)) + var(--thumb) / 2);
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 32px;
+}
+
+.fp-slider input {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 999px;
+  appearance: none;
+  background: linear-gradient(
+      to right,
+      var(--color-brand-primary) var(--center),
+      color-mix(in srgb, var(--color-text-primary) 18%, transparent) var(--center)
+    )
+    center / 100% 6px no-repeat;
+  cursor: pointer;
+}
+
+.fp-slider input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: 20px;
+  border: 0;
+  border-radius: 999px;
+  appearance: none;
+  background: #fff;
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.4);
+}
+
+.fp-slider input::-moz-range-thumb {
+  width: var(--thumb);
+  height: 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.4);
+}
+
+.fp-slider__drop {
+  --fp-glass-tint: 6%;
+  --fp-glass-blur: 0px;
+  position: absolute;
+  left: var(--center);
+  width: 54px;
+  height: 36px;
+  border-radius: 999px;
+  opacity: 0;
+  scale: 0.55;
+  translate: -50%;
+  transition:
+    scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1),
+    opacity 0.2s;
+  pointer-events: none;
+}
+
+.fp-slider--press input::-webkit-slider-thumb {
+  opacity: 0;
+}
+
+.fp-slider--press .fp-slider__drop {
+  opacity: 1;
+  scale: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-drag__pill,
+  .fp-drag__drop,
+  .fp-slider__drop {
+    transition: none;
+  }
+}
