@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@fleetpulse/ui";
 import type { Alert } from "../../model/alert";
-import { TopBar } from "../../shell/AppShell";
+import { TopBar } from "../../shell/TopBar";
 import { useAlerts, type AlertFilter } from "./useAlerts";
 
 const TYPES: Record<Alert["type"], string> = {

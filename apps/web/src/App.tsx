@@ -7,7 +7,9 @@ import type { Vehicle } from "./model/vehicle";
 import { fetchMe } from "./services/userService";
 import { fetchAlerts } from "./services/alertService";
 import bellIcon from "./assets/bell.svg";
-import { AppShell, TopBar, menuFor, type Navigate, type Page } from "./shell/AppShell";
+import { AppShell } from "./shell/AppShell";
+import { TopBar } from "./shell/TopBar";
+import { menuFor, type Navigate, type Page } from "./shell/menu";
 import { PhoneShell } from "./shell/PhoneShell";
 import { usePage } from "./shell/usePage";
 import { HistoryPage } from "./features/history/HistoryPage";
@@ -222,7 +224,7 @@ export function App() {
   const menu = menuFor(me.data);
   // A page that is not in the menu of the user cannot be opened: it falls back to the home page.
   const current = menu.find((item) => item.id === page) ?? menu[0];
-  const currentPage = current.id ?? menu[0].id;
+  const currentPage = current.id;
 
   const content =
     currentPage === "alerts" ? (

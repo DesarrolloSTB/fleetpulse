@@ -80,10 +80,11 @@ export function DriverTripCard({ accessToken, vehicleId, position, canShareLinks
           </Button>
         )}
       </div>
+      {/* The focus brings the question into view on a small phone. */}
       {confirmingStart && trip && (
         <div className="fp-driver-trip__confirm">
           <p>Start the trip to {placeLabel(trip.destination)}?</p>
-          <Button type="button" disabled={busy} onClick={() => action.mutate({ kind: "start", trip })}>
+          <Button type="button" autoFocus disabled={busy} onClick={() => action.mutate({ kind: "start", trip })}>
             Confirm
           </Button>
           <Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirming(null)}>
@@ -95,7 +96,7 @@ export function DriverTripCard({ accessToken, vehicleId, position, canShareLinks
         <div className="fp-driver-trip__confirm">
           {farText && <p>{farText}</p>}
           <p>Mark this trip as arrived?</p>
-          <Button type="button" disabled={busy} onClick={() => action.mutate({ kind: "arrive", trip })}>
+          <Button type="button" autoFocus disabled={busy} onClick={() => action.mutate({ kind: "arrive", trip })}>
             Confirm
           </Button>
           <Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirming(null)}>

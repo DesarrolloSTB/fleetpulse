@@ -83,6 +83,7 @@ describe("DriverTripCard", () => {
     fireEvent.click(await screen.findByRole("button", { name: "I have arrived" }));
     expect(screen.queryByText(/from the destination/)).toBeNull();
     expect(screen.getByText("Mark this trip as arrived?")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Confirm" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() => expect(arriveMock).toHaveBeenCalledWith("t", "t1"));

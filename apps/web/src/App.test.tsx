@@ -24,6 +24,8 @@ vi.mock("./auth/useSession", () => ({ useSession: () => current }));
 vi.mock("./services/userService", () => ({ fetchMe: vi.fn() }));
 vi.mock("./services/alertService", () => ({ fetchAlerts: vi.fn().mockResolvedValue([]) }));
 const fetchMeMock = vi.mocked(fetchMe);
+// jsdom has no screen size: these tests see the desktop menu, the phone bar is in TabBar.test.tsx.
+vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 // jsdom cannot draw Leaflet: the map is tested in LiveMapView.test.tsx.
 vi.mock("./features/map/LiveMapView", () => ({ LiveMapView: () => null }));
 vi.mock("./features/alerts/AlertsPage", () => ({ AlertsPage: () => <p>Alert list</p> }));
@@ -113,7 +115,7 @@ describe("App", () => {
     renderApp();
     expect(await home()).toBe("Live map");
     expect(screen.getByText("Account admin · Fleet")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Dark" }));
+    fireEvent.click(screen.getByRole("button", { name: "dark theme" }));
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(localStorage.getItem("fleetpulse-theme")).toBe("dark");
     fireEvent.click(screen.getByRole("button", { name: "Logout" }));

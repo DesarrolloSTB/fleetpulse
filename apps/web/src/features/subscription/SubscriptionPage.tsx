@@ -1,7 +1,7 @@
 import { Button } from "@fleetpulse/ui";
 import { ApiError } from "../../services/apiClient";
 import { cameBackPaid } from "../../services/checkout";
-import { TopBar } from "../../shell/AppShell";
+import { TopBar } from "../../shell/TopBar";
 import { useVehicleList } from "../vehicles/useVehicleList";
 import { CancelSubscription } from "./CancelSubscription";
 import { ChangeSubscriptionForm } from "./ChangeSubscriptionForm";

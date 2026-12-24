@@ -1,8 +1,8 @@
 import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@fleetpulse/ui";
-import moonIcon from "../../assets/moon.svg";
-import { Brand, useTheme } from "../../shell/AppShell";
+import { Brand } from "../../shell/Brand";
+import { ThemeButton } from "../../shell/ThemeButton";
 import { ApiError } from "../../services/apiClient";
 import { signup } from "../../services/userService";
 import { cameBackPaid } from "../../services/checkout";
@@ -21,21 +21,12 @@ export function planFrom(search: string): PlanSlug | null {
 
 // Header and stepper of the Figma landing page "Sign up flow" (D1-D4, M1-M4).
 export function SignupLayout({ step, signIn = false, children }: { step: number; signIn?: boolean; children: ReactNode }) {
-  const [theme, setTheme] = useTheme();
   return (
     <div className="fp-signup">
       <header className="fp-signup__header">
         <Brand />
         <span>
-          <button
-            type="button"
-            className="fp-round"
-            aria-label="Dark theme"
-            aria-pressed={theme === "dark"}
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-          >
-            <span className="fp-icon" style={{ maskImage: `url("${moonIcon}")` }} aria-hidden="true" />
-          </button>
+          <ThemeButton />
           {signIn && (
             <>
               <small>Already have an account?</small>
