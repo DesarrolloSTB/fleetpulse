@@ -6,7 +6,17 @@ import { App, POLL_MS } from "./App";
 // jsdom cannot draw Leaflet layers: the map pieces only render their children here.
 vi.mock("react-leaflet", () => {
   const Box = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
-  return { MapContainer: Box, CircleMarker: Box, Tooltip: Box, TileLayer: () => null, useMap: () => ({ panTo: vi.fn() }) };
+  const Polyline = ({ positions }: { positions: [number, number][] }) => (
+    <div data-testid="route">{positions.map(([lat, lon]) => `${lat},${lon}`).join(" ")}</div>
+  );
+  return {
+    MapContainer: Box,
+    CircleMarker: Box,
+    Tooltip: Box,
+    TileLayer: () => null,
+    Polyline,
+    useMap: () => ({ panTo: vi.fn() }),
+  };
 });
 
 const live = { lat: -0.2, lon: -78.5, speed: 42.4, recordedAt: "2026-12-10T18:00:00Z", status: "ONLINE" };
@@ -97,5 +107,65 @@ describe("App", () => {
     expect(screen.getByRole("alert").textContent).toContain("Retrying");
     await act(async () => vi.advanceTimersByTime(POLL_MS));
     expect(screen.getByRole("alert").textContent).toContain("No connection");
+  });
+
+  it("shows that a planned trip has not started yet and no map", async () => {
+    const fetchMock = await openLink("/track/trip", reply(200, { kind: "TRIP", plate: "PBA-1234", tripStatus: "PLANNED", live }));
+    expect(screen.getByText("The trip has not started yet")).toBeTruthy();
+    expect(screen.queryByText("PBA-1234")).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith("/api/public/track/trip");
+  });
+
+  it("shows an active trip with the live map and its route read once", async () => {
+    const geometry = { type: "LineString", coordinates: [[-78.5, -0.2], [-78.4, -0.1]] };
+    const body = { kind: "TRIP", plate: "PBA-1234", tripStatus: "ACTIVE", live };
+    const fetchMock = await openLink("/track/trip", reply(200, body), reply(200, geometry));
+    await act(async () => {});
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/public/track/trip/route");
+    expect(screen.getByRole("status").textContent).toContain("Online · 42 km/h");
+    expect(screen.getByTestId("route").textContent).toBe("-0.2,-78.5 -0.1,-78.4");
+
+    fetchMock.mockResolvedValue(reply(200, body));
+    await act(async () => vi.advanceTimersByTime(POLL_MS));
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/route"))).toHaveLength(1);
+  });
+
+  it("keeps the vehicle when the route fails", async () => {
+    await openLink("/track/trip", reply(200, { kind: "TRIP", plate: "PBA-1234", tripStatus: "ACTIVE", live }), new Error("route"));
+    await act(async () => {});
+
+    expect(screen.getByText("PBA-1234").closest(".fp-map-state--normal")).not.toBeNull();
+    expect(screen.queryByTestId("route")).toBeNull();
+  });
+
+  it("shows the arrival time without a map and keeps polling until the trip ends", async () => {
+    const arrivedAt = "2026-12-11T09:30:00Z";
+    const fetchMock = await openLink(
+      "/track/trip",
+      reply(200, { kind: "TRIP", plate: "PBA-1234", tripStatus: "ARRIVED", arrivedAt, live }),
+      reply(410),
+    );
+    expect(screen.getByRole("status").textContent).toBe(`Arrived · ${new Date(arrivedAt).toLocaleString()}`);
+    expect(screen.queryByText("PBA-1234")).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => vi.advanceTimersByTime(POLL_MS));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("alert").textContent).toContain("no longer available");
+  });
+
+  it("keeps a vehicle link as before and never reads a route", async () => {
+    const body = { kind: "VEHICLE", plate: "PBA-1234", live };
+    const fetchMock = await openLink("/track/car", reply(200, body));
+    expect(screen.getByRole("heading").textContent).toBe("Vehicle PBA-1234");
+    expect(screen.getByRole("status").textContent).toContain("Online · 42 km/h");
+    expect(screen.getByText("PBA-1234").closest(".fp-map-state--normal")).not.toBeNull();
+
+    fetchMock.mockResolvedValue(reply(200, body));
+    await act(async () => vi.advanceTimersByTime(POLL_MS));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/route"))).toHaveLength(0);
   });
 });
