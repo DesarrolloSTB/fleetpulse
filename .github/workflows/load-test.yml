@@ -1,0 +1,84 @@
+name: Load tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [qa]
+        required: true
+        default: qa
+      scenario:
+        description: Load scenario
+        type: choice
+        options: [positions, live, api]
+        required: true
+        default: positions
+      size:
+        description: Load size
+        type: choice
+        options: [smoke, full]
+        required: true
+        default: smoke
+
+permissions:
+  contents: read
+
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+    environment: qa
+    timeout-minutes: 30
+    env:
+      TARGET_ENV: ${{ inputs.environment }}
+      SCENARIO: ${{ inputs.scenario }}
+      SIZE: ${{ inputs.size }}
+      BASE_URL: ${{ vars.FLEET_ORIGIN_QA }}
+      KEYCLOAK_URL: ${{ vars.LOAD_TEST_KEYCLOAK_URL }}
+      OIDC_CLIENT_ID: ${{ vars.LOAD_TEST_CLIENT_ID }}
+      USERNAME: ${{ secrets.LOAD_TEST_USERNAME }}
+      PASSWORD: ${{ secrets.LOAD_TEST_PASSWORD }}
+      TRACKER_IMEIS: ${{ secrets.LOAD_TEST_TRACKER_IMEIS }}
+      TRACKER_TOKENS: ${{ secrets.LOAD_TEST_TRACKER_TOKENS }}
+      K6_SHA256: ${{ vars.K6_LINUX_AMD64_SHA256 }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Install verified k6 release
+        run: |
+          if [ "$TARGET_ENV" != "qa" ]; then
+            echo "::error::Only the QA environment is allowed."
+            exit 1
+          fi
+          if ! printf '%s' "$K6_SHA256" | grep -Eq '^[0-9a-fA-F]{64}$'; then
+            echo "::error::Set K6_LINUX_AMD64_SHA256 to the official v2.4.0 archive checksum."
+            exit 1
+          fi
+          archive="$RUNNER_TEMP/k6-v2.4.0-linux-amd64.tar.gz"
+          curl --fail --silent --show-error --location \
+            https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-linux-amd64.tar.gz \
+            --output "$archive"
+          printf '%s  %s\n' "$K6_SHA256" "$archive" | sha256sum --check -
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          sudo install "$RUNNER_TEMP/k6-v2.4.0-linux-amd64/k6" /usr/local/bin/k6
+
+      - name: Run selected scenario
+        run: |
+          case "$SCENARIO" in
+            positions) script=apps/e2e/load/positions.js ;;
+            live) script=apps/e2e/load/live.js ;;
+            api) script=apps/e2e/load/api.js ;;
+            *) echo "::error::Unknown scenario."; exit 1 ;;
+          esac
+          k6 run "$script"
+
+      - name: Upload k6 summary
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: k6-${{ inputs.scenario }}-summary
+          path: k6-summary.json
+          if-no-files-found: ignore
+          retention-days: 7
