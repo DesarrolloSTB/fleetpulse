@@ -14,6 +14,9 @@ import org.jspecify.annotations.Nullable;
 public final class AlertPolicy {
     private static final Duration NO_SIGNAL_DELAY = Duration.ofMinutes(5);
     private static final int OFF_ROUTE_METRES = 500;
+    private static final int LOW_BATTERY_PERCENT = 15;
+    /** Higher than the opening limit, so a battery near 15% does not open and close the alert many times. */
+    private static final int CHARGED_PERCENT = 25;
 
     public Decision evaluate(MonitoredVehicle vehicle, @Nullable LiveState live, Instant now) {
         boolean watch = vehicle.watch();
@@ -25,6 +28,7 @@ public final class AlertPolicy {
                 openAlerts.contains(AlertType.OVER_SPEED), now));
         changes.put(AlertType.OFF_ROUTE, offRoute(vehicle.route(), live,
                 openAlerts.contains(AlertType.OFF_ROUTE), now));
+        changes.put(AlertType.LOW_BATTERY, lowBattery(live, openAlerts.contains(AlertType.LOW_BATTERY), now));
         boolean nextArmed = watch && (armed || (live != null && Boolean.FALSE.equals(live.ignition())));
         changes.put(AlertType.ENGINE_ON, engine(watch, armed, live, openAlerts.contains(AlertType.ENGINE_ON), now));
         return new Decision(changes, nextArmed);
@@ -53,6 +57,18 @@ public final class AlertPolicy {
         long metres = Math.round(GeoDistance.metresToLine(live.lat(), live.lon(), route));
         if (metres <= OFF_ROUTE_METRES) return open ? Change.close() : Change.keep();
         return open ? Change.keep() : Change.open(metres + " m from the route", now);
+    }
+
+    private static Change lowBattery(@Nullable LiveState live, boolean open, Instant now) {
+        if (live == null || live.status() == VehicleStatus.NO_SIGNAL
+                || live.status() == VehicleStatus.TRACKING_STOPPED) return Change.keep();
+        Integer battery = live.battery();
+        boolean unplugged = Boolean.FALSE.equals(live.powered());
+        if (unplugged || (battery != null && battery <= LOW_BATTERY_PERCENT)) {
+            return open ? Change.keep() : Change.open(
+                    unplugged ? "GPS without power from the vehicle" : "Battery at " + battery + "%", now);
+        }
+        return open && (battery == null || battery >= CHARGED_PERCENT) ? Change.close() : Change.keep();
     }
 
     private static Change engine(boolean watch, boolean armed, @Nullable LiveState live, boolean open, Instant now) {

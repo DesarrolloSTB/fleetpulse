@@ -1,9 +1,10 @@
 package com.fleetpulse.gpsgateway.adapters.out.redis;
 
-import com.fleetpulse.gpsgateway.application.port.out.PublishIgnitionPort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishPositionPort;
+import com.fleetpulse.gpsgateway.application.port.out.PublishStatusPort;
 import com.fleetpulse.gpsgateway.application.port.out.RecordStopPort;
 import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
+import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.time.Duration;
 import java.time.Instant;
@@ -21,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
  * forwards to the web. A tracker sends its packets one after another, so read and then write is enough.
  */
 @Component
-class RedisLiveStatePublisher implements PublishPositionPort, PublishIgnitionPort, RecordStopPort {
+class RedisLiveStatePublisher implements PublishPositionPort, PublishStatusPort, RecordStopPort {
     /** Same rule as core-api: online means a position less than 30 seconds old. */
     private static final Duration ONLINE_WINDOW = Duration.ofSeconds(30);
 
@@ -79,19 +80,31 @@ class RedisLiveStatePublisher implements PublishPositionPort, PublishIgnitionPor
         hashes.put(key, "stopped_at", stoppedAt.toString());
     }
 
-    /** Without a first position there is nothing to show: that position will bring the ignition. */
+    /** Without a first position there is nothing to show: the next status comes after that position. */
     @Override
-    public void publishIgnition(DeviceIdentity device, boolean ignition) {
+    public void publishStatus(DeviceIdentity device, DeviceStatus status) {
         String key = stateKey(device.vehicleId());
         Map<String, String> state = hashes.entries(key);
-        String value = String.valueOf(ignition);
         if (state.isEmpty()) {
             return;
         }
-        // Also without a change: it proves that a parked vehicle still has signal (FTW-195).
-        hashes.putAll(key, Map.of("ignition", value, "last_data", Instant.now().toString()));
-        if (!value.equals(state.put("ignition", value))) {
-            send(device, state);
+        Map<String, String> reported = new HashMap<>();
+        putIfReported(reported, "ignition", status.ignition());
+        putIfReported(reported, "battery", status.battery());
+        putIfReported(reported, "powered", status.powered());
+        Map<String, String> updated = new HashMap<>(state);
+        updated.putAll(reported);
+        // A phone that takes the place of a GPS must not keep the power of that GPS.
+        if (status.powered() == null && updated.remove("powered") != null) {
+            hashes.delete(key, "powered");
+        }
+        // Also without a change: an engine packet proves that a parked vehicle still has signal (FTW-195).
+        if (status.ignition() != null) {
+            reported.put("last_data", Instant.now().toString());
+        }
+        hashes.putAll(key, reported);
+        if (!updated.equals(state)) {
+            send(device, updated);
         }
     }
 
@@ -99,10 +112,14 @@ class RedisLiveStatePublisher implements PublishPositionPort, PublishIgnitionPor
         Instant time = Instant.parse(state.get("last_seen"));
         String speed = state.get("speed");
         String ignition = state.get("ignition");
+        String battery = state.get("battery");
+        String powered = state.get("powered");
         String message = json.writeValueAsString(new PositionMessage("position", device.vehicleId(), time,
                 Double.parseDouble(state.get("lat")), Double.parseDouble(state.get("lng")),
                 speed == null ? null : Double.valueOf(speed),
                 ignition == null ? null : Boolean.valueOf(ignition),
+                battery == null ? null : Integer.valueOf(battery),
+                powered == null ? null : Boolean.valueOf(powered),
                 time.isAfter(Instant.now().minus(ONLINE_WINDOW))));
         redis.convertAndSend("vehicle." + device.vehicleId() + ".position", message);
         redis.convertAndSend("account." + device.accountId() + ".positions", message);

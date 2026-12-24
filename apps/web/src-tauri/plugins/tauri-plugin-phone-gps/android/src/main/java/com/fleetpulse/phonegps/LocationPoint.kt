@@ -10,6 +10,7 @@ object LocationPoint {
         timeMillis: Long,
         speedMps: Float?,
         bearing: Float?,
+        battery: Int?,
     ): Point {
         return Point(
             lat = lat,
@@ -17,6 +18,8 @@ object LocationPoint {
             recordedAt = Instant.ofEpochMilli(timeMillis).toString(),
             speed = speedMps?.let { it * 3.6 },
             heading = bearing?.toDouble(),
+            // Android answers a negative number when it does not know the level.
+            battery = battery?.takeIf { it in 0..100 },
         )
     }
 }

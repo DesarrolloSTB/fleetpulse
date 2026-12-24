@@ -18,6 +18,8 @@ export interface VehicleRow {
   position: [number, number] | null;
   /** Engine on (true) or off (false) from live.ignition; null when the device does not report it. */
   ignition: boolean | null;
+  /** Battery of the GPS or the phone, or "No power" when the vehicle does not feed the GPS (FTW-238). */
+  battery: string;
   /** Text while the GPS has no IMEI or phone id yet (FTW-193). */
   pending?: string;
 }
@@ -50,6 +52,7 @@ export function toVehicleRow(vehicle: Vehicle): VehicleRow {
     stoppedAt: live?.status === "TRACKING_STOPPED" && live.stoppedAt ? formatTime(live.stoppedAt) : undefined,
     position: live === null ? null : [live.lat, live.lon],
     ignition: live?.ignition ?? null,
+    battery: live?.powered === false ? "No power" : live?.battery == null ? NO_VALUE : `${live.battery}%`,
     pending:
       vehicle.device.installationStatus === "PENDING"
         ? vehicle.device.type === "PHONE"

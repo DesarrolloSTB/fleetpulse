@@ -14,6 +14,7 @@ const row: VehicleRow = {
   lastPosition: "12/2/26, 10:30 AM",
   position: [-2.19, -79.88],
   ignition: null,
+  battery: "—",
 };
 
 type Props = Parameters<typeof VehicleListView>[0];

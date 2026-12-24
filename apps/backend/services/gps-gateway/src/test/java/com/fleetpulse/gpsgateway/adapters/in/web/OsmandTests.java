@@ -6,8 +6,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fleetpulse.gpsgateway.adapters.out.persistence.JdbcDeviceDirectoryTests;
-import com.fleetpulse.gpsgateway.application.port.out.PublishIgnitionPort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishPositionPort;
+import com.fleetpulse.gpsgateway.application.port.out.PublishStatusPort;
 import com.fleetpulse.gpsgateway.application.port.out.RecordStopPort;
 import com.fleetpulse.gpsgateway.application.port.out.SavePositionPort;
 import java.time.Instant;
@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:osmand-test;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@MockitoBean(types = {PublishPositionPort.class, PublishIgnitionPort.class, SavePositionPort.class, RecordStopPort.class})
+@MockitoBean(types = {PublishPositionPort.class, PublishStatusPort.class, SavePositionPort.class, RecordStopPort.class})
 class OsmandTests {
     @Autowired
     private MockMvc mvc;

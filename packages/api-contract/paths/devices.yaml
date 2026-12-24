@@ -19,7 +19,7 @@ trackerPositions:
             type: array
             minItems: 1
             maxItems: 500
-            items: { $ref: '../components.yaml#/schemas/Position' }
+            items: { $ref: '../components.yaml#/schemas/TrackerPosition' }
     responses:
       '202': { description: Positions accepted }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }

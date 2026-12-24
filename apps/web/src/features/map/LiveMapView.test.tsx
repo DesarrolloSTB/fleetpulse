@@ -44,6 +44,7 @@ const row = (id: string, plate: string, status: VehicleRow["status"], position: 
   lastPosition: "10/12/26, 10:05 AM",
   position,
   ignition: null,
+  battery: "—",
 });
 
 const online = row("1", "PBA-1234", "online", [-0.2, -78.5]);

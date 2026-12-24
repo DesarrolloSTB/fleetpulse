@@ -53,11 +53,10 @@ export function MyVehiclePage({ state, rows, connected, driverName, canShareLink
   if (row === undefined) {
     return <VehicleListView variant="cards" state={state} rows={rows} onRetry={onRetry} onSignIn={onSignIn} />;
   }
-  // Battery and trips have no data yet: shown as in Figma, with no value.
   const facts = [
     { icon: gaugeIcon, label: "Speed", value: row.speed },
     { icon: powerIcon, label: "Engine", value: engineText(row.ignition) },
-    { icon: batteryIcon, label: "Battery", value: "—" },
+    { icon: batteryIcon, label: "Battery", value: row.battery },
     { icon: historyIcon, label: "Last report", value: row.lastPosition },
   ];
   return (
