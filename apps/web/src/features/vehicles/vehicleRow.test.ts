@@ -71,6 +71,16 @@ describe("toVehicleRow", () => {
     expect(row.speed).toBe("0 km/h");
   });
 
+  it.each([
+    [{ battery: 87 }, "87%"],
+    [{ battery: 0, powered: true }, "0%"],
+    [{ battery: 100, powered: false }, "No power"],
+    [{}, "—"],
+  ])("shows the battery of %o as %s", (status, text) => {
+    const live = { lat: 0, lon: 0, recordedAt: "2026-12-10T10:00:00Z", ...status };
+    expect(toVehicleRow({ ...base, live }).battery).toBe(text);
+  });
+
   it("maps the engine state, and leaves it empty when the device does not report it", () => {
     const live = { online: true, lat: 0, lon: 0, recordedAt: "2026-12-10T10:00:00Z" };
     expect(toVehicleRow({ ...base, live: { ...live, ignition: true } }).ignition).toBe(true);

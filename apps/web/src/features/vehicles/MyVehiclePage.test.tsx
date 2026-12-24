@@ -20,6 +20,7 @@ const row: VehicleRow = {
   lastPosition: "12/17/26, 10:05 AM",
   position: [-0.18, -78.47],
   ignition: true,
+  battery: "87%",
 };
 
 function renderPage(props: Partial<MyVehiclePageProps> = {}) {
@@ -59,6 +60,11 @@ describe("MyVehiclePage", () => {
     expect(screen.queryByText(/map follows/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("shows the battery of the vehicle", () => {
+    renderPage();
+    expect(screen.getByText("87%")).toBeTruthy();
   });
 
   it("shows Share only when the driver can share links", () => {

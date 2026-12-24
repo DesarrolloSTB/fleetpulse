@@ -14,6 +14,9 @@ export interface PositionMessage {
   online?: boolean;
   /** Engine on/off (FTW-172). Absent when the device does not report it. */
   ignition?: boolean;
+  /** Battery percent and power of the GPS (FTW-238). A position does not bring them. */
+  battery?: number;
+  powered?: boolean;
 }
 
 export const POLL_MILLIS = 15_000;
@@ -40,6 +43,8 @@ function applyPosition(vehicles: Vehicle[] | undefined, message: PositionMessage
         status,
         recordedAt: message.time,
         ignition,
+        battery: message.battery ?? vehicle.live?.battery,
+        powered: message.powered ?? vehicle.live?.powered,
         ...(!online && stoppedAt && { stoppedAt }),
       },
     };

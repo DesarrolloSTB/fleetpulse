@@ -64,6 +64,10 @@ export function VehicleDetailPanel({ row, role, canShareLinks, accessToken, onNa
           <dt>Engine</dt>
           <dd>{engineText(row.ignition)}</dd>
         </div>
+        <div>
+          <dt>Battery</dt>
+          <dd>{row.battery}</dd>
+        </div>
       </dl>
       <ul className="fp-vehicle-panel__menu">
         {/* Only with "Can share links" (GET /v1/me); the API checks it again. */}
