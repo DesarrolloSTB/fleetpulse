@@ -20,6 +20,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-36.md`](FTW-36.md) | SDD template task (this folder) |
 | [`FTW-41.md`](FTW-41.md) | Keycloak realm for production and Tauri client (retroactive) |
 | [`FTW-42.md`](FTW-42.md) | GitHub Actions CI/CD for QA and production (retroactive) |
+| [`FTW-44.md`](FTW-44.md) | GraphQL endpoint for the fleet dashboard (core-api and web counters) |
 | [`FTW-45.md`](FTW-45.md) | Public landing page with Astro (SSR) reading the Strapi CMS |
 | [`FTW-46.md`](FTW-46.md) | Login with Keycloak and the vehicle list in apps/fleet |
 | [`FTW-47.md`](FTW-47.md) | Images on Docker Hub and manual deployment runbook for QA and PROD |
