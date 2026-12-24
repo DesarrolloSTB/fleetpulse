@@ -12,10 +12,7 @@ const base: Vehicle = {
 
 describe("toVehicleRow", () => {
   it("maps an online vehicle with speed and last position", () => {
-    const row = toVehicleRow(
-      { ...base, live: { status: "ONLINE", lat: -2.19, lon: -79.88, speed: 42.6, recordedAt: "2026-12-02T15:30:00Z" } },
-      "en-US",
-    );
+    const row = toVehicleRow({ ...base, live: { status: "ONLINE", lat: -2.19, lon: -79.88, speed: 42.6, recordedAt: "2026-12-02T15:30:00Z" } });
     expect(row).toMatchObject({
       plate: "PBA-1234",
       model: "Toyota Hilux",
@@ -41,8 +38,8 @@ describe("toVehicleRow", () => {
 
   it("keeps the coordinates and formats each stopped vehicle time separately", () => {
     const live = { lat: -2, lon: -78, recordedAt: "2026-12-01T10:00:00Z", stoppedAt: "2026-12-02T15:15:00Z" };
-    const row = toVehicleRow({ ...base, live: { ...live, status: "TRACKING_STOPPED" } }, "en-US");
-    const format = new Intl.DateTimeFormat("en-US", { dateStyle: "short", timeStyle: "short" });
+    const row = toVehicleRow({ ...base, live: { ...live, status: "TRACKING_STOPPED" } });
+    const format = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
     expect(row).toMatchObject({ status: "stopped", position: [-2, -78],
       stoppedAt: format.format(new Date(live.stoppedAt)), lastPosition: format.format(new Date(live.recordedAt)) });
   });

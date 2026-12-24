@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "react-oidc-context";
+import { isTauri } from "@tauri-apps/api/core";
 import { ErrorBoundary } from "@sentry/react";
 import "@fleetpulse/ui/styles.css";
 import "./app.css";
@@ -14,6 +15,10 @@ import { setApiBaseUrl } from "./services/apiClient";
 import { queryClient } from "./services/queryClient";
 
 async function start() {
+  // Reuse the Android Tauri check so CSS can turn off map blur on that WebView only (FTW-223).
+  if (isTauri() && import.meta.env.TAURI_ANDROID === true) {
+    document.documentElement.dataset.tauriAndroid = "true";
+  }
   // The URLs of each environment are read before the first render.
   const config = await loadConfig();
   setApiBaseUrl(config.apiBaseUrl);

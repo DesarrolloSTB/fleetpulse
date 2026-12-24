@@ -4,14 +4,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { LiveMapView } from "./LiveMapView";
 
-const leaflet = vi.hoisted(() => ({ setView: vi.fn() }));
+const leaflet = vi.hoisted(() => ({ setView: vi.fn(), renders: new Map<string, number>() }));
 
 // jsdom cannot draw Leaflet SVG layers: the map pieces only render their children here.
 vi.mock("react-leaflet", () => {
   const Box = ({ children, eventHandlers }: { children?: ReactNode; eventHandlers?: { click?: () => void } }) => (
     <div onClick={eventHandlers?.click}>{children}</div>
   );
-  return { MapContainer: Box, CircleMarker: Box, Tooltip: Box, TileLayer: () => null, useMap: () => leaflet };
+  const Marker = ({ children, eventHandlers, center }: { children?: ReactNode; eventHandlers?: { click?: () => void }; center: [number, number] }) => {
+    const key = center.join(",");
+    leaflet.renders.set(key, (leaflet.renders.get(key) ?? 0) + 1);
+    return <div onClick={eventHandlers?.click}>{children}</div>;
+  };
+  return { MapContainer: Box, CircleMarker: Marker, Tooltip: Box, TileLayer: () => null, useMap: () => leaflet };
 });
 
 const row = (id: string, plate: string, status: VehicleRow["status"], position: VehicleRow["position"]): VehicleRow => ({
@@ -34,6 +39,7 @@ describe("LiveMapView", () => {
   afterEach(() => {
     cleanup();
     leaflet.setView.mockClear();
+    leaflet.renders.clear();
   });
 
   it("draws a marker with its state for each vehicle that reported", () => {
@@ -77,5 +83,29 @@ describe("LiveMapView", () => {
     render(<LiveMapView connected rows={[online, offline]} selectedId="2" />);
 
     expect(leaflet.setView).toHaveBeenCalledWith([-0.21, -78.51]);
+  });
+
+  it("centers the map only when the selected coordinates change", () => {
+    const { rerender } = render(<LiveMapView connected rows={[online, offline]} selectedId="2" />);
+    expect(leaflet.setView).toHaveBeenCalledTimes(1);
+
+    rerender(<LiveMapView connected rows={[online, { ...offline, speed: "50 km/h" }]} selectedId="2" />);
+    expect(leaflet.setView).toHaveBeenCalledTimes(1);
+
+    rerender(<LiveMapView connected rows={[online, { ...offline, position: [-0.22, -78.52] }]} selectedId="2" />);
+    expect(leaflet.setView).toHaveBeenCalledTimes(2);
+    expect(leaflet.setView).toHaveBeenLastCalledWith([-0.22, -78.52]);
+  });
+
+  it("does not render again a marker whose vehicle did not change", () => {
+    const onSelect = vi.fn();
+    const { rerender } = render(<LiveMapView connected rows={[online, offline]} onSelect={onSelect} />);
+    const unchanged = String(offline.position);
+    expect(leaflet.renders.get(unchanged)).toBe(1);
+
+    rerender(<LiveMapView connected rows={[{ ...online, speed: "45 km/h", position: [-0.25, -78.55] }, offline]} onSelect={onSelect} />);
+
+    expect(leaflet.renders.get(unchanged)).toBe(1);
+    expect(leaflet.renders.get("-0.25,-78.55")).toBe(1);
   });
 });
