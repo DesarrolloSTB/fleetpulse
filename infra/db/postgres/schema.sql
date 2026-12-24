@@ -115,20 +115,13 @@ CREATE TABLE IF NOT EXISTS saved_route (
     calculation_type VARCHAR(20) NOT NULL CHECK (calculation_type IN ('TRUCK', 'CAR', 'STRAIGHT_LINE'))
 );
 
--- 7. Trips (at most one ACTIVE trip per vehicle)
+-- 7. Trips (at most one ACTIVE trip per vehicle) and their routes, in order
 CREATE TABLE IF NOT EXISTS trip (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vehicle_id UUID NOT NULL REFERENCES vehicle (id),
-    customer_id UUID NOT NULL REFERENCES customer (id),
-    origin JSONB NOT NULL,
-    destination JSONB NOT NULL,
-    planned_geometry JSONB NOT NULL,
     status VARCHAR(20) NOT NULL CHECK (status IN ('PLANNED', 'ACTIVE', 'ARRIVED', 'ENDED')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     started_at TIMESTAMPTZ,
-    near_destination_since TIMESTAMPTZ,
-    arrived_position JSONB,
-    arrived_far BOOLEAN NOT NULL DEFAULT FALSE,
     arrived_at TIMESTAMPTZ,
     ended_at TIMESTAMPTZ
 );
@@ -137,12 +130,36 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_trip_one_active_per_vehicle
     ON trip (vehicle_id)
     WHERE status = 'ACTIVE';
 
+CREATE TABLE IF NOT EXISTS trip_route (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    trip_id UUID NOT NULL REFERENCES trip (id) ON DELETE CASCADE,
+    position SMALLINT NOT NULL,
+    saved_route_id UUID REFERENCES saved_route (id) ON DELETE SET NULL,
+    reversed BOOLEAN NOT NULL DEFAULT FALSE,
+    customer_id UUID REFERENCES customer (id),
+    origin JSONB NOT NULL,
+    destination JSONB NOT NULL,
+    planned_geometry JSONB NOT NULL,
+    status VARCHAR(20) NOT NULL CHECK (status IN ('PLANNED', 'ACTIVE', 'ARRIVED', 'CANCELED')),
+    near_origin_since TIMESTAMPTZ,
+    started_at TIMESTAMPTZ,
+    near_destination_since TIMESTAMPTZ,
+    arrived_at TIMESTAMPTZ,
+    arrived_position JSONB,
+    arrived_far BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_trip_route_one_active
+    ON trip_route (trip_id)
+    WHERE status = 'ACTIVE';
+
 -- 8. Customer Share Links (with expiration and revocation)
 CREATE TABLE IF NOT EXISTS share_link (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     token VARCHAR(128) NOT NULL UNIQUE,
     kind VARCHAR(20) NOT NULL CHECK (kind IN ('TRIP', 'VEHICLE')),
     trip_id UUID REFERENCES trip (id) ON DELETE CASCADE,
+    customer_id UUID REFERENCES customer (id) ON DELETE CASCADE,
     vehicle_id UUID REFERENCES vehicle (id) ON DELETE CASCADE,
     created_by UUID REFERENCES user_profile (id) ON DELETE SET NULL,
     expires_at TIMESTAMPTZ NOT NULL,
@@ -270,7 +287,9 @@ CREATE INDEX IF NOT EXISTS idx_vehicle_driver ON vehicle (driver_id);
 CREATE INDEX IF NOT EXISTS idx_vehicle_owner ON vehicle (owner_id);
 CREATE INDEX IF NOT EXISTS idx_saved_route_account ON saved_route (account_id);
 CREATE INDEX IF NOT EXISTS idx_trip_vehicle_status ON trip (vehicle_id, status);
-CREATE INDEX IF NOT EXISTS idx_trip_customer ON trip (customer_id);
+CREATE INDEX IF NOT EXISTS idx_trip_route_trip ON trip_route (trip_id, position);
+CREATE INDEX IF NOT EXISTS idx_trip_route_customer ON trip_route (customer_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_share_link_trip_customer ON share_link (trip_id, customer_id) WHERE kind = 'TRIP';
 CREATE INDEX IF NOT EXISTS idx_share_link_expires ON share_link (expires_at) WHERE revoked = FALSE;
 CREATE INDEX IF NOT EXISTS idx_alert_vehicle_open ON alert (vehicle_id, started_at DESC) WHERE closed_at IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uk_alert_open_watch_type ON alert (vehicle_id, type)
