@@ -1,0 +1,33 @@
+# FTW-44: the GraphQL schema is the contract of POST /api/v1/graphql (Confluence 4.8).
+# OpenAPI and Swagger only cover the REST API. Read-only: no Mutation type.
+
+type Position {
+  time: String!
+  lat: Float!
+  lng: Float!
+  speed: Float
+  ignition: Boolean
+  battery: Int
+}
+
+type Vehicle {
+  id: ID!
+  plate: String!
+  online: Boolean!
+  lastPosition: Position
+  activeAlerts: [String!]!
+}
+
+type FleetSummary {
+  vehicles: Int!
+  online: Int!
+  onTrip: Int!
+  activeAlerts: Int!
+}
+
+type Query {
+  routeHistory(vehicleId: ID!, from: String!, to: String!): [Position!]!
+  fleetSummary: FleetSummary!
+  vehicles(online: Boolean): [Vehicle!]!
+  vehicle(id: ID!): Vehicle
+}

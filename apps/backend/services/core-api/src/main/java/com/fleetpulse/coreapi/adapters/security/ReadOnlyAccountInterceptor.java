@@ -33,7 +33,9 @@ class ReadOnlyAccountInterceptor implements HandlerInterceptor {
             PathPatternParser.defaultInstance.parse("/api/v1/alerts/**"),
             PathPatternParser.defaultInstance.parse("/api/v1/account/subscription"),
             PathPatternParser.defaultInstance.parse("/api/v1/webhooks/payments"),
-            PathPatternParser.defaultInstance.parse("/api/internal/**"));
+            PathPatternParser.defaultInstance.parse("/api/internal/**"),
+            // FTW-44: GraphQL is read-only (no mutations), so a read-only account may query it.
+            PathPatternParser.defaultInstance.parse("/api/v1/graphql"));
 
     private final CheckWriteAccessUseCase writeAccess;
     private final ApiErrorWriter errors;
