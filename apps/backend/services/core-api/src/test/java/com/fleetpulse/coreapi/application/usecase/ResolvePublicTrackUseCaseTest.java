@@ -40,6 +40,17 @@ class ResolvePublicTrackUseCaseTest {
     }
 
     @Test
+    void aPositionFromBeforeTheRouteOfTheCustomerIsHidden() {
+        assertThat(trackOfRouteStartedAt(NOW).live()).isEqualTo(LIVE);
+        assertThat(trackOfRouteStartedAt(NOW.plusSeconds(1)).live()).isNull();
+    }
+
+    private static ResolvePublicTrackUseCase.PublicTrack trackOfRouteStartedAt(Instant start) {
+        return useCase(new ShareLink("TRIP", VEHICLE, "A-001", "ACTIVE", NOW.plusSeconds(3600), false, start, null, "{}"))
+                .execute("known");
+    }
+
+    @Test
     void unknownTokenIsNotFound() {
         assertThatThrownBy(() -> useCase(null).execute("other")).isInstanceOf(LinkNotFoundException.class);
     }
