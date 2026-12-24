@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -56,10 +57,29 @@ class OffRouteTest {
         assertThat(change(ROAD, live(0, -78.45, VehicleStatus.NO_SIGNAL), true).action()).isEqualTo(Action.KEEP);
     }
 
-    private static Change change(LineString route, LiveState live, boolean open) {
+    /** The truck is in Quito and somebody starts its next route, which begins in another city (FTW-251). */
+    @ParameterizedTest
+    @CsvSource({
+        "0.3000, ONLINE, false, KEEP, false",
+        "0.0000, NO_SIGNAL, false, KEEP, false",
+        "0.0044, ONLINE, false, KEEP, true",
+        "0.0046, ONLINE, true, OPEN, true"})
+    void opensOnlyAfterTheVehicleWasOnTheRoad(double lat, VehicleStatus status, boolean reached, Action expected,
+                                              boolean nowReached) {
+        var decision = decide(new PlannedRoad(UUID.randomUUID(), ROAD, reached), live(lat, -78.45, status), false);
+        assertThat(decision.changes().get(AlertType.OFF_ROUTE).action()).isEqualTo(expected);
+        assertThat(decision.reachedRoad()).isEqualTo(nowReached);
+    }
+
+    private static Change change(@Nullable LineString line, @Nullable LiveState live, boolean open) {
+        var road = line == null ? null : new PlannedRoad(UUID.randomUUID(), line, true);
+        return decide(road, live, open).changes().get(AlertType.OFF_ROUTE);
+    }
+
+    private static AlertPolicy.Decision decide(@Nullable PlannedRoad road, @Nullable LiveState live, boolean open) {
         var vehicle = new MonitoredVehicle(UUID.randomUUID(), UUID.randomUUID(), false, false, 90,
-                open ? Set.of(AlertType.OFF_ROUTE) : Set.of(), route);
-        return new AlertPolicy().evaluate(vehicle, live, NOW).changes().get(AlertType.OFF_ROUTE);
+                open ? Set.of(AlertType.OFF_ROUTE) : Set.of(), road);
+        return new AlertPolicy().evaluate(vehicle, live, NOW);
     }
 
     private static LiveState live(double lat, double lon, VehicleStatus status) {

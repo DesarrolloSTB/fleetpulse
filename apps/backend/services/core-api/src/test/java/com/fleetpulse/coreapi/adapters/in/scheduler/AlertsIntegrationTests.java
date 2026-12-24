@@ -15,6 +15,7 @@ import com.fleetpulse.coreapi.application.port.out.AlertPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.usecase.MonitorAlertsUseCase;
 import com.fleetpulse.coreapi.domain.alert.AlertPolicy;
+import com.fleetpulse.coreapi.domain.alert.AlertType;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.RedisFixtures;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
@@ -106,8 +107,10 @@ class AlertsIntegrationTests {
     @Test
     void tripInProgressOpensOffRouteOnceAndItsEndClosesIt() {
         startTrip("[[-78.50, 0], [-78.45, 0], [-78.40, 0]]");
-        reportPosition("0.02", "-78.45");
         var monitor = new MonitorAlertsUseCase(alerts, liveStates, new AlertPolicy());
+        reportPosition("0", "-78.45");
+        monitor.execute();
+        reportPosition("0.02", "-78.45");
         monitor.execute();
         monitor.execute();
         assertThat(offRouteAlerts("closed_at IS NULL")).containsExactly("2224 m from the route");
@@ -115,6 +118,39 @@ class AlertsIntegrationTests {
         jdbc.sql("UPDATE trip SET status = 'ENDED'").update();
         monitor.execute();
         assertThat(offRouteAlerts("closed_at IS NOT NULL")).hasSize(1);
+    }
+
+    @Test
+    void routeStartedFarFromItsRoadOpensNoOffRoute() {
+        startTrip("[[-78.50, 0], [-78.45, 0], [-78.40, 0]]");
+        var monitor = new MonitorAlertsUseCase(alerts, liveStates, new AlertPolicy());
+        reportPosition("0.3", "-78.45");
+        monitor.execute();
+        reportPosition("0", "-78.45");
+        monitor.execute();
+        assertThat(reachedRoads()).containsExactly(true);
+
+        // The next route of the trip starts without that memory.
+        jdbc.sql("UPDATE trip_route SET status = 'ARRIVED'").update();
+        jdbc.sql("""
+                INSERT INTO trip_route (trip_id, position, origin, destination, planned_geometry, status)
+                SELECT trip_id, 2, origin, destination, planned_geometry, 'ACTIVE' FROM trip_route
+                """).update();
+        reportPosition("0.3", "-78.45");
+        monitor.execute();
+        assertThat(reachedRoads()).containsExactly(true, false);
+        assertThat(offRouteAlerts("TRUE")).isEmpty();
+    }
+
+    @Test
+    void twoReplicasWithTheSameReadingOpenOneAlertOfEachType() {
+        var vehicle = alerts.findMonitored().stream().filter(v -> v.id().equals(fixtures.vehicleA1)).findFirst().orElseThrow();
+        var open = new AlertPolicy.Change(AlertPolicy.Action.OPEN, "600 m from the route", Instant.now());
+        var decision = new AlertPolicy.Decision(Map.of(AlertType.OFF_ROUTE, open, AlertType.LOW_BATTERY, open), false, false);
+        alerts.apply(vehicle, decision);
+        alerts.apply(vehicle, decision);
+        assertThat(jdbc.sql("SELECT type FROM alert WHERE vehicle_id = ? ORDER BY type").param(fixtures.vehicleA1)
+                .query(String.class).list()).containsExactly("LOW_BATTERY", "OFF_ROUTE");
     }
 
     @Test
@@ -150,6 +186,10 @@ class AlertsIntegrationTests {
     private void reportPosition(String lat, String lon) {
         RedisFixtures.writeLiveState(redis, fixtures.vehicleA1, Map.of(
                 "lat", lat, "lng", lon, "speed", "40", "last_seen", Instant.now().toString()));
+    }
+
+    private List<Boolean> reachedRoads() {
+        return jdbc.sql("SELECT reached_road FROM trip_route ORDER BY position").query(Boolean.class).list();
     }
 
     private List<String> offRouteAlerts(String condition) {
