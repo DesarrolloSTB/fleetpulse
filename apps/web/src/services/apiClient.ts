@@ -31,6 +31,11 @@ export function liveUrl(): string {
   return baseUrl.replace(/^http/, "ws").replace(/\/api$/, "/ws");
 }
 
+/** Full address of a customer page. The API answers only its path, on the same host. */
+export function publicUrl(path: string): string {
+  return new URL(path, baseUrl).href;
+}
+
 export function apiGet<T>(path: string, accessToken: string): Promise<T> {
   return request<T>("GET", path, accessToken);
 }
