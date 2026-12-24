@@ -1,0 +1,123 @@
+/* Movement while the page scrolls. Without support, everything is just visible. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Each section slides over the last one like a sheet of paper: it starts narrow and then opens.
+       The transparent borders give back the space that the sheets cover. */
+    main > section {
+      position: relative;
+      view-timeline: --section;
+    }
+
+    main {
+      background: var(--color-bg-inverse);
+    }
+
+    main > .hero {
+      border-bottom: 48px solid transparent;
+    }
+
+    main > section ~ section {
+      margin-top: -48px;
+      border-radius: 40px 40px 0 0;
+      animation: open linear both;
+      animation-timeline: --section;
+      animation-range: entry 0% entry 480px;
+    }
+
+    main > section ~ .section {
+      border-top: 48px solid transparent;
+      background: var(--color-bg-page);
+    }
+
+    /* A thin line of light on the edge of the sheet */
+    main > section ~ section::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 48px;
+      border-top: 1px solid var(--color-border-strong);
+      border-radius: inherit;
+    }
+
+    main > section ~ .section::before {
+      top: -48px;
+    }
+
+    /* The color of a section continues behind the narrow sheet that comes next */
+    main > .section::after {
+      content: "";
+      position: absolute;
+      inset: 100% 0 -480px;
+      background: inherit;
+    }
+
+    /* The last section moves slower and fades while the new one covers it */
+    .section > .container,
+    .hero__copy {
+      animation: stay linear both;
+      animation-timeline: --section;
+      animation-range: exit 0% exit 100%;
+    }
+
+    /* Titles and cards appear. Titles do not fade, so they are easy to read at any moment. */
+    .sh,
+    .card {
+      animation: rise ease-out both;
+      animation-timeline: view();
+      animation-range: entry var(--wait, 0px) entry calc(var(--wait, 0px) + 240px);
+    }
+
+    .card {
+      animation-name: rise, fade;
+      animation-range-end: entry calc(var(--wait, 0px) + 240px), entry calc(var(--wait, 0px) + 160px);
+    }
+
+    /* The cards of one row appear one after another */
+    @media (min-width: 720px) {
+      .card:nth-child(2n) {
+        --wait: 70px;
+      }
+
+      .card:last-child {
+        --wait: 140px;
+      }
+    }
+
+    /* A growing card must be fully visible */
+    .card--grow:is(:hover, :focus-visible) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes open {
+  from {
+    clip-path: inset(0 7% -480px round 72px 72px 0 0);
+  }
+  to {
+    clip-path: inset(0 0 -480px round 40px 40px 0 0);
+  }
+}
+
+@keyframes stay {
+  60% {
+    opacity: 1;
+  }
+  to {
+    translate: 0 20vh;
+    opacity: 0.3;
+  }
+}
+
+/* "translate" and not "transform", because the cards use transform under the pointer */
+@keyframes rise {
+  from {
+    translate: 0 90px;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

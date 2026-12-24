@@ -1,0 +1,167 @@
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.card {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  padding: 32px;
+}
+
+/* The edge of the card lights up near the pointer. The script in Layout.astro sets --x and --y.
+   It is a change of color, so it also works when the system has the animations off. */
+@media (hover: hover) {
+  .card {
+    position: relative;
+  }
+
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 3px;
+    border-radius: inherit;
+    background: radial-gradient(360px circle at var(--x, 50%) var(--y, 0), var(--color-line) 35%, transparent);
+    /* Keep only the 3px of the padding */
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+
+  .card:is(:hover, :focus-visible)::after {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card {
+    transition: transform 0.3s ease;
+  }
+
+  /* A form that grows is uncomfortable to fill in */
+  .card:hover:not(form) {
+    transform: scale(1.015);
+  }
+}
+
+.card--stack {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  color: var(--color-text-secondary);
+}
+
+.card h3 {
+  color: var(--color-text-primary);
+}
+
+.card--stack .icon-tile {
+  margin-bottom: 12px;
+}
+
+/* Under the pointer the card grows a little, the title goes up and the image fills the rest */
+.card--grow {
+  position: relative;
+  min-height: 264px;
+  overflow: hidden;
+}
+
+.card__image {
+  position: absolute;
+  inset: 72px 0 0;
+  width: 100%;
+  height: calc(100% - 72px);
+  object-fit: cover;
+  opacity: 0;
+}
+
+.card--grow,
+.card--grow > * {
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease,
+    border-color 0.3s ease;
+}
+
+@media (hover: hover) {
+  .card--grow:is(:hover, :focus-visible) {
+    z-index: 1;
+    transform: scale(1.03);
+  }
+
+  .card--grow:is(:hover, :focus-visible) > .card__image {
+    opacity: 1;
+  }
+
+  .card--grow:is(:hover, :focus-visible) > .icon-tile {
+    opacity: 0;
+  }
+
+  .card--grow:is(:hover, :focus-visible) > :is(h3, h4) {
+    transform: translateY(-80px);
+  }
+}
+
+/* Touch screens have no pointer, so the image is always visible */
+@media (hover: none) {
+  .card.card--grow {
+    padding-top: 0;
+  }
+
+  .card__image {
+    position: static;
+    grid-column: 1 / -1;
+    width: calc(100% + 64px);
+    max-width: none;
+    height: auto;
+    aspect-ratio: 2;
+    margin: 0 -32px 12px;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card--grow,
+  .card--grow > * {
+    transition: none;
+  }
+}
+
+.icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-button);
+  background: var(--color-brand-primary-soft);
+  color: var(--color-text-brand);
+  flex: none;
+}
+
+.check-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--color-text-secondary);
+}
+
+.check-list li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.check-list svg {
+  color: var(--color-status-success);
+  flex: none;
+  margin-top: 2px;
+}
