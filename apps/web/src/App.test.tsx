@@ -30,6 +30,7 @@ vi.mock("./features/alerts/AlertsPage", () => ({ AlertsPage: () => <p>Alert list
 vi.mock("./features/map/useLivePositions", () => ({ useLivePositions: () => false }));
 vi.mock("./features/vehicles/AddVehicleForm", () => ({ AddVehicleForm: () => <form aria-label="Add vehicle" /> }));
 vi.mock("./features/users/UsersPage", () => ({ UsersPage: () => <h1>Users</h1> }));
+vi.mock("./features/subscription/SubscriptionPage", () => ({ SubscriptionPage: () => <h1>Subscription</h1> }));
 vi.mock("./features/vehicles/useVehicleList", () => ({
   useVehicleList: () => ({ state: "empty", rows: [], retry: vi.fn() }),
 }));
@@ -91,9 +92,9 @@ describe("App", () => {
 
   // One row per line of the FTW-182 table: home page, menu and fleet counters.
   it.each([
-    ["admin Fleet", { role: "ACCOUNT_ADMIN", plan: "FLEET" }, "Live map", ["Live map", "Vehicles", "Users", "Alerts", "Route history"], true],
-    ["admin Business", { role: "ACCOUNT_ADMIN", plan: "BUSINESS" }, "Live map", ["Live map", "Vehicles", "Users", "Alerts", "Route history"], true],
-    ["admin Personal", { role: "ACCOUNT_ADMIN", plan: "PERSONAL" }, "Live map", ["Live map", "Vehicles", "Alerts", "Route history"], false],
+    ["admin Fleet", { role: "ACCOUNT_ADMIN", plan: "FLEET" }, "Live map", ["Live map", "Vehicles", "Users", "Alerts", "Route history", "Subscription"], true],
+    ["admin Business", { role: "ACCOUNT_ADMIN", plan: "BUSINESS" }, "Live map", ["Live map", "Vehicles", "Users", "Alerts", "Route history", "Subscription"], true],
+    ["admin Personal", { role: "ACCOUNT_ADMIN", plan: "PERSONAL" }, "Live map", ["Live map", "Vehicles", "Alerts", "Route history", "Subscription"], false],
     ["vehicle owner", { role: "VEHICLE_OWNER", plan: "FLEET" }, "Live map", ["Live map", "My vehicles", "Alerts", "Route history"], false],
     ["driver", { role: "DRIVER", plan: "FLEET" }, "My vehicle", ["My vehicle", "Alerts", "Account"], false],
   ] as const)("%s: home, menu and counters", async (_, who, title, items, withCounters) => {
@@ -150,10 +151,11 @@ describe("App", () => {
 
     renderApp();
     await home();
-    for (const name of ["Trips", "Saved routes", "Customers", "Subscription"]) {
+    for (const name of ["Trips", "Saved routes", "Customers"]) {
       expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true);
     }
     expect((screen.getByRole("button", { name: "Alerts" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "Subscription" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("opens Users from the menu of the account admin", async () => {
@@ -162,6 +164,14 @@ describe("App", () => {
     await home();
     fireEvent.click(screen.getByRole("button", { name: "Users" }));
     expect(await home()).toBe("Users");
+  });
+
+  it("opens Subscription from the menu of the account admin", async () => {
+    current = signedIn;
+    renderApp();
+    await home();
+    fireEvent.click(screen.getByRole("button", { name: "Subscription" }));
+    expect(await home()).toBe("Subscription");
   });
 
   it("opens Alerts from the live-map bell and from the driver tab", async () => {

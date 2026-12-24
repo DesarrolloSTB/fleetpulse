@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "../../services/apiClient";
 import { signup } from "../../services/userService";
-import { SignupPage, planFrom, totals, type PlanSlug } from "./SignupPage";
+import { SignupPage, planFrom } from "./SignupPage";
+import { totals, type PlanSlug } from "./plans";
 
 // POST /v1/signup (FTW-184) is mocked.
 vi.mock("../../services/userService", () => ({ signup: vi.fn() }));

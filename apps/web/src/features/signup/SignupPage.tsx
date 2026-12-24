@@ -5,15 +5,10 @@ import moonIcon from "../../assets/moon.svg";
 import { Brand, useTheme } from "../../shell/AppShell";
 import { ApiError } from "../../services/apiClient";
 import { signup } from "../../services/userService";
+import { cameBackPaid } from "../../services/checkout";
+import { PendingPaymentAction } from "../subscription/PendingPaymentAction";
+import { GPS_INSTALL, money, PLANS, totals, type PlanSlug } from "./plans";
 
-// Prices of Jira FTW-185 (2026-12-17), the same as Plan.java in core-api. USD, without IVA.
-const PLANS = {
-  personal: { code: "PERSONAL", name: "Personal", phone: 4, gps: 8, max: 3 },
-  fleet: { code: "FLEET", name: "Fleet", phone: 8, gps: 12, max: 25 },
-  business: { code: "BUSINESS", name: "Business", phone: 11, gps: 15, max: 100 },
-} as const;
-export type PlanSlug = keyof typeof PLANS;
-const GPS_INSTALL = 89;
 const STEPS = ["Account", "GPS device", "Summary", "Payment"];
 const SIGN_IN_URL = import.meta.env.BASE_URL;
 export const PLANS_URL = "/#plans";
@@ -23,14 +18,6 @@ export function planFrom(search: string): PlanSlug | null {
   const plan = new URLSearchParams(search).get("plan") ?? "";
   return Object.keys(PLANS).includes(plan) ? (plan as PlanSlug) : null;
 }
-
-/** The GPS is paid once per vehicle; every vehicle pays its monthly price. */
-export function totals(plan: PlanSlug, gps: number, phone: number) {
-  const monthly = gps * PLANS[plan].gps + phone * PLANS[plan].phone;
-  return { firstMonth: monthly + gps * GPS_INSTALL, monthly };
-}
-
-const money = (value: number) => `$${value}`;
 
 // Header and stepper of the Figma landing page "Sign up flow" (D1-D4, M1-M4).
 export function SignupLayout({ step, signIn = false, children }: { step: number; signIn?: boolean; children: ReactNode }) {
@@ -71,12 +58,22 @@ export function SignupLayout({ step, signIn = false, children }: { step: number;
 }
 
 /** Last step of the sign-up, and the only screen of an account in PENDING_PAYMENT after login. */
-export function PaymentPending({ children }: { children: ReactNode }) {
+export function PaymentPending({ accessToken, children }: { accessToken?: string; children: ReactNode }) {
+  if (cameBackPaid()) {
+    return (
+      <section className="fp-signup__card" aria-label="Payment received">
+        <h1>Payment received</h1>
+        <p role="status">Your account opens in a few seconds.</p>
+        {children}
+      </section>
+    );
+  }
   return (
     <section className="fp-signup__card" aria-label="Complete your payment">
       <h1>Complete your payment</h1>
       <p>Your account is created. It starts working when the payment is made.</p>
       <p className="fp-signup__note">Accounts without payment are deleted after 7 days.</p>
+      {accessToken && <PendingPaymentAction accessToken={accessToken} />}
       {children}
     </section>
   );

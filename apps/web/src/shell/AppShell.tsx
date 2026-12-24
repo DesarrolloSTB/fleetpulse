@@ -16,7 +16,7 @@ import userIcon from "../assets/user.svg";
 import sunIcon from "../assets/sun.svg";
 import moonIcon from "../assets/moon.svg";
 
-export type Page = "map" | "vehicles" | "users" | "alerts" | "history" | "account";
+export type Page = "map" | "vehicles" | "users" | "alerts" | "history" | "account" | "subscription";
 /** The vehicle is only for the pages that open with one chosen, like the route history. */
 export type Navigate = (page: Page, vehicleId?: string) => void;
 
@@ -46,7 +46,7 @@ export function menuFor({ role, plan }: Me): [MenuItem & { id: Page }, ...MenuIt
   // The owner sees only their vehicles: the API filters them too.
   if (role === "VEHICLE_OWNER") return [map, { id: "vehicles", label: "My vehicles", icon: truckIcon }, alerts, history];
   const vehicles: MenuItem = { id: "vehicles", label: "Vehicles", icon: truckIcon };
-  const tail = [alerts, history, soon("Subscription", cardIcon)];
+  const tail = [alerts, history, { id: "subscription", label: "Subscription", icon: cardIcon } as const];
   if (plan === "PERSONAL") return [map, vehicles, ...tail];
   return [
     map,
