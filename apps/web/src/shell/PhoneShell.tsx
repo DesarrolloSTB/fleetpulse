@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { liquidGlass } from "../glass/liquidGlass";
+import { liquidGlass } from "@fleetpulse/ui";
 import type { MenuItem, Page } from "./menu";
 import { TabBar } from "./TabBar";
 import { ThemeButton } from "./ThemeButton";

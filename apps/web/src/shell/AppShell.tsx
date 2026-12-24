@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Brand } from "./Brand";
 import type { MenuItem, Page } from "./menu";
+import { SideMenu } from "./SideMenu";
 import { TabBar } from "./TabBar";
 import { usePhone } from "./usePhone";
 
@@ -52,22 +53,7 @@ export function AppShell({ menu, page, onNavigate, userName, userDetail, onSignO
     <div className="fp-shell">
       <nav className="fp-sidebar" aria-label="Main">
         <Brand />
-        <ul className="fp-sidebar__nav">
-          {menu.map(({ id, label, icon }) => (
-            <li key={label}>
-              <button
-                type="button"
-                className="fp-nav-item"
-                aria-current={page === id ? "page" : undefined}
-                onClick={() => onNavigate(id)}
-              >
-                {/* The Figma icon is a mask, so it takes the text color of the item. */}
-                <span className="fp-icon" style={{ maskImage: `url("${icon}")` }} aria-hidden="true" />
-                {label}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <SideMenu menu={menu} page={page} onNavigate={onNavigate} />
         <div className="fp-sidebar__user">{account}</div>
       </nav>
       <main className="fp-main">{children}</main>
