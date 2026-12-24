@@ -97,13 +97,16 @@ class PublicTrackController implements PublicApi {
     public ResponseEntity<PublicTrack> getPublicTrack(String token) {
         ResolvePublicTrackUseCase.PublicTrack track = resolvePublicTrack.execute(token);
         ShareLink link = track.link();
+        var live = VehicleMapper.toLiveState(track.live());
+        // The battery is for the account only: a phone used as GPS belongs to the driver.
+        if (live != null) live.battery(null).powered(null);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new PublicTrack()
                 .kind(PublicTrack.KindEnum.fromValue(link.kind()))
                 .plate(link.plate())
                 .tripStatus(link.tripStatus() == null ? null : PublicTrack.TripStatusEnum.fromValue(link.tripStatus()))
                 .expiresAt(link.expiresAt().atOffset(ZoneOffset.UTC))
                 .arrivedAt("ARRIVED".equals(link.tripStatus()) && link.arrivedAt() != null ? link.arrivedAt().atOffset(ZoneOffset.UTC) : null)
-                .live(VehicleMapper.toLiveState(track.live())));
+                .live(live));
     }
 
     @Override

@@ -34,7 +34,8 @@ class MonitorTripsUseCaseTest {
                 "{}", "{}", "{}", TripStatus.ACTIVE, now, now, null, null, false, 0, 0,
                 dwellMinutes == 0 ? null : now.minusMinutes(dwellMinutes));
         var recorded = now.minusSeconds(ageSeconds).toInstant();
-        LiveState point = new LiveState(latitude, 0, null, null, null, recorded, true, VehicleStatus.ONLINE, null, recorded);
+        LiveState point = new LiveState(latitude, 0, null, null, null, recorded, true, VehicleStatus.ONLINE, null, recorded,
+                null, null);
         when(trips.active()).thenReturn(List.of(trip));
         new MonitorTripsUseCase(trips, (id, time) -> ageSeconds < 0 ? Optional.empty() : Optional.of(point),
                 Clock.fixed(now.toInstant(), ZoneOffset.UTC)).execute();

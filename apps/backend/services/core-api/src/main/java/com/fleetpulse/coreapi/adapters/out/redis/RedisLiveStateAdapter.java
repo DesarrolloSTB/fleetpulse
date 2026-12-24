@@ -37,6 +37,7 @@ public class RedisLiveStateAdapter implements LiveStatePort {
         Instant engineAt = lastData == null ? recordedAt : Instant.parse(lastData);
         VehicleStatus status = VehicleStatus.of(recordedAt, engineAt, stoppedAt, ignition, now);
         boolean stopped = status == VehicleStatus.TRACKING_STOPPED;
+        String battery = hash.get("battery");
         return Optional.of(new LiveState(
                 Double.parseDouble(hash.get("lat")),
                 Double.parseDouble(hash.get("lng")),
@@ -47,7 +48,9 @@ public class RedisLiveStateAdapter implements LiveStatePort {
                 !stopped && recordedAt.isAfter(now.minus(ONLINE_WINDOW)),
                 status,
                 stopped ? stoppedAt : null,
-                engineAt.isAfter(recordedAt) ? engineAt : recordedAt));
+                engineAt.isAfter(recordedAt) ? engineAt : recordedAt,
+                battery == null ? null : Integer.valueOf(battery),
+                optionalBoolean(hash.get("powered"))));
     }
 
     private static Double optionalNumber(String value) {
