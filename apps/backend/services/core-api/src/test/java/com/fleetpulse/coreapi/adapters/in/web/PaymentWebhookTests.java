@@ -5,34 +5,38 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
 import java.time.Instant;
-import java.time.OffsetDateTime;
 import java.util.HexFormat;
 import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** FTW-77: signed Stripe webhook, idempotency, invalid signatures and public path. */
-@SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:payment-webhook-test;DB_CLOSE_DELAY=-1",
-        "fleetpulse.stripe.webhook-secret=whsec_test_secret"})
+@SpringBootTest(properties = "fleetpulse.stripe.webhook-secret=whsec_test_secret")
 @AutoConfigureMockMvc
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@Testcontainers(disabledWithoutDocker = true)
 class PaymentWebhookTests {
+    @Container
+    @ServiceConnection
+    static final PostgreSQLContainer POSTGRES = FleetPulseContainers.postgres();
 
     private static final String PATH = "/api/v1/webhooks/payments";
     private static final String SECRET = "whsec_test_secret";
@@ -47,34 +51,18 @@ class PaymentWebhookTests {
 
     private UUID accountId;
 
-    @BeforeAll
-    void createTables() {
-        jdbc.sql("""
-                CREATE TABLE account (
-                    id UUID PRIMARY KEY, plan VARCHAR, status VARCHAR,
-                    grace_until TIMESTAMP WITH TIME ZONE, gps_vehicles INT, phone_vehicles INT,
-                    stripe_customer_id VARCHAR, stripe_subscription_id VARCHAR,
-                    last_event_at TIMESTAMP WITH TIME ZONE, open_checkout_session_id VARCHAR
-                )
-                """).update();
-        jdbc.sql("""
-                CREATE TABLE payment (
-                    id UUID PRIMARY KEY, account_id UUID, kind VARCHAR, amount NUMERIC(10, 2),
-                    currency CHAR(3), gateway_id VARCHAR, status VARCHAR,
-                    paid_at TIMESTAMP WITH TIME ZONE
-                )
-                """).update();
-        jdbc.sql("CREATE UNIQUE INDEX idx_payment_gateway_id ON payment (gateway_id)").update();
-    }
-
     @BeforeEach
     void seed() {
         jdbc.sql("DELETE FROM payment").update();
         jdbc.sql("DELETE FROM account").update();
         accountId = UUID.randomUUID();
         jdbc.sql("""
-                INSERT INTO account (id, plan, status, gps_vehicles, phone_vehicles)
-                VALUES (?, 'FLEET', 'PENDING_PAYMENT', 8, 2)
+                INSERT INTO account (id, name, plan, status, gps_vehicles, phone_vehicles)
+                VALUES (?, 'Andina', 'FLEET', 'PENDING_PAYMENT', 8, 2)
+                """).param(accountId).update();
+        jdbc.sql("""
+                INSERT INTO user_profile (account_id, keycloak_id, role, name, email, is_main_admin)
+                VALUES (?, 'admin-a', 'ACCOUNT_ADMIN', 'Ana', 'ana@acme.test', TRUE)
                 """).param(accountId).update();
     }
 
@@ -111,6 +99,8 @@ class PaymentWebhookTests {
                 .andExpect(status().isNoContent());
 
         assertThat(jdbc.sql("SELECT COUNT(*) FROM payment").query(Integer.class).single()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT type FROM outbox_event WHERE account_id = ?").param(accountId)
+                .query(String.class).list()).containsExactlyInAnyOrder("GpsOrdered", "GpsOrderReceived");
         assertThat(jdbc.sql("SELECT status FROM account WHERE id = ?").param(accountId)
                 .query(String.class).single()).isEqualTo("ACTIVE");
     }
@@ -159,10 +149,22 @@ class PaymentWebhookTests {
                 SELECT status, grace_until FROM account WHERE id = ?
                 """).param(accountId).query().singleRow();
         assertThat(afterFailure.get("status")).isEqualTo("GRACE");
-        assertThat(((OffsetDateTime) afterFailure.get("grace_until")).toInstant())
+        assertThat(((Timestamp) afterFailure.get("grace_until")).toInstant())
                 .isEqualTo(Instant.ofEpochSecond(CREATED).plusSeconds(7 * 24 * 3600L));
         assertThat(jdbc.sql("SELECT status FROM payment WHERE gateway_id = 'evt_fail_1'")
                 .query(String.class).single()).isEqualTo("FAILED");
+
+        // Stripe tries the charge again: the admin gets one warning, not one for each try.
+        String again = invoicePayload("evt_fail_2", "invoice.payment_failed", CREATED + 1800);
+        mvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content(again)
+                        .header("Stripe-Signature", sign(again)))
+                .andExpect(status().isNoContent());
+        assertThat(jdbc.sql("""
+                SELECT concat_ws(' ', type, data->>'name', data->>'account', data->'recipients'->>0,
+                    CAST(data->>'graceUntil' AS timestamptz) = (SELECT grace_until FROM account WHERE id = account_id))
+                FROM outbox_event WHERE account_id = ?
+                """).param(accountId).query(String.class).list())
+                .containsExactly("MonthlyPaymentFailed Ana Andina ana@acme.test t");
 
         String paid = invoicePayload("evt_paid_1", "invoice.paid", CREATED + 3600);
         mvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content(paid)

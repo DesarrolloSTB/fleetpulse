@@ -178,6 +178,14 @@ class SubscriptionTest {
                 .differenceTo(Plan.FLEET, 5, 0)).isEqualByComparingTo("24");
     }
 
+    @Test
+    void theFirstPaymentInstallsEveryGpsAndLaterOnesOnlyTheAdded() {
+        assertThat(subscription(Plan.FLEET, AccountStatus.PENDING_PAYMENT, null, 2, 8).gpsToInstall(8)).isEqualTo(8);
+        Subscription active = subscription(Plan.FLEET, AccountStatus.ACTIVE, null, 2, 8);
+        assertThat(active.gpsToInstall(10)).isEqualTo(2);
+        assertThat(active.gpsToInstall(6)).isZero();
+    }
+
     private static Subscription activeAt(Instant eventAt) {
         return subscription(Plan.FLEET, AccountStatus.ACTIVE, null, 2, 8)
                 .paymentConfirmed(eventAt);
