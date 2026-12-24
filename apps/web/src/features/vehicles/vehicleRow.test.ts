@@ -67,6 +67,12 @@ describe("toVehicleRow", () => {
     expect(row.speed).toBe("—");
   });
 
+  it.each(["NO_SIGNAL", "TRACKING_STOPPED"] as const)("says that the speed is the last one with %s", (status) => {
+    const row = toVehicleRow({ ...base, live: { status, lat: 0, lon: 0, speed: 42, recordedAt: "2026-12-01T10:00:00Z" } });
+    expect(row.speed).toBe("Last 42 km/h");
+    expect(row.kmh).toBeUndefined();
+  });
+
   it("shows No data when the device never reported", () => {
     const row = toVehicleRow(base);
     expect(row.status).toBe("no-data");
@@ -75,7 +81,7 @@ describe("toVehicleRow", () => {
   });
 
   it("does not break on an invalid date", () => {
-    const row = toVehicleRow({ ...base, live: { online: true, lat: 0, lon: 0, speed: 0, recordedAt: "not-a-date" } });
+    const row = toVehicleRow({ ...base, live: { status: "ONLINE", lat: 0, lon: 0, speed: 0, recordedAt: "not-a-date" } });
     expect(row.lastPosition).toBe("—");
     expect(row.speed).toBe("0 km/h");
   });

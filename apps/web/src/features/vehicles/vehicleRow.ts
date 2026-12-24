@@ -12,7 +12,7 @@ export interface VehicleRow {
   /** Shown with StatusBadge (color, icon and text, NFR-05). */
   status: Status;
   speed: string;
-  /** Speed as a number, for the ring of the map card. */
+  /** Speed as a number, for the ring of the map card. Not set when the vehicle does not report now. */
   kmh?: number;
   lastPosition: string;
   /** Time of the last position as the API sends it, for "2 minutes ago". */
@@ -54,6 +54,7 @@ export function timeAgo(iso: string, now = Date.now()): string {
 /** Pure mapping from the API model to a row. `live` is absent when the device never reported. */
 export function toVehicleRow(vehicle: Vehicle): VehicleRow {
   const live = vehicle.live ?? null;
+  const reports = live?.status === "ONLINE" || live?.status === "PARKED";
   return {
     id: vehicle.id ?? "",
     plate: vehicle.plate,
@@ -61,8 +62,8 @@ export function toVehicleRow(vehicle: Vehicle): VehicleRow {
     type: vehicle.type,
     deviceType: vehicle.device.type,
     status: live === null ? "no-data" : live.status && Object.hasOwn(BADGES, live.status) ? BADGES[live.status] : "offline",
-    speed: live?.speed == null ? NO_VALUE : `${Math.round(live.speed)} km/h`,
-    kmh: live?.speed ?? undefined,
+    speed: live?.speed == null ? NO_VALUE : `${reports ? "" : "Last "}${Math.round(live.speed)} km/h`,
+    kmh: reports ? live?.speed : undefined,
     recordedAt: live?.recordedAt,
     lastPosition: live === null ? "Never reported" : formatTime(live.recordedAt),
     stoppedAt: live?.status === "TRACKING_STOPPED" && live.stoppedAt ? formatTime(live.stoppedAt) : undefined,
