@@ -1,10 +1,12 @@
 import "leaflet/dist/leaflet.css";
 import { useEffect } from "react";
-import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
-import { MapLegend, VehicleMapState, type MapState, type Status } from "@fleetpulse/ui";
+import { MapContainer, TileLayer, useMap } from "react-leaflet";
+import { MapLegend, type MapState, type Status } from "@fleetpulse/ui";
 import type { VehicleRow } from "../vehicles/vehicleRow";
+import { VehicleMarker } from "./VehicleMarker";
 
 const QUITO: [number, number] = [-0.18, -78.47];
+const NO_SELECT = () => {};
 
 const markerState = (status: Status): MapState =>
   status === "online" ? "normal" : status === "parked" || status === "stopped" ? status : "no-signal";
@@ -19,17 +21,19 @@ export interface LiveMapViewProps {
   onSelect?: (id: string) => void;
 }
 
-/** Moves the map to the selected vehicle (FTW-178). */
+/** Moves the map to the selected vehicle only when its coordinates change (FTW-178, FTW-223). */
 function CenterOn({ position }: { position: [number, number] | null }) {
   const map = useMap();
+  const lat = position?.[0];
+  const lng = position?.[1];
   useEffect(() => {
-    if (position !== null) map.setView(position);
-  }, [map, position]);
+    if (lat !== undefined && lng !== undefined) map.setView([lat, lng]);
+  }, [map, lat, lng]);
   return null;
 }
 
 // View: one marker per vehicle that has reported; its state is shown with icon and text (FTW-65, NFR-05).
-export function LiveMapView({ rows, connected, selectedId = null, onSelect }: LiveMapViewProps) {
+export function LiveMapView({ rows, connected, selectedId = null, onSelect = NO_SELECT }: LiveMapViewProps) {
   const placed = rows.filter((row): row is PlacedRow => row.position !== null);
   const selected = placed.find((row) => row.id === selectedId) ?? null;
   return (
@@ -41,28 +45,9 @@ export function LiveMapView({ rows, connected, selectedId = null, onSelect }: Li
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <CenterOn position={selected?.position ?? null} />
-        {placed.map((row) => {
-          const state = markerState(row.status);
-          return (
-            <CircleMarker
-              key={row.id}
-              center={row.position}
-              radius={8}
-              className={`fp-marker fp-marker--${state}`}
-              eventHandlers={{ click: () => onSelect?.(row.id) }}
-            >
-              {/* Hover card of the marker: plate, state, speed and last update (FTW-178). */}
-              <Tooltip direction="top" offset={[0, -10]} className="fp-marker__label">
-                <span className="fp-marker__card">
-                  <VehicleMapState state={state} label={row.plate} />
-                  <span>{row.speed}</span>
-                  {row.status === "stopped" && <span>Tracking stopped{row.stoppedAt && ` · ${row.stoppedAt}`}</span>}
-                  <span>Last position · {row.lastPosition}</span>
-                </span>
-              </Tooltip>
-            </CircleMarker>
-          );
-        })}
+        {placed.map((row) => (
+          <VehicleMarker key={row.id} row={row} state={markerState(row.status)} onSelect={onSelect} />
+        ))}
       </MapContainer>
       <MapLegend headingLevel="h3" />
     </section>
