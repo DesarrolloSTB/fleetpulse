@@ -241,6 +241,16 @@ schemas:
       speed: { type: number, description: km/h }
       heading: { type: number, minimum: 0, maximum: 360 }
       recordedAt: { type: string, format: date-time }
+  TrackerPosition:
+    allOf:
+      - $ref: '#/schemas/Position'
+      - type: object
+        properties:
+          battery:
+            type: integer
+            minimum: 0
+            maximum: 100
+            description: Battery of the phone in percent (FTW-238). The last point of the batch counts.
   LiveState:
     description: Last known state from Redis. In Vehicle, `live` is absent when the device never reported.
     allOf:
@@ -260,6 +270,14 @@ schemas:
           ignition:
             type: boolean
             description: Engine on or off as reported by the device (FTW-172). Absent when the device does not report it.
+          battery:
+            type: integer
+            minimum: 0
+            maximum: 100
+            description: Battery of the GPS or the phone in percent (FTW-238). Absent when the device does not report it.
+          powered:
+            type: boolean
+            description: False when the GPS receives no power from the vehicle (FTW-238). Absent for a phone.
       - $ref: '#/schemas/Position'
   ShareLinkInput:
     type: object

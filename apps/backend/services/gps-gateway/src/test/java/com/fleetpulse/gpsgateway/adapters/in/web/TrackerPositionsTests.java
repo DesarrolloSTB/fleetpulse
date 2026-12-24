@@ -2,6 +2,7 @@ package com.fleetpulse.gpsgateway.adapters.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -11,10 +12,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fleetpulse.gpsgateway.adapters.out.persistence.JdbcDeviceDirectoryTests;
-import com.fleetpulse.gpsgateway.application.port.out.PublishIgnitionPort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishPositionPort;
+import com.fleetpulse.gpsgateway.application.port.out.PublishStatusPort;
 import com.fleetpulse.gpsgateway.application.port.out.RecordStopPort;
 import com.fleetpulse.gpsgateway.application.port.out.SavePositionPort;
+import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -32,6 +34,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 /** The real controller, use case and JDBC token lookup against H2, as the phone tracker calls them. */
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:tracker-test;DB_CLOSE_DELAY=-1")
@@ -48,7 +51,7 @@ class TrackerPositionsTests {
     @MockitoBean
     private PublishPositionPort positions;
     @MockitoBean
-    private PublishIgnitionPort ignitions;
+    private PublishStatusPort statuses;
     @MockitoBean
     private SavePositionPort history;
     @MockitoBean
@@ -65,7 +68,7 @@ class TrackerPositionsTests {
 
     @BeforeEach
     void resetMocks() {
-        clearInvocations(positions, ignitions, history);
+        clearInvocations(positions, statuses, history);
     }
 
     @Test
@@ -108,7 +111,33 @@ class TrackerPositionsTests {
                         .content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_POSITION"));
-        verifyNoInteractions(positions, ignitions, history);
+        verifyNoInteractions(positions, statuses, history);
+    }
+
+    @Test
+    void publishesTheBatteryOfTheLastPoint() throws Exception {
+        sendPoints(80, 14).andExpect(status().isAccepted());
+        verify(statuses).publishStatus(any(), eq(new DeviceStatus(null, 14, null)));
+    }
+
+    @Test
+    void acceptsAnAppThatDoesNotSendTheBatteryAndRejectsAnImpossibleOne() throws Exception {
+        sendPoints(null, null).andExpect(status().isAccepted());
+        verifyNoInteractions(statuses);
+        clearInvocations(positions, history);
+        sendPoints(101, 50).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_POSITION"));
+        verifyNoInteractions(positions, statuses, history);
+    }
+
+    private ResultActions sendPoints(Integer first, Integer last) throws Exception {
+        String point = "{\"lat\": -0.22, \"lon\": -78.49, \"recordedAt\": \"%s\", \"battery\": %s}";
+        Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        return mvc.perform(post(TrackerController.PATH, IMEI)
+                .header("X-Tracker-Token", TOKEN)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("[" + point.formatted(now.minusSeconds(20), first) + ","
+                        + point.formatted(now.minusSeconds(10), last) + "]"));
     }
 
     @Test
@@ -119,7 +148,7 @@ class TrackerPositionsTests {
                         .content("[]"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_POSITION"));
-        verifyNoInteractions(positions, ignitions, history);
+        verifyNoInteractions(positions, statuses, history);
     }
 
     @Test
@@ -138,7 +167,7 @@ class TrackerPositionsTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body.toString()))
                 .andExpect(status().isBadRequest());
-        verifyNoInteractions(positions, ignitions, history);
+        verifyNoInteractions(positions, statuses, history);
     }
 
     @Test
@@ -149,7 +178,7 @@ class TrackerPositionsTests {
                         .content(validPoint()))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("INVALID_TRACKER_TOKEN"));
-        verifyNoInteractions(positions, ignitions, history);
+        verifyNoInteractions(positions, statuses, history);
     }
 
     @Test
@@ -159,7 +188,7 @@ class TrackerPositionsTests {
                         .content(validPoint()))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("INVALID_TRACKER_TOKEN"));
-        verifyNoInteractions(positions, ignitions, history);
+        verifyNoInteractions(positions, statuses, history);
     }
 
     private static String validPoint() {

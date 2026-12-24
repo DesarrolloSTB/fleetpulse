@@ -1,5 +1,6 @@
 package com.fleetpulse.gpsgateway.adapters.in.tcp;
 
+import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.net.ProtocolException;
@@ -21,6 +22,9 @@ record Gt06Frame(int type, ByteBuffer content, int serial) {
     private static final int MIN_LENGTH = 5;
     private static final int IMEI_BYTES = 8;
     private static final int ACC_ON = 0b10;
+    private static final int POWERED = 0b100;
+    /** Percent of each battery level of the protocol, from 0 (empty) to 6 (full). */
+    private static final int[] BATTERY_PERCENT = {0, 5, 15, 35, 60, 80, 100};
 
     /** Reads the next packet. It is empty when the CRC is wrong. */
     static Optional<Gt06Frame> read(DataInputStream in) throws IOException {
@@ -69,13 +73,17 @@ record Gt06Frame(int type, ByteBuffer content, int serial) {
         return HexFormat.of().formatHex(digits).substring(1);
     }
 
-    /** Engine on or off. In an alarm it comes after the location and the cell. */
-    boolean ignition() throws ProtocolException {
+    /** Engine, battery and power. In an alarm they come after the location and the cell. */
+    DeviceStatus status() throws ProtocolException {
         int at = type == ALARM ? 27 : 0;
-        if (content.capacity() <= at) {
-            throw new ProtocolException("GT06 packet without ignition");
+        if (content.capacity() < at + 2) {
+            throw new ProtocolException("GT06 packet without status");
         }
-        return (content.get(at) & ACC_ON) != 0;
+        int flags = content.get(at);
+        int level = content.get(at + 1);
+        // An unknown level is not a reason to close the connection: the positions still arrive.
+        Integer battery = level >= 0 && level < BATTERY_PERCENT.length ? BATTERY_PERCENT[level] : null;
+        return new DeviceStatus((flags & ACC_ON) != 0, battery, (flags & POWERED) != 0);
     }
 
     /** CRC-16/X-25 of the length and the body. The length has 2 bytes in a long packet. */

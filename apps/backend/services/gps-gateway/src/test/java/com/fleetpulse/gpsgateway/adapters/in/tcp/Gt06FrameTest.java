@@ -10,8 +10,10 @@ import static com.fleetpulse.gpsgateway.adapters.in.tcp.Gt06Packets.read;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
 import java.io.IOException;
 import java.net.ProtocolException;
+import java.nio.ByteBuffer;
 import java.util.HexFormat;
 import org.junit.jupiter.api.Test;
 
@@ -61,10 +63,21 @@ class Gt06FrameTest {
     }
 
     @Test
-    void theStatusAndTheAlarmTellIfTheEngineIsOn() throws IOException {
-        assertThat(read(ENGINE_ON).orElseThrow().ignition()).isTrue();
-        assertThat(read(ENGINE_OFF).orElseThrow().ignition()).isFalse();
-        assertThat(read(ALARM).orElseThrow().ignition()).isTrue();
-        assertThatThrownBy(read(LOGIN_ACK).orElseThrow()::ignition).isInstanceOf(ProtocolException.class);
+    void theStatusAndTheAlarmTellTheEngineTheBatteryAndThePower() throws IOException {
+        assertThat(read(ENGINE_ON).orElseThrow().status()).isEqualTo(new DeviceStatus(true, 100, true));
+        assertThat(read(ENGINE_OFF).orElseThrow().status()).isEqualTo(new DeviceStatus(false, 100, true));
+        assertThat(read(ALARM).orElseThrow().status()).isEqualTo(new DeviceStatus(true, 100, true));
+        assertThatThrownBy(read(LOGIN_ACK).orElseThrow()::status).isInstanceOf(ProtocolException.class);
+    }
+
+    @Test
+    void readsATrackerWithoutPowerAndAnUnknownBatteryLevel() throws IOException {
+        assertThat(status(0b010, 2)).isEqualTo(new DeviceStatus(true, 15, false));
+        assertThat(status(0b100, 0)).isEqualTo(new DeviceStatus(false, 0, true));
+        assertThat(status(0b100, 7)).isEqualTo(new DeviceStatus(false, null, true));
+    }
+
+    private static DeviceStatus status(int flags, int level) throws IOException {
+        return new Gt06Frame(Gt06Frame.STATUS, ByteBuffer.wrap(new byte[] {(byte) flags, (byte) level}), 1).status();
     }
 }

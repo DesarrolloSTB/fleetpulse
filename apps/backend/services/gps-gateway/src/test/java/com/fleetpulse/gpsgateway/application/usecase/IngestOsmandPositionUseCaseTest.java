@@ -31,7 +31,7 @@ class IngestOsmandPositionUseCaseTest {
                         return "111".equals(imei) ? Optional.of(DEVICE) : Optional.empty();
                     },
                     (device, position) -> published.add(position),
-                    (device, ignition) -> { },
+                    (device, status) -> { },
                     (device, position, expiresAt) -> { },
                     CLOCK),
             CLOCK);

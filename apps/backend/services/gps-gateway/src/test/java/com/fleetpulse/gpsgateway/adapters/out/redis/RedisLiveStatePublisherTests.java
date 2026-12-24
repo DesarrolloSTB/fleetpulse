@@ -3,6 +3,7 @@ package com.fleetpulse.gpsgateway.adapters.out.redis;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
+import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
 import com.fleetpulse.gpsgateway.domain.device.Plan;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.nio.charset.StandardCharsets;
@@ -102,8 +103,8 @@ class RedisLiveStatePublisherTests {
         nextMessage();
         nextMessage();
 
-        publisher.publishIgnition(device, true);
-        publisher.publishIgnition(device, false);
+        publisher.publishStatus(device, engine(true));
+        publisher.publishStatus(device, engine(false));
 
         assertThat(state()).containsEntry("ignition", "false").containsEntry("lat", "-0.18");
         assertThat(nextMessage()).contains("\"ignition\":false", "\"online\":false", "\"lat\":-0.18");
@@ -115,7 +116,7 @@ class RedisLiveStatePublisherTests {
         nextMessage();
         nextMessage();
 
-        publisher.publishIgnition(device, false);
+        publisher.publishStatus(device, engine(false));
 
         assertThat(Instant.parse(state().get("last_data"))).isAfterOrEqualTo(NOW);
         assertThat(state()).containsEntry("last_seen", NOW.minusSeconds(600).toString());
@@ -124,9 +125,39 @@ class RedisLiveStatePublisherTests {
 
     @Test
     void anIgnitionBeforeTheFirstPositionIsNotSaved() {
-        publisher.publishIgnition(device, true);
+        publisher.publishStatus(device, engine(true));
 
         assertThat(state()).isEmpty();
+    }
+
+    @Test
+    void theBatteryAndThePowerArePublishedOnlyWhenTheyChange() throws Exception {
+        publisher.publish(device, position(NOW, 0.0, true));
+        nextMessage();
+        nextMessage();
+
+        publisher.publishStatus(device, new DeviceStatus(true, 60, false));
+        publisher.publishStatus(device, new DeviceStatus(true, 60, false));
+
+        assertThat(state()).containsEntry("battery", "60").containsEntry("powered", "false");
+        assertThat(nextMessage()).contains("\"battery\":60", "\"powered\":false");
+        nextMessage();
+        assertThat(messages.poll(300, TimeUnit.MILLISECONDS)).isNull();
+    }
+
+    /** last_data keeps a parked vehicle with signal, and a phone says nothing about the engine. */
+    @Test
+    void aPhoneReplacesTheBatteryOfTheGpsAndForgetsItsPower() {
+        publisher.publish(device, position(NOW, 0.0, null));
+        publisher.publishStatus(device, new DeviceStatus(null, 60, false));
+
+        publisher.publishStatus(device, new DeviceStatus(null, 14, null));
+
+        assertThat(state()).containsEntry("battery", "14").doesNotContainKeys("powered", "last_data", "ignition");
+    }
+
+    private static DeviceStatus engine(boolean on) {
+        return new DeviceStatus(on, null, null);
     }
 
     private Map<String, String> state() {

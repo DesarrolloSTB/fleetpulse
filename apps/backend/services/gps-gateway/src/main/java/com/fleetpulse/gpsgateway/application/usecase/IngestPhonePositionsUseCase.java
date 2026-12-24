@@ -2,6 +2,7 @@ package com.fleetpulse.gpsgateway.application.usecase;
 
 import com.fleetpulse.gpsgateway.application.port.out.TrackerTokenPort;
 import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
+import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
 import com.fleetpulse.gpsgateway.domain.position.InvalidPositionException;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.time.Clock;
@@ -23,7 +24,8 @@ public class IngestPhonePositionsUseCase {
         this.clock = clock;
     }
 
-    public void execute(String imei, @Nullable String token, List<Position> positions) {
+    /** The battery is null in the versions of the app that do not send it. */
+    public void execute(String imei, @Nullable String token, List<Position> positions, @Nullable Integer battery) {
         DeviceIdentity device = tokens.findDevice(imei, token)
                 .orElseThrow(TrackerUnauthorizedException::new);
         if (positions.isEmpty() || positions.size() > MAX_POSITIONS) {
@@ -35,6 +37,9 @@ public class IngestPhonePositionsUseCase {
         }
         for (Position position : positions) {
             tracker.position(device, position);
+        }
+        if (battery != null) {
+            tracker.status(device, new DeviceStatus(null, battery, null));
         }
     }
 }

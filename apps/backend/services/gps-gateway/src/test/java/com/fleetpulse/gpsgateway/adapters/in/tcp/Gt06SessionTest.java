@@ -3,6 +3,7 @@ package com.fleetpulse.gpsgateway.adapters.in.tcp;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.io.IOException;
 import java.net.ProtocolException;
@@ -19,14 +20,15 @@ class Gt06SessionTest {
 
         assertThat(tracker.positions).extracting(Position::ignition).containsExactly(null, true, false);
         assertThat(tracker.positions).extracting(Position::imei).containsOnly(Gt06Packets.IMEI);
-        assertThat(tracker.ignitions).containsExactly(true, false);
+        assertThat(tracker.statuses).containsExactly(
+                new DeviceStatus(true, 100, true), new DeviceStatus(false, 100, true));
     }
 
     @Test
     void anAlarmHasTheIgnitionAndThePosition() throws IOException {
         receive(Gt06Packets.LOGIN, Gt06Packets.ALARM);
 
-        assertThat(tracker.ignitions).containsExactly(true);
+        assertThat(tracker.statuses).containsExactly(new DeviceStatus(true, 100, true));
         assertThat(tracker.positions).extracting(Position::ignition).containsExactly(true);
     }
 
