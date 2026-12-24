@@ -32,7 +32,8 @@ class ReadOnlyAccountInterceptor implements HandlerInterceptor {
             PathPatternParser.defaultInstance.parse("/api/v1/sos/**"),
             PathPatternParser.defaultInstance.parse("/api/v1/alerts/**"),
             PathPatternParser.defaultInstance.parse("/api/v1/account/subscription"),
-            PathPatternParser.defaultInstance.parse("/api/v1/webhooks/payments"));
+            PathPatternParser.defaultInstance.parse("/api/v1/webhooks/payments"),
+            PathPatternParser.defaultInstance.parse("/api/internal/**"));
 
     private final CheckWriteAccessUseCase writeAccess;
     private final ApiErrorWriter errors;

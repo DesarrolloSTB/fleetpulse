@@ -62,6 +62,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-193.md`](FTW-193.md) | Vehicle form: type, GPS installation pending and edit (web) |
 | [`FTW-195.md`](FTW-195.md) | Vehicle status: online, parked and no signal |
 | [`FTW-202.md`](FTW-202.md) | Cancel the share links of a person who loses the vehicle |
+| [`FTW-215.md`](FTW-215.md) | Internal endpoint for the pending-account cleanup |
 
 ## How to use it
 
