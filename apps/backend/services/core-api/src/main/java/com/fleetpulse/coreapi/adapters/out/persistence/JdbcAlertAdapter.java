@@ -7,6 +7,7 @@ import com.fleetpulse.coreapi.domain.alert.AlertPolicy;
 import com.fleetpulse.coreapi.domain.alert.AlertPolicy.Change;
 import com.fleetpulse.coreapi.domain.alert.AlertType;
 import com.fleetpulse.coreapi.domain.alert.MonitoredVehicle;
+import com.fleetpulse.coreapi.domain.trip.LineString;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -45,8 +46,10 @@ public class JdbcAlertAdapter implements AlertPort {
         return jdbc.sql("""
                 SELECT v.id, v.account_id, v.type, v.watch, v.watch_armed, v.speed_limit,
                        ARRAY(SELECT a.type FROM alert a
-                             WHERE a.vehicle_id = v.id AND a.closed_at IS NULL) AS open_types
+                             WHERE a.vehicle_id = v.id AND a.closed_at IS NULL) AS open_types,
+                       t.planned_geometry
                 FROM vehicle v
+                LEFT JOIN trip t ON t.vehicle_id = v.id AND t.status = 'ACTIVE'
                 """).query((rs, row) -> toMonitored(rs)).list();
     }
 
@@ -161,7 +164,13 @@ public class JdbcAlertAdapter implements AlertPort {
                 .map(AlertType::valueOf).collect(Collectors.toSet());
         return new MonitoredVehicle(rs.getObject("id", UUID.class), rs.getObject("account_id", UUID.class),
                 rs.getBoolean("watch"), rs.getBoolean("watch_armed"),
-                limit != null ? limit : VehicleType.valueOf(rs.getString("type")).defaultSpeedLimit(), open);
+                limit != null ? limit : VehicleType.valueOf(rs.getString("type")).defaultSpeedLimit(), open,
+                toRoad(rs.getString("planned_geometry")));
+    }
+
+    private static @Nullable LineString toRoad(@Nullable String geometry) {
+        LineString line = geometry == null ? null : RouteJson.readGeometry(geometry);
+        return line != null && line.isRoad() ? line : null;
     }
 
     private static Alert toAlert(ResultSet rs) throws SQLException {

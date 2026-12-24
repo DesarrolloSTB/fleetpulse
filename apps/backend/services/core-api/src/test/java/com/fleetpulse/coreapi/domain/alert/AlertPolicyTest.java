@@ -9,15 +9,17 @@ import com.fleetpulse.coreapi.domain.vehicle.LiveState;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import java.time.Instant;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class AlertPolicyTest {
     private static final Instant NOW = Instant.parse("2026-12-21T12:00:00Z");
+    private static final UUID VEHICLE = UUID.randomUUID();
     private final AlertPolicy policy = new AlertPolicy();
 
     @Test
     void noSignalWaitsFiveMinutesAndIgnoresParkedAndStopped() {
-        assertThat(policy.evaluate(false, false, 70, null, Set.of(), NOW)
+        assertThat(decision(false, false, null)
                 .changes().get(AlertType.NO_SIGNAL).action()).isEqualTo(KEEP);
         assertThat(change(state(4, null, VehicleStatus.NO_SIGNAL), AlertType.NO_SIGNAL, false).action()).isEqualTo(KEEP);
         var opened = change(state(5, null, VehicleStatus.NO_SIGNAL), AlertType.NO_SIGNAL, false);
@@ -77,7 +79,8 @@ class AlertPolicyTest {
     }
 
     private AlertPolicy.Decision decision(boolean watch, boolean armed, LiveState live, boolean open, int limit) {
-        return policy.evaluate(watch, armed, limit, live, open ? Set.of(AlertType.ENGINE_ON, AlertType.OVER_SPEED) : Set.of(), NOW);
+        return policy.evaluate(new MonitoredVehicle(VEHICLE, VEHICLE, watch, armed, limit,
+                open ? Set.of(AlertType.ENGINE_ON, AlertType.OVER_SPEED) : Set.of(), null), live, NOW);
     }
 
     private LiveState state(long minutesOld, Double speed, VehicleStatus status) {

@@ -104,6 +104,48 @@ class AlertsIntegrationTests {
     }
 
     @Test
+    void tripInProgressOpensOffRouteOnceAndItsEndClosesIt() {
+        startTrip("[[-78.50, 0], [-78.45, 0], [-78.40, 0]]");
+        reportPosition("0.02", "-78.45");
+        var monitor = new MonitorAlertsUseCase(alerts, liveStates, new AlertPolicy());
+        monitor.execute();
+        monitor.execute();
+        assertThat(offRouteAlerts("closed_at IS NULL")).containsExactly("2224 m from the route");
+
+        jdbc.sql("UPDATE trip SET status = 'ENDED'").update();
+        monitor.execute();
+        assertThat(offRouteAlerts("closed_at IS NOT NULL")).hasSize(1);
+    }
+
+    @Test
+    void straightLineRouteOpensNoOffRoute() {
+        startTrip("[[-78.50, 0], [-78.40, 0]]");
+        reportPosition("0.02", "-78.45");
+        new MonitorAlertsUseCase(alerts, liveStates, new AlertPolicy()).execute();
+        assertThat(offRouteAlerts("TRUE")).isEmpty();
+    }
+
+    private void startTrip(String coordinates) {
+        jdbc.sql("""
+                WITH c AS (INSERT INTO customer (account_id, name) VALUES (:account, 'Off route') RETURNING id)
+                INSERT INTO trip (vehicle_id, customer_id, origin, destination, planned_geometry, status)
+                SELECT :vehicle, c.id, '{"lat":0,"lon":-78.5}', '{"lat":0,"lon":-78.4}',
+                       CAST(:geometry AS jsonb), 'ACTIVE' FROM c
+                """).param("account", fixtures.accountA).param("vehicle", fixtures.vehicleA1)
+                .param("geometry", "{\"type\":\"LineString\",\"coordinates\":" + coordinates + "}").update();
+    }
+
+    private void reportPosition(String lat, String lon) {
+        RedisFixtures.writeLiveState(redis, fixtures.vehicleA1, Map.of(
+                "lat", lat, "lng", lon, "speed", "40", "last_seen", Instant.now().toString()));
+    }
+
+    private List<String> offRouteAlerts(String condition) {
+        return jdbc.sql("SELECT value FROM alert WHERE vehicle_id = ? AND type = 'OFF_ROUTE' AND " + condition)
+                .param(fixtures.vehicleA1).query(String.class).list();
+    }
+
+    @Test
     void activeFilterHidesClosedAlerts() throws Exception {
         jdbc.sql("INSERT INTO alert (vehicle_id, type, closed_at) VALUES (?, 'NO_SIGNAL', NULL), (?, 'OVER_SPEED', NOW())")
                 .param(fixtures.vehicleA1).param(fixtures.vehicleA1).update();

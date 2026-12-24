@@ -26,9 +26,7 @@ public class MonitorAlertsUseCase {
         for (var vehicle : alerts.findMonitored()) {
             try {
                 var live = liveStates.findLiveState(vehicle.id(), now).orElse(null);
-                var decision = policy.evaluate(vehicle.watch(), vehicle.armed(), vehicle.speedLimit(), live,
-                        vehicle.openTypes(), now);
-                alerts.apply(vehicle, decision);
+                alerts.apply(vehicle, policy.evaluate(vehicle, live, now));
             } catch (RuntimeException e) {
                 log.warn("Alert check failed vehicle={}", vehicle.id(), e);
             }
