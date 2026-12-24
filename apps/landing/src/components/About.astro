@@ -1,0 +1,57 @@
+---
+import type { Card, SectionHeader as Header } from "../lib/types";
+import Icon from "./Icon.astro";
+import SectionHeader from "./SectionHeader.astro";
+
+interface Props {
+  header?: Header | null;
+  items: Card[];
+}
+const { header, items } = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="container">
+        <SectionHeader header={header} id="about-title" />
+        <ul class="facts">
+          {
+            items.map((item) => (
+              <li>
+                <Icon name={item.icon} size={28} />
+                <h3>{item.title}</h3>
+                <p>{item.description}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 40px 48px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+    padding-top: 28px;
+    border-top: 2px solid var(--color-border-default);
+    color: var(--color-text-secondary);
+  }
+  li > :global(svg) {
+    color: var(--color-text-brand);
+  }
+  h3 {
+    color: var(--color-text-primary);
+  }
+</style>
