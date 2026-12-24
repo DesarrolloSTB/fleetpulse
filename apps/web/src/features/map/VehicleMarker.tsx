@@ -1,6 +1,6 @@
 import { divIcon } from "leaflet";
-import { memo, useMemo } from "react";
-import { Marker, Tooltip } from "react-leaflet";
+import { memo, useMemo, useState } from "react";
+import { Marker, Tooltip, useMap } from "react-leaflet";
 import { MAP_STATES, VehicleMapState, type MapState, liquidGlass } from "@fleetpulse/ui";
 import { vehicleIconClass } from "../vehicles/VehicleIcon";
 import type { VehicleRow } from "../vehicles/vehicleRow";
@@ -23,20 +23,41 @@ function pinIcon(type: VehicleRow["type"], state: MapState, selected: boolean) {
   });
 }
 
-/** One marker: the pointer opens its card, a click selects it and leaves the state on the map (FTW-240). It renders again only when its own row changes (FTW-223). */
+/** False on a phone: its browser also sends mouse events after a tap. */
+const hasMouse = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+/** One marker: the mouse over it, or a long press on a phone, opens its card; a click selects it and leaves the state on the map (FTW-240). It renders again only when its own row changes (FTW-223). */
 export const VehicleMarker = memo(function VehicleMarker({ row, state, selected, onSelect }: VehicleMarkerProps) {
   const icon = useMemo(() => pinIcon(row.type, state, selected), [row.type, state, selected]);
-  const handlers = useMemo(() => ({ click: () => onSelect(row.id) }), [onSelect, row.id]);
+  const map = useMap();
+  const [open, setOpen] = useState(false);
+  const handlers = useMemo(() => {
+    const close = () => setOpen(false);
+    return {
+      click: () => {
+        close();
+        onSelect(row.id);
+      },
+      mouseover: () => setOpen(hasMouse()),
+      mouseout: close,
+      // The long press. The card stays until the next touch of the map.
+      contextmenu: () => {
+        setOpen(true);
+        map.once("click dragstart", close);
+      },
+    };
+  }, [map, onSelect, row.id]);
   return (
     <Marker position={row.position} icon={icon} zIndexOffset={selected ? 1000 : 0} eventHandlers={handlers}>
-      {selected ? (
+      {selected && (
         <Tooltip key="state" permanent direction="bottom" offset={[0, 26]} opacity={1} className="fp-marker__label">
           <span className="fp-marker__state fp-glass" ref={liquidGlass}>
             <VehicleMapState state={state} />
           </span>
         </Tooltip>
-      ) : (
-        <Tooltip key="card" direction="auto" offset={[28, 0]} opacity={1} className="fp-marker__label">
+      )}
+      {open && !selected && (
+        <Tooltip key="card" permanent direction="center" opacity={1} className="fp-marker__label">
           <VehicleCard row={row} state={state} />
         </Tooltip>
       )}

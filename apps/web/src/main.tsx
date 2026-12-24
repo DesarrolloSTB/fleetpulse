@@ -9,6 +9,7 @@ import "./app.css";
 import "./shell/tabbar.css";
 import "./shell/glassSurfaces.css";
 import "./features/map/mapGlass.css";
+import "./features/map/vehicleCard.css";
 import { App } from "./App";
 import { PLANS_URL, SignupPage, planFrom } from "./features/signup/SignupPage";
 import { oidcConfig } from "./auth/oidcConfig";
