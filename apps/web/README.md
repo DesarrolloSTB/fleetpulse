@@ -19,7 +19,8 @@ Spec: [docs/specs/FTW-89.md](../../docs/specs/FTW-89.md) · Full guide: [docs/de
 | `apps/web/src-tauri/tauri.conf.json` | Window, bundle and the **QA** build (app name "FleetPulse Fleet QA") |
 | `apps/web/src-tauri/tauri.prod.conf.json` | Overlay for the **PROD** build (app name "FleetPulse Fleet"), used with `--config` |
 | `apps/web/src-tauri/capabilities/default.json` | Permissions of the window: only `core:default` |
-| `apps/web/src-tauri/icons/` | App icons (copied from the FTW-25 spike) |
+| `apps/web/src-tauri/icons/` | Windows icons, made from `src/assets/logo.svg` |
+| `apps/web/src-tauri/android/release/res/` | Android icons and network rules of the release APK |
 | `apps/web/src-tauri/.gitignore` | Keeps build output and generated folders out of Git (section 2) |
 | `.env.qa.example`, `.env.prod.example` | Build variables of each variant (API URL, Keycloak URL, realm, client `fleetpulse-web`) |
 | `vite.config.ts` | `base: "/"` when the Tauri CLI runs Vite, `/app/` for the web image. Vite does not watch `src-tauri` |
