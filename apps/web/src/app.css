@@ -1131,7 +1131,19 @@ body {
   }
 
   .fp-topbar {
+    flex-wrap: wrap;
+    gap: 8px 16px;
     padding: 12px 16px;
+  }
+
+  .fp-topbar__meta {
+    flex-wrap: wrap;
+  }
+
+  /* The search takes its own line, so the counters stay inside the screen. */
+  .fp-topbar .fp-topbar__search {
+    flex: 1 1 100%;
+    max-width: none;
   }
 
   .fp-livemap {
