@@ -47,6 +47,8 @@
   --fp-glass-rainbow: 1;
   --fp-glass-tint: 8%;
   --fp-glass-blur: 0px;
+  /* Without a lens (Safari, Firefox) it only shines: the frost of the other glass would hide the words. */
+  --fp-glass-frost: 0px;
   z-index: 1;
   opacity: 0;
   /* At rest the browser does not calculate its glass. */
@@ -195,6 +197,17 @@
   transition-delay: 0s;
   visibility: visible;
   scale: 1;
+}
+
+/* Solid glass would cover the words, so the flat pill follows the finger instead of the drop. */
+@media (prefers-reduced-transparency: reduce) {
+  .fp-drag__drop {
+    display: none;
+  }
+
+  .fp-drag--press > .fp-drag__pill {
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
