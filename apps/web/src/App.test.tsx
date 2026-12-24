@@ -30,6 +30,9 @@ vi.mock("./features/alerts/AlertsPage", () => ({ AlertsPage: () => <p>Alert list
 vi.mock("./features/map/useLivePositions", () => ({ useLivePositions: () => false }));
 vi.mock("./features/vehicles/AddVehicleForm", () => ({ AddVehicleForm: () => <form aria-label="Add vehicle" /> }));
 vi.mock("./features/users/UsersPage", () => ({ UsersPage: () => <h1>Users</h1> }));
+vi.mock("./features/trips/TripsPage", () => ({ TripsPage: () => <h1>Trips</h1> }));
+vi.mock("./features/routes/RoutesPage", () => ({ RoutesPage: () => <h1>Saved routes</h1> }));
+vi.mock("./features/customers/CustomersPage", () => ({ CustomersPage: () => <h1>Customers</h1> }));
 vi.mock("./features/subscription/SubscriptionPage", () => ({ SubscriptionPage: () => <h1>Subscription</h1> }));
 vi.mock("./features/vehicles/useVehicleList", () => ({
   useVehicleList: () => ({ state: "empty", rows: [], retry: vi.fn() }),
@@ -92,8 +95,8 @@ describe("App", () => {
 
   // One row per line of the FTW-182 table: home page, menu and fleet counters.
   it.each([
-    ["admin Fleet", { role: "ACCOUNT_ADMIN", plan: "FLEET" }, "Live map", ["Live map", "Vehicles", "Users", "Alerts", "Route history", "Subscription"], true],
-    ["admin Business", { role: "ACCOUNT_ADMIN", plan: "BUSINESS" }, "Live map", ["Live map", "Vehicles", "Users", "Alerts", "Route history", "Subscription"], true],
+    ["admin Fleet", { role: "ACCOUNT_ADMIN", plan: "FLEET" }, "Live map", ["Live map", "Trips", "Vehicles", "Saved routes", "Customers", "Users", "Alerts", "Route history", "Subscription"], true],
+    ["admin Business", { role: "ACCOUNT_ADMIN", plan: "BUSINESS" }, "Live map", ["Live map", "Trips", "Vehicles", "Saved routes", "Customers", "Users", "Alerts", "Route history", "Subscription"], true],
     ["admin Personal", { role: "ACCOUNT_ADMIN", plan: "PERSONAL" }, "Live map", ["Live map", "Vehicles", "Alerts", "Route history", "Subscription"], false],
     ["vehicle owner", { role: "VEHICLE_OWNER", plan: "FLEET" }, "Live map", ["Live map", "My vehicles", "Alerts", "Route history"], false],
     ["driver", { role: "DRIVER", plan: "FLEET" }, "My vehicle", ["My vehicle", "Alerts", "Account"], false],
@@ -142,36 +145,14 @@ describe("App", () => {
     expect(screen.getByRole("form", { name: "Add vehicle" })).toBeTruthy();
   });
 
-  it("shows the other Figma entries disabled to the admin only", async () => {
+  it("opens each page of the account from the admin menu", async () => {
     current = signedIn;
-    renderApp({ ...admin, role: "VEHICLE_OWNER" });
-    await home();
-    expect(screen.getByRole("button", { name: "Alerts" }).hasAttribute("disabled")).toBe(false);
-    cleanup();
-
     renderApp();
     await home();
-    for (const name of ["Trips", "Saved routes", "Customers"]) {
-      expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true);
+    for (const name of ["Trips", "Saved routes", "Customers", "Users", "Subscription"]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(await home()).toBe(name);
     }
-    expect((screen.getByRole("button", { name: "Alerts" }) as HTMLButtonElement).disabled).toBe(false);
-    expect((screen.getByRole("button", { name: "Subscription" }) as HTMLButtonElement).disabled).toBe(false);
-  });
-
-  it("opens Users from the menu of the account admin", async () => {
-    current = signedIn;
-    renderApp();
-    await home();
-    fireEvent.click(screen.getByRole("button", { name: "Users" }));
-    expect(await home()).toBe("Users");
-  });
-
-  it("opens Subscription from the menu of the account admin", async () => {
-    current = signedIn;
-    renderApp();
-    await home();
-    fireEvent.click(screen.getByRole("button", { name: "Subscription" }));
-    expect(await home()).toBe("Subscription");
   });
 
   it("opens Alerts from the live-map bell and from the driver tab", async () => {

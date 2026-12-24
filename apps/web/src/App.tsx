@@ -22,6 +22,9 @@ import { AddVehicleForm } from "./features/vehicles/AddVehicleForm";
 import { MyVehiclePage } from "./features/vehicles/MyVehiclePage";
 import { VehicleListView } from "./features/vehicles/VehicleListView";
 import { useVehicleList } from "./features/vehicles/useVehicleList";
+import { CustomersPage } from "./features/customers/CustomersPage";
+import { RoutesPage } from "./features/routes/RoutesPage";
+import { TripsPage } from "./features/trips/TripsPage";
 
 interface VehiclesPageProps {
   page: Page;
@@ -230,6 +233,12 @@ export function App() {
       <AccountPage accessToken={session.accessToken} name={me.data.name} onSignOut={session.signOut} />
     ) : currentPage === "users" ? (
       <UsersPage accessToken={session.accessToken} />
+    ) : currentPage === "trips" ? (
+      <TripsPage accessToken={session.accessToken} />
+    ) : currentPage === "routes" ? (
+      <RoutesPage accessToken={session.accessToken} />
+    ) : currentPage === "customers" ? (
+      <CustomersPage accessToken={session.accessToken} />
     ) : currentPage === "subscription" ? (
       <SubscriptionPage accessToken={session.accessToken} />
     ) : (

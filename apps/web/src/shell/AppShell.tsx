@@ -16,7 +16,8 @@ import userIcon from "../assets/user.svg";
 import sunIcon from "../assets/sun.svg";
 import moonIcon from "../assets/moon.svg";
 
-export type Page = "map" | "vehicles" | "users" | "alerts" | "history" | "account" | "subscription";
+export type Page =
+  | "map" | "trips" | "vehicles" | "routes" | "customers" | "users" | "alerts" | "history" | "subscription" | "account";
 /** The vehicle is only for the pages that open with one chosen, like the route history. */
 export type Navigate = (page: Page, vehicleId?: string) => void;
 
@@ -50,10 +51,10 @@ export function menuFor({ role, plan }: Me): [MenuItem & { id: Page }, ...MenuIt
   if (plan === "PERSONAL") return [map, vehicles, ...tail];
   return [
     map,
-    soon("Trips", routeIcon),
+    { id: "trips", label: "Trips", icon: routeIcon },
     vehicles,
-    soon("Saved routes", bookmarkIcon),
-    soon("Customers", buildingIcon),
+    { id: "routes", label: "Saved routes", icon: bookmarkIcon },
+    { id: "customers", label: "Customers", icon: buildingIcon },
     { id: "users", label: "Users", icon: usersIcon },
     ...tail,
   ];
