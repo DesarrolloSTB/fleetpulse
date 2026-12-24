@@ -4,6 +4,7 @@ import { VehicleListView } from "../vehicles/VehicleListView";
 import type { VehicleListState } from "../vehicles/useVehicleList";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import type { Navigate } from "../../shell/menu";
+import { usePhone } from "../../shell/usePhone";
 import { LiveMapView } from "./LiveMapView";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
 
@@ -16,6 +17,9 @@ const FILTERS: readonly { id: SignalFilter; label: string }[] = [
   { id: "stopped", label: "Tracking stopped" },
   { id: "no-signal", label: "No signal" },
 ];
+
+/** Vehicle panel and its margin, in pixels. On a phone it is under the map. */
+const PANEL_WIDTH = 332;
 
 /** "No signal" includes the vehicles that never reported. */
 function matchesSignal(row: VehicleRow, filter: SignalFilter): boolean {
@@ -44,6 +48,7 @@ export interface LiveMapPageProps {
 export function LiveMapPage({ state, rows, connected, role, canShareLinks, canUsePhoneGps, accessToken, query, onNavigate, onRetry, onSignIn }: LiveMapPageProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<SignalFilter>("all");
+  const phone = usePhone();
 
   // Escape closes the panel wherever the focus is.
   useEffect(() => {
@@ -93,7 +98,7 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, canUs
           onSelect={setSelectedId}
         />
       </aside>
-      <LiveMapView rows={visible} connected={connected} selectedId={selectedId} onSelect={setSelectedId} />
+      <LiveMapView rows={visible} connected={connected} selectedId={selectedId} onSelect={setSelectedId} covered={phone ? 0 : PANEL_WIDTH} />
       {selected !== null && (
         <VehicleDetailPanel
           row={selected}

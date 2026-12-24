@@ -1,7 +1,7 @@
 import "leaflet/dist/leaflet.css";
 import { useEffect, type ReactNode } from "react";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
-import { liquidGlass } from "../../glass/liquidGlass";
+import { liquidGlass } from "@fleetpulse/ui";
 
 /** Leaflet only hears the window: tell it when a side panel changes the size of the map. */
 function KeepSize() {

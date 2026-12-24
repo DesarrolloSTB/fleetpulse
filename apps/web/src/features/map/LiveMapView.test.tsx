@@ -8,6 +8,8 @@ import { LiveMapView } from "./LiveMapView";
 const map = vi.hoisted(() => ({
   fitBounds: vi.fn(),
   flyTo: vi.fn(),
+  project: ([lat, lng]: [number, number]) => ({ add: ([x, y]: [number, number]) => [lat + y, lng + x] }),
+  unproject: (point: [number, number]) => point,
   getZoom: () => 12,
   getContainer: () => ({ scrollIntoView: vi.fn() }),
   once: vi.fn(),
@@ -126,7 +128,7 @@ describe("LiveMapView", () => {
     render(<LiveMapView connected rows={[online, offline]} selectedId="2" />);
 
     expect(map.flyTo).toHaveBeenCalledWith([-0.21, -78.51], 16, expect.anything());
-    expect(screen.getByRole("button", { name: "Following PBB-5678" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Follow PBB-5678" })).toBeTruthy();
   });
 
   it("does not render again a marker whose vehicle did not change", () => {

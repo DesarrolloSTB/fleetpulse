@@ -1,8 +1,7 @@
 import { divIcon } from "leaflet";
 import { memo, useMemo } from "react";
 import { Marker, Tooltip } from "react-leaflet";
-import { MAP_STATES, VehicleMapState, type MapState } from "@fleetpulse/ui";
-import { liquidGlass } from "../../glass/liquidGlass";
+import { MAP_STATES, VehicleMapState, type MapState, liquidGlass } from "@fleetpulse/ui";
 import { vehicleIconClass } from "../vehicles/VehicleIcon";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { VehicleCard } from "./VehicleCard";
