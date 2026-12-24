@@ -1,0 +1,47 @@
+package com.fleetpulse.coreapi.adapters.out.persistence;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fleetpulse.coreapi.support.FleetPulseContainers;
+import com.fleetpulse.coreapi.support.VehicleFixtures;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+@Testcontainers(disabledWithoutDocker = true)
+class AlertUpgradePostgresTests {
+    @Container static final PostgreSQLContainer POSTGRES = FleetPulseContainers.postgres();
+
+    @Test
+    void repeatedUpgradeLeavesTheOldestOpenAlertOfEachType() {
+        var database = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        var jdbc = JdbcClient.create(database);
+        var vehicle = VehicleFixtures.seed(jdbc).vehicleA1;
+        jdbc.sql("DROP INDEX uk_alert_open_watch_type").update();
+        jdbc.sql("ALTER TABLE trip_route DROP COLUMN reached_road").update();
+        jdbc.sql("""
+                INSERT INTO alert (vehicle_id, type, value, started_at)
+                SELECT :vehicle, type, value, NOW() - minutes * INTERVAL '1 minute'
+                FROM (VALUES ('OFF_ROUTE', 'first', 2), ('OFF_ROUTE', 'second', 1), ('LOW_BATTERY', 'only', 1),
+                             ('SOS', 'one', 2), ('SOS', 'two', 1)) AS repeated (type, value, minutes)
+                """).param("vehicle", vehicle).update();
+
+        for (int version : List.of(197, 251, 197, 251)) {
+            var file = FleetPulseContainers.schemaSql().resolveSibling("upgrade-ftw-" + version + ".sql");
+            new ResourceDatabasePopulator(new FileSystemResource(file)).execute(database);
+        }
+
+        assertThat(jdbc.sql("SELECT value FROM alert WHERE closed_at IS NULL ORDER BY value").query(String.class).list())
+                .containsExactly("first", "one", "only", "two");
+        assertThat(jdbc.sql("""
+                INSERT INTO alert (vehicle_id, type) VALUES (?, 'OFF_ROUTE') ON CONFLICT DO NOTHING
+                """).param(vehicle).update()).isZero();
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM trip_route WHERE reached_road").query(Integer.class).single()).isZero();
+    }
+}
