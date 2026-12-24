@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.bson.Document;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -24,12 +25,24 @@ class MongoVehicleHistoryAdapter implements VehicleHistoryPort {
 
     @Override
     public List<HistoryPoint> read(UUID account, UUID vehicle, Instant from, Instant to, Instant now, int limit) {
-        return query(account, vehicle, from, to, now, limit).map(row -> {
-            var coords = row.get("location", Document.class).getList("coordinates", Number.class);
-            return new HistoryPoint(BigDecimal.valueOf(coords.get(1).doubleValue()),
-                    BigDecimal.valueOf(coords.get(0).doubleValue()), row.getDate("time").toInstant(),
-                    number(row, "speed"), number(row, "heading"));
-        }).into(new ArrayList<>());
+        return query(account, vehicle, from, to, now, limit).map(MongoVehicleHistoryAdapter::toPoint)
+                .into(new ArrayList<>());
+    }
+
+    @Override
+    public void stream(UUID account, UUID vehicle, Instant from, Instant to, Instant now, Consumer<HistoryPoint> consumer) {
+        try (var cursor = query(account, vehicle, from, to, now, 0).iterator()) {
+            while (cursor.hasNext()) {
+                consumer.accept(toPoint(cursor.next()));
+            }
+        }
+    }
+
+    private static HistoryPoint toPoint(Document row) {
+        var coords = row.get("location", Document.class).getList("coordinates", Number.class);
+        return new HistoryPoint(BigDecimal.valueOf(coords.get(1).doubleValue()),
+                BigDecimal.valueOf(coords.get(0).doubleValue()), row.getDate("time").toInstant(),
+                number(row, "speed"), number(row, "heading"));
     }
 
     FindIterable<Document> query(UUID account, UUID vehicle, Instant from, Instant to, Instant now, int limit) {

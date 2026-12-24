@@ -1,0 +1,85 @@
+package com.fleetpulse.coreapi.domain.vehicle;
+
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Computes per-day vehicle statistics from a time-ordered stream of {@link HistoryPoint}s
+ * and per-day alert counts in constant memory per day.
+ */
+public final class VehicleStatsCalculator {
+    public static final ZoneId ZONE = ZoneId.of("America/Guayaquil");
+    public static final double MOVING_SPEED_THRESHOLD_KMH = 5.0;
+    public static final Duration MAX_MOVING_GAP = Duration.ofMinutes(5);
+    private static final double EARTH_RADIUS_KM = 6371.0088;
+
+    private final Map<LocalDate, DayAccumulator> days = new TreeMap<>();
+    private @Nullable HistoryPoint previous;
+    private @Nullable LocalDate previousDay;
+
+    public void accept(HistoryPoint point) {
+        LocalDate day = point.recordedAt().atZone(ZONE).toLocalDate();
+        DayAccumulator acc = days.computeIfAbsent(day, ignored -> new DayAccumulator());
+        if (point.speed() != null) {
+            acc.recordSpeed(point.speed().doubleValue());
+        }
+        if (previous != null && day.equals(previousDay)) {
+            acc.distanceKm += haversineKm(
+                    previous.lat().doubleValue(), previous.lon().doubleValue(),
+                    point.lat().doubleValue(), point.lon().doubleValue());
+            Duration gap = Duration.between(previous.recordedAt(), point.recordedAt());
+            if (previous.speed() != null
+                    && previous.speed().doubleValue() > MOVING_SPEED_THRESHOLD_KMH
+                    && !gap.isNegative()
+                    && gap.compareTo(MAX_MOVING_GAP) <= 0) {
+                acc.movingMillis += gap.toMillis();
+            }
+        }
+        previous = point;
+        previousDay = day;
+    }
+
+    public void addAlerts(LocalDate day, int count) {
+        if (count > 0) {
+            days.computeIfAbsent(day, ignored -> new DayAccumulator()).alertCount += count;
+        }
+    }
+
+    public List<VehicleDailyStats> result() {
+        return days.entrySet().stream()
+                .map(e -> new VehicleDailyStats(
+                        e.getKey(),
+                        e.getValue().distanceKm,
+                        e.getValue().movingMillis / 60_000.0,
+                        e.getValue().maxSpeedKmh,
+                        e.getValue().alertCount))
+                .toList();
+    }
+
+    public static double haversineKm(double lat1, double lon1, double lat2, double lon2) {
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLon = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return 2 * EARTH_RADIUS_KM * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    private static final class DayAccumulator {
+        double distanceKm;
+        long movingMillis;
+        double maxSpeedKmh;
+        int alertCount;
+
+        void recordSpeed(double speed) {
+            if (speed > maxSpeedKmh) {
+                maxSpeedKmh = speed;
+            }
+        }
+    }
+}
