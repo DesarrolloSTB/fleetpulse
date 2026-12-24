@@ -123,8 +123,12 @@ CREATE TABLE IF NOT EXISTS trip (
     origin JSONB NOT NULL,
     destination JSONB NOT NULL,
     planned_geometry JSONB NOT NULL,
-    status VARCHAR(20) NOT NULL CHECK (status IN ('ACTIVE', 'ARRIVED', 'ENDED')),
-    started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    status VARCHAR(20) NOT NULL CHECK (status IN ('PLANNED', 'ACTIVE', 'ARRIVED', 'ENDED')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    started_at TIMESTAMPTZ,
+    near_destination_since TIMESTAMPTZ,
+    arrived_position JSONB,
+    arrived_far BOOLEAN NOT NULL DEFAULT FALSE,
     arrived_at TIMESTAMPTZ,
     ended_at TIMESTAMPTZ
 );

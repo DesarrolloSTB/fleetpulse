@@ -328,7 +328,8 @@ schemas:
     properties:
       kind: { type: string, enum: [TRIP, VEHICLE] }
       plate: { type: string }
-      tripStatus: { type: string, enum: [ACTIVE, ARRIVED, ENDED], nullable: true }
+      tripStatus: { type: string, enum: [PLANNED, ACTIVE, ARRIVED, ENDED], nullable: true }
+      arrivedAt: { type: string, format: date-time, nullable: true }
       expiresAt: { type: string, format: date-time }
       live: { $ref: '#/schemas/LiveState' }
 
@@ -358,10 +359,12 @@ schemas:
       calculationType: { $ref: '#/schemas/CalculationType' }
   RouteCalculation:
     type: object
+    required: [geometry, distanceKm, durationMin, calculationType]
     properties:
       geometry: { $ref: '#/schemas/LineString' }
       distanceKm: { type: number }
       durationMin: { type: number }
+      calculationType: { $ref: '#/schemas/CalculationType' }
   SavedRouteInput:
     allOf:
       - type: object
@@ -372,6 +375,7 @@ schemas:
   SavedRoute:
     allOf:
       - type: object
+        required: [id, geometry]
         properties:
           id: { type: string, format: uuid }
           geometry: { $ref: '#/schemas/LineString' }
@@ -385,15 +389,20 @@ schemas:
       routeId: { type: string, format: uuid, description: Saved route used as the planned route }
   Trip:
     type: object
+    required: [id, vehicleId, vehiclePlate, customerId, customerName, origin, destination, plannedGeometry, status, createdAt, arrivedFar]
     properties:
       id: { type: string, format: uuid }
       vehicleId: { type: string, format: uuid }
+      vehiclePlate: { type: string }
+      customerName: { type: string }
       customerId: { type: string, format: uuid }
       origin: { $ref: '#/schemas/Place' }
       destination: { $ref: '#/schemas/Place' }
       plannedGeometry: { $ref: '#/schemas/LineString' }
-      status: { type: string, enum: [ACTIVE, ARRIVED, ENDED] }
-      startedAt: { type: string, format: date-time }
+      status: { type: string, enum: [PLANNED, ACTIVE, ARRIVED, ENDED] }
+      createdAt: { type: string, format: date-time }
+      startedAt: { type: string, format: date-time, nullable: true }
+      arrivedFar: { type: boolean, description: True when arrival was more than 200 m from the destination }
       arrivedAt: { type: string, format: date-time, nullable: true }
       endedAt: { type: string, format: date-time, nullable: true }
   CustomerInput:
@@ -406,6 +415,7 @@ schemas:
   Customer:
     allOf:
       - type: object
+        required: [id]
         properties:
           id: { type: string, format: uuid }
       - $ref: '#/schemas/CustomerInput'
