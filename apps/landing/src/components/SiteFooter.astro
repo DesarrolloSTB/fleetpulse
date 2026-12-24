@@ -1,50 +1,17 @@
 ---
-import { apkUrl, appLink, isExternal } from "../lib/format";
-import type { LandingPage, SiteSetting } from "../lib/types";
-import Icon from "./Icon.astro";
+import { appLink } from "../lib/format";
+import type { SiteSetting } from "../lib/types";
 import Logo from "./Logo.astro";
 
 interface Props {
   site: SiteSetting | null;
-  page?: LandingPage | null;
 }
-const { site, page } = Astro.props;
+const { site } = Astro.props;
 const href = (url: string) => (url.startsWith("#") ? `/${url}` : appLink(url));
-const secondaryUrl = appLink(page?.finalCtaSecondary?.url || apkUrl(site));
 ---
 
 <footer class="footer">
   <div class="container">
-    {
-      page?.finalCtaTitle && (
-        <div class="cta">
-          <div class="cta__copy">
-            <h2>{page.finalCtaTitle}</h2>
-            {page.finalCtaText && <p>{page.finalCtaText}</p>}
-          </div>
-          <div class="cta__buttons">
-            {page.finalCtaPrimary && (
-              <a class="btn btn--white" href={href(page.finalCtaPrimary.url)}>
-                {page.finalCtaPrimary.label}
-                <Icon name="arrow-right" />
-              </a>
-            )}
-            {page.finalCtaSecondary && (
-              <a
-                class="btn btn--ghost-inverse"
-                href={secondaryUrl}
-                target={isExternal(secondaryUrl) ? "_blank" : undefined}
-                rel={isExternal(secondaryUrl) ? "noopener" : undefined}
-              >
-                {page.finalCtaSecondary.label}
-                <Icon name="download" />
-              </a>
-            )}
-          </div>
-        </div>
-      )
-    }
-
     <div class="columns">
       <div class="brand">
         <Logo name={site?.siteName} inverse />
@@ -66,49 +33,15 @@ const secondaryUrl = appLink(page?.finalCtaSecondary?.url || apkUrl(site));
       }
     </div>
 
-    <div class="bottom">
-      <span>{site?.copyright}</span>
-      <span>{site?.footerNote}</span>
-    </div>
+    <p class="bottom">{site?.copyright}</p>
   </div>
 </footer>
 
 <style>
   .footer {
-    background: var(--color-bg-inverse);
+    background: var(--color-bg-subtle);
     color: var(--color-text-on-inverse);
     padding: 80px 0 40px;
-  }
-  .cta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 32px;
-    padding: 48px 56px;
-    border-radius: 20px;
-    background: linear-gradient(100deg, #3d63ff, #2648f0 70%, #1d38c4);
-    margin-bottom: 64px;
-  }
-  .cta__copy {
-    display: grid;
-    gap: 8px;
-    max-width: 620px;
-  }
-  .cta h2 {
-    font-size: 40px;
-    line-height: 50px;
-    letter-spacing: -1px;
-  }
-  .cta p {
-    font-size: 20px;
-    line-height: 32px;
-    color: #dde6ff;
-  }
-  .cta__buttons {
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
-    gap: 12px;
   }
   .columns {
     display: grid;
@@ -127,7 +60,7 @@ const secondaryUrl = appLink(page?.finalCtaSecondary?.url || apkUrl(site));
     color: var(--color-text-on-inverse-muted);
   }
   h3 {
-    font: 600 16px/24px var(--font-body);
+    font: 700 18px/24px var(--font-body);
     margin-bottom: 14px;
   }
   ul {
@@ -142,21 +75,14 @@ const secondaryUrl = appLink(page?.finalCtaSecondary?.url || apkUrl(site));
     text-decoration: none;
   }
   ul a:hover {
-    color: #fff;
+    color: var(--color-text-on-inverse);
   }
   .bottom {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
     padding-top: 40px;
-    font-size: 14px;
+    font-size: 16px;
     color: var(--color-text-on-inverse-muted);
   }
   @media (max-width: 1023px) {
-    .cta {
-      flex-direction: column;
-      align-items: flex-start;
-    }
     .columns {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 40px;
@@ -166,25 +92,12 @@ const secondaryUrl = appLink(page?.finalCtaSecondary?.url || apkUrl(site));
     }
   }
   @media (max-width: 719px) {
-    .cta {
-      padding: 32px 24px;
-    }
-    .cta h2 {
-      font-size: 28px;
-      line-height: 36px;
-    }
-    .cta p {
-      font-size: 17px;
-      line-height: 28px;
-    }
-    .cta__buttons {
-      width: 100%;
-    }
     .columns {
       grid-template-columns: 1fr 1fr;
+      gap: 40px 24px;
     }
-    .bottom {
-      flex-direction: column;
+    ul {
+      font-size: 16px;
     }
   }
 </style>

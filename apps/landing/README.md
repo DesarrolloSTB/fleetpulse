@@ -3,7 +3,7 @@
 Public landing page of FleetPulse (FTW-45), built with **Astro 5** in server mode
 (`@astrojs/node`, standalone). Every text comes from the **Strapi 5 CMS** of FTW-58
 (`apps/cms`), so editors change the page without a new deploy.
-Spec: [`docs/specs/FTW-45.md`](../../../docs/specs/FTW-45.md).
+Specs: [`FTW-45`](../../docs/specs/FTW-45.md) and its new design, [`FTW-237`](../../docs/specs/FTW-237.md).
 
 ## How it works
 
@@ -14,8 +14,11 @@ visitor ──> Caddy ──> landing (Astro SSR, :4321) ──> cms (Strapi, :1
 
 - `src/lib/cms.ts`: small REST client (token optional, cache, stale on error).
 - `src/lib/content.ts`: the Strapi paths (with `populate`) and the loader of the home page.
-- `src/lib/format.ts`: prices, Sign in / APK links, Strapi blocks to safe HTML.
-- `src/components/*.astro`: one component per Figma section.
+- `src/lib/format.ts`: prices, links to the app, Strapi blocks to safe HTML.
+- `src/lib/estimate.ts`: the monthly price of the calculator.
+- `src/lib/glass.ts` and `src/styles/glass.css`: the liquid glass. Chrome, Edge and Android bend the
+  background, Safari and Firefox show frosted glass, and it is solid with "reduce transparency".
+- `src/components/*.astro`: one component per section.
 - `src/pages/index.astro` (home), `src/pages/legal/[slug].astro`, `src/pages/healthz.ts`.
 
 If the CMS does not answer, the page still loads and shows a notice.
@@ -57,4 +60,4 @@ In compose it is the `landing` service (profile `web`).
 | `CMS_CACHE_SECONDS` | `60` | Seconds the CMS answer is kept in memory |
 | `HOST` / `PORT` | `0.0.0.0` / `4321` | Node server |
 | `APP_URL` | empty | Local only: CMS links to `/app/...` go to this URL (for example `http://localhost:5173/app/`). Empty in QA and PROD |
-| `APK_URL` | GitHub Releases | Used only when the CMS has no APK link |
+| `SITE_URL` | empty | Public address of the page, for the canonical link and the preview of a shared link. Compose sets it in QA and PROD |

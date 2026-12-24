@@ -4,60 +4,67 @@ import type { SectionHeader } from "../lib/types";
 interface Props {
   header?: SectionHeader | null;
   id?: string;
-  align?: "center" | "left";
 }
-const { header, id, align = "center" } = Astro.props;
+const { header, id } = Astro.props;
 ---
 
 {
   header && (header.eyebrow || header.title || header.subtitle) && (
-    <div class:list={["sh", `sh--${align}`]}>
-      {header.eyebrow && <p class="sh__eyebrow">{header.eyebrow}</p>}
-      {header.title && <h2 id={id}>{header.title}</h2>}
+    <div class="sh">
+      <div>
+        {header.eyebrow && <p class="sh__eyebrow">{header.eyebrow}</p>}
+        {header.title && <h2 id={id}>{header.title}</h2>}
+      </div>
       {header.subtitle && <p class="sh__subtitle">{header.subtitle}</p>}
+      {
+        Astro.slots.has("default") && (
+          <div class="sh__extra">
+            <slot />
+          </div>
+        )
+      }
     </div>
   )
 }
 
 <style>
+  /* Two columns when there is room for them, one when there is not */
   .sh {
-    max-width: 1000px;
-    margin: 0 auto 56px;
     display: grid;
-    gap: 16px;
-  }
-  .sh--center {
-    text-align: center;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 20px 64px;
+    align-items: end;
+    margin-bottom: 48px;
   }
   .sh__eyebrow {
-    font: 600 13px/16px var(--font-body);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    font: 700 17px/24px var(--font-body);
     color: var(--color-text-brand);
   }
-  h2 {
-    font-size: 40px;
-    line-height: 50px;
-    letter-spacing: -1px;
+  /* A stop of the hero map */
+  .sh__eyebrow::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border: 3px solid var(--color-accent-live);
+    border-radius: 50%;
   }
   .sh__subtitle {
-    max-width: 720px;
-    margin: 0 auto;
     font-size: 20px;
     line-height: 32px;
     color: var(--color-text-secondary);
   }
-  .sh--left .sh__subtitle {
-    margin: 0;
+  .sh__extra {
+    display: grid;
+    gap: 20px;
+    justify-items: start;
+    margin-top: 48px;
   }
-  @media (max-width: 719px) {
-    h2 {
-      font-size: 30px;
-      line-height: 38px;
-    }
-    .sh__subtitle {
-      font-size: 17px;
-      line-height: 28px;
-    }
+  /* The space goes above the slot and not below it */
+  .sh:has(.sh__extra) {
+    margin-bottom: 0;
   }
 </style>

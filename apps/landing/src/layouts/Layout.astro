@@ -1,18 +1,20 @@
 ---
-import "@fleetpulse/ui/tokens.css";
 import "../styles/global.css";
+import fontUrl from "../assets/fonts/plus-jakarta-sans-latin.woff2?url";
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
-import type { LandingPage, SiteSetting } from "../lib/types";
+import { runtimeEnv } from "../lib/env";
+import type { SiteSetting } from "../lib/types";
 
 interface Props {
   title: string;
   description?: string | null;
   site: SiteSetting | null;
-  /** Landing single type: gives the final call to action above the footer (home page only). */
-  page?: LandingPage | null;
 }
-const { title, description, site, page = null } = Astro.props;
+const { title, description, site } = Astro.props;
+// The apps that show a preview of a link need full addresses.
+const siteUrl = runtimeEnv().SITE_URL;
+const address = (path: string) => new URL(path, siteUrl).href;
 ---
 
 <!doctype html>
@@ -20,30 +22,44 @@ const { title, description, site, page = null } = Astro.props;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline src="/theme.js"></script>
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
+    <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     {description && <meta property="og:description" content={description} />}
-    <meta name="theme-color" content="#0b1530" />
-    <script is:inline>
-      // Light or dark before the first paint (FTW-136). Same key as the Keycloak login page.
-      const saved = localStorage.getItem("fleetpulse-theme");
-      const dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-      document.documentElement.dataset.theme = dark ? "dark" : "light";
-    </script>
+    {
+      siteUrl && (
+        <>
+          <link rel="canonical" href={address(Astro.url.pathname)} />
+          <meta property="og:url" content={address(Astro.url.pathname)} />
+          <meta property="og:image" content={address("/og.jpg")} />
+          <meta property="og:image:alt" content="FleetPulse: trucks on a live map of Quito" />
+          <meta name="twitter:card" content="summary_large_image" />
+        </>
+      )
+    }
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600&display=swap"
-    />
+    <link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin />
   </head>
   <body>
+    <a class="skip-link btn" href="#main">Skip to content</a>
     <SiteHeader site={site} />
-    <main id="main">
+    <main id="main" tabindex="-1">
       <slot />
     </main>
-    <SiteFooter site={site} page={page} />
+    <SiteFooter site={site} />
+    <script>
+      import "../lib/glass";
+
+      // Tell the card where the pointer is, so the light of its edge follows it (cards.css)
+      addEventListener("pointermove", (e) => {
+        const card = (e.target as Element).closest<HTMLElement>(".card");
+        if (!card) return;
+        const { left, top } = card.getBoundingClientRect();
+        card.style.setProperty("--x", `${e.clientX - left}px`);
+        card.style.setProperty("--y", `${e.clientY - top}px`);
+      });
+    </script>
   </body>
 </html>

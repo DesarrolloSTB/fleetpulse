@@ -34,10 +34,6 @@
       "type": "text",
       "required": true
     },
-    "personalOnly": {
-      "type": "boolean",
-      "default": false
-    },
     "order": {
       "type": "integer",
       "required": true,

@@ -1,0 +1,51 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 8px 28px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: 700 17px/22px var(--font-body);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.btn:hover {
+  border-color: var(--color-text-brand);
+  background: color-mix(in srgb, var(--color-text-brand) 10%, transparent);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn--primary {
+  border-color: var(--color-text-brand);
+  box-shadow: inset 0 0 0 1px var(--color-text-brand);
+}
+
+.btn--primary:hover {
+  color: var(--color-text-on-brand);
+  background: var(--color-brand-primary);
+}
+
+/* Short benefit next to a main button */
+.cta-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-secondary);
+  font: 600 16px/24px var(--font-body);
+}
+
+.cta-note svg {
+  flex: none;
+  color: var(--color-accent-live);
+}

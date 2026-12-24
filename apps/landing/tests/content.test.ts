@@ -23,7 +23,9 @@ describe("loadLandingContent", () => {
     expect(c.audiences.map((a) => a.role)).toEqual(["company", "personal-owner", "customer"]);
     expect(c.platforms).toHaveLength(3);
     expect(c.gpsOptions.map((o) => o.billing)).toEqual(["free", "once"]);
-    expect(c.faqs).toHaveLength(3);
+    expect(c.faqs).toHaveLength(4);
+    expect(c.page?.demoCards?.map((card) => card.icon)).toEqual(["map", "bell", "history", "qr"]);
+    expect(c.page?.serviceCards?.map((card) => card.badge)).toEqual(["GPS", "SIM", "1 yr"]);
     expect(calls).toHaveLength(10);
     expect(calls.some((u) => u.includes("populate[footerColumns][populate][links]=true"))).toBe(true);
   });

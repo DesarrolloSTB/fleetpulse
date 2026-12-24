@@ -9,4 +9,6 @@ export default defineConfig({
   output: "server",
   adapter: node({ mode: "standalone" }),
   server: { host: true, port: 4321 },
+  // Astro puts small scripts inside the page, and the CSP of Caddy only allows files (FTW-237).
+  vite: { build: { assetsInlineLimit: 0 } },
 });

@@ -18,21 +18,20 @@ const { header, items } = Astro.props;
         <SectionHeader header={header} id="platforms-title" />
         <div class="grid-3">
           {items.map((p) => (
-            <article class="card platform">
+            <article class="card card--stack">
               <span class="icon-tile">
-                <Icon name={p.icon} size={22} />
+                <Icon name={p.icon} />
               </span>
               <h3>{p.name}</h3>
               {p.description && <p>{p.description}</p>}
               {p.linkLabel && p.linkUrl && (
                 <a
-                  class="platform__link"
+                  class="btn"
                   href={appLink(p.linkUrl)}
                   target={isExternal(p.linkUrl) ? "_blank" : undefined}
                   rel={isExternal(p.linkUrl) ? "noopener" : undefined}
                 >
                   {p.linkLabel}
-                  <Icon name="arrow-right" size={18} />
                 </a>
               )}
             </article>
@@ -44,33 +43,7 @@ const { header, items } = Astro.props;
 }
 
 <style>
-  .platform {
-    display: grid;
-    gap: 14px;
-    align-content: start;
-    padding: 32px;
-  }
-  .icon-tile {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-  }
-  h3 {
-    font-size: 20px;
-    line-height: 28px;
-  }
-  p {
-    color: var(--color-text-secondary);
-  }
-  .platform__link {
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-    font-weight: 600;
-    color: var(--color-text-brand);
-    text-decoration: none;
-  }
-  .platform__link:hover {
-    text-decoration: underline;
+  .btn {
+    margin-top: 12px;
   }
 </style>

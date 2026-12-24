@@ -25,9 +25,6 @@ export type SiteSetting = {
   menuLinks: Link[];
   signInLabel: string;
   signInUrl?: string | null;
-  ctaLabel: string;
-  ctaUrl: string;
-  androidDownloadUrl?: string | null;
   contactEyebrow?: string | null;
   contactTitle?: string | null;
   contactText?: string | null;
@@ -42,7 +39,6 @@ export type SiteSetting = {
   footerText?: string | null;
   footerColumns: LinkGroup[];
   copyright?: string | null;
-  footerNote?: string | null;
 };
 
 export type Hero = {
@@ -51,22 +47,48 @@ export type Hero = {
   subtitle?: string | null;
   primaryCta?: Link | null;
   secondaryCta?: Link | null;
-  image?: Media;
-  trustItems: TextItem[];
+  /** Short benefit under the buttons. */
+  ctaNote?: string | null;
+};
+
+/** Card of a section. The landing-page single type keeps one list of cards per section. */
+export type Card = {
+  title: string;
+  description?: string | null;
+  icon?: string | null;
+  /** Up to 4 letters shown in place of the icon. */
+  badge?: string | null;
+  /** Separated by commas. */
+  tags?: string | null;
 };
 
 export type LandingPage = {
   seo?: { metaTitle?: string | null; metaDescription?: string | null; shareImage?: Media } | null;
+  aboutHeader?: SectionHeader | null;
+  aboutCards?: Card[];
   problemsHeader?: SectionHeader | null;
+  valueHeader?: SectionHeader | null;
+  valueCards?: Card[];
+  howHeader?: SectionHeader | null;
+  howCards?: Card[];
   featuresHeader?: SectionHeader | null;
+  demoHeader?: SectionHeader | null;
+  demoCards?: Card[];
   audiencesHeader?: SectionHeader | null;
+  benefitsHeader?: SectionHeader | null;
+  benefitsCards?: Card[];
   platformsHeader?: SectionHeader | null;
+  securityHeader?: SectionHeader | null;
+  securityCards?: Card[];
   pricingHeader?: SectionHeader | null;
+  plansNote?: string | null;
   gpsOptionsTitle?: string | null;
+  faqHeader?: SectionHeader | null;
+  serviceHeader?: SectionHeader | null;
+  serviceCards?: Card[];
   finalCtaTitle?: string | null;
   finalCtaText?: string | null;
   finalCtaPrimary?: Link | null;
-  finalCtaSecondary?: Link | null;
 };
 
 type Ordered = { order?: number | null };
@@ -90,7 +112,10 @@ export type Platform = Ordered & {
 export type Plan = Ordered & {
   name: string;
   slug: string;
+  /** With a phone and with a GPS device. */
   pricePerVehicle: number | string;
+  gpsPricePerVehicle: number | string;
+  maxVehicles: number;
   currency?: string | null;
   features: TextItem[];
   highlighted?: boolean | null;
@@ -102,7 +127,6 @@ export type GpsOption = Ordered & {
   price: number | string;
   billing: "free" | "once" | "monthly";
   description?: string | null;
-  personalOnly?: boolean | null;
 };
 export type Faq = Ordered & { question: string; answer: string };
 export type LegalPage = { title: string; slug: string; content: Block[] };

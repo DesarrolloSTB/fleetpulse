@@ -2,25 +2,34 @@
 import { formatGpsPrice, formatMoney, planUrl } from "../lib/format";
 import type { GpsOption, Plan, SectionHeader as Header } from "../lib/types";
 import Icon from "./Icon.astro";
+import Photo from "./Photo.astro";
+import PriceCalculator from "./PriceCalculator.astro";
 import SectionHeader from "./SectionHeader.astro";
 
 interface Props {
   header?: Header | null;
   plans: Plan[];
+  note?: string | null;
   gpsTitle?: string | null;
   gpsOptions: GpsOption[];
 }
-const { header, plans, gpsTitle, gpsOptions } = Astro.props;
-const gpsIcon = (o: GpsOption) => (o.billing === "free" ? "smartphone" : o.billing === "once" ? "shield" : "route");
+const { header, plans, note, gpsTitle, gpsOptions } = Astro.props;
+const gpsIcon = (o: GpsOption) => (o.billing === "free" ? "smartphone" : "shield");
+const gpsDevicePrice = Number(gpsOptions.find((o) => o.billing === "once")?.price ?? 0);
+const planItems = (p: Plan) => [
+  `Up to ${p.maxVehicles} vehicles`,
+  `Phone ${formatMoney(p.pricePerVehicle)} or GPS ${formatMoney(p.gpsPricePerVehicle)} per vehicle per month`,
+  ...p.features.map((f) => f.text),
+];
 ---
 
 {
   (plans.length > 0 || gpsOptions.length > 0) && (
-    <section class="section section--subtle" id="plans" aria-labelledby="plans-title">
+    <section class="section" id="plans" aria-labelledby="plans-title">
       <div class="container">
         <SectionHeader header={header} id="plans-title" />
 
-        <div class="grid-3 plans">
+        <div class="grid-3">
           {plans.map((p) => (
             <article class:list={["card", "plan", { "plan--highlight": p.highlighted }]} data-testid={`plan-${p.slug}`}>
               <div class="plan__top">
@@ -32,39 +41,56 @@ const gpsIcon = (o: GpsOption) => (o.billing === "free" ? "smartphone" : o.billi
                 <span>/ vehicle / month</span>
               </p>
               <ul class="check-list">
-                {(p.features ?? []).map((f) => (
+                {planItems(p).map((text) => (
                   <li>
                     <Icon name="check" size={18} />
-                    {f.text}
+                    {text}
                   </li>
                 ))}
               </ul>
               {p.ctaLabel && (
-                <a class:list={["btn", p.highlighted ? "btn--primary" : "btn--outline"]} href={planUrl(p.slug)}>
+                <a class="btn btn--primary" href={planUrl(p.slug)}>
                   {p.ctaLabel}
                 </a>
               )}
             </article>
           ))}
         </div>
+        {note && (
+          <p class="cta-note">
+            <Icon name="check" size={18} />
+            {note}
+          </p>
+        )}
 
         {gpsOptions.length > 0 && (
           <div class="gps">
             {gpsTitle && <h3 class="gps__title">{gpsTitle}</h3>}
-            <div class="grid-3">
+            <div class="gps__options">
               {gpsOptions.map((o) => (
-                <article class="card gps__option">
-                  <div class="gps__top">
-                    <span class="icon-tile">
-                      <Icon name={gpsIcon(o)} />
-                    </span>
-                    <h4>{o.name}</h4>
-                  </div>
+                <article class="card card--stack card--grow gps__option" tabindex="0">
+                  <Photo class="card__image" name={o.billing === "free" ? "phone" : "gps"} alt="" sizes="800px" />
+                  <span class="icon-tile">
+                    <Icon name={gpsIcon(o)} />
+                  </span>
+                  <h4>{o.name}</h4>
                   <p class="gps__price">{formatGpsPrice(o)}</p>
                   {o.description && <p class="gps__text">{o.description}</p>}
                 </article>
               ))}
             </div>
+          </div>
+        )}
+
+        {plans.length > 0 && (
+          <div class="estimate">
+            <Photo class="map-image" name="hero-map" alt="" sizes="1250px" />
+            <div class="estimate__panel glass">
+              <div class="glass__center">
+                <PriceCalculator plans={plans} gpsDevicePrice={gpsDevicePrice} />
+              </div>
+            </div>
+            <a class="estimate__credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
           </div>
         )}
       </div>
@@ -73,18 +99,17 @@ const gpsIcon = (o: GpsOption) => (o.billing === "free" ? "smartphone" : o.billi
 }
 
 <style>
-  .plans {
-    align-items: stretch;
-  }
   .plan {
     display: grid;
-    gap: 20px;
+    gap: 24px;
     grid-template-rows: auto auto 1fr auto;
-    padding: 32px;
   }
   .plan--highlight {
-    border: 1.5px solid var(--color-border-brand);
-    box-shadow: var(--shadow-raised);
+    border: 2px solid var(--color-brand-primary);
+  }
+  /* The light covers the blue border */
+  .plan--highlight::after {
+    inset: -2px;
   }
   .plan__top {
     display: flex;
@@ -92,56 +117,105 @@ const gpsIcon = (o: GpsOption) => (o.billing === "free" ? "smartphone" : o.billi
     justify-content: space-between;
     gap: 12px;
   }
-  h3 {
-    font-size: 20px;
-    line-height: 28px;
-  }
   .plan__badge {
-    font: 600 12px/16px var(--font-body);
-    padding: 4px 10px;
+    font: 700 14px/16px var(--font-body);
+    padding: 6px 12px;
     border-radius: 999px;
-    background: var(--color-brand-primary-soft);
-    color: var(--color-text-brand);
+    background: var(--color-brand-primary);
+    color: var(--color-text-on-brand);
   }
   .plan__price strong {
-    font: 600 40px/50px var(--font-display);
-    letter-spacing: -1px;
+    font: 700 60px/60px var(--font-title);
   }
   .plan__price span {
     color: var(--color-text-muted);
-    font-size: 14px;
+    font-size: 16px;
     margin-left: 6px;
   }
+  .check-list {
+    align-content: start;
+    padding-top: 24px;
+    border-top: 1px solid var(--color-border-default);
+  }
+  .cta-note {
+    justify-content: center;
+    margin-top: 24px;
+  }
   .gps {
-    margin-top: 56px;
+    margin-top: 72px;
   }
   .gps__title {
-    font-size: 22px;
-    line-height: 28px;
-    margin-bottom: 20px;
+    margin-bottom: 24px;
   }
-  .gps__option {
+  .gps__options {
     display: grid;
-    gap: 10px;
-    align-content: start;
-    box-shadow: none;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 24px;
   }
-  .gps__top {
-    display: flex;
-    gap: 12px;
-    align-items: center;
+  /* Icon and price on top, then the name and the text */
+  .gps__option {
+    grid-template-columns: auto 1fr;
   }
-  h4 {
-    font-size: 18px;
-    line-height: 28px;
+  h4,
+  .gps__price {
+    font: 700 21px/28px var(--font-display);
+    color: var(--color-text-primary);
   }
   .gps__price {
-    font: 600 24px/32px var(--font-display);
+    order: 1;
+    justify-self: end;
+    margin-top: 10px;
     color: var(--color-text-brand);
   }
+  h4,
   .gps__text {
-    font-size: 14px;
-    line-height: 22px;
-    color: var(--color-text-secondary);
+    order: 2;
+    grid-column: 1 / -1;
+  }
+  @media (hover: hover) {
+    .gps__option:is(:hover, :focus-visible) .gps__price {
+      transform: translateY(-16px);
+    }
+  }
+  /* The map is behind the panel so the glass has something to bend */
+  .estimate {
+    position: relative;
+    margin-top: 72px;
+    padding: 56px 56px 48px;
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+  .estimate > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 100%;
+  }
+  .estimate__panel {
+    --glass-tint: 10%;
+    position: relative;
+  }
+  .estimate__credit {
+    position: absolute;
+    right: 24px;
+    bottom: 16px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--color-text-on-inverse);
+  }
+  @media (max-width: 1023px) {
+    /* Bigger map, so the streets look the same as on desktop */
+    .estimate > img {
+      inset: auto 0 0;
+      height: 230%;
+    }
+  }
+  @media (max-width: 719px) {
+    .estimate {
+      --glass-edge: 14px;
+      padding: 40px 12px 48px;
+    }
   }
 </style>

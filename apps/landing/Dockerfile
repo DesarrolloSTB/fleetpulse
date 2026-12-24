@@ -12,7 +12,6 @@ RUN corepack enable
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json ./
 COPY packages/eslint-config ./packages/eslint-config
 COPY packages/typescript-config ./packages/typescript-config
-COPY packages/ui ./packages/ui
 COPY apps/landing ./apps/landing
 
 RUN pnpm install --frozen-lockfile --filter @fleetpulse/landing... \

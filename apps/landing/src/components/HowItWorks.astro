@@ -1,0 +1,90 @@
+---
+import type { Card, SectionHeader as Header } from "../lib/types";
+import Icon from "./Icon.astro";
+import SectionHeader from "./SectionHeader.astro";
+
+interface Props {
+  header?: Header | null;
+  items: Card[];
+}
+const { header, items } = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <section class="section" id="how-it-works" aria-labelledby="how-title">
+      <div class="container">
+        <SectionHeader header={header} id="how-title" />
+        <ol>
+          {
+            items.map((item, i) => (
+              <li>
+                <span class="stop">{i + 1}</span>
+                <div class="card card--stack">
+                  <span class="icon-tile">
+                    <Icon name={item.icon} />
+                  </span>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  ol {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 24px;
+  }
+  .stop {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--color-accent-live);
+    border-radius: 50%;
+    font: 700 20px/1 var(--font-body);
+    color: var(--color-text-primary);
+  }
+  /* The road after each stop, dotted like the route of the hero map */
+  li::before {
+    content: "";
+    position: absolute;
+    top: 22px;
+    left: 60px;
+    right: var(--end, -12px);
+    border-top: 4px dotted var(--color-accent-live);
+  }
+  li:last-child {
+    --end: 0px;
+  }
+  @media (max-width: 1023px) {
+    ol {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    li {
+      grid-template: auto / auto minmax(0, 1fr);
+      gap: 16px;
+    }
+    li::before {
+      inset: 60px auto var(--end, -12px) 22px;
+      border-top: 0;
+      border-left: 4px dotted var(--color-accent-live);
+    }
+  }
+</style>

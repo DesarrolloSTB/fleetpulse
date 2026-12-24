@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apkUrl, appLink, blocksToHtml, cmsMediaUrl, formatGpsPrice, formatMoney, isExternal, planUrl, safeUrl, signInUrl } from "../src/lib/format";
+import { appLink, blocksToHtml, formatGpsPrice, formatMoney, isExternal, planUrl, safeUrl, signInUrl } from "../src/lib/format";
 
 describe("prices", () => {
   it("formats plan prices", () => {
@@ -18,13 +18,11 @@ describe("prices", () => {
 describe("Sign in and Download links", () => {
   it("uses the CMS value first", () => {
     expect(signInUrl({ signInUrl: "/app/" }, {})).toBe("/app/");
-    expect(apkUrl({ androidDownloadUrl: "https://x/app.apk" }, {})).toBe("https://x/app.apk");
   });
 
   it("falls back to defaults", () => {
     expect(signInUrl(null, {})).toBe("/app/");
     expect(signInUrl({ signInUrl: "" }, {})).toBe("/app/");
-    expect(apkUrl(null, {})).toContain("github.com/sampedro2002/fleetpulse/releases");
   });
 
   it("detects external links", () => {
@@ -100,18 +98,5 @@ describe("appLink and planUrl", () => {
   it("blocks unsafe schemes such as javascript:", () => {
     expect(appLink("javascript:alert(1)", {})).toBe("#");
     expect(appLink(" data:text/html,hi", {})).toBe("#");
-    expect(apkUrl({ androidDownloadUrl: "javascript:alert(1)" }, {})).toBe("#");
-  });
-});
-
-describe("cmsMediaUrl", () => {
-  it("prefixes relative CMS media paths with CMS_URL", () => {
-    expect(cmsMediaUrl("/uploads/hero.png", { CMS_URL: "http://cms:1337/" })).toBe("http://cms:1337/uploads/hero.png");
-    expect(cmsMediaUrl("/uploads/hero.png", {})).toBe("http://localhost:1337/uploads/hero.png");
-  });
-
-  it("keeps absolute URLs and blocks unsafe schemes", () => {
-    expect(cmsMediaUrl("https://cdn.example.com/hero.png", { CMS_URL: "http://cms:1337" })).toBe("https://cdn.example.com/hero.png");
-    expect(cmsMediaUrl("javascript:alert(1)", { CMS_URL: "http://cms:1337" })).toBe("#");
   });
 });
