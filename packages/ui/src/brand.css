@@ -1,0 +1,33 @@
+/* Name of the product and font of the titles, plates and speeds (FTW-244). */
+
+/* Tektur 700 with the Latin letters and the slant of the logo. License: fonts/OFL.txt. */
+@font-face {
+  font-family: "Tektur";
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("./fonts/tektur-700-slanted.woff2") format("woff2");
+}
+
+.fp-wordmark {
+  --wordmark-lanes: #2f66e0;
+  --wordmark-dot: #3aa6a3;
+  display: block;
+  fill: currentColor;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+:root[data-theme="dark"] .fp-wordmark,
+.fp-wordmark--inverse .fp-wordmark {
+  --wordmark-lanes: #9cc0ff;
+  --wordmark-dot: #8ff3e6;
+}
+
+.fp-wordmark__lanes {
+  fill: var(--wordmark-lanes);
+}
+
+.fp-wordmark__dot {
+  fill: var(--wordmark-dot);
+}
+
