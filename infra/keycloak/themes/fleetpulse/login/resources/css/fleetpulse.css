@@ -249,7 +249,7 @@ html.pf-v5-theme-dark #kc-header-wrapper {
 /* Light/dark button at the top right (theme-toggle.js). */
 #fp-theme-toggle {
   position: fixed;
-  top: 16px;
+  top: calc(16px + env(safe-area-inset-top));
   right: 24px;
   display: grid;
   place-items: center;
