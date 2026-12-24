@@ -4,7 +4,10 @@ import { usePage } from "./usePage";
 
 const back = (state: unknown) => act(() => void window.dispatchEvent(new PopStateEvent("popstate", { state })));
 
-const drop = () => act(() => void vi.runAllTimers());
+/** The drop is almost there: the page is drawn. */
+const drop = () => act(() => void vi.advanceTimersByTime(220));
+/** Nothing moves: the history has the page. */
+const rest = () => act(() => void vi.advanceTimersByTime(700));
 
 describe("usePage", () => {
   beforeEach(() => void vi.useFakeTimers());
@@ -22,6 +25,8 @@ describe("usePage", () => {
     expect(result.current[0]).toBe("map");
     drop();
     expect(result.current[0]).toBe("vehicles");
+    expect(window.history.state).toBeNull();
+    rest();
     expect(window.history.state).toEqual({ page: "vehicles" });
 
     back(null);
@@ -30,11 +35,36 @@ describe("usePage", () => {
 
   it("opens the last page after two fast taps, also when it is the first one", () => {
     const { result } = renderHook(() => usePage());
+    const entries = window.history.length;
     act(() => result.current[1]("alerts"));
     act(() => result.current[1]("map"));
     drop();
+    rest();
     expect(result.current[0]).toBe("map");
-    expect(window.history.state).toEqual({ page: "map" });
+    expect(window.history.length).toBe(entries);
+  });
+
+  it("gives the vehicle of a page at once and after Back", () => {
+    const { result } = renderHook(() => usePage());
+    act(() => result.current[1]("history", "v1"));
+    drop();
+    expect(result.current[2]).toBe("v1");
+    rest();
+    expect(window.history.state).toEqual({ page: "history", vehicleId: "v1" });
+    back({ page: "history", vehicleId: "v2" });
+    expect(result.current[2]).toBe("v2");
+  });
+
+  it("adds no entry when the user returns before the page is saved", () => {
+    const { result } = renderHook(() => usePage());
+    const entries = window.history.length;
+    act(() => result.current[1]("alerts"));
+    drop();
+    act(() => result.current[1]("map"));
+    drop();
+    rest();
+    expect(result.current[0]).toBe("map");
+    expect(window.history.length).toBe(entries);
   });
 
   it("does not open a page that waits when the user goes back", () => {
