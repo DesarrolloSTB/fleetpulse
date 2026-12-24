@@ -25,6 +25,23 @@ class RouteCalculatorFallbackTest {
             """;
 
     @Test
+    void truckRouteComesFromValhalla() throws IOException {
+        HttpServer server = server(exchange -> respond(exchange, 200, """
+                {"trip":{"summary":{"length":4.5,"time":720},"legs":[{"shape":"__upzA_kk~SSg@"}]}}
+                """));
+        try {
+            RouteCalculation result = calculator(server).calculate(ORIGIN, DESTINATION, CalculationType.TRUCK);
+
+            assertThat(result.calculationType()).isEqualTo(CalculationType.TRUCK);
+            assertThat(result.distanceKm()).isEqualTo(4.5);
+            assertThat(result.durationMin()).isEqualTo(12.0);
+            assertThat(result.geometry().coordinates()).hasSize(2);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void truckFailureFallsBackToOsrmCarRoute() throws IOException {
         AtomicInteger requests = new AtomicInteger();
         HttpServer server = server(exchange -> {
