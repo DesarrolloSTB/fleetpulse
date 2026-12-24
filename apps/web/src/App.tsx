@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Wordmark } from "@fleetpulse/ui";
 import { useSession } from "./auth/useSession";
 import type { Me } from "./model/user";
-import type { Vehicle } from "./model/vehicle";
+import type { Vehicle, VehicleState } from "./model/vehicle";
+import { ApiError } from "./services/apiClient";
+import { restoreVehicle } from "./services/vehicleService";
 import { fetchMe } from "./services/userService";
 import { fetchAlerts } from "./services/alertService";
 import bellIcon from "./assets/bell.svg";
@@ -44,13 +46,35 @@ const ROLES: Record<Me["role"], string> = {
 };
 const PLANS: Record<Me["plan"], string> = { PERSONAL: "Personal", FLEET: "Fleet", BUSINESS: "Business" };
 
+function restoreErrorMessage(error: unknown): string {
+  const code = error instanceof ApiError ? error.code : undefined;
+  if (code === "PLAN_LIMIT_REACHED") {
+    const { maxVehicles, maxGpsVehicles } = (error as ApiError).details ?? {};
+    return maxGpsVehicles === undefined
+      ? `Your plan allows ${String(maxVehicles)} vehicles. Change your plan or archive another vehicle.`
+      : `You paid for ${String(maxGpsVehicles)} GPS vehicles. Pay for one more or archive another GPS vehicle.`;
+  }
+  if (code === "ACCOUNT_READ_ONLY") return "Your account is read-only until the payment is made.";
+  return "Could not restore the vehicle. Try again.";
+}
+
 // Figma operator app screens 4 (Live map) and 11 (Vehicles), both fed by the same hooks.
 function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigate }: VehiclesPageProps) {
   const [editing, setEditing] = useState<Vehicle | "new" | null>(null);
+  const [vehicleState, setVehicleState] = useState<VehicleState>("ACTIVE");
   const [query, setQuery] = useState("");
-  const vehicles = useVehicleList(accessToken);
-  const connected = useLivePositions(accessToken, vehicles.rows.map((row) => row.id));
   const isAdmin = me.role === "ACCOUNT_ADMIN";
+  const activeFilter: VehicleState = page === "vehicles" && isAdmin ? vehicleState : "ACTIVE";
+  const vehicles = useVehicleList(accessToken, activeFilter);
+  const queryClient = useQueryClient();
+  const restoreMutation = useMutation({
+    mutationFn: (id: string) => restoreVehicle(accessToken, id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["vehicles"] });
+    },
+  });
+  // The server refuses the live channel of an archived vehicle and closes the socket.
+  const connected = useLivePositions(accessToken, activeFilter === "ACTIVE" ? vehicles.rows.map((row) => row.id) : []);
   // Fleet counters only for the account admin of Fleet or Business (FTW-182).
   const withCounters = isAdmin && me.plan !== "PERSONAL";
   const activeAlerts = useQuery({
@@ -68,7 +92,10 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigate }: Ve
       rows={vehicles.rows}
       onRetry={vehicles.retry}
       onSignIn={onSignIn}
-      onEdit={isAdmin ? (id) => setEditing(vehicles.data.find((vehicle) => vehicle.id === id) ?? null) : undefined}
+      onEdit={isAdmin && activeFilter === "ACTIVE" ? (id) => setEditing(vehicles.data.find((vehicle) => vehicle.id === id) ?? null) : undefined}
+      onRestore={isAdmin && activeFilter === "ARCHIVED" ? (id) => restoreMutation.mutate(id) : undefined}
+      restoringId={restoreMutation.isPending ? restoreMutation.variables : null}
+      restoreError={restoreMutation.isError ? restoreErrorMessage(restoreMutation.error) : null}
     />
   );
 
@@ -90,11 +117,35 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigate }: Ve
       <>
         <TopBar title={title}>
           <span className="fp-topbar__count">{total} vehicles</span>
-          {/* Only the account admin can add and edit vehicles (FTW-175, FTW-193); the API checks it again. */}
+          {/* Only the account admin can add, edit and archive vehicles (FTW-175, FTW-193, FTW-203); the API checks it again. */}
           {isAdmin && (
-            <Button type="button" onClick={() => setEditing("new")}>
-              Add vehicle
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant={vehicleState === "ACTIVE" ? "primary" : "secondary"}
+                aria-pressed={vehicleState === "ACTIVE"}
+                onClick={() => {
+                  restoreMutation.reset();
+                  setVehicleState("ACTIVE");
+                }}
+              >
+                Active
+              </Button>
+              <Button
+                type="button"
+                variant={vehicleState === "ARCHIVED" ? "primary" : "secondary"}
+                aria-pressed={vehicleState === "ARCHIVED"}
+                onClick={() => {
+                  restoreMutation.reset();
+                  setVehicleState("ARCHIVED");
+                }}
+              >
+                Archived
+              </Button>
+              <Button type="button" onClick={() => setEditing("new")}>
+                Add vehicle
+              </Button>
+            </>
           )}
         </TopBar>
         <div className="fp-content">{list}</div>

@@ -1,9 +1,10 @@
-import type { Vehicle, VehicleInput, VehicleUpdateInput } from "../model/vehicle";
-import { apiGet, apiPost, apiPut } from "./apiClient";
+import type { Vehicle, VehicleInput, VehicleState, VehicleUpdateInput } from "../model/vehicle";
+import { apiDelete, apiGet, apiPost, apiPut } from "./apiClient";
 
 /** GET /api/v1/vehicles: the vehicles the signed-in user can see. */
-export function fetchVehicles(accessToken: string): Promise<Vehicle[]> {
-  return apiGet<Vehicle[]>("/v1/vehicles", accessToken);
+export function fetchVehicles(accessToken: string, state: VehicleState = "ACTIVE"): Promise<Vehicle[]> {
+  const path = state === "ARCHIVED" ? "/v1/vehicles?state=ARCHIVED" : "/v1/vehicles";
+  return apiGet<Vehicle[]>(path, accessToken);
 }
 
 /** POST /api/v1/vehicles (FTW-175): only the account admin can register a vehicle. */
@@ -14,4 +15,14 @@ export function createVehicle(accessToken: string, input: VehicleInput): Promise
 /** PUT /api/v1/vehicles/{id} (FTW-193): only the account admin; it replaces every field, driver and owner too. */
 export function updateVehicle(accessToken: string, id: string, input: VehicleUpdateInput): Promise<Vehicle> {
   return apiPut<Vehicle>(`/v1/vehicles/${id}`, accessToken, input);
+}
+
+/** DELETE /api/v1/vehicles/{id} (FTW-203): archives the vehicle instead of deleting it. */
+export function archiveVehicle(accessToken: string, id: string): Promise<void> {
+  return apiDelete(`/v1/vehicles/${id}`, accessToken);
+}
+
+/** POST /api/v1/vehicles/{id}/restore (FTW-203): restores an archived vehicle when the plan has room. */
+export function restoreVehicle(accessToken: string, id: string): Promise<Vehicle> {
+  return apiPost<Vehicle>(`/v1/vehicles/${id}/restore`, accessToken, undefined);
 }
