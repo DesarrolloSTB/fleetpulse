@@ -1,5 +1,6 @@
 ---
 import type { Feature, SectionHeader as Header } from "../lib/types";
+import FeatureVisual from "./FeatureVisual.astro";
 import Icon from "./Icon.astro";
 import SectionHeader from "./SectionHeader.astro";
 
@@ -15,14 +16,20 @@ const { header, items } = Astro.props;
     <section class="section" id="features" aria-labelledby="features-title">
       <div class="container">
         <SectionHeader header={header} id="features-title" />
-        <div class="grid-3">
+        <div class="features">
           {items.map((f) => (
-            <article class="card feature">
-              <span class="icon-tile">
-                <Icon name={f.icon} size={22} />
-              </span>
-              <h3>{f.title}</h3>
-              {f.description && <p>{f.description}</p>}
+            <article class="card feature" tabindex="0">
+              <FeatureVisual name={f.icon} />
+              <div class="feature__text">
+                <span class="icon-tile">
+                  <Icon name={f.icon} size={24} />
+                </span>
+                <h3>
+                  <Icon name={f.icon} size={24} />
+                  {f.title}
+                </h3>
+                {f.description && <p>{f.description}</p>}
+              </div>
             </article>
           ))}
         </div>
@@ -31,23 +38,182 @@ const { header, items } = Astro.props;
   )
 }
 
+<script>
+  // Opens the card under the pointer or the keyboard as a square, and gives the other four a place beside it.
+  // The CSS turns these numbers into positions.
+  for (const grid of document.querySelectorAll<HTMLElement>(".features")) {
+    const cards = [...grid.querySelectorAll<HTMLElement>(".feature")];
+    const place = (card: HTMLElement, small: number, big: number, row: number) =>
+      card.style.cssText = `--small-before: ${small}; --big-before: ${big}; --row: ${row}`;
+
+    const open = (card: HTMLElement, x?: number) => {
+      if (card.classList.contains("is-open")) return;
+      // The square goes to the left (0), the middle (1) or the right (2), always under the pointer
+      const usual = [0, 1, 2, 0, 2][cards.indexOf(card)] ?? 1;
+      const center = 0.243 + 0.257 * usual;
+      const side = x === undefined || Math.abs(x - center) < 0.24 ? usual : Math.round((x - 0.243) / 0.257);
+      place(card, side, 0, 0);
+      cards
+        .filter((c) => c !== card)
+        .forEach((c, i) => place(c, i % 2, side === 1 ? i % 2 : side === 0 ? 1 : 0, i >> 1));
+      cards.forEach((c) => c.classList.toggle("is-open", c === card));
+      grid.classList.add("has-open");
+    };
+    const close = () => {
+      grid.classList.remove("has-open");
+      cards.forEach((c) => {
+        c.classList.remove("is-open");
+        c.style.cssText = "";
+      });
+    };
+
+    grid.addEventListener("pointerover", (e) => {
+      const card = (e.target as Element).closest<HTMLElement>(".feature");
+      const { left, width } = grid.getBoundingClientRect();
+      if (card) open(card, (e.clientX - left) / width);
+    });
+    grid.addEventListener("pointerleave", close);
+    grid.addEventListener("focusin", (e) => {
+      const card = e.target as HTMLElement;
+      if (card.matches(".feature:focus-visible")) open(card);
+    });
+    grid.addEventListener("focusout", () => {
+      if (!grid.matches(":hover")) close();
+    });
+  }
+</script>
+
 <style>
-  .feature {
+  .features {
     display: grid;
-    gap: 16px;
-    align-content: start;
-    padding: 32px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .feature {
+    grid-column: span 2;
+    padding: 0;
+    color: var(--color-text-secondary);
+    overflow: hidden;
+  }
+  .feature:first-child {
+    grid-column: span 4;
+  }
+  .feature__text {
+    padding: 24px 28px 28px;
   }
   .icon-tile {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
+    display: none;
   }
   h3 {
-    font-size: 20px;
-    line-height: 28px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
   }
-  p {
-    color: var(--color-text-secondary);
+  h3 > :global(svg) {
+    flex: none;
+    color: var(--color-text-brand);
+  }
+
+  /* With a pointer: five equal cards, three and two. The active one becomes a square as tall as the two rows,
+     and the other four make a group of 2 x 2 beside it. The total height never changes, so nothing jumps. */
+  @media (hover: hover) and (min-width: 1024px) and (scripting: enabled) {
+    .features {
+      position: relative;
+      display: block;
+      height: 584px;
+      container-type: inline-size;
+    }
+    .feature {
+      /* Width of a card: closed, open and beside the open one */
+      --closed: calc((100cqw - 48px) / 3);
+      --open: min(584px, 48.67cqw);
+      --small: calc((100cqw - 48px - var(--open)) / 2);
+      --left: calc(var(--column) * (var(--closed) + 24px));
+      position: absolute;
+      top: calc(var(--row, 0) * 304px);
+      left: var(--left);
+      width: var(--closed);
+      height: 280px;
+      background:
+        radial-gradient(60% 90% at 100% 0, var(--color-brand-primary-soft), transparent),
+        var(--color-surface-card);
+    }
+    .feature:nth-child(1) {
+      --column: 0;
+    }
+    .feature:nth-child(2) {
+      --column: 1;
+    }
+    .feature:nth-child(3) {
+      --column: 2;
+    }
+    .feature:nth-child(4) {
+      --column: 0.5;
+    }
+    .feature:nth-child(5) {
+      --column: 1.5;
+    }
+    .feature:nth-child(n + 4) {
+      --row: 1;
+    }
+    .has-open .feature {
+      --left: calc(var(--small-before) * (var(--small) + 24px) + var(--big-before) * (var(--open) + 24px));
+      width: var(--small);
+    }
+    .has-open .is-open {
+      z-index: 1;
+      width: var(--open);
+      height: 584px;
+    }
+    .feature:hover {
+      transform: none;
+    }
+    .feature > :global(.visual) {
+      position: absolute;
+      inset: 196px 0 auto;
+      height: 388px;
+      border: 0;
+      opacity: 0;
+    }
+    .is-open > :global(.visual) {
+      opacity: 1;
+    }
+    .feature__text {
+      padding: 24px 16px 0 24px;
+    }
+    .icon-tile {
+      display: inline-flex;
+      margin-bottom: 16px;
+    }
+    h3 {
+      font-size: 20px;
+    }
+    h3 > :global(svg) {
+      display: none;
+    }
+  }
+  @media (hover: hover) and (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .feature {
+      transition: 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+      transition-property: top, left, width, height;
+    }
+    .is-open > :global(.visual) {
+      transition: opacity 0.3s ease 0.15s;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .feature {
+      grid-column: span 3;
+    }
+    .feature:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 719px) {
+    .feature {
+      grid-column: 1 / -1;
+    }
   }
 </style>
