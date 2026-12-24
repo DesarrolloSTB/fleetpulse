@@ -74,11 +74,16 @@ class ShareLinkRevocationTests {
                 """).update();
         jdbc.sql("CREATE TABLE gps_device (vehicle_id UUID, imei VARCHAR, type VARCHAR, installation_status VARCHAR)")
                 .update();
-        jdbc.sql("CREATE TABLE trip (id UUID, vehicle_id UUID, status VARCHAR, arrived_at TIMESTAMP WITH TIME ZONE, planned_geometry VARCHAR)").update();
+        jdbc.sql("CREATE TABLE trip (id UUID, vehicle_id UUID, status VARCHAR)").update();
+        jdbc.sql("""
+                CREATE TABLE trip_route (id UUID, trip_id UUID, customer_id UUID, position INT, status VARCHAR,
+                                         planned_geometry VARCHAR, started_at TIMESTAMP WITH TIME ZONE,
+                                         arrived_at TIMESTAMP WITH TIME ZONE)
+                """).update();
         jdbc.sql("""
                 CREATE TABLE share_link (id UUID PRIMARY KEY, token VARCHAR, kind VARCHAR, trip_id UUID, vehicle_id UUID,
                                          created_by UUID REFERENCES user_profile(id) ON DELETE SET NULL,
-                                         expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN)
+                                         expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN, customer_id UUID)
                 """).update();
     }
 

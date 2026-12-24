@@ -119,6 +119,15 @@ describe("RoutesPage", () => {
     await vi.waitFor(() => expect(deleteRoute).toHaveBeenCalledWith("t", "r1"));
   });
 
+  it("says why the route of a planned trip is not deleted", async () => {
+    vi.mocked(fetchRoutes).mockResolvedValue([route]);
+    vi.mocked(deleteRoute).mockRejectedValue(new ApiError(409, "ROUTE_IN_USE"));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Delete route" })).getByRole("button", { name: "Delete" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("A planned trip still uses this route.");
+  });
+
   it("shows the empty state", async () => {
     vi.mocked(fetchRoutes).mockResolvedValue([]);
     renderPage();

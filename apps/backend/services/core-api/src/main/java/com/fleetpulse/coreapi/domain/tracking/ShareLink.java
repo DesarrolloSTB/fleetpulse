@@ -9,9 +9,15 @@ import org.jspecify.annotations.Nullable;
  * {@code null} for a {@code VEHICLE} link.
  */
 public record ShareLink(String kind, UUID vehicleId, String plate, @Nullable String tripStatus,
-                        Instant expiresAt, boolean revoked, @Nullable Instant arrivedAt, @Nullable String activeRoute) {
+                        Instant expiresAt, boolean revoked, @Nullable Instant startedAt, @Nullable Instant arrivedAt,
+                        @Nullable String activeRoute) {
     public ShareLink(String kind, UUID vehicleId, String plate, @Nullable String tripStatus, Instant expiresAt, boolean revoked) {
-        this(kind, vehicleId, plate, tripStatus, expiresAt, revoked, null, null);
+        this(kind, vehicleId, plate, tripStatus, expiresAt, revoked, null, null, null);
+    }
+
+    /** An older position belongs to the route of another customer. */
+    public boolean shows(Instant recordedAt) {
+        return startedAt == null || !recordedAt.isBefore(startedAt);
     }
 
     /** Why a link no longer works, or {@code null} while it is valid at {@code now}. */

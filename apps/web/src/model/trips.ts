@@ -15,3 +15,5 @@ export type Trip = components["schemas"]["Trip"];
 export type TripStatus = NonNullable<Trip["status"]>;
 // The schema marks the fields optional, but the share endpoint fills them all.
 export type ShareLink = Required<components["schemas"]["ShareLink"]>;
+export type TripRoute = components["schemas"]["TripRoute"];
+export type TripRouteInput = components["schemas"]["TripRouteInput"];

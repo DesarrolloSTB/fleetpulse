@@ -39,11 +39,23 @@ class TripRoleTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"start", "arrive", "end"})
+    @ValueSource(strings = {"start", "arrive", "end", "cancel-route"})
     void ownerCannotChangeTripStatus(String action) throws Exception {
         token("VEHICLE_OWNER");
         when(access.canWrite("user")).thenReturn(true);
         mvc.perform(put("/api/v1/trips/{id}/{action}", UUID.randomUUID(), action)
+                        .header("Authorization", "Bearer token"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(trips);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"routes", "cancel-route"})
+    void driverCannotChangeOrCancelRoutes(String action) throws Exception {
+        token("DRIVER");
+        when(access.canWrite("user")).thenReturn(true);
+        mvc.perform(put("/api/v1/trips/{id}/{action}", UUID.randomUUID(), action)
+                        .contentType("application/json").content("{\"routes\":[]}")
                         .header("Authorization", "Bearer token"))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(trips);

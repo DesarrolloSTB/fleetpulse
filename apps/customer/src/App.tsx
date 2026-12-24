@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { components } from "@fleetpulse/api-contract";
 import { liquidGlass, Wordmark } from "@fleetpulse/ui";
 import { TrackMap, type RouteLine } from "./TrackMap";
@@ -35,7 +35,6 @@ export function App() {
   const [track, setTrack] = useState<Track>();
   const [error, setError] = useState<string>();
   const [route, setRoute] = useState<RouteLine>([]);
-  const routeReadFor = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     if (!token) return;
@@ -64,16 +63,14 @@ export function App() {
   const trip = track?.kind === "TRIP" ? track : null;
   const activeTrip = trip?.tripStatus === "ACTIVE";
 
-  // The planned route is read once when the trip is active; a failure leaves the vehicle on screen.
+  // The planned route is read each time a route of the customer starts; a failure leaves the vehicle on screen.
   useEffect(() => {
-    if (!token || !activeTrip || routeReadFor.current === token) return;
-    routeReadFor.current = token;
+    if (!token || !activeTrip) return;
     fetch(`/api/public/track/${encodeURIComponent(token)}/route`)
       .then((res) => (res.ok ? res.json() : undefined))
-      .then((geometry?: LineString) => {
-        if (geometry) setRoute(toRoute(geometry));
-      })
+      .then((geometry?: LineString) => setRoute(toRoute(geometry)))
       .catch(() => undefined);
+    return () => setRoute([]);
   }, [token, activeTrip]);
 
   if (!token) {

@@ -20,5 +20,8 @@ public interface SavedRoutePort {
     Optional<SavedRoute> update(UUID accountId, UUID routeId, String name, Place origin,
                                 Place destination, LineString geometry, CalculationType calculationType);
 
+    /** True when a trip still has to drive it. */
+    boolean isPending(UUID accountId, UUID routeId);
+
     boolean delete(UUID accountId, UUID routeId);
 }

@@ -148,6 +148,19 @@ describe("App", () => {
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/route"))).toHaveLength(1);
   });
 
+  it("reads the line again when another route of the customer starts", async () => {
+    const line = (lat: number) => reply(200, { type: "LineString", coordinates: [[-78.5, lat], [-78.4, lat]] });
+    const trip = (tripStatus: string) => reply(200, { kind: "TRIP", plate: "PBA-1234", tripStatus, live });
+    await openLink("/track/trip", trip("ACTIVE"), line(1), trip("PLANNED"), trip("ACTIVE"), line(2));
+    await act(async () => {});
+    expect(screen.getByTestId("route").textContent).toBe("1,-78.5 1,-78.4");
+    await act(async () => vi.advanceTimersByTime(POLL_MS));
+    expect(screen.queryByTestId("route")).toBeNull();
+    await act(async () => vi.advanceTimersByTime(POLL_MS));
+    await act(async () => {});
+    expect(screen.getByTestId("route").textContent).toBe("2,-78.5 2,-78.4");
+  });
+
   it("keeps the vehicle when the route fails", async () => {
     await openLink("/track/trip", reply(200, { kind: "TRIP", plate: "PBA-1234", tripStatus: "ACTIVE", live }), new Error("route"));
     await act(async () => {});

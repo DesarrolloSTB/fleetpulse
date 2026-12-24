@@ -1,6 +1,8 @@
 import { Button } from "@fleetpulse/ui";
-import type { Trip, TripStatus } from "../../model/trips";
+import type { Trip, TripRoute, TripStatus } from "../../model/trips";
 import { placeLabel, timeLabel } from "../shared/format";
+import { currentRoute, nextRoute, pendingInputs, repeatInputs, returnInputs } from "./tripCard";
+import type { TripFormProps } from "./TripForm";
 
 export const STATUS_LABELS: Record<TripStatus, string> = {
   PLANNED: "Planned",
@@ -9,11 +11,21 @@ export const STATUS_LABELS: Record<TripStatus, string> = {
   ENDED: "Ended",
 };
 
-export type TripAction = "start" | "arrive" | "end";
+const ROUTE_LABELS: Record<TripRoute["status"], string> = {
+  PLANNED: "Planned",
+  ACTIVE: "In progress",
+  ARRIVED: "Arrived",
+  CANCELED: "Canceled",
+};
+
+export type TripAction = "start" | "arrive" | "cancelRoute" | "end";
+
+type MenuItem = [label: string, run: () => void];
 
 export interface TripTableProps {
   rows: Trip[];
   onAction: (trip: Trip, action: TripAction) => void;
+  onForm: (start: TripFormProps["start"]) => void;
   onShare: (trip: Trip) => void;
 }
 
@@ -27,13 +39,35 @@ function times(trip: Trip) {
 }
 
 // View: trips of the account; on phones .fp-table turns each row into a card with data-label names.
-export function TripTable({ rows, onAction, onShare }: TripTableProps) {
+export function TripTable({ rows, onForm, onAction, onShare }: TripTableProps) {
+  /** The first one is the button of the row and the others go in its menu. */
+  function actions(trip: Trip): [MenuItem, ...MenuItem[]] {
+    const { vehicleId } = trip;
+    const step = (label: string, action: TripAction): MenuItem => [label, () => onAction(trip, action)];
+    const change: MenuItem = [
+      "Change routes",
+      () => onForm({ title: "Change routes", trip, routes: pendingInputs(trip) }),
+    ];
+    const share: MenuItem[] = trip.routes.some((route) => route.customerId)
+      ? [["Share link", () => onShare(trip)]]
+      : [];
+    if (trip.status === "PLANNED") return [step("Start trip", "start"), change, ...share, step("Cancel trip", "end")];
+    if (trip.status === "ACTIVE" && currentRoute(trip))
+      return [step("Mark as arrived", "arrive"), change, ...share, step("Cancel route", "cancelRoute"), step("End trip", "end")];
+    if (trip.status === "ACTIVE") return [step("Start next route", "start"), change, ...share, step("End trip", "end")];
+    return [
+      ["Repeat", () => onForm({ title: "Repeat trip", vehicleId, routes: repeatInputs(trip) })],
+      ["Return trip", () => onForm({ title: "Return trip", vehicleId, routes: returnInputs(trip) })],
+      ...(trip.status === "ARRIVED" ? [...share, step("End trip", "end")] : []),
+    ];
+  }
+
   return (
     <table className="fp-table">
       <caption className="fp-sr-only">Trips</caption>
       <thead>
         <tr>
-          {["Plate", "Customer", "Route", "Status", "Times"].map((column) => (
+          {["Plate", "Routes", "Status", "Times"].map((column) => (
             <th key={column} scope="col">
               {column}
             </th>
@@ -44,48 +78,60 @@ export function TripTable({ rows, onAction, onShare }: TripTableProps) {
         </tr>
       </thead>
       <tbody>
-        {rows.map((trip) => (
-          <tr key={trip.id}>
-            <td data-label="Plate" className="fp-nowrap">{trip.vehiclePlate}</td>
-            <td data-label="Customer">{trip.customerName}</td>
-            <td data-label="Route">
-              {placeLabel(trip.origin)} → {placeLabel(trip.destination)}
-            </td>
-            <td data-label="Status">
-              <span className="fp-tag">{STATUS_LABELS[trip.status]}</span>
-              {trip.arrivedFar && <span className="fp-tag fp-tag--pending">Far from the destination</span>}
-            </td>
-            <td data-label="Times">
-              <span className="fp-trip-times">
-                {times(trip).map((time) => <small key={time}>{time}</small>)}
-              </span>
-            </td>
-            <td>
-              <div className="fp-actions">
-                {trip.status === "PLANNED" && (
-                  <Button type="button" variant="secondary" onClick={() => onAction(trip, "start")}>
-                    Start trip
+        {rows.map((trip) => {
+          const [[label, run], ...more] = actions(trip);
+          const next = currentRoute(trip) ? undefined : nextRoute(trip);
+          return (
+            <tr key={trip.id}>
+              <td data-label="Plate" className="fp-nowrap">{trip.vehiclePlate}</td>
+              <td data-label="Routes">
+                <ol className="fp-trip-routes">
+                  {trip.routes.map((route) => (
+                    <li key={route.id}>
+                      {placeLabel(route.origin)} → {placeLabel(route.destination)}
+                      <small>{route.customerName ?? "No customer"}</small>
+                      {trip.status !== "PLANNED" && (
+                        <span className="fp-tag">{route === next ? "Next" : ROUTE_LABELS[route.status]}</span>
+                      )}
+                      {route.arrivedFar && <span className="fp-tag fp-tag--pending">Far from the destination</span>}
+                    </li>
+                  ))}
+                </ol>
+              </td>
+              <td data-label="Status">
+                <span className="fp-tag">{STATUS_LABELS[trip.status]}</span>
+              </td>
+              <td data-label="Times">
+                <span className="fp-trip-times">
+                  {times(trip).map((time) => <small key={time}>{time}</small>)}
+                </span>
+              </td>
+              <td>
+                <div className="fp-actions">
+                  <Button type="button" variant="secondary" onClick={run}>
+                    {label}
                   </Button>
-                )}
-                {trip.status === "ACTIVE" && (
-                  <Button type="button" variant="secondary" onClick={() => onAction(trip, "arrive")}>
-                    Mark as arrived
-                  </Button>
-                )}
-                {trip.status !== "ENDED" && (
-                  <>
-                    <Button type="button" variant="secondary" onClick={() => onAction(trip, "end")}>
-                      {trip.status === "PLANNED" ? "Cancel trip" : "End trip"}
-                    </Button>
-                    <Button type="button" variant="secondary" onClick={() => onShare(trip)}>
-                      Share link
-                    </Button>
-                  </>
-                )}
-              </div>
-            </td>
-          </tr>
-        ))}
+                  <button type="button" className="fp-button fp-button--secondary" popoverTarget={`menu-${trip.id}`}>
+                    More
+                  </button>
+                  <div className="fp-menu" id={`menu-${trip.id}`} popover="auto">
+                    {more.map(([name, choose]) => (
+                      <button
+                        key={name}
+                        type="button"
+                        popoverTarget={`menu-${trip.id}`}
+                        popoverTargetAction="hide"
+                        onClick={choose}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );

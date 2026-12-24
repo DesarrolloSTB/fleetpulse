@@ -51,7 +51,7 @@ tripStart:
   put:
     tags: [Trips]
     operationId: startTrip
-    summary: "Start a planned trip"
+    summary: "Start the next route of a trip"
     x-roles: [ACCOUNT_ADMIN, DRIVER]
     responses:
       '200':
@@ -66,11 +66,45 @@ tripArrive:
   put:
     tags: [Trips]
     operationId: arriveTrip
-    summary: "Mark an active trip as arrived"
+    summary: "Mark the current route as arrived"
     x-roles: [ACCOUNT_ADMIN, DRIVER]
     responses:
       '200':
-        description: ARRIVED trip
+        description: The trip. It is ARRIVED after its last route
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Trip' } } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
+tripRoutes:
+  parameters: [{ $ref: '../components.yaml#/parameters/TripId' }]
+  put:
+    tags: [Trips]
+    operationId: changeTripRoutes
+    summary: "Replace the routes that did not start"
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/TripRoutesInput' } } }
+    responses:
+      '200':
+        description: The changed trip
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Trip' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
+tripCancelRoute:
+  parameters: [{ $ref: '../components.yaml#/parameters/TripId' }]
+  put:
+    tags: [Trips]
+    operationId: cancelTripRoute
+    summary: "Cancel the current route; the trip goes on with the next one"
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: The trip
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Trip' } } }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
@@ -95,13 +129,15 @@ tripShare:
   parameters: [{ $ref: '../components.yaml#/parameters/TripId' }]
   get:
     tags: [Trips]
-    operationId: getTripShareLink
-    summary: "Trip link for the customer (the app draws the QR from url)"
+    operationId: listTripShareLinks
+    summary: "Links of the trip, one per customer (the app draws the QR from url)"
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     responses:
       '200':
-        description: Link
-        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/ShareLink' } } }
+        description: Links
+        content:
+          application/json:
+            schema: { type: array, items: { $ref: '../components.yaml#/schemas/ShareLink' } }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
 
@@ -159,6 +195,7 @@ route:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
 
 routeCalculate:
   post:

@@ -1,10 +1,11 @@
-import { type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, liquidGlass } from "@fleetpulse/ui";
-import type { Customer, SavedRoute, TripInput } from "../../model/trips";
+import type { Customer, SavedRoute, Trip, TripRouteInput } from "../../model/trips";
 import type { Vehicle } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
-import { planTrip } from "../../services/tripService";
+import { changeTripRoutes, planTrip } from "../../services/tripService";
+import { RoutePicker, toRow } from "./RoutePicker";
 
 function errorMessage(error: unknown): string {
   switch (error instanceof ApiError ? error.code : undefined) {
@@ -12,6 +13,8 @@ function errorMessage(error: unknown): string {
     case "CUSTOMER_NOT_FOUND":
     case "ROUTE_NOT_FOUND":
       return "The vehicle, customer or route was not found.";
+    case "INVALID_TRIP_STATUS":
+      return "The trip status changed. Refresh and try again.";
     case "PLAN_NOT_ALLOWED":
       return "Your account cannot plan trips.";
     case "ACCOUNT_READ_ONLY":
@@ -23,17 +26,25 @@ function errorMessage(error: unknown): string {
 
 export interface TripFormProps {
   accessToken: string;
+  /** With a trip, the form changes its pending routes. Without it, it plans a new trip. */
+  start: { title: string; trip?: Trip; vehicleId?: string; routes: TripRouteInput[] };
   vehicles: Vehicle[];
   customers: Customer[];
   routes: SavedRoute[];
   onClose: () => void;
 }
 
-// View: side panel to plan a trip against a saved route (FTW-199).
-export function TripForm({ accessToken, vehicles, customers, routes, onClose }: TripFormProps) {
+// View: side panel to plan, change, repeat or return a trip (FTW-242).
+export function TripForm({ accessToken, vehicles, customers, routes, start, onClose }: TripFormProps) {
   const queryClient = useQueryClient();
+  const [rows, setRows] = useState(() => start.routes.map(toRow));
   const save = useMutation({
-    mutationFn: (input: TripInput) => planTrip(accessToken, input),
+    mutationFn: (vehicleId: string) => {
+      const inputs = rows.map(({ routeId, customerId, reverse }) => ({ routeId, customerId, reverse }));
+      return start.trip
+        ? changeTripRoutes(accessToken, start.trip.id, inputs)
+        : planTrip(accessToken, { vehicleId, routes: inputs });
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["trips"] });
       onClose();
@@ -43,50 +54,31 @@ export function TripForm({ accessToken, vehicles, customers, routes, onClose }: 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    save.mutate({
-      vehicleId: String(form.get("vehicleId")),
-      customerId: String(form.get("customerId")),
-      routeId: String(form.get("routeId")),
-    });
+    save.mutate(String(form.get("vehicleId")));
   }
 
-  const ready = vehicles.length > 0 && customers.length > 0 && routes.length > 0;
+  // Only a trip on the road can lose all its pending routes. A planned one is canceled instead.
+  const ready = start.trip?.status === "ACTIVE" || (rows.length > 0 && (!!start.trip || vehicles.length > 0));
   return (
-    <form className="fp-panel fp-glass" ref={liquidGlass} aria-label="Plan a trip" onSubmit={submit}>
-      <h2 className="fp-panel__title">Plan a trip</h2>
-      <label>
-        Vehicle
-        <select name="vehicleId" required>
-          {vehicles.map((vehicle) => (
-            <option key={vehicle.id} value={vehicle.id}>
-              {vehicle.plate}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Customer
-        <select name="customerId" required>
-          {customers.map((customer) => (
-            <option key={customer.id} value={customer.id}>
-              {customer.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Saved route
-        <select name="routeId" required>
-          {routes.map((route) => (
-            <option key={route.id} value={route.id}>
-              {route.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {customers.length === 0 && <p>Add a customer in Customers before planning a trip.</p>}
+    <form className="fp-panel fp-glass" ref={liquidGlass} aria-label={start.title} onSubmit={submit}>
+      <h2 className="fp-panel__title">{start.title}</h2>
+      {start.trip ? (
+        <p>The routes that already started stay the same.</p>
+      ) : (
+        <label>
+          Vehicle
+          <select name="vehicleId" defaultValue={start.vehicleId} required>
+            {vehicles.map((vehicle) => (
+              <option key={vehicle.id} value={vehicle.id}>
+                {vehicle.plate}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <RoutePicker value={rows} onChange={setRows} routes={routes} customers={customers} />
       {routes.length === 0 && <p>Save a route in Saved routes before planning a trip.</p>}
-      {vehicles.length === 0 && <p>Add a vehicle before planning a trip.</p>}
+      {!start.trip && vehicles.length === 0 && <p>Add a vehicle before planning a trip.</p>}
       {save.error && (
         <p className="fp-panel__error" role="alert">
           {errorMessage(save.error)}
@@ -97,7 +89,7 @@ export function TripForm({ accessToken, vehicles, customers, routes, onClose }: 
           Cancel
         </Button>
         <Button type="submit" disabled={!ready || save.isPending}>
-          Plan trip
+          {start.trip ? "Save changes" : "Plan trip"}
         </Button>
       </div>
     </form>

@@ -1,4 +1,4 @@
-import type { ShareLink, Trip, TripInput, TripStatus } from "../model/trips";
+import type { ShareLink, Trip, TripInput, TripRouteInput, TripStatus } from "../model/trips";
 import { apiGet, apiPost, apiPut, publicUrl } from "./apiClient";
 
 // Trip lifecycle and customer link (FTW-199). Writes need ACCOUNT_ADMIN (or the vehicle's driver for start/arrive).
@@ -29,8 +29,18 @@ export function endTrip(accessToken: string, id: string): Promise<Trip> {
   return apiPut<Trip>(`/v1/trips/${id}/end`, accessToken, undefined);
 }
 
-/** GET /api/v1/trips/{tripId}/share: the full address the customer follows. */
-export async function fetchTripShareLink(accessToken: string, id: string): Promise<ShareLink> {
-  const link = await apiGet<ShareLink>(`/v1/trips/${id}/share`, accessToken);
-  return { ...link, url: publicUrl(link.url) };
+/** PUT /api/v1/trips/{tripId}/routes: replaces the routes that did not start. */
+export function changeTripRoutes(accessToken: string, id: string, routes: TripRouteInput[]): Promise<Trip> {
+  return apiPut<Trip>(`/v1/trips/${id}/routes`, accessToken, { routes });
+}
+
+/** PUT /api/v1/trips/{tripId}/cancel-route: the trip goes on with the next route. */
+export function cancelTripRoute(accessToken: string, id: string): Promise<Trip> {
+  return apiPut<Trip>(`/v1/trips/${id}/cancel-route`, accessToken, undefined);
+}
+
+/** GET /api/v1/trips/{tripId}/share: the full address of each customer. */
+export async function fetchTripShareLinks(accessToken: string, id: string): Promise<ShareLink[]> {
+  const links = await apiGet<ShareLink[]>(`/v1/trips/${id}/share`, accessToken);
+  return links.map((link) => ({ ...link, url: publicUrl(link.url) }));
 }

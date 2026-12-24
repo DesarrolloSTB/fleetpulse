@@ -35,9 +35,9 @@ class TripConfiguration {
     }
 
     @Bean
-    ManageTripsUseCase manageTripsUseCase(TripPort trips, TripAccess access, UserProfilePort profiles,
-                                          LiveStatePort positions) {
-        return new ManageTripsUseCase(trips, access, profiles, positions, Clock.systemUTC());
+    ManageTripsUseCase manageTripsUseCase(TripPort trips, SavedRoutePort routes, CustomerPort customers,
+                                          TripAccess access, UserProfilePort profiles, LiveStatePort positions) {
+        return new ManageTripsUseCase(trips, routes, customers, access, profiles, positions, Clock.systemUTC());
     }
 
     @Bean

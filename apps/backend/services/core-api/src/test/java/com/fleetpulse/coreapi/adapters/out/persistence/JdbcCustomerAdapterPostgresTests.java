@@ -84,11 +84,10 @@ class JdbcCustomerAdapterPostgresTests {
     void deletingCustomerWithTripsIsRejectedByTheDatabaseConstraint() {
         Customer created = useCase.create("admin-a", "Ana", null, null);
         jdbc.sql("""
-                INSERT INTO trip (vehicle_id, customer_id, origin, destination, planned_geometry, status, created_at)
-                VALUES (:vehicleId, :customerId,
-                        CAST('{"lat":0,"lon":0}' AS jsonb), CAST('{"lat":1,"lon":1}' AS jsonb),
-                        CAST('{"type":"LineString","coordinates":[[0,0],[1,1]]}' AS jsonb),
-                        'PLANNED', NOW())
+                WITH t AS (INSERT INTO trip (vehicle_id, status) VALUES (:vehicleId, 'PLANNED') RETURNING id)
+                INSERT INTO trip_route (trip_id, position, customer_id, origin, destination, planned_geometry, status)
+                SELECT id, 1, :customerId, '{"lat":0,"lon":0}', '{"lat":1,"lon":1}',
+                       '{"type":"LineString","coordinates":[[0,0],[1,1]]}', 'PLANNED' FROM t
                 """)
                 .param("vehicleId", fixtures.vehicleA1)
                 .param("customerId", created.id())

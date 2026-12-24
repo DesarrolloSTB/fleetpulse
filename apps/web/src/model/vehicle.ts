@@ -8,5 +8,5 @@ export type VehicleInput = components["schemas"]["VehicleInput"];
 export type VehicleUpdateInput = components["schemas"]["VehicleUpdateInput"];
 // Vehicle share links (FTW-179), shared by the dialog of FTW-181. The schema marks the fields
 // optional, but every answer fills them all: the dialog needs them, so they are Required here.
-export type ShareLink = Required<components["schemas"]["ShareLink"]>;
+export type ShareLink = Required<Omit<components["schemas"]["ShareLink"], "customerName">>;
 export type ShareLinkInput = components["schemas"]["ShareLinkInput"];

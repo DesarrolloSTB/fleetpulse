@@ -48,7 +48,7 @@ final class RouteMapper {
                 .calculationType(CalculationType.fromValue(route.calculationType().name()));
     }
 
-    private static Place toPlaceModel(com.fleetpulse.coreapi.domain.trip.Place place) {
+    static Place toPlaceModel(com.fleetpulse.coreapi.domain.trip.Place place) {
         return new Place().name(place.name()).lat(BigDecimal.valueOf(place.lat()))
                 .lon(BigDecimal.valueOf(place.lon()));
     }

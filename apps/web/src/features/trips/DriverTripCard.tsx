@@ -5,7 +5,7 @@ import routeIcon from "../../assets/route.svg";
 import type { Trip } from "../../model/trips";
 import { arriveTrip, fetchTrips, startTrip } from "../../services/tripService";
 import { placeLabel } from "../shared/format";
-import { errorMessage, farWarning, tripFor } from "./tripCard";
+import { driverStep, errorMessage, farWarning, tripFor } from "./tripCard";
 
 const NO_TRIP = "No trip planned.";
 
@@ -20,7 +20,7 @@ export interface DriverTripCardProps {
 // View: the trip card of the driver "My vehicle" screen (FTW-200). Reads the trip again every 15 s.
 export function DriverTripCard({ accessToken, vehicleId, position, canShareLinks = false }: DriverTripCardProps) {
   const queryClient = useQueryClient();
-  const [confirming, setConfirming] = useState<"start" | "arrive" | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
   const trips = useQuery({
     queryKey: ["trips", "driver", vehicleId],
     queryFn: () => fetchTrips(accessToken),
@@ -40,22 +40,27 @@ export function DriverTripCard({ accessToken, vehicleId, position, canShareLinks
   });
 
   const trip = tripFor(trips.data ?? [], vehicleId);
-  const farText = trip ? farWarning(trip, position) : null;
+  const step = trip && driverStep(trip);
+  const farText = step ? farWarning(step.route, position) : null;
   const busy = action.isPending;
-  const confirmingStart = trip?.status === "PLANNED" && confirming === "start";
-  const confirmingArrive = trip?.status === "ACTIVE" && confirming === "arrive";
+  const confirmationId = step && `${step.route.id}-${step.action}`;
+  const showConfirmation = confirming === confirmationId;
 
   let info;
   if (trips.isPending) info = <p>Loading trip…</p>;
   else if (trips.isError) info = <p role="alert">Could not load the trip.</p>;
-  else if (!trip) info = <p>{NO_TRIP}</p>;
+  else if (!step) info = <p>{NO_TRIP}</p>;
   else
     info = (
       <p>
-        <strong>{trip.customerName}</strong>
+        {step.total > 1 && <small>Route {step.number} of {step.total}</small>}
+        {step.route.customerName && <strong>{step.route.customerName}</strong>}
         <small>
-          <span>{placeLabel(trip.origin)}</span> → <span>{placeLabel(trip.destination)}</span>
+          <span>{placeLabel(step.route.origin)}</span> → <span>{placeLabel(step.route.destination)}</span>
         </small>
+        {step.action === "start" && trip?.status === "ACTIVE" && (
+          <small>It starts alone when you leave {placeLabel(step.route.origin)}.</small>
+        )}
       </p>
     );
 
@@ -64,14 +69,9 @@ export function DriverTripCard({ accessToken, vehicleId, position, canShareLinks
       <div className="fp-driver-trip__row">
         <span className="fp-icon" style={{ maskImage: `url("${routeIcon}")` }} aria-hidden="true" />
         {info}
-        {trip?.status === "PLANNED" && !confirmingStart && (
-          <Button type="button" disabled={busy} onClick={() => setConfirming("start")}>
-            Start trip
-          </Button>
-        )}
-        {trip?.status === "ACTIVE" && !confirmingArrive && (
-          <Button type="button" disabled={busy} onClick={() => setConfirming("arrive")}>
-            I have arrived
+        {step && confirmationId && !showConfirmation && (
+          <Button type="button" disabled={busy} onClick={() => setConfirming(confirmationId)}>
+            {step.action === "arrive" ? "I have arrived" : trip?.status === "PLANNED" ? "Start trip" : "Start route"}
           </Button>
         )}
         {canShareLinks && (
@@ -81,22 +81,13 @@ export function DriverTripCard({ accessToken, vehicleId, position, canShareLinks
         )}
       </div>
       {/* The focus brings the question into view on a small phone. */}
-      {confirmingStart && trip && (
-        <div className="fp-driver-trip__confirm">
-          <p>Start the trip to {placeLabel(trip.destination)}?</p>
-          <Button type="button" autoFocus disabled={busy} onClick={() => action.mutate({ kind: "start", trip })}>
-            Confirm
-          </Button>
-          <Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirming(null)}>
-            Cancel
-          </Button>
-        </div>
-      )}
-      {confirmingArrive && trip && (
+      {showConfirmation && step && trip && (
         <div className="fp-driver-trip__confirm">
           {farText && <p>{farText}</p>}
-          <p>Mark this trip as arrived?</p>
-          <Button type="button" autoFocus disabled={busy} onClick={() => action.mutate({ kind: "arrive", trip })}>
+          <p>
+            {step.action === "start" ? `Start the route to ${placeLabel(step.route.destination)}?` : "Mark this route as arrived?"}
+          </p>
+          <Button type="button" autoFocus disabled={busy} onClick={() => action.mutate({ kind: step.action, trip })}>
             Confirm
           </Button>
           <Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirming(null)}>
