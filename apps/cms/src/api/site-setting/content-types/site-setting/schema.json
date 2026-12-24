@@ -29,18 +29,6 @@
       "type": "string",
       "required": true
     },
-    "ctaLabel": {
-      "type": "string",
-      "required": true
-    },
-    "ctaUrl": {
-      "type": "string",
-      "required": true
-    },
-    "androidDownloadUrl": {
-      "type": "string",
-      "required": true
-    },
     "contactEyebrow": {
       "type": "string"
     },
@@ -100,9 +88,6 @@
     "copyright": {
       "type": "string",
       "required": true
-    },
-    "footerNote": {
-      "type": "string"
     }
   }
 }
