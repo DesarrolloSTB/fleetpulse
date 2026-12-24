@@ -1,0 +1,86 @@
+/* Page of the tracking link: the map fills the screen and the data floats in glass (FTW-243). */
+body {
+  margin: 0;
+  background: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+}
+
+main {
+  position: relative;
+  height: 100dvh;
+}
+
+.track-map {
+  height: 100%;
+  /* Keeps the high z-index of Leaflet inside the map, under the card. */
+  isolation: isolate;
+}
+
+/* Same tiles as the fleet app (FTW-236). */
+.track-map .leaflet-tile-pane {
+  filter: grayscale(1) sepia(0.35) hue-rotate(180deg) saturate(1.1) brightness(1.04) contrast(0.9);
+}
+
+:root[data-theme="dark"] .track-map .leaflet-tile-pane {
+  filter: grayscale(1) invert(1) contrast(0.75) sepia(0.5) hue-rotate(180deg) saturate(1.3) brightness(0.9);
+}
+
+/* The label of the vehicle has its own card. */
+.track-map .leaflet-tooltip {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.track-map .leaflet-tooltip::before {
+  display: none;
+}
+
+.track-map .leaflet-control-attribution.leaflet-control {
+  background: color-mix(in srgb, var(--color-surface-card) 80%, transparent);
+  color: var(--color-text-muted);
+}
+
+.track-card {
+  --fp-glass-tint: 64%;
+  --fp-glass-blur: 3px;
+  position: absolute;
+  z-index: 1;
+  top: calc(16px + env(safe-area-inset-top));
+  left: 16px;
+  box-sizing: border-box;
+  width: min(380px, calc(100% - 32px));
+  padding: 18px 22px;
+  border-radius: 28px;
+}
+
+.track-card .fp-wordmark {
+  height: 13px;
+  margin-bottom: 12px;
+}
+
+.track-card h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.track-card p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.track-card h1 + p {
+  margin-top: 6px;
+}
+
+.track-follow {
+  position: absolute;
+  z-index: 1000;
+  bottom: calc(32px + env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50%;
+}

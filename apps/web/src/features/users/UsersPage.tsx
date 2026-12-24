@@ -5,7 +5,7 @@ import usersIcon from "../../assets/users.svg";
 import type { User } from "../../model/user";
 import { ApiError } from "../../services/apiClient";
 import { fetchUsers } from "../../services/userService";
-import { TopBar } from "../../shell/AppShell";
+import { TopBar } from "../../shell/TopBar";
 import { useVehicleList } from "../vehicles/useVehicleList";
 import { UserForm } from "./UserForm";
 

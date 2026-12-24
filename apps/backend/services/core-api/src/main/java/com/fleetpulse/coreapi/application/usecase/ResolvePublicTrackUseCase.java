@@ -24,7 +24,8 @@ public class ResolvePublicTrackUseCase {
         Instant now = Instant.now(clock);
         ShareLink link = resolve(token, now);
         boolean visible = "VEHICLE".equals(link.kind()) || "ACTIVE".equals(link.tripStatus());
-        return new PublicTrack(link, visible ? liveStatePort.findLiveState(link.vehicleId(), now).orElse(null) : null);
+        return new PublicTrack(link, visible ? liveStatePort.findLiveState(link.vehicleId(), now)
+                .filter(live -> link.shows(live.recordedAt())).orElse(null) : null);
     }
 
     public String route(String token) {
@@ -44,7 +45,7 @@ public class ResolvePublicTrackUseCase {
         return link;
     }
 
-    /** {@code live} is {@code null} when the device never reported. */
+    /** {@code live} is {@code null} when the device did not report yet, or not since the route of the customer started. */
     public record PublicTrack(ShareLink link, @Nullable LiveState live) {
     }
 

@@ -1,10 +1,11 @@
 package com.fleetpulse.gpsgateway.application.usecase;
 
 import com.fleetpulse.gpsgateway.application.port.out.FindDeviceByImeiPort;
-import com.fleetpulse.gpsgateway.application.port.out.PublishIgnitionPort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishPositionPort;
+import com.fleetpulse.gpsgateway.application.port.out.PublishStatusPort;
 import com.fleetpulse.gpsgateway.application.port.out.SavePositionPort;
 import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
+import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.time.Clock;
 import java.time.Instant;
@@ -13,19 +14,19 @@ import java.time.Instant;
 public class IngestTrackerDataUseCase {
     private final FindDeviceByImeiPort devices;
     private final PublishPositionPort positions;
-    private final PublishIgnitionPort ignitions;
+    private final PublishStatusPort statuses;
     private final SavePositionPort history;
     private final Clock clock;
 
     public IngestTrackerDataUseCase(
             FindDeviceByImeiPort devices,
             PublishPositionPort positions,
-            PublishIgnitionPort ignitions,
+            PublishStatusPort statuses,
             SavePositionPort history,
             Clock clock) {
         this.devices = devices;
         this.positions = positions;
-        this.ignitions = ignitions;
+        this.statuses = statuses;
         this.history = history;
         this.clock = clock;
     }
@@ -55,7 +56,11 @@ public class IngestTrackerDataUseCase {
         }
     }
 
-    public void ignition(String imei, boolean ignition) {
-        ignitions.publishIgnition(identify(imei), ignition);
+    public void status(String imei, DeviceStatus status) {
+        status(identify(imei), status);
+    }
+
+    public void status(DeviceIdentity device, DeviceStatus status) {
+        statuses.publishStatus(device, status);
     }
 }

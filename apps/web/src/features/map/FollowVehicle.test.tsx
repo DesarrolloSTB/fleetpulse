@@ -9,6 +9,9 @@ const map = vi.hoisted(() => ({
   scrollIntoView: vi.fn(),
   listeners: new Map<string, () => void>(),
   getZoom: () => map.zoom,
+  // One degree is one pixel, so the numbers of the tests are easy to read. The control covers 76 at the bottom: 38 more.
+  project: ([lat, lng]: [number, number]) => ({ add: ([x, y]: [number, number]) => [lat + y, lng + x] }),
+  unproject: (point: [number, number]) => point,
   getContainer: () => ({ scrollIntoView: map.scrollIntoView }),
   once: (event: string, listener: () => void) => map.listeners.set(event, listener),
   off: (event: string) => map.listeners.delete(event),
@@ -20,7 +23,7 @@ vi.mock("react-leaflet", () => ({
 }));
 
 const fire = (event: string) => act(() => map.listeners.get(event)?.());
-const at = (lat: number) => <FollowVehicle plate="PBA-1234" position={[lat, -78.5]} />;
+const at = (lat: number, covered = 0) => <FollowVehicle position={[lat, -78.5]} covered={covered} />;
 
 beforeEach(() => {
   map.zoom = 12;
@@ -32,23 +35,37 @@ afterEach(cleanup);
 it("flies to the vehicle with zoom and then moves with it", () => {
   const { rerender } = render(at(-0.2));
   expect(map.scrollIntoView).toHaveBeenCalledOnce();
-  expect(map.flyTo).toHaveBeenCalledWith([-0.2, -78.5], 16, { duration: 1.2 });
+  expect(map.flyTo).toHaveBeenCalledWith([37.8, -78.5], 16, { duration: 1.2 });
 
   // It moved during the flight: the flight ends at the new position.
   rerender(at(-0.21));
-  expect(map.flyTo).toHaveBeenLastCalledWith([-0.21, -78.5], 16, { duration: 1.2 });
+  expect(map.flyTo).toHaveBeenLastCalledWith([37.79, -78.5], 16, { duration: 1.2 });
   expect(map.panTo).not.toHaveBeenCalled();
 
   fire("zoomend");
   rerender(at(-0.22));
   expect(map.flyTo).toHaveBeenCalledTimes(2);
-  expect(map.panTo).toHaveBeenCalledWith([-0.22, -78.5]);
+  expect(map.panTo).toHaveBeenCalledWith([37.78, -78.5]);
+});
+
+it("leaves the vehicle beside the panel and not under it", () => {
+  render(at(-0.2, 20));
+  expect(map.flyTo).toHaveBeenCalledWith([37.8, -68.5], 16, { duration: 1.2 });
+});
+
+it("leaves the vehicle in the middle of the map under the top bar", () => {
+  document.body.insertAdjacentHTML("beforeend", '<header class="fp-topbar"></header>');
+  const bar = document.querySelector(".fp-topbar")!;
+  vi.spyOn(bar, "getBoundingClientRect").mockReturnValue({ bottom: 76 } as DOMRect);
+  render(at(-0.2));
+  expect(map.flyTo).toHaveBeenCalledWith([-0.2, -78.5], 16, { duration: 1.2 });
+  bar.remove();
 });
 
 it("keeps a closer zoom", () => {
   map.zoom = 18;
   render(at(-0.2));
-  expect(map.flyTo).toHaveBeenCalledWith([-0.2, -78.5], 18, { duration: 1.2 });
+  expect(map.flyTo).toHaveBeenCalledWith([37.8, -78.5], 18, { duration: 1.2 });
 });
 
 it("stops when the user drags the map and follows again with the button", () => {
@@ -58,7 +75,8 @@ it("stops when the user drags the map and follows again with the button", () => 
   rerender(at(-0.21));
   expect(map.panTo).not.toHaveBeenCalled();
 
-  fireEvent.click(screen.getByRole("button", { name: "Follow PBA-1234" }));
-  expect(map.flyTo).toHaveBeenLastCalledWith([-0.21, -78.5], 16, { duration: 1.2 });
-  expect(screen.getByRole("button", { name: "Following PBA-1234" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: "Free map" }).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "Follow" }));
+  expect(map.flyTo).toHaveBeenLastCalledWith([37.79, -78.5], 16, { duration: 1.2 });
+  expect(screen.getByRole("button", { name: "Follow" }).getAttribute("aria-pressed")).toBe("true");
 });

@@ -43,7 +43,8 @@ public class TrackerController {
         for (PositionRequest point : body) {
             positions.add(toPosition(imei, point));
         }
-        ingest.execute(imei, token, positions);
+        Integer battery = body.isEmpty() ? null : body.getLast().battery();
+        ingest.execute(imei, token, positions, battery);
         return ResponseEntity.accepted().build();
     }
 
@@ -61,6 +62,9 @@ public class TrackerController {
         }
         if (input.recordedAt() == null) {
             throw new InvalidPositionException("recordedAt is required");
+        }
+        if (input.battery() != null && (input.battery() < 0 || input.battery() > 100)) {
+            throw new InvalidPositionException("battery must be between 0 and 100");
         }
         return new Position(imei, input.lat(), input.lon(), input.recordedAt(), input.speed(), input.heading(), null);
     }
@@ -86,7 +90,7 @@ public class TrackerController {
     }
 
     record PositionRequest(@Nullable Double lat, @Nullable Double lon, @Nullable Double speed,
-                           @Nullable Double heading, @Nullable Instant recordedAt) {
+                           @Nullable Double heading, @Nullable Instant recordedAt, @Nullable Integer battery) {
     }
 
     record StopRequest(@Nullable Instant stoppedAt) {

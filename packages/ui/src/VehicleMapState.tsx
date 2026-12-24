@@ -8,7 +8,7 @@ export interface MapStateDefinition {
 
 // NFR-05: a map state is never shown by color alone; every state pairs a distinct icon with text.
 export const MAP_STATES: readonly MapStateDefinition[] = [
-  { state: "normal", icon: "●", text: "Normal" },
+  { state: "normal", icon: "●", text: "Online" },
   { state: "parked", icon: "■", text: "Parked" },
   { state: "stopped", icon: "Ⅱ", text: "Tracking stopped" },
   { state: "no-signal", icon: "○", text: "No signal" },

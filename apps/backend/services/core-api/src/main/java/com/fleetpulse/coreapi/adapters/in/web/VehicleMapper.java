@@ -39,6 +39,8 @@ final class VehicleMapper {
                 .speed(decimal(live.speed()))
                 .heading(decimal(live.heading()))
                 .ignition(live.ignition())
+                .battery(live.battery())
+                .powered(live.powered())
                 .online(live.online())
                 .stoppedAt(live.stoppedAt() == null ? null : live.stoppedAt().atOffset(ZoneOffset.UTC))
                 .status(LiveState.StatusEnum.fromValue(live.status().name()));

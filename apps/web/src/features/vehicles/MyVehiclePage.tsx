@@ -5,8 +5,9 @@ import carIcon from "../../assets/car.svg";
 import gaugeIcon from "../../assets/gauge.svg";
 import historyIcon from "../../assets/history.svg";
 import powerIcon from "../../assets/power.svg";
-import routeIcon from "../../assets/route.svg";
+import { useSession } from "../../auth/useSession";
 import { LiveMapView } from "../map/LiveMapView";
+import { DriverTripCard } from "../trips/DriverTripCard";
 import { PhoneGpsControls } from "./PhoneGpsControls";
 import type { VehicleListState } from "./useVehicleList";
 import { VehicleListView } from "./VehicleListView";
@@ -29,6 +30,7 @@ const Icon = ({ src }: { src: string }) => (
 
 // View: Figma owner-driver "My vehicle" (FTW-183). The API returns only the vehicle of the driver.
 export function MyVehiclePage({ state, rows, connected, driverName, canShareLinks, onRetry, onSignIn }: MyVehiclePageProps) {
+  const accessToken = useSession().accessToken ?? "";
   const row = rows[0];
   // Figma "Android · 8 No vehicle assigned".
   if (state === "empty") {
@@ -53,11 +55,10 @@ export function MyVehiclePage({ state, rows, connected, driverName, canShareLink
   if (row === undefined) {
     return <VehicleListView variant="cards" state={state} rows={rows} onRetry={onRetry} onSignIn={onSignIn} />;
   }
-  // Battery and trips have no data yet: shown as in Figma, with no value.
   const facts = [
     { icon: gaugeIcon, label: "Speed", value: row.speed },
     { icon: powerIcon, label: "Engine", value: engineText(row.ignition) },
-    { icon: batteryIcon, label: "Battery", value: "—" },
+    { icon: batteryIcon, label: "Battery", value: row.battery },
     { icon: historyIcon, label: "Last report", value: row.lastPosition },
   ];
   return (
@@ -92,19 +93,12 @@ export function MyVehiclePage({ state, rows, connected, driverName, canShareLink
               </div>
             ))}
           </dl>
-          <div className="fp-mycard__trip">
-            <Icon src={routeIcon} />
-            <p>
-              <strong>No active trip</strong>
-              <small>Trips and alerts come in a later version</small>
-            </p>
-            {/* Only with "Can share links"; the dialog comes with FTW-181. */}
-            {canShareLinks && (
-              <Button type="button" variant="secondary" disabled title="Coming soon">
-                Share
-              </Button>
-            )}
-          </div>
+          <DriverTripCard
+            accessToken={accessToken}
+            vehicleId={row.id}
+            position={row.position}
+            canShareLinks={canShareLinks}
+          />
         </section>
       </aside>
     </div>

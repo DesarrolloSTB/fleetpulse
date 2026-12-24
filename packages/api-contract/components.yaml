@@ -250,6 +250,16 @@ schemas:
       movingMinutes: { type: number }
       maxSpeedKmh: { type: number }
       alertCount: { type: integer }
+  TrackerPosition:
+    allOf:
+      - $ref: '#/schemas/Position'
+      - type: object
+        properties:
+          battery:
+            type: integer
+            minimum: 0
+            maximum: 100
+            description: Battery of the phone in percent (FTW-238). The last point of the batch counts.
   LiveState:
     description: Last known state from Redis. In Vehicle, `live` is absent when the device never reported.
     allOf:
@@ -269,6 +279,14 @@ schemas:
           ignition:
             type: boolean
             description: Engine on or off as reported by the device (FTW-172). Absent when the device does not report it.
+          battery:
+            type: integer
+            minimum: 0
+            maximum: 100
+            description: Battery of the GPS or the phone in percent (FTW-238). Absent when the device does not report it.
+          powered:
+            type: boolean
+            description: False when the GPS receives no power from the vehicle (FTW-238). Absent for a phone.
       - $ref: '#/schemas/Position'
   ShareLinkInput:
     type: object
@@ -284,6 +302,7 @@ schemas:
       url: { type: string, format: uri }
       expiresAt: { type: string, format: date-time }
       revoked: { type: boolean }
+      customerName: { type: string, nullable: true, description: Only in the link of a trip }
   SosInput:
     type: object
     properties:
@@ -391,29 +410,53 @@ schemas:
       - $ref: '#/schemas/SavedRouteInput'
   TripInput:
     type: object
-    required: [vehicleId, customerId, routeId]
+    required: [vehicleId, routes]
     properties:
       vehicleId: { type: string, format: uuid }
-      customerId: { type: string, format: uuid }
-      routeId: { type: string, format: uuid, description: Saved route used as the planned route }
+      routes: { type: array, minItems: 1, maxItems: 20, items: { $ref: '#/schemas/TripRouteInput' } }
   Trip:
     type: object
-    required: [id, vehicleId, vehiclePlate, customerId, customerName, origin, destination, plannedGeometry, status, createdAt, arrivedFar]
+    required: [id, vehicleId, vehiclePlate, status, createdAt, routes]
     properties:
       id: { type: string, format: uuid }
       vehicleId: { type: string, format: uuid }
       vehiclePlate: { type: string }
-      customerName: { type: string }
-      customerId: { type: string, format: uuid }
-      origin: { $ref: '#/schemas/Place' }
-      destination: { $ref: '#/schemas/Place' }
-      plannedGeometry: { $ref: '#/schemas/LineString' }
       status: { type: string, enum: [PLANNED, ACTIVE, ARRIVED, ENDED] }
       createdAt: { type: string, format: date-time }
       startedAt: { type: string, format: date-time, nullable: true }
-      arrivedFar: { type: boolean, description: True when arrival was more than 200 m from the destination }
-      arrivedAt: { type: string, format: date-time, nullable: true }
+      arrivedAt: { type: string, format: date-time, nullable: true, description: End of the last route }
       endedAt: { type: string, format: date-time, nullable: true }
+      routes:
+        type: array
+        description: In the order of the trip
+        items: { $ref: '#/schemas/TripRoute' }
+  TripRoute:
+    type: object
+    required: [id, reversed, origin, destination, status, arrivedFar]
+    properties:
+      id: { type: string, format: uuid }
+      routeId: { type: string, format: uuid, nullable: true, description: Saved route. Empty when it was deleted }
+      reversed: { type: boolean }
+      customerId: { type: string, format: uuid, nullable: true }
+      customerName: { type: string, nullable: true }
+      origin: { $ref: '#/schemas/Place' }
+      destination: { $ref: '#/schemas/Place' }
+      status: { type: string, enum: [PLANNED, ACTIVE, ARRIVED, CANCELED] }
+      startedAt: { type: string, format: date-time, nullable: true }
+      arrivedAt: { type: string, format: date-time, nullable: true }
+      arrivedFar: { type: boolean, description: True when arrival was more than 200 m from the destination }
+  TripRoutesInput:
+    type: object
+    required: [routes]
+    properties:
+      routes: { type: array, minItems: 0, maxItems: 20, items: { $ref: '#/schemas/TripRouteInput' } }
+  TripRouteInput:
+    type: object
+    required: [routeId]
+    properties:
+      routeId: { type: string, format: uuid, description: Saved route used as the planned route }
+      customerId: { type: string, format: uuid, nullable: true }
+      reverse: { type: boolean, default: false, description: Drive the saved route from B to A }
   CustomerInput:
     type: object
     required: [name]

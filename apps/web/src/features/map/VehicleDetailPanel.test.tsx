@@ -12,6 +12,8 @@ vi.mock("../../services/shareLinkService", () => ({
   revokeShareLink: vi.fn(),
 }));
 
+vi.mock("../vehicles/PhoneGpsControls", () => ({ PhoneGpsControls: ({ plate }: { plate: string }) => <p>{`phone GPS of ${plate}`}</p> }));
+
 const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
   id: "1",
   plate: "PBA-1234",
@@ -23,10 +25,11 @@ const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
   lastPosition: "10/12/26, 10:05 AM",
   position: [-2.19, -79.88],
   ignition: null,
+  battery: "—",
   ...over,
 });
 
-function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true) {
+function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true, canUsePhoneGps = false, floating = true) {
   vi.mocked(fetchShareLinks).mockResolvedValue([]);
   const onNavigate = vi.fn();
   const onClose = vi.fn();
@@ -37,6 +40,8 @@ function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUN
         row={row(over)}
         role={role}
         canShareLinks={canShareLinks}
+        canUsePhoneGps={canUsePhoneGps}
+        floating={floating}
         accessToken="t"
         onNavigate={onNavigate}
         onClose={onClose}
@@ -57,8 +62,16 @@ describe("VehicleDetailPanel", () => {
 
     expect(screen.getByRole("heading", { name: "PBA-1234" })).toBeTruthy();
     const facts = screen.getAllByRole("definition").map((dd) => dd.textContent);
-    expect(facts).toEqual(["Toyota Hilux", "GT06", "43 km/h", "10/12/26, 10:05 AM", "Not available"]);
+    expect(facts).toEqual(["Toyota Hilux", "GT06", "43 km/h", "10/12/26, 10:05 AM", "Not available", "—"]);
     expect(screen.getByText("Online").closest(".fp-badge--online")?.textContent).toBe("●Online");
+  });
+
+  it("offers the phone as GPS only to who carries it in the vehicle", () => {
+    renderPanel();
+    expect(screen.queryByText("phone GPS of PBA-1234")).toBeNull();
+    cleanup();
+    renderPanel({}, "ACCOUNT_ADMIN", true, true);
+    expect(screen.getByText("phone GPS of PBA-1234")).toBeTruthy();
   });
 
   it.each([
@@ -69,6 +82,14 @@ describe("VehicleDetailPanel", () => {
     renderPanel({ ignition });
 
     expect(screen.getByText("Engine").nextElementSibling?.textContent).toBe(text);
+  });
+
+  it("is glass over the map of a computer and a normal card under the map of a phone (FTW-243)", () => {
+    renderPanel();
+    expect(document.querySelector(".fp-vehicle-panel")?.className).toContain("fp-glass");
+    cleanup();
+    renderPanel({}, "ACCOUNT_ADMIN", true, false, false);
+    expect(document.querySelector(".fp-vehicle-panel")?.className).not.toContain("fp-glass");
   });
 
   it("closes the panel with its close button", () => {

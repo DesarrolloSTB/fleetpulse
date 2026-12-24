@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Button } from "@fleetpulse/ui";
+import { Button, GlassPicker, GlassSlider, liquidGlass } from "@fleetpulse/ui";
 import type { Position } from "../../services/historyService";
 import { zone } from "./useHistory";
 
@@ -8,6 +8,7 @@ const RouteMap = lazy(() => import("./RouteMap").then(({ RouteMap }) => ({ defau
 /** At 1x, one minute of the trip lasts one second. A stop never waits more than a second. */
 const TRIP_SECONDS_PER_SECOND = 60;
 const MAX_WAIT_MILLIS = 1000;
+const RATES = [1, 4, 16].map((value) => ({ value, label: `${value}x` }));
 
 const clock = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeStyle: "medium" });
 
@@ -49,18 +50,13 @@ export function RoutePlayer({ points, line }: RoutePlayerProps) {
         <RouteMap line={line} point={point} />
       </Suspense>
       <div className="fp-history__player">
+        {/* A layer of its own: glass inside glass only bends what is in the outer one. */}
+        <span className="fp-history__glass fp-glass" ref={liquidGlass} aria-hidden="true" />
         <Button type="button" disabled={last === 0} onClick={toggle}>
           {playing ? "Pause" : "Play"}
         </Button>
-        <select className="fp-input" aria-label="Playback speed" value={rate} onChange={(event) => setRate(Number(event.target.value))}>
-          {[1, 4, 16].map((value) => (
-            <option key={value} value={value}>
-              {value}x
-            </option>
-          ))}
-        </select>
-        <input
-          type="range"
+        <GlassPicker label="Playback speed" options={RATES} value={rate} onChange={setRate} />
+        <GlassSlider
           aria-label="Route position"
           min={0}
           max={last}

@@ -1,0 +1,24 @@
+import type { RouteCalculation, RouteRequest, SavedRoute, SavedRouteInput } from "../model/trips";
+import { apiDelete, apiGet, apiPost } from "./apiClient";
+
+// Saved routes and route calculation (FTW-199, ADR-013). Only the account admin can call them.
+
+/** GET /api/v1/routes. */
+export function fetchRoutes(accessToken: string): Promise<SavedRoute[]> {
+  return apiGet<SavedRoute[]>("/v1/routes", accessToken);
+}
+
+/** POST /api/v1/routes/calculate: returns the geometry, distance, duration and type actually used. */
+export function calculateRoute(accessToken: string, request: RouteRequest): Promise<RouteCalculation> {
+  return apiPost<RouteCalculation>("/v1/routes/calculate", accessToken, request);
+}
+
+/** POST /api/v1/routes: the server calculates and stores the geometry. */
+export function createRoute(accessToken: string, input: SavedRouteInput): Promise<SavedRoute> {
+  return apiPost<SavedRoute>("/v1/routes", accessToken, input);
+}
+
+/** DELETE /api/v1/routes/{routeId}. */
+export function deleteRoute(accessToken: string, id: string): Promise<void> {
+  return apiDelete<void>(`/v1/routes/${id}`, accessToken);
+}

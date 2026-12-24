@@ -3,7 +3,8 @@ import type { Role } from "../../model/user";
 import { VehicleListView } from "../vehicles/VehicleListView";
 import type { VehicleListState } from "../vehicles/useVehicleList";
 import type { VehicleRow } from "../vehicles/vehicleRow";
-import type { Navigate } from "../../shell/AppShell";
+import type { Navigate } from "../../shell/menu";
+import { usePhone } from "../../shell/usePhone";
 import { LiveMapView } from "./LiveMapView";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
 
@@ -16,6 +17,9 @@ const FILTERS: readonly { id: SignalFilter; label: string }[] = [
   { id: "stopped", label: "Tracking stopped" },
   { id: "no-signal", label: "No signal" },
 ];
+
+/** Vehicle panel and its margin, in pixels. On a phone it is under the map. */
+const PANEL_WIDTH = 332;
 
 /** "No signal" includes the vehicles that never reported. */
 function matchesSignal(row: VehicleRow, filter: SignalFilter): boolean {
@@ -31,6 +35,7 @@ export interface LiveMapPageProps {
   role: Role | null;
   /** From GET /v1/me (FTW-180): gates the Share button of the detail panel (FTW-181). */
   canShareLinks: boolean;
+  canUsePhoneGps: boolean;
   accessToken: string;
   onNavigate: Navigate;
   /** Plate search of the top bar (Figma screen 4). */
@@ -40,9 +45,10 @@ export interface LiveMapPageProps {
 }
 
 // View model of the live map screen: the selected vehicle, and what the list shows (FTW-178).
-export function LiveMapPage({ state, rows, connected, role, canShareLinks, accessToken, query, onNavigate, onRetry, onSignIn }: LiveMapPageProps) {
+export function LiveMapPage({ state, rows, connected, role, canShareLinks, canUsePhoneGps, accessToken, query, onNavigate, onRetry, onSignIn }: LiveMapPageProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<SignalFilter>("all");
+  const phone = usePhone();
 
   // Escape closes the panel wherever the focus is.
   useEffect(() => {
@@ -68,7 +74,7 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, acces
     <div className="fp-livemap">
       <aside className="fp-livemap__list" aria-label="Vehicle list">
         <div className="fp-livemap__heading">
-          <h2>Vehicles ({rows.length})</h2>
+          <h2>Vehicles</h2>
           <select
             className="fp-livemap__filter"
             aria-label="Signal filter"
@@ -92,12 +98,14 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, acces
           onSelect={setSelectedId}
         />
       </aside>
-      <LiveMapView rows={visible} connected={connected} selectedId={selectedId} onSelect={setSelectedId} />
+      <LiveMapView rows={visible} connected={connected} selectedId={selectedId} onSelect={setSelectedId} covered={phone ? 0 : PANEL_WIDTH} />
       {selected !== null && (
         <VehicleDetailPanel
           row={selected}
           role={role}
           canShareLinks={canShareLinks}
+          canUsePhoneGps={canUsePhoneGps}
+          floating={!phone}
           accessToken={accessToken}
           onNavigate={onNavigate}
           onClose={() => setSelectedId(null)}

@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { VehicleRow } from "./vehicleRow";
 import { MyVehiclePage, type MyVehiclePageProps } from "./MyVehiclePage";
@@ -9,6 +10,21 @@ vi.mock("../map/LiveMapView", () => ({
 }));
 
 vi.mock("./usePhoneGps", () => ({ usePhoneGps: () => ({ available: false }) }));
+vi.mock("../../auth/useSession", () => ({
+  useSession: () => ({
+    status: "signedIn",
+    userName: "Luis Mena",
+    accessToken: "t",
+    error: null,
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+  }),
+}));
+vi.mock("../../services/tripService", () => ({
+  fetchTrips: vi.fn(() => new Promise(() => undefined)),
+  startTrip: vi.fn(),
+  arriveTrip: vi.fn(),
+}));
 
 const row: VehicleRow = {
   id: "v1",
@@ -21,20 +37,24 @@ const row: VehicleRow = {
   lastPosition: "12/17/26, 10:05 AM",
   position: [-0.18, -78.47],
   ignition: true,
+  battery: "87%",
 };
 
 function renderPage(props: Partial<MyVehiclePageProps> = {}) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <MyVehiclePage
-      state="ready"
-      rows={[row]}
-      connected
-      driverName="Luis Mena"
-      canShareLinks
-      onRetry={vi.fn()}
-      onSignIn={vi.fn()}
-      {...props}
-    />,
+    <QueryClientProvider client={client}>
+      <MyVehiclePage
+        state="ready"
+        rows={[row]}
+        connected
+        driverName="Luis Mena"
+        canShareLinks
+        onRetry={vi.fn()}
+        onSignIn={vi.fn()}
+        {...props}
+      />
+    </QueryClientProvider>,
   );
 }
 
@@ -60,6 +80,11 @@ describe("MyVehiclePage", () => {
     expect(screen.queryByText(/map follows/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("shows the battery of the vehicle", () => {
+    renderPage();
+    expect(screen.getByText("87%")).toBeTruthy();
   });
 
   it("shows Share only when the driver can share links", () => {

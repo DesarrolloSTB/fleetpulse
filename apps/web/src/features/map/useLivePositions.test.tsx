@@ -116,6 +116,21 @@ describe("useLivePositions", () => {
     expect(stomp.client.connectHeaders).toEqual({ Authorization: "Bearer token-456" });
   });
 
+  it("keeps the battery until a message brings a new one", () => {
+    const { queryClient } = setup();
+    const live = () => queryClient.getQueryData<Vehicle[]>(["vehicles"])?.[0]?.live;
+
+    position({ vehicleId: ID, time: "2026-12-10T10:05:00Z", lat: 0, lng: 0, battery: 60, powered: false });
+    runFrame();
+    position({ vehicleId: ID, time: "2026-12-10T10:05:10Z", lat: 0, lng: 0 });
+    runFrame();
+    expect(live()).toMatchObject({ battery: 60, powered: false });
+
+    position({ vehicleId: ID, time: "2026-12-10T10:05:10Z", lat: 0, lng: 0, battery: 80, powered: true });
+    runFrame();
+    expect(live()).toMatchObject({ battery: 80, powered: true });
+  });
+
   it("parks the vehicle when the message says the engine is off", () => {
     const { queryClient, hook } = setup();
 

@@ -51,6 +51,9 @@ public class ManageRoutesUseCase {
 
     public void delete(String subject, UUID routeId) {
         UserProfile profile = access.requireAdminWrite(subject);
+        if (routes.isPending(profile.accountId(), routeId)) {
+            throw new TripRejected(TripRejected.Reason.ROUTE_IN_USE);
+        }
         if (!routes.delete(profile.accountId(), routeId)) {
             throw new TripRejected(TripRejected.Reason.ROUTE_NOT_FOUND);
         }

@@ -125,13 +125,25 @@ class AlertsIntegrationTests {
         assertThat(offRouteAlerts("TRUE")).isEmpty();
     }
 
+    @Test
+    void betweenRoutesOpensNoOffRouteAlert() {
+        startTrip("[[-78.50, 0], [-78.45, 0], [-78.40, 0]]");
+        jdbc.sql("UPDATE trip_route SET status = 'ARRIVED'").update();
+        jdbc.sql("""
+                INSERT INTO trip_route (trip_id, position, origin, destination, planned_geometry, status)
+                SELECT trip_id, 2, origin, destination, planned_geometry, 'PLANNED' FROM trip_route
+                """).update();
+        reportPosition("0.02", "-78.45");
+        new MonitorAlertsUseCase(alerts, liveStates, new AlertPolicy()).execute();
+        assertThat(offRouteAlerts("TRUE")).isEmpty();
+    }
+
     private void startTrip(String coordinates) {
         jdbc.sql("""
-                WITH c AS (INSERT INTO customer (account_id, name) VALUES (:account, 'Off route') RETURNING id)
-                INSERT INTO trip (vehicle_id, customer_id, origin, destination, planned_geometry, status)
-                SELECT :vehicle, c.id, '{"lat":0,"lon":-78.5}', '{"lat":0,"lon":-78.4}',
-                       CAST(:geometry AS jsonb), 'ACTIVE' FROM c
-                """).param("account", fixtures.accountA).param("vehicle", fixtures.vehicleA1)
+                WITH t AS (INSERT INTO trip (vehicle_id, status) VALUES (:vehicle, 'ACTIVE') RETURNING id)
+                INSERT INTO trip_route (trip_id, position, origin, destination, planned_geometry, status)
+                SELECT id, 1, '{"lat":0,"lon":-78.5}', '{"lat":0,"lon":-78.4}', CAST(:geometry AS jsonb), 'ACTIVE' FROM t
+                """).param("vehicle", fixtures.vehicleA1)
                 .param("geometry", "{\"type\":\"LineString\",\"coordinates\":" + coordinates + "}").update();
     }
 

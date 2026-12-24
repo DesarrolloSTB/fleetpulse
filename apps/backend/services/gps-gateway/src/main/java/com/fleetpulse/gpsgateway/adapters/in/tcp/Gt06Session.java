@@ -2,6 +2,7 @@ package com.fleetpulse.gpsgateway.adapters.in.tcp;
 
 import com.fleetpulse.gpsgateway.application.usecase.IngestTrackerDataUseCase;
 import com.fleetpulse.gpsgateway.application.usecase.UnknownImeiException;
+import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
 import com.fleetpulse.gpsgateway.domain.position.InvalidPositionException;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.net.ProtocolException;
@@ -36,10 +37,10 @@ class Gt06Session {
                     ingest.identify(imei);
                     log.info("GPS tracker connected, IMEI ending in {}", lastDigits);
                 }
-                case Gt06Frame.STATUS -> updateIgnition(frame);
+                case Gt06Frame.STATUS -> updateStatus(frame);
                 case Gt06Frame.LOCATION -> publishPosition(frame);
                 case Gt06Frame.ALARM -> {
-                    updateIgnition(frame);
+                    updateStatus(frame);
                     publishPosition(frame);
                 }
                 default -> log.debug("GT06 packet of type {} ignored", frame.type());
@@ -51,9 +52,10 @@ class Gt06Session {
         }
     }
 
-    private void updateIgnition(Gt06Frame frame) throws ProtocolException {
-        ignition = frame.ignition();
-        ingest.ignition(imei, ignition);
+    private void updateStatus(Gt06Frame frame) throws ProtocolException {
+        DeviceStatus status = frame.status();
+        ignition = status.ignition();
+        ingest.status(imei, status);
     }
 
     private void publishPosition(Gt06Frame frame) throws ProtocolException {

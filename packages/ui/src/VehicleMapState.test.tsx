@@ -6,7 +6,7 @@ describe("VehicleMapState", () => {
   afterEach(cleanup);
 
   it.each([
-    ["normal", "●", "Normal"],
+    ["normal", "●", "Online"],
     ["stopped", "Ⅱ", "Tracking stopped"],
     ["parked", "■", "Parked"],
     ["no-signal", "○", "No signal"],

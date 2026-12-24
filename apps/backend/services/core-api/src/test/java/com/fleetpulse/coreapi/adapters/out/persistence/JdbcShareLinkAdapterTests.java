@@ -38,23 +38,28 @@ public class JdbcShareLinkAdapterTests {
     public static void seedLinks(JdbcClient jdbc) {
         jdbc.sql("CREATE TABLE IF NOT EXISTS vehicle (id UUID, account_id INT, plate VARCHAR, model VARCHAR,"
                 + " driver_id UUID, owner_id UUID)").update();
-        jdbc.sql("CREATE TABLE trip (id UUID, vehicle_id UUID, status VARCHAR, arrived_at TIMESTAMP WITH TIME ZONE, planned_geometry VARCHAR)").update();
+        jdbc.sql("CREATE TABLE trip (id UUID, vehicle_id UUID, status VARCHAR)").update();
+        jdbc.sql("""
+                CREATE TABLE trip_route (id UUID, trip_id UUID, customer_id UUID, position INT, status VARCHAR,
+                                         planned_geometry VARCHAR, started_at TIMESTAMP WITH TIME ZONE,
+                                         arrived_at TIMESTAMP WITH TIME ZONE)
+                """).update();
         jdbc.sql("""
                 CREATE TABLE share_link (id UUID, token VARCHAR, kind VARCHAR, trip_id UUID, vehicle_id UUID,
-                                         created_by UUID, expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN)
+                                         created_by UUID, expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN, customer_id UUID)
                 """).update();
 
         UUID trip = UUID.randomUUID();
         OffsetDateTime expires = OffsetDateTime.ofInstant(EXPIRES, ZoneOffset.UTC);
         jdbc.sql("INSERT INTO vehicle (id, account_id, plate) VALUES (?, 1, 'T-100')").param(VEHICLE).update();
         jdbc.sql("INSERT INTO trip (id, vehicle_id, status) VALUES (?, ?, 'ENDED')").params(trip, VEHICLE).update();
-        jdbc.sql("INSERT INTO share_link VALUES (?, 'vehicle-link', 'VEHICLE', NULL, ?, NULL, ?, FALSE)")
+        jdbc.sql("INSERT INTO share_link VALUES (?, 'vehicle-link', 'VEHICLE', NULL, ?, NULL, ?, FALSE, NULL)")
                 .params(UUID.randomUUID(), VEHICLE, expires).update();
-        jdbc.sql("INSERT INTO share_link VALUES (?, 'trip-link', 'TRIP', ?, NULL, NULL, ?, TRUE)")
+        jdbc.sql("INSERT INTO share_link VALUES (?, 'trip-link', 'TRIP', ?, NULL, NULL, ?, TRUE, NULL)")
                 .params(UUID.randomUUID(), trip, expires).update();
-        jdbc.sql("INSERT INTO share_link VALUES (?, 'ended-trip-link', 'TRIP', ?, NULL, NULL, ?, FALSE)")
+        jdbc.sql("INSERT INTO share_link VALUES (?, 'ended-trip-link', 'TRIP', ?, NULL, NULL, ?, FALSE, NULL)")
                 .params(UUID.randomUUID(), trip, expires).update();
-        jdbc.sql("INSERT INTO share_link VALUES (?, 'expired-link', 'VEHICLE', NULL, ?, NULL, ?, FALSE)")
+        jdbc.sql("INSERT INTO share_link VALUES (?, 'expired-link', 'VEHICLE', NULL, ?, NULL, ?, FALSE, NULL)")
                 .params(UUID.randomUUID(), VEHICLE, expires.minusHours(1)).update();
     }
 

@@ -4,7 +4,8 @@ import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
 /** Last known state of a vehicle. The ignition (engine on) is null when the device does not report it.
- * {@code signalAt} is the newer of the last position and the last engine packet. */
+ * {@code signalAt} is the newer of the last position and the last engine packet. The battery is a percent;
+ * {@code powered} is false when the GPS gets no power from the vehicle, and null for a phone. */
 public record LiveState(
         double lat,
         double lon,
@@ -15,5 +16,7 @@ public record LiveState(
         boolean online,
         VehicleStatus status,
         @Nullable Instant stoppedAt,
-        Instant signalAt) {
+        Instant signalAt,
+        @Nullable Integer battery,
+        @Nullable Boolean powered) {
 }

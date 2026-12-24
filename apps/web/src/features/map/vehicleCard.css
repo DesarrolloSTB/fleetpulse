@@ -1,0 +1,194 @@
+/* Card of a vehicle under the pointer (FTW-178, FTW-236, FTW-243). */
+.fp-marker__card {
+  --fp-glass-tint: 54%;
+  --fp-glass-blur: 3px;
+  --state: var(--color-map-normal);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 272px;
+  box-sizing: border-box;
+  padding: 16px 18px;
+  border-radius: 26px;
+  color: var(--color-text-secondary);
+  font: 0.8125rem/1.25rem var(--font-body);
+  translate: var(--x) var(--y);
+  /* It grows out of its marker. */
+  transform-origin: calc(50% - var(--x)) calc(50% - var(--y));
+  animation: fp-card-in 0.5s cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+
+.fp-marker__card--parked {
+  --state: var(--color-map-parked);
+}
+
+.fp-marker__card--stopped {
+  --state: var(--color-map-stopped);
+}
+
+.fp-marker__card--no-signal {
+  --state: var(--color-map-no-signal);
+}
+
+/* The lines arrive one after the other. */
+.fp-marker__card > * {
+  animation: fp-line-in 0.35s 0.08s ease-out backwards;
+}
+
+.fp-marker__card > :nth-child(2) {
+  animation-delay: 0.13s;
+}
+
+.fp-marker__card > :nth-child(n + 3) {
+  animation-delay: 0.18s;
+}
+
+.fp-marker__card > :nth-child(n + 4) {
+  animation-delay: 0.23s;
+}
+
+.fp-marker__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fp-marker__head > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+
+.fp-marker__head strong {
+  color: var(--color-text-primary);
+  font: 700 1.0625rem/1.375rem var(--font-display);
+  letter-spacing: 0.02em;
+}
+
+.fp-marker__head small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fp-marker__now {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+}
+
+.fp-marker__now b {
+  color: var(--color-text-primary);
+  font: 700 1.375rem/1.75rem var(--font-display);
+}
+
+.fp-marker__now .fp-map-state {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+
+.fp-marker__fact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.fp-marker__fact b {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.fp-marker__fact small {
+  flex-basis: 100%;
+  text-align: right;
+}
+
+.fp-speed-ring {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  color: var(--state);
+}
+
+.fp-speed-ring svg {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+
+.fp-speed-ring circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--state) 22%, transparent);
+  stroke-width: 4;
+}
+
+.fp-speed-ring .fp-speed-ring__value {
+  stroke: var(--state);
+  stroke-dasharray: var(--part) 1;
+  transition: stroke-dasharray 0.5s;
+  animation: fp-ring-in 0.9s 0.12s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+@keyframes fp-card-in {
+  from {
+    opacity: 0;
+    scale: 0.2 0.35;
+  }
+}
+
+@keyframes fp-line-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@keyframes fp-ring-in {
+  from {
+    stroke-dasharray: 0 1;
+  }
+}
+
+/* Small on a phone: the map is still in view around it. */
+@media (max-width: 1023px) {
+  .fp-marker__card {
+    gap: 4px;
+    width: 208px;
+    padding: 12px 14px;
+    border-radius: 22px;
+    font-size: 0.75rem;
+  }
+
+  .fp-speed-ring {
+    width: 40px;
+    height: 40px;
+  }
+
+  .fp-speed-ring .fp-vehicle-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .fp-marker__now b {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+  }
+
+  .fp-marker__fact small {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-marker__card,
+  .fp-marker__card > *,
+  .fp-speed-ring .fp-speed-ring__value {
+    animation: none;
+  }
+}

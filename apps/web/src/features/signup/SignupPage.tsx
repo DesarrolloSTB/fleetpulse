@@ -1,8 +1,8 @@
 import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
-import moonIcon from "../../assets/moon.svg";
-import { Brand, useTheme } from "../../shell/AppShell";
+import { Button, liquidGlass } from "@fleetpulse/ui";
+import { Brand } from "../../shell/Brand";
+import { ThemeButton } from "../../shell/ThemeButton";
 import { ApiError } from "../../services/apiClient";
 import { signup } from "../../services/userService";
 import { cameBackPaid } from "../../services/checkout";
@@ -21,21 +21,12 @@ export function planFrom(search: string): PlanSlug | null {
 
 // Header and stepper of the Figma landing page "Sign up flow" (D1-D4, M1-M4).
 export function SignupLayout({ step, signIn = false, children }: { step: number; signIn?: boolean; children: ReactNode }) {
-  const [theme, setTheme] = useTheme();
   return (
     <div className="fp-signup">
       <header className="fp-signup__header">
         <Brand />
         <span>
-          <button
-            type="button"
-            className="fp-round"
-            aria-label="Dark theme"
-            aria-pressed={theme === "dark"}
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-          >
-            <span className="fp-icon" style={{ maskImage: `url("${moonIcon}")` }} aria-hidden="true" />
-          </button>
+          <ThemeButton />
           {signIn && (
             <>
               <small>Already have an account?</small>
@@ -61,7 +52,7 @@ export function SignupLayout({ step, signIn = false, children }: { step: number;
 export function PaymentPending({ accessToken, children }: { accessToken?: string; children: ReactNode }) {
   if (cameBackPaid()) {
     return (
-      <section className="fp-signup__card" aria-label="Payment received">
+      <section className="fp-signup__card fp-glass" ref={liquidGlass} aria-label="Payment received">
         <h1>Payment received</h1>
         <p role="status">Your account opens in a few seconds.</p>
         {children}
@@ -69,7 +60,7 @@ export function PaymentPending({ accessToken, children }: { accessToken?: string
     );
   }
   return (
-    <section className="fp-signup__card" aria-label="Complete your payment">
+    <section className="fp-signup__card fp-glass" ref={liquidGlass} aria-label="Complete your payment">
       <h1>Complete your payment</h1>
       <p>Your account is created. It starts working when the payment is made.</p>
       <p className="fp-signup__note">Accounts without payment are deleted after 7 days.</p>
@@ -137,7 +128,7 @@ export function SignupPage({ plan: slug }: { plan: PlanSlug }) {
   return (
     <SignupLayout step={step} signIn={step < 3}>
       {step === 0 && (
-        <form className="fp-signup__card" aria-label="Create your account" onSubmit={next}>
+        <form className="fp-signup__card fp-glass" ref={liquidGlass} aria-label="Create your account" onSubmit={next}>
           <h1>Create your account</h1>
           <p>You will be the account admin.</p>
           <div className="fp-signup__plan">
@@ -196,7 +187,7 @@ export function SignupPage({ plan: slug }: { plan: PlanSlug }) {
       )}
 
       {step === 1 && (
-        <form className="fp-signup__card" aria-label="GPS device" onSubmit={next}>
+        <form className="fp-signup__card fp-glass" ref={liquidGlass} aria-label="GPS device" onSubmit={next}>
           <h1>How will we track your vehicles?</h1>
           <p>
             Choose it per vehicle. The {plan.name} plan allows up to {plan.max} vehicles.
@@ -250,7 +241,7 @@ export function SignupPage({ plan: slug }: { plan: PlanSlug }) {
       )}
 
       {step === 2 && (
-        <section className="fp-signup__card" aria-label="Summary">
+        <section className="fp-signup__card fp-glass" ref={liquidGlass} aria-label="Summary">
           <h1>Order summary</h1>
           <p>Check your order before paying. Prices in USD + IVA.</p>
           <dl className="fp-signup__lines">

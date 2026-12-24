@@ -1,0 +1,94 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { menuFor } from "../../shell/menu";
+import type { Me } from "../../model/user";
+import type { Customer } from "../../model/trips";
+import { ApiError } from "../../services/apiClient";
+import { createCustomer, deleteCustomer, fetchCustomers, updateCustomer } from "../../services/customerService";
+import { CustomersPage } from "./CustomersPage";
+
+vi.mock("../../services/customerService", () => ({
+  fetchCustomers: vi.fn(),
+  createCustomer: vi.fn(),
+  updateCustomer: vi.fn(),
+  deleteCustomer: vi.fn(),
+}));
+
+const ana: Customer = { id: "c1", name: "Ana Pérez", email: "ana@shop.ec", phone: "+593991112222" };
+const bob: Customer = { id: "c2", name: "Bob Mena" };
+
+function renderPage() {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <CustomersPage accessToken="t" />
+    </QueryClientProvider>,
+  );
+}
+
+describe("CustomersPage", () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it("loads customers and adds, edits and deletes with one confirmation", async () => {
+    vi.mocked(fetchCustomers).mockResolvedValue([ana, bob]);
+    vi.mocked(createCustomer).mockResolvedValue({ id: "c3", name: "Carmen" });
+    vi.mocked(updateCustomer).mockResolvedValue({ ...ana, name: "Ana P." });
+    vi.mocked(deleteCustomer).mockResolvedValue(undefined);
+    renderPage();
+    expect(screen.getByRole("status").textContent).toBe("Loading customers…");
+    expect(await screen.findByText("ana@shop.ec")).toBeTruthy();
+    expect(within(screen.getByRole("row", { name: /Bob Mena/ })).getAllByRole("cell", { name: "—" })).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "New customer" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: " Carmen " } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: " " } });
+    fireEvent.click(screen.getByRole("button", { name: "Create customer" }));
+    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "New customer" })).toBeNull());
+    expect(createCustomer).toHaveBeenCalledWith("t", { name: "Carmen", email: null, phone: null });
+
+    fireEvent.click(within(screen.getByRole("row", { name: /Ana Pérez/ })).getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ana P." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "Edit customer" })).toBeNull());
+    expect(updateCustomer).toHaveBeenCalledWith("t", "c1", { name: "Ana P.", email: "ana@shop.ec", phone: "+593991112222" });
+
+    fireEvent.click(within(screen.getByRole("row", { name: /Ana Pérez/ })).getByRole("button", { name: "Delete" }));
+    expect(deleteCustomer).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Delete customer" })).getByRole("button", { name: "Delete" }));
+    await vi.waitFor(() => expect(deleteCustomer).toHaveBeenCalledWith("t", "c1"));
+  });
+
+  it("shows the empty state", async () => {
+    vi.mocked(fetchCustomers).mockResolvedValue([]);
+    renderPage();
+    expect(await screen.findByText("No customers yet.")).toBeTruthy();
+  });
+
+  it("retries a server error and explains CUSTOMER_NAME_TAKEN and CUSTOMER_HAS_TRIPS", async () => {
+    vi.mocked(fetchCustomers).mockRejectedValueOnce(new ApiError(500)).mockResolvedValue([ana, bob]);
+    renderPage();
+    expect((await screen.findByRole("alert")).textContent).toContain("Could not load the customers.");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Bob Mena")).toBeTruthy();
+
+    vi.mocked(createCustomer).mockRejectedValue(new ApiError(409, "CUSTOMER_NAME_TAKEN"));
+    fireEvent.click(screen.getByRole("button", { name: "New customer" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ana Pérez" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create customer" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("This customer name is already used.");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    vi.mocked(deleteCustomer).mockRejectedValue(new ApiError(409, "CUSTOMER_HAS_TRIPS"));
+    fireEvent.click(within(screen.getByRole("row", { name: /Ana Pérez/ })).getByRole("button", { name: "Delete" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Delete customer" })).getByRole("button", { name: "Delete" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("This customer has trips and cannot be deleted.");
+  });
+
+  it.each(["PERSONAL", "DRIVER"] as const)("does not give the Customers page to %s", (role) => {
+    const me: Me = { userId: "u", name: "A", role: role === "DRIVER" ? role : "ACCOUNT_ADMIN", plan: role === "DRIVER" ? "FLEET" : "PERSONAL", accountStatus: "ACTIVE", canShareLinks: true };
+    expect(menuFor(me).map((item) => item.label)).not.toContain("Customers");
+  });
+});

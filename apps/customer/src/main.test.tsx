@@ -8,6 +8,7 @@ vi.mock("./observability/sentry", () => ({ initSentry: vi.fn() }));
 beforeEach(() => {
   vi.resetModules();
   document.body.innerHTML = '<div id="root"></div>';
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -17,6 +18,8 @@ it("starts the page with the settings of the environment", async () => {
   await import("./main");
   await waitFor(() => expect(screen.getByText("Tracking page")).toBeTruthy());
   expect(initSentry).toHaveBeenCalledWith({ sentryEnvironment: "qa" });
+  // The device is in dark mode.
+  expect(document.documentElement.dataset.theme).toBe("dark");
 });
 
 it("shows a message when the settings cannot be read", async () => {

@@ -7,9 +7,11 @@ export type SessionStatus = "loading" | "signedOut" | "signedIn" | "error";
 export interface Session {
   status: SessionStatus;
   userName: string | null;
+  email: string | null;
   accessToken: string | null;
   error: string | null;
   signIn: () => void;
+  changePassword: () => void;
   signOut: () => void;
 }
 
@@ -28,9 +30,12 @@ export function useSession(): Session {
   return {
     status,
     userName: profile?.name ?? profile?.preferred_username ?? profile?.email ?? null,
+    email: profile?.email ?? null,
     accessToken: accessToken ?? null,
     error: auth.error?.message ?? null,
     signIn: () => void auth.signinRedirect(),
+    // Keycloak shows its own "Update password" page and comes back to the app (FTW-241).
+    changePassword: () => void auth.signinRedirect({ extraQueryParams: { kc_action: "UPDATE_PASSWORD" } }),
     signOut: async () => {
       if (phoneGpsService.isAvailable()) await phoneGpsService.clearSession().catch(() => undefined);
       await auth.signoutRedirect();

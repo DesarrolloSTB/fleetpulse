@@ -15,5 +15,7 @@ record PositionMessage(
         double lng,
         @Nullable Double speed,
         @Nullable Boolean ignition,
+        @Nullable Integer battery,
+        @Nullable Boolean powered,
         boolean online) {
 }

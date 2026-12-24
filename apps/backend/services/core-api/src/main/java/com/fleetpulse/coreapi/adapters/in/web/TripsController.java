@@ -1,12 +1,14 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.TripsApi;
-import com.fleetpulse.coreapi.adapters.in.web.api.model.LineString;
-import com.fleetpulse.coreapi.adapters.in.web.api.model.Place;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLink;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Trip;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripInput;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRoute;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRouteInput;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRoutesInput;
 import com.fleetpulse.coreapi.application.usecase.ManageTripsUseCase;
+import com.fleetpulse.coreapi.domain.trip.PlannedRoute;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
@@ -15,24 +17,21 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
-import tools.jackson.databind.json.JsonMapper;
 
 @RestController
 public class TripsController implements TripsApi {
     private static final String READ = "hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')";
     private static final String OPERATE = "hasAnyRole('ACCOUNT_ADMIN', 'DRIVER')";
     private final ManageTripsUseCase trips;
-    private final JsonMapper json;
 
-    TripsController(ManageTripsUseCase trips, JsonMapper json) {
+    TripsController(ManageTripsUseCase trips) {
         this.trips = trips;
-        this.json = json;
     }
 
     @Override
     @PreAuthorize(READ)
     public ResponseEntity<List<Trip>> listTrips(@Nullable String status) {
-        return ResponseEntity.ok(trips.list(CurrentUser.subject(), status).stream().map(this::map).toList());
+        return ResponseEntity.ok(trips.list(CurrentUser.subject(), status).stream().map(TripsController::map).toList());
     }
 
     @Override
@@ -44,8 +43,20 @@ public class TripsController implements TripsApi {
     @Override
     @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
     public ResponseEntity<Trip> planTrip(TripInput input) {
-        var trip = trips.plan(CurrentUser.subject(), input.getVehicleId(), input.getCustomerId(), input.getRouteId());
+        var trip = trips.plan(CurrentUser.subject(), input.getVehicleId(), toRoutes(input.getRoutes()));
         return ResponseEntity.status(HttpStatus.CREATED).body(map(trip));
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<Trip> changeTripRoutes(UUID tripId, TripRoutesInput input) {
+        return ResponseEntity.ok(map(trips.changeRoutes(CurrentUser.subject(), tripId, toRoutes(input.getRoutes()))));
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<Trip> cancelTripRoute(UUID tripId) {
+        return ResponseEntity.ok(map(trips.cancelRoute(CurrentUser.subject(), tripId)));
     }
 
     @Override
@@ -68,18 +79,30 @@ public class TripsController implements TripsApi {
 
     @Override
     @PreAuthorize(READ)
-    public ResponseEntity<ShareLink> getTripShareLink(UUID tripId) {
-        var link = trips.link(CurrentUser.subject(), tripId);
-        return ResponseEntity.ok(new ShareLink().kind(ShareLink.KindEnum.TRIP).id(link.id()).token(link.token())
-                .expiresAt(link.expiresAt()).revoked(link.revoked()).url(URI.create("/track/" + link.token())));
+    public ResponseEntity<List<ShareLink>> listTripShareLinks(UUID tripId) {
+        return ResponseEntity.ok(trips.links(CurrentUser.subject(), tripId).stream()
+                .map(link -> new ShareLink().kind(ShareLink.KindEnum.TRIP).id(link.id()).token(link.token())
+                        .expiresAt(link.expiresAt()).revoked(link.revoked()).customerName(link.customerName())
+                        .url(URI.create("/track/" + link.token()))).toList());
     }
 
-    private Trip map(com.fleetpulse.coreapi.domain.trip.Trip trip) {
+    private static List<PlannedRoute> toRoutes(List<TripRouteInput> routes) {
+        return routes.stream()
+                .map(route -> new PlannedRoute(route.getRouteId(), route.getCustomerId(), route.getReverse())).toList();
+    }
+
+    private static Trip map(com.fleetpulse.coreapi.domain.trip.Trip trip) {
         return new Trip().id(trip.id()).vehicleId(trip.vehicleId()).vehiclePlate(trip.vehiclePlate())
-                .customerId(trip.customerId()).customerName(trip.customerName())
-                .origin(json.readValue(trip.origin(), Place.class)).destination(json.readValue(trip.destination(), Place.class))
-                .plannedGeometry(json.readValue(trip.plannedGeometry(), LineString.class))
                 .status(Trip.StatusEnum.fromValue(trip.status().name())).createdAt(trip.createdAt())
-                .startedAt(trip.startedAt()).arrivedAt(trip.arrivedAt()).endedAt(trip.endedAt()).arrivedFar(trip.arrivedFar());
+                .startedAt(trip.startedAt()).arrivedAt(trip.arrivedAt()).endedAt(trip.endedAt())
+                .routes(trip.routes().stream().map(TripsController::map).toList());
+    }
+
+    private static TripRoute map(com.fleetpulse.coreapi.domain.trip.TripRoute route) {
+        return new TripRoute().id(route.id()).routeId(route.savedRouteId()).reversed(route.reversed())
+                .customerId(route.customerId()).customerName(route.customerName())
+                .origin(RouteMapper.toPlaceModel(route.origin())).destination(RouteMapper.toPlaceModel(route.destination()))
+                .status(TripRoute.StatusEnum.fromValue(route.status().name())).startedAt(route.progress().startedAt())
+                .arrivedAt(route.progress().arrivedAt()).arrivedFar(route.progress().arrivedFar());
     }
 }

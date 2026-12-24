@@ -25,21 +25,31 @@ public class JdbcShareLinkAdapter implements ShareLinkPort {
         this.jdbc = jdbc;
     }
 
-    /** A TRIP link shows the trip's vehicle; a VEHICLE link shows its own vehicle. */
+    /**
+     * A VEHICLE link shows its own vehicle. A TRIP link shows one route of its customer: the active one, or else the next
+     * one, or else the last arrival. Without a route it is over, like the trip.
+     */
     @Override
     public Optional<ShareLink> findByToken(String token) {
         return jdbc.sql("""
-                SELECT l.kind, v.id AS vehicle_id, v.plate, t.status AS trip_status,
-                       l.expires_at, l.revoked, t.arrived_at,
-                       CASE WHEN t.status = 'ACTIVE' THEN CAST(t.planned_geometry AS text) END AS active_route
+                SELECT l.kind, v.id AS vehicle_id, v.plate, l.expires_at, l.revoked, r.started_at, r.arrived_at,
+                       CASE WHEN l.kind = 'TRIP' AND (t.status = 'ENDED' OR r.id IS NULL) THEN 'ENDED'
+                            ELSE r.status END AS trip_status,
+                       CASE WHEN r.status = 'ACTIVE' THEN CAST(r.planned_geometry AS text) END AS active_route
                 FROM share_link l
                 LEFT JOIN trip t ON t.id = l.trip_id
+                LEFT JOIN trip_route r ON r.id = (
+                    SELECT c.id FROM trip_route c
+                    WHERE c.trip_id = l.trip_id AND c.customer_id = l.customer_id AND c.status <> 'CANCELED'
+                    ORDER BY CASE c.status WHEN 'ACTIVE' THEN 0 WHEN 'PLANNED' THEN 1 ELSE 2 END,
+                             CASE WHEN c.status = 'ARRIVED' THEN -c.position ELSE c.position END
+                    LIMIT 1)
                 JOIN vehicle v ON v.id = COALESCE(l.vehicle_id, t.vehicle_id)
                 WHERE l.token = :token
                 """).param("token", token).query(LinkRow.class).optional()
                 .map(row -> new ShareLink(row.kind(), row.vehicleId(), row.plate(), row.tripStatus(),
-                        row.expiresAt().toInstant(), row.revoked(),
-                        row.arrivedAt() == null ? null : row.arrivedAt().toInstant(), row.activeRoute()));
+                        row.expiresAt().toInstant(), row.revoked(), instant(row.startedAt()), instant(row.arrivedAt()),
+                        row.activeRoute()));
     }
 
     @Override
@@ -181,8 +191,13 @@ public class JdbcShareLinkAdapter implements ShareLinkPort {
         return updated > 0;
     }
 
+    private static @Nullable Instant instant(@Nullable OffsetDateTime time) {
+        return time == null ? null : time.toInstant();
+    }
+
     record LinkRow(String kind, UUID vehicleId, String plate, String tripStatus,
-                   OffsetDateTime expiresAt, boolean revoked, OffsetDateTime arrivedAt, String activeRoute) {
+                   OffsetDateTime expiresAt, boolean revoked, @Nullable OffsetDateTime startedAt,
+                   @Nullable OffsetDateTime arrivedAt, @Nullable String activeRoute) {
     }
 
     record VehicleLinkRow(UUID id, String token, String kind, UUID vehicleId,

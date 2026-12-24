@@ -25,6 +25,8 @@ vi.mock("./LiveMapView", () => ({
   ),
 }));
 
+vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+
 const row = (id: string, plate: string, status: VehicleRow["status"]): VehicleRow => ({
   id,
   plate,
@@ -36,6 +38,7 @@ const row = (id: string, plate: string, status: VehicleRow["status"]): VehicleRo
   lastPosition: "10/12/26, 10:05 AM",
   position: [-2.19, -79.88],
   ignition: null,
+  battery: "—",
 });
 
 const rows = [row("1", "PBA-1234", "online"), row("2", "PBB-5678", "offline"), row("3", "PCC-90", "no-data"), row("4", "PDD-12", "parked"),
@@ -52,6 +55,7 @@ function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
         connected
         role={role}
         canShareLinks
+        canUsePhoneGps={false}
         accessToken="t"
         query={query}
         onNavigate={vi.fn()}

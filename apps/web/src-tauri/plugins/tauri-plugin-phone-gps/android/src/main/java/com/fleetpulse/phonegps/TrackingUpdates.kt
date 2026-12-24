@@ -1,6 +1,7 @@
 package com.fleetpulse.phonegps
 
 import android.content.Context
+import android.os.BatteryManager
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
@@ -30,6 +31,8 @@ internal class TrackingUpdates(
     }
 
     override fun onLocationResult(result: LocationResult) {
+        val battery = context.getSystemService(BatteryManager::class.java)
+            .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         for (location in result.locations) {
             if (!active) return
             queue.addPoint(
@@ -40,6 +43,7 @@ internal class TrackingUpdates(
                     timeMillis = location.time,
                     speedMps = location.speed.takeIf { location.hasSpeed() },
                     bearing = location.bearing.takeIf { location.hasBearing() },
+                    battery = battery,
                 ),
             )
         }

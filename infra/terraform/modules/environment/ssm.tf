@@ -19,6 +19,12 @@ resource "random_password" "keycloak_backend" {
   special = false
 }
 
+# Service account that starts the internal jobs (FTW-215).
+resource "random_password" "keycloak_scheduler" {
+  length  = 40
+  special = false
+}
+
 resource "random_password" "n8n" {
   length  = 40
   special = false
@@ -76,18 +82,19 @@ locals {
   )
 
   secret_env = {
-    POSTGRES_PASSWORD       = random_password.postgres.result
-    REDIS_PASSWORD          = random_password.redis.result
-    KEYCLOAK_ADMIN_PASSWORD = random_password.keycloak_admin.result
-    KEYCLOAK_BACKEND_SECRET = random_password.keycloak_backend.result
-    N8N_ENCRYPTION_KEY      = random_password.n8n.result
-    N8N_WEBHOOK_SECRET      = random_password.n8n_webhook.result
-    CMS_APP_KEYS            = join(",", random_password.cms_app_key[*].result)
-    CMS_API_TOKEN_SALT      = random_password.cms["API_TOKEN_SALT"].result
-    CMS_ADMIN_JWT_SECRET    = random_password.cms["ADMIN_JWT_SECRET"].result
-    CMS_TRANSFER_TOKEN_SALT = random_password.cms["TRANSFER_TOKEN_SALT"].result
-    CMS_JWT_SECRET          = random_password.cms["JWT_SECRET"].result
-    CMS_ENCRYPTION_KEY      = random_password.cms["ENCRYPTION_KEY"].result
+    POSTGRES_PASSWORD         = random_password.postgres.result
+    REDIS_PASSWORD            = random_password.redis.result
+    KEYCLOAK_ADMIN_PASSWORD   = random_password.keycloak_admin.result
+    KEYCLOAK_BACKEND_SECRET   = random_password.keycloak_backend.result
+    KEYCLOAK_SCHEDULER_SECRET = random_password.keycloak_scheduler.result
+    N8N_ENCRYPTION_KEY        = random_password.n8n.result
+    N8N_WEBHOOK_SECRET        = random_password.n8n_webhook.result
+    CMS_APP_KEYS              = join(",", random_password.cms_app_key[*].result)
+    CMS_API_TOKEN_SALT        = random_password.cms["API_TOKEN_SALT"].result
+    CMS_ADMIN_JWT_SECRET      = random_password.cms["ADMIN_JWT_SECRET"].result
+    CMS_TRANSFER_TOKEN_SALT   = random_password.cms["TRANSFER_TOKEN_SALT"].result
+    CMS_JWT_SECRET            = random_password.cms["JWT_SECRET"].result
+    CMS_ENCRYPTION_KEY        = random_password.cms["ENCRYPTION_KEY"].result
   }
 
   placeholder = "REPLACE_ME"

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Button } from "@fleetpulse/ui";
+import { Button, GlassPicker } from "@fleetpulse/ui";
 import type { Alert } from "../../model/alert";
-import { TopBar } from "../../shell/AppShell";
+import { TopBar } from "../../shell/TopBar";
 import { useAlerts, type AlertFilter } from "./useAlerts";
 
 const TYPES: Record<Alert["type"], string> = {
@@ -12,6 +12,11 @@ const TYPES: Record<Alert["type"], string> = {
   NO_SIGNAL: "No signal",
   ENGINE_ON: "Engine turned on",
 };
+
+const FILTERS: { value: AlertFilter; label: string }[] = [
+  { value: "open", label: "Open" },
+  { value: "all", label: "All" },
+];
 
 const dates = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const time = (value: string) => dates.format(new Date(value));
@@ -41,18 +46,8 @@ export function AlertsPage({ accessToken, phone, onSignIn }: AlertsPageProps) {
             Alerts
           </p>
         )}
-        <div className="fp-segmented fp-alerts__filters" role="group" aria-label="Alert filter">
-          {(["open", "all"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              className="fp-segmented__item"
-              aria-pressed={filter === value}
-              onClick={() => setFilter(value)}
-            >
-              {value === "open" ? "Open" : "All"}
-            </button>
-          ))}
+        <div className="fp-alerts__filters">
+          <GlassPicker label="Alert filter" options={FILTERS} value={filter} onChange={setFilter} />
         </div>
         {alerts.state === "loading" && <p role="status">Loading alerts…</p>}
         {alerts.state === "unauthorized" && (

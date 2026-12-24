@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, Wordmark } from "@fleetpulse/ui";
 import { useSession } from "./auth/useSession";
 import type { Me } from "./model/user";
 import type { Vehicle } from "./model/vehicle";
 import { fetchMe } from "./services/userService";
 import { fetchAlerts } from "./services/alertService";
 import bellIcon from "./assets/bell.svg";
-import { AppShell, TopBar, menuFor, type Navigate, type Page } from "./shell/AppShell";
+import { AppShell } from "./shell/AppShell";
+import { TopBar } from "./shell/TopBar";
+import { menuFor, type Navigate, type Page } from "./shell/menu";
 import { PhoneShell } from "./shell/PhoneShell";
 import { usePage } from "./shell/usePage";
 import { HistoryPage } from "./features/history/HistoryPage";
@@ -22,6 +24,9 @@ import { AddVehicleForm } from "./features/vehicles/AddVehicleForm";
 import { MyVehiclePage } from "./features/vehicles/MyVehiclePage";
 import { VehicleListView } from "./features/vehicles/VehicleListView";
 import { useVehicleList } from "./features/vehicles/useVehicleList";
+import { CustomersPage } from "./features/customers/CustomersPage";
+import { RoutesPage } from "./features/routes/RoutesPage";
+import { TripsPage } from "./features/trips/TripsPage";
 
 interface VehiclesPageProps {
   page: Page;
@@ -142,6 +147,8 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigate }: Ve
         connected={connected}
         role={me.role}
         canShareLinks={me.canShareLinks}
+        // The admin of a fleet is not in the vehicle: only Personal and the owner carry the phone (FTW-241).
+        canUsePhoneGps={me.plan === "PERSONAL" || me.role === "VEHICLE_OWNER"}
         accessToken={accessToken}
         query={query}
         onNavigate={onNavigate}
@@ -198,6 +205,7 @@ export function App() {
   if (session.status !== "signedIn" || session.accessToken === null || !me.data) {
     return (
       <p className="fp-splash" role="status">
+        <Wordmark />
         Signing in…
       </p>
     );
@@ -219,7 +227,9 @@ export function App() {
   const menu = menuFor(me.data);
   // A page that is not in the menu of the user cannot be opened: it falls back to the home page.
   const current = menu.find((item) => item.id === page) ?? menu[0];
-  const currentPage = current.id ?? menu[0].id;
+  const currentPage = current.id;
+
+  const detail = `${ROLES[me.data.role]} · ${PLANS[me.data.plan]}`;
 
   const content =
     currentPage === "alerts" ? (
@@ -227,9 +237,15 @@ export function App() {
     ) : currentPage === "history" ? (
       <HistoryPage token={session.accessToken} plan={me.data.plan} initial={window.history.state?.vehicleId} />
     ) : currentPage === "account" ? (
-      <AccountPage accessToken={session.accessToken} name={me.data.name} onSignOut={session.signOut} />
+      <AccountPage session={session} me={me.data} detail={detail} />
     ) : currentPage === "users" ? (
       <UsersPage accessToken={session.accessToken} />
+    ) : currentPage === "trips" ? (
+      <TripsPage accessToken={session.accessToken} />
+    ) : currentPage === "routes" ? (
+      <RoutesPage accessToken={session.accessToken} />
+    ) : currentPage === "customers" ? (
+      <CustomersPage accessToken={session.accessToken} />
     ) : currentPage === "subscription" ? (
       <SubscriptionPage accessToken={session.accessToken} />
     ) : (
@@ -257,7 +273,7 @@ export function App() {
       page={currentPage}
       onNavigate={setPage}
       userName={session.userName}
-      userDetail={`${ROLES[me.data.role]} · ${PLANS[me.data.plan]}`}
+      userDetail={detail}
       onSignOut={session.signOut}
     >
       {content}
