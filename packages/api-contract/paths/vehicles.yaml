@@ -148,6 +148,31 @@ history:
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
 
+stats:
+  parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
+  get:
+    tags: [Vehicles]
+    operationId: getVehicleStats
+    summary: Daily vehicle statistics by local date range
+    description: >
+      Supply inclusive local dates (America/Guayaquil) from and to.
+      Range is clipped to the plan window (7, 30 or 90 days) and today; ranges outside the plan
+      return an empty array. Days without positions or alerts are omitted.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER]
+    parameters:
+      - { name: from, in: query, required: true, schema: { type: string, format: date } }
+      - { name: to, in: query, required: true, schema: { type: string, format: date } }
+    responses:
+      '200':
+        description: Daily statistics, oldest date first, or an empty array
+        content:
+          application/json:
+            schema: { type: array, items: { $ref: '../components.yaml#/schemas/VehicleDailyStats' } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
 shareLinks:
   parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
   get:
