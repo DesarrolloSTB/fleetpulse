@@ -79,6 +79,10 @@ html.pf-v5-theme-dark {
   background: url("../img/logo.svg") center / contain no-repeat;
 }
 
+html.pf-v5-theme-dark #kc-header-wrapper::before {
+  background-image: url("../img/logo-dark.svg");
+}
+
 .pf-v5-c-login__main-header {
   display: block;
   margin-bottom: 18px;
