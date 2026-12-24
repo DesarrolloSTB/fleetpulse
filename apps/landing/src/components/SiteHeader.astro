@@ -1,5 +1,5 @@
 ---
-import { appLink, isExternal, signInUrl } from "../lib/format";
+import { appLink, signInUrl } from "../lib/format";
 import type { SiteSetting } from "../lib/types";
 import Icon from "./Icon.astro";
 import Logo from "./Logo.astro";
@@ -13,8 +13,9 @@ const links = site?.menuLinks ?? [];
 const href = (url: string) => (url.startsWith("#") ? `/${url}` : appLink(url));
 ---
 
-<header class="header">
-  <div class="container header__inner">
+<div class="header__edge" aria-hidden="true"></div>
+<header class="header glass">
+  <div class="header__inner">
     <Logo name={site?.siteName} />
 
     {
@@ -28,140 +29,167 @@ const href = (url: string) => (url.startsWith("#") ? `/${url}` : appLink(url));
     }
 
     <div class="header__actions">
-      <button class="header__theme" type="button" id="theme-toggle" aria-label="Switch light or dark mode">
+      <button class="header__icon" type="button" id="theme-toggle" aria-label="Switch light or dark mode">
         <Icon name="moon" class="header__moon" />
         <Icon name="sun" class="header__sun" />
       </button>
       {
         site?.signInLabel && (
-          <a class="btn btn--outline btn--sm" href={signInUrl(site)} data-testid="sign-in">
+          <a class="btn" href={signInUrl(site)} data-testid="sign-in">
             {site.signInLabel}
-          </a>
-        )
-      }
-      {
-        site?.ctaLabel && (
-          <a
-            class="btn btn--primary btn--sm"
-            href={href(site.ctaUrl)}
-            target={isExternal(site.ctaUrl) ? "_blank" : undefined}
-            rel={isExternal(site.ctaUrl) ? "noopener" : undefined}
-          >
-            {site.ctaLabel}
           </a>
         )
       }
     </div>
 
-    <details class="header__mobile">
-      <summary aria-label="Open menu"><Icon name="menu" size={24} /></summary>
-      <div class="header__sheet">
-        {links.map((l) => <a href={href(l.url)}>{l.label}</a>)}
-        {site?.signInLabel && <a class="btn btn--outline" href={signInUrl(site)}>{site.signInLabel}</a>}
-        {site?.ctaLabel && <a class="btn btn--primary" href={href(site.ctaUrl)}>{site.ctaLabel}</a>}
-      </div>
-    </details>
+    <button class="header__icon header__menu" type="button" popovertarget="menu" aria-label="Open menu">
+      <Icon name="menu" size={24} />
+    </button>
   </div>
 </header>
 
-<script is:inline>
-  document.getElementById("theme-toggle").addEventListener("click", () => {
-    const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+{/* Outside the header: glass inside glass cannot see the page behind it */}
+<nav class="menu glass" id="menu" popover aria-label="Mobile">
+  <div class="menu__links">
+    {links.map((l) => <a href={href(l.url)}>{l.label}</a>)}
+    {site?.signInLabel && <a class="btn" href={signInUrl(site)}>{site.signInLabel}</a>}
+  </div>
+</nav>
+
+<script>
+  document.getElementById("theme-toggle")?.addEventListener("click", () => {
+    const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("fleetpulse-theme", theme);
   });
+  const menu = document.getElementById("menu");
+  menu?.addEventListener("click", () => menu.hidePopover());
 </script>
 
 <style>
+  /* The page dissolves before it goes under the bar, so the glass can stay clear */
+  .header__edge {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 19;
+    height: 128px;
+    background: linear-gradient(var(--color-bg-edge) 60%, transparent);
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* Only with the clear glass: in Firefox and Safari the bar is frosted */
+  :global(.lens) .header__edge {
+    animation: dissolve linear both;
+    animation-timeline: scroll();
+    animation-range: 100px 420px;
+  }
+  @keyframes dissolve {
+    to {
+      opacity: 0.86;
+    }
+  }
   .header {
+    --glass-tint: 30%;
+    border-radius: 20px;
     position: sticky;
-    top: 0;
+    top: 12px;
     z-index: 20;
-    background: color-mix(in srgb, var(--color-surface-card) 92%, transparent);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--color-border-default);
+    width: min(100% - 24px, 1248px);
+    height: 80px;
+    /* The page starts behind the bar, so the glass has something to show */
+    margin: 12px auto -92px;
   }
   .header__inner {
+    padding: 0 12px 0 24px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 24px;
-    height: 84px;
+    height: 100%;
   }
   .header__nav {
     display: flex;
-    gap: 36px;
-    font: 500 15px/24px var(--font-body);
+    gap: 8px;
+    font: 700 19px/24px var(--font-body);
   }
   .header__nav a {
+    padding: 12px 20px;
+    border-radius: var(--radius-button);
     text-decoration: none;
-    color: var(--color-text-secondary);
   }
   .header__nav a:hover {
-    color: var(--color-text-brand);
+    background: var(--color-brand-primary-soft);
   }
   .header__actions {
     display: flex;
     gap: 12px;
   }
-  .header__theme {
+  .header__icon {
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
-    border: 1px solid var(--color-border-default);
-    border-radius: 10px;
+    width: 56px;
+    height: 56px;
+    border: 0;
+    border-radius: var(--radius-button);
     background: none;
     color: var(--color-text-primary);
     cursor: pointer;
   }
-  :global([data-theme="dark"] .header__moon),
-  :global([data-theme="light"] .header__sun) {
+  .header__icon:hover {
+    background: var(--color-brand-primary-soft);
+  }
+  /* Show the icon of the mode you will change to */
+  :global([data-theme="light"] .header__sun),
+  :global([data-theme="dark"] .header__moon) {
     display: none;
   }
-  .header__mobile {
-    display: none;
-    position: relative;
-  }
-  .header__mobile summary {
-    list-style: none;
-    cursor: pointer;
-    padding: 8px;
-  }
-  .header__mobile summary::-webkit-details-marker {
+  .header__menu {
     display: none;
   }
-  .header__sheet {
-    position: absolute;
-    right: 0;
-    top: 48px;
-    width: min(320px, calc(100vw - 32px));
+  .menu {
+    --glass-tint: 92%;
+    border-radius: 20px;
+    position: fixed;
+    inset: 104px 12px auto;
+    width: auto;
+    margin: 0;
+    color: var(--color-text-primary);
+  }
+  .menu__links {
     display: grid;
-    gap: 12px;
+    gap: 4px;
     padding: 20px;
-    background: var(--color-surface-card);
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
+    /* On a phone held sideways the links scroll */
+    max-height: calc(100dvh - 116px);
+    overflow-y: auto;
   }
-  .header__sheet > a:not(.btn) {
+  .menu__links > a:not(.btn) {
+    padding: 12px 8px;
+    font: 700 20px/28px var(--font-body);
     text-decoration: none;
-    font-weight: 500;
-    padding: 6px 0;
   }
-  @media (max-width: 900px) {
+  @media (max-width: 1199px) {
+    .header__nav a {
+      padding: 12px 10px;
+    }
+  }
+  @media (max-width: 1023px) {
     .header__nav,
     .header__actions .btn {
       display: none;
     }
+    .header__inner {
+      gap: 4px;
+    }
     .header__actions {
       margin-left: auto;
     }
-    .header__mobile {
-      display: block;
+    .header__icon {
+      width: 44px;
+      height: 44px;
     }
-    .header__inner {
-      height: 68px;
+    .header__menu {
+      display: grid;
     }
   }
 </style>
