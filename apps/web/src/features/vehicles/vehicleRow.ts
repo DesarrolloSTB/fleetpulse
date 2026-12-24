@@ -6,6 +6,8 @@ export interface VehicleRow {
   id: string;
   plate: string;
   model: string;
+  /** Picks the silhouette on the map and in the list (FTW-236). */
+  type: Vehicle["type"];
   deviceType: string;
   /** Shown with StatusBadge (color, icon and text, NFR-05). */
   status: Status;
@@ -40,6 +42,7 @@ export function toVehicleRow(vehicle: Vehicle): VehicleRow {
     id: vehicle.id ?? "",
     plate: vehicle.plate,
     model: vehicle.model,
+    type: vehicle.type,
     deviceType: vehicle.device.type,
     status: live === null ? "no-data" : live.status && Object.hasOwn(BADGES, live.status) ? BADGES[live.status] : "offline",
     speed: live?.speed == null ? NO_VALUE : `${Math.round(live.speed)} km/h`,

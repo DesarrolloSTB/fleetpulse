@@ -7,6 +7,7 @@ const row: VehicleRow = {
   id: "1",
   plate: "PBA-1234",
   model: "Toyota Hilux",
+  type: "PICKUP",
   deviceType: "GT06",
   status: "online",
   speed: "43 km/h",

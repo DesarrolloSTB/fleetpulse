@@ -14,6 +14,7 @@ const row: VehicleRow = {
   id: "v1",
   plate: "PBA-1234",
   model: "Hino 500",
+  type: "PICKUP",
   deviceType: "GT06",
   status: "online",
   speed: "62 km/h",

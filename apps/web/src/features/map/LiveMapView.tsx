@@ -1,8 +1,9 @@
-import "leaflet/dist/leaflet.css";
-import { useEffect } from "react";
-import { MapContainer, TileLayer, useMap } from "react-leaflet";
+import { useEffect, useRef } from "react";
+import { useMap } from "react-leaflet";
 import { MapLegend, type MapState, type Status } from "@fleetpulse/ui";
 import type { VehicleRow } from "../vehicles/vehicleRow";
+import { BaseMap } from "./BaseMap";
+import { FollowVehicle } from "./FollowVehicle";
 import { VehicleMarker } from "./VehicleMarker";
 
 const QUITO: [number, number] = [-0.18, -78.47];
@@ -21,14 +22,15 @@ export interface LiveMapViewProps {
   onSelect?: (id: string) => void;
 }
 
-/** Moves the map to the selected vehicle only when its coordinates change (FTW-178, FTW-223). */
-function CenterOn({ position }: { position: [number, number] | null }) {
+/** Shows every vehicle once, when the first positions arrive (FTW-236). */
+function FitVehicles({ rows }: { rows: PlacedRow[] }) {
   const map = useMap();
-  const lat = position?.[0];
-  const lng = position?.[1];
+  const done = useRef(false);
   useEffect(() => {
-    if (lat !== undefined && lng !== undefined) map.setView([lat, lng]);
-  }, [map, lat, lng]);
+    if (done.current || rows.length === 0) return;
+    done.current = true;
+    map.fitBounds(rows.map((row) => row.position), { padding: [56, 56], maxZoom: 14, animate: false });
+  }, [map, rows]);
   return null;
 }
 
@@ -39,16 +41,13 @@ export function LiveMapView({ rows, connected, selectedId = null, onSelect = NO_
   return (
     <section className="fp-map" aria-label="Live map">
       <p className={connected ? "fp-map__status fp-map__status--live" : "fp-map__status"} role="status">{connected ? "Live" : "Reconnecting… positions refresh every 15 s"}</p>
-      <MapContainer center={placed[0]?.position ?? QUITO} zoom={12} className="fp-map__canvas">
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <CenterOn position={selected?.position ?? null} />
+      <BaseMap center={QUITO} zoom={12}>
+        <FitVehicles rows={placed} />
         {placed.map((row) => (
-          <VehicleMarker key={row.id} row={row} state={markerState(row.status)} onSelect={onSelect} />
+          <VehicleMarker key={row.id} row={row} state={markerState(row.status)} selected={row === selected} onSelect={onSelect} />
         ))}
-      </MapContainer>
+        {selected && <FollowVehicle key={selected.id} plate={selected.plate} position={selected.position} />}
+      </BaseMap>
       <MapLegend headingLevel="h3" />
     </section>
   );
