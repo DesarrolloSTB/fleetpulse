@@ -6,6 +6,7 @@ export default mergeConfig(
   defineConfig({
     test: {
       environment: "jsdom",
+      setupFiles: "./vitest.setup.ts",
       // lcov is imported by SonarCloud (FTW-131); text keeps the terminal readable.
       coverage: {
         provider: "v8",
