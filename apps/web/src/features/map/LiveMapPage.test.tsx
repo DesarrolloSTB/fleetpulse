@@ -29,6 +29,7 @@ const row = (id: string, plate: string, status: VehicleRow["status"]): VehicleRo
   id,
   plate,
   model: "Toyota Hilux",
+  type: "PICKUP",
   deviceType: "GT06",
   status,
   speed: "43 km/h",
