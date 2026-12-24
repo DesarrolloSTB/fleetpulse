@@ -149,8 +149,9 @@ variable "db_multi_az" {
 }
 
 variable "db_backup_retention_days" {
-  type    = number
-  default = 1
+  description = "Days RDS keeps automated backups (free up to the size of the database)."
+  type        = number
+  default     = 7
 }
 
 variable "deletion_protection" {

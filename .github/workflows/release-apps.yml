@@ -60,7 +60,7 @@ jobs:
 
           if [ "${{ github.ref }}" = "refs/heads/main" ]; then
             env_name="prod"
-            origin="${VAR_ORIGIN_PROD:-https://fleetpulse.systems}"
+            origin="${VAR_ORIGIN_PROD:-https://grupo1prod.programacionwebuce.net}"
             version="$base_version"
             tag="fleet-v${version}"
             product_name="FleetPulse Fleet"

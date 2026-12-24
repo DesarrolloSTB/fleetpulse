@@ -41,20 +41,20 @@ public class JdbcShareLinkAdapterTests {
         jdbc.sql("CREATE TABLE trip (id UUID, vehicle_id UUID, status VARCHAR, arrived_at TIMESTAMP WITH TIME ZONE, planned_geometry VARCHAR)").update();
         jdbc.sql("""
                 CREATE TABLE share_link (id UUID, token VARCHAR, kind VARCHAR, trip_id UUID, vehicle_id UUID,
-                                         expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN)
+                                         created_by UUID, expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN)
                 """).update();
 
         UUID trip = UUID.randomUUID();
         OffsetDateTime expires = OffsetDateTime.ofInstant(EXPIRES, ZoneOffset.UTC);
         jdbc.sql("INSERT INTO vehicle (id, account_id, plate) VALUES (?, 1, 'T-100')").param(VEHICLE).update();
         jdbc.sql("INSERT INTO trip (id, vehicle_id, status) VALUES (?, ?, 'ENDED')").params(trip, VEHICLE).update();
-        jdbc.sql("INSERT INTO share_link VALUES (?, 'vehicle-link', 'VEHICLE', NULL, ?, ?, FALSE)")
+        jdbc.sql("INSERT INTO share_link VALUES (?, 'vehicle-link', 'VEHICLE', NULL, ?, NULL, ?, FALSE)")
                 .params(UUID.randomUUID(), VEHICLE, expires).update();
-        jdbc.sql("INSERT INTO share_link VALUES (?, 'trip-link', 'TRIP', ?, NULL, ?, TRUE)")
+        jdbc.sql("INSERT INTO share_link VALUES (?, 'trip-link', 'TRIP', ?, NULL, NULL, ?, TRUE)")
                 .params(UUID.randomUUID(), trip, expires).update();
-        jdbc.sql("INSERT INTO share_link VALUES (?, 'ended-trip-link', 'TRIP', ?, NULL, ?, FALSE)")
+        jdbc.sql("INSERT INTO share_link VALUES (?, 'ended-trip-link', 'TRIP', ?, NULL, NULL, ?, FALSE)")
                 .params(UUID.randomUUID(), trip, expires).update();
-        jdbc.sql("INSERT INTO share_link VALUES (?, 'expired-link', 'VEHICLE', NULL, ?, ?, FALSE)")
+        jdbc.sql("INSERT INTO share_link VALUES (?, 'expired-link', 'VEHICLE', NULL, ?, NULL, ?, FALSE)")
                 .params(UUID.randomUUID(), VEHICLE, expires.minusHours(1)).update();
     }
 
@@ -84,7 +84,7 @@ public class JdbcShareLinkAdapterTests {
     void savesListsActiveAndRevokesVehicleLinks() {
         Instant now = EXPIRES.minusSeconds(60);
         Instant future = EXPIRES.plusSeconds(3600);
-        var saved = adapter.save(VEHICLE, "new-token", future);
+        var saved = adapter.save(VEHICLE, "new-token", future, null);
 
         assertThat(saved.token()).isEqualTo("new-token");
         assertThat(saved.kind()).isEqualTo("VEHICLE");

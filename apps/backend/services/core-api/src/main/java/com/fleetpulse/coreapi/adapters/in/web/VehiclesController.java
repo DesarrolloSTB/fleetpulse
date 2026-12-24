@@ -9,10 +9,13 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLinkInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.SosAttendInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.SosInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleDailyStats;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
 import com.fleetpulse.coreapi.application.usecase.AttendSosUseCase;
 import com.fleetpulse.coreapi.application.usecase.GetVehicleHistoryUseCase;
 import com.fleetpulse.coreapi.application.usecase.GetVehicleHistoryUseCase.HistoryRejected;
+import com.fleetpulse.coreapi.application.usecase.GetVehicleStatsUseCase;
+import com.fleetpulse.coreapi.application.usecase.GetVehicleStatsUseCase.StatsRejected;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleUpdateInput;
 import com.fleetpulse.coreapi.application.usecase.LinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
@@ -26,8 +29,10 @@ import com.fleetpulse.coreapi.application.usecase.UpdateVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected;
 import com.fleetpulse.coreapi.domain.tracking.VehicleShareLink;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleWithLiveState;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.security.Principal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -57,6 +62,7 @@ class VehiclesController implements VehiclesApi {
     private final LinkVehiclePhoneUseCase phones;
     private final UnlinkVehiclePhoneUseCase phoneUnlinks;
     private final GetVehicleHistoryUseCase history;
+    private final GetVehicleStatsUseCase stats;
     private final SendSosUseCase sendSos;
     private final AttendSosUseCase attendSos;
 
@@ -68,6 +74,7 @@ class VehiclesController implements VehiclesApi {
             LinkVehiclePhoneUseCase phones,
             UnlinkVehiclePhoneUseCase phoneUnlinks,
             GetVehicleHistoryUseCase history,
+            GetVehicleStatsUseCase stats,
             SendSosUseCase sendSos,
             AttendSosUseCase attendSos) {
         this.listVisibleVehicles = listVisibleVehicles;
@@ -77,6 +84,7 @@ class VehiclesController implements VehiclesApi {
         this.phones = phones;
         this.phoneUnlinks = phoneUnlinks;
         this.history = history;
+        this.stats = stats;
         this.sendSos = sendSos;
         this.attendSos = attendSos;
     }
@@ -89,16 +97,43 @@ class VehiclesController implements VehiclesApi {
                 p.recordedAt().atOffset(ZoneOffset.UTC)).speed(p.speed()).heading(p.heading())).toList());
     }
 
+    @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER')")
+    public ResponseEntity<List<VehicleDailyStats>> getVehicleStats(UUID vehicleId, LocalDate from, LocalDate to) {
+        var daily = stats.execute(CurrentUser.subject(), vehicleId, from, to);
+        return ResponseEntity.ok(daily.stream().map(d -> new VehicleDailyStats(
+                d.date(),
+                BigDecimal.valueOf(d.distanceKm()),
+                BigDecimal.valueOf(d.movingMinutes()),
+                BigDecimal.valueOf(d.maxSpeedKmh()),
+                d.alertCount())).toList());
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ErrorResponse> statsRejected(StatsRejected error) {
+        String code = error.reason.name();
+        return switch (error.reason) {
+            case INVALID_STATS_RANGE -> invalidStatsRange();
+            case VEHICLE_NOT_FOUND -> vehicleNotFound();
+            case NO_ACCOUNT, STATS_FORBIDDEN -> ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(new ErrorResponse(code, "You cannot read these stats"));
+        };
+    }
+
     @ExceptionHandler
     ResponseEntity<ErrorResponse> missingBound(MissingServletRequestParameterException error) throws Exception {
         if (!List.of("from", "to").contains(error.getParameterName())) throw error;
-        return invalidRange();
+        return "LocalDate".equals(error.getParameterType()) ? invalidStatsRange() : invalidRange();
     }
 
     @ExceptionHandler
     ResponseEntity<ErrorResponse> malformedBound(MethodArgumentTypeMismatchException error) {
         if (!List.of("from", "to").contains(error.getName())) throw error;
-        return invalidRange();
+        return error.getRequiredType() == LocalDate.class ? invalidStatsRange() : invalidRange();
+    }
+
+    private ResponseEntity<ErrorResponse> invalidStatsRange() {
+        return ResponseEntity.badRequest().body(new ErrorResponse("INVALID_STATS_RANGE", "Invalid stats range"));
     }
 
     private ResponseEntity<ErrorResponse> invalidRange() {

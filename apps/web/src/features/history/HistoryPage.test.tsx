@@ -12,8 +12,9 @@ vi.mock("../../services/historyService");
 const map = vi.hoisted(() => ({ fitBounds: vi.fn() }));
 vi.mock("react-leaflet", () => {
   const layer = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
-  return { MapContainer: layer, CircleMarker: layer, Tooltip: layer, Polyline: layer, TileLayer: layer, useMap: () => map };
+  return { CircleMarker: layer, Tooltip: layer, Polyline: layer, useMap: () => map };
 });
+vi.mock("../map/BaseMap", () => ({ BaseMap: ({ children }: { children?: ReactNode }) => <div>{children}</div> }));
 const vehicle = { id: "v", plate: "ABC", model: "Van", type: "TRUCK", device: { type: "GT06" } } as const;
 const points = [
   { recordedAt: "2026-12-01T05:00:00Z", lat: 1, lon: 2 },

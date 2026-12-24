@@ -56,9 +56,13 @@ class MongoVehicleHistoryAdapterTests {
                     .get("queryPlanner", Document.class).get("winningPlan", Document.class).toJson();
             assertThat(plan).contains("IXSCAN").doesNotContain("COLLSCAN");
             var dense = new ArrayList<Document>();
-            for (int i = 10; i < 10012; i++) dense.add(point(account, vehicle, i));
+            for (int i = 10; i < 10050; i++) dense.add(point(account, vehicle, i));
             rows.insertMany(dense);
             assertThat(adapter.read(account, vehicle, from.plusMillis(10), now, now, 10001)).hasSize(10001);
+
+            var streamed = new java.util.concurrent.atomic.AtomicInteger();
+            adapter.stream(account, vehicle, from.plusMillis(10), now, now, ignored -> streamed.incrementAndGet());
+            assertThat(streamed.get()).isEqualTo(10040);
         }
     }
 

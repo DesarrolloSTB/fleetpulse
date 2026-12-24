@@ -1,17 +1,21 @@
 import type { ShareLink, ShareLinkInput } from "../model/vehicle";
-import { apiDelete, apiGet, apiPost } from "./apiClient";
+import { apiDelete, apiGet, apiPost, publicUrl } from "./apiClient";
 
 // Vehicle share links of FTW-179, used by the share dialog of FTW-181.
 // Only the account admin manages every vehicle; a driver or owner needs canShareLinks.
 
+// Whoever scans the QR code needs the full address.
+const withFullUrl = (link: ShareLink): ShareLink => ({ ...link, url: publicUrl(link.url) });
+
 /** GET /api/v1/vehicles/{vehicleId}/share-links: the active links (not revoked, not expired). */
-export function fetchShareLinks(accessToken: string, vehicleId: string): Promise<ShareLink[]> {
-  return apiGet<ShareLink[]>(`/v1/vehicles/${vehicleId}/share-links`, accessToken);
+export async function fetchShareLinks(accessToken: string, vehicleId: string): Promise<ShareLink[]> {
+  const links = await apiGet<ShareLink[]>(`/v1/vehicles/${vehicleId}/share-links`, accessToken);
+  return links.map(withFullUrl);
 }
 
 /** POST /api/v1/vehicles/{vehicleId}/share-links: a new link with the chosen expiry. */
-export function createShareLink(accessToken: string, vehicleId: string, input: ShareLinkInput): Promise<ShareLink> {
-  return apiPost<ShareLink>(`/v1/vehicles/${vehicleId}/share-links`, accessToken, input);
+export async function createShareLink(accessToken: string, vehicleId: string, input: ShareLinkInput): Promise<ShareLink> {
+  return withFullUrl(await apiPost<ShareLink>(`/v1/vehicles/${vehicleId}/share-links`, accessToken, input));
 }
 
 /** DELETE /api/v1/vehicles/{vehicleId}/share-links/{linkId}: revokes the link. */

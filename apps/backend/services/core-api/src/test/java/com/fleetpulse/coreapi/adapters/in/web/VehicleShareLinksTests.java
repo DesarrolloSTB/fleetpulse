@@ -71,7 +71,7 @@ class VehicleShareLinksTests {
         jdbc.sql("CREATE TABLE trip (id UUID, vehicle_id UUID, status VARCHAR, arrived_at TIMESTAMP WITH TIME ZONE, planned_geometry VARCHAR)").update();
         jdbc.sql("""
                 CREATE TABLE share_link (id UUID, token VARCHAR, kind VARCHAR, trip_id UUID, vehicle_id UUID,
-                                         expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN)
+                                         created_by UUID, expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN)
                 """).update();
 
         jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE', 25, 0)").param(ACCOUNT_A).update();

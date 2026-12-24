@@ -63,6 +63,7 @@ class ManageVehicleShareLinksUseCaseTest {
         var allowed = useCase(profile("DRIVER", AccountStatus.ACTIVE, true), true);
         VehicleShareLink created = allowed.create("driver-sub", VEHICLE_ID, EXPIRES);
         assertThat(created.vehicleId()).isEqualTo(VEHICLE_ID);
+        assertThat(shareLinks.lastCreatedBy).isNotNull();
 
         var forbidden = useCase(profile("DRIVER", AccountStatus.ACTIVE, false), true);
         assertThatThrownBy(() -> forbidden.create("driver-sub", VEHICLE_ID, EXPIRES))
@@ -120,6 +121,7 @@ class ManageVehicleShareLinksUseCaseTest {
     private static final class FakeShareLinks implements ShareLinkPort {
         final List<VehicleShareLink> saved = new ArrayList<>();
         final List<UUID> revokedIds = new ArrayList<>();
+        UUID lastCreatedBy;
 
         @Override
         public Optional<ShareLink> findByToken(String token) {
@@ -127,7 +129,8 @@ class ManageVehicleShareLinksUseCaseTest {
         }
 
         @Override
-        public VehicleShareLink save(UUID vehicleId, String token, Instant expiresAt) {
+        public VehicleShareLink save(UUID vehicleId, String token, Instant expiresAt, UUID createdBy) {
+            this.lastCreatedBy = createdBy;
             VehicleShareLink link = new VehicleShareLink(UUID.randomUUID(), token, "VEHICLE", vehicleId, expiresAt, false);
             saved.add(link);
             return link;

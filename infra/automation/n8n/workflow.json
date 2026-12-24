@@ -41,7 +41,7 @@
     {
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const input = $input.first().json;\nconst signature = String(input.headers?.['x-fleetpulse-signature'] ?? '');\nconst digest = String(input.hmac ?? '');\nconst valid = /^[0-9a-f]{64}$/.test(digest)\n  && /^sha256=[0-9a-f]{64}$/.test(signature)\n  && signature === `sha256=${digest}`;\nconst event = input.body && typeof input.body === 'object' ? input.body : {};\nconst type = JSON.stringify(event.type ?? null);\nconst occurredAt = JSON.stringify(event.occurredAt ?? null);\nreturn [{ json: {\n  valid,\n  subject: `FleetPulse event ${type} at ${occurredAt}`,\n  text: `Type: ${type}\\nTime: ${occurredAt}`\n} }];"
+        "jsCode": "const input = $input.first().json;\nconst signature = String(input.headers?.['x-fleetpulse-signature'] ?? '');\nconst digest = String(input.hmac ?? '');\nconst valid = /^[0-9a-f]{64}$/.test(digest)\n  && /^sha256=[0-9a-f]{64}$/.test(signature)\n  && signature === `sha256=${digest}`;\nconst event = input.body && typeof input.body === 'object' ? input.body : {};\nconst type = JSON.stringify(event.type ?? null);\nconst occurredAt = JSON.stringify(event.occurredAt ?? null);\nlet subject = `FleetPulse event ${type} at ${occurredAt}`;\nlet text = `Type: ${type}\\nTime: ${occurredAt}`;\nconst data = event.data && typeof event.data === 'object' ? event.data : {};\nconst toEmail = (Array.isArray(data.recipients) ? data.recipients : [])\n  .filter((email) => /^[^\\s@,]+@[^\\s@,]+\\.[^\\s@,]+$/.test(email)).join(', ');\nif (event.type === 'SosEscalated') {\n  const plate = String(data.plate ?? '');\n  const raisedAt = new Date(data.raisedAt ?? event.occurredAt)\n    .toLocaleString('en-GB', { timeZone: 'America/Guayaquil' });\n  const position = data.position && typeof data.position === 'object' ? data.position : null;\n  const hasPosition = Number.isFinite(position?.lat) && Number.isFinite(position?.lon);\n  const location = hasPosition\n    ? `https://www.google.com/maps?q=${position.lat},${position.lon}`\n    : 'Position not available';\n  subject = `SOS not attended: ${plate}`;\n  text = `Plate: ${plate}\\nTime: ${raisedAt}\\n${location}`;\n} else if (event.type === 'DailyReportReady') {\n  subject = String(data.subject);\n  text = String(data.text);\n}\nreturn [{ json: { valid, subject, text, toEmail } }];"
       },
       "id": "f7a16666-0003-4000-8000-000000000003",
       "name": "Check signature and format email",
@@ -83,11 +83,11 @@
     {
       "parameters": {
         "fromEmail": "ALERT_EMAIL_FROM",
-        "toEmail": "ALERT_EMAIL_TO",
+        "toEmail": "={{ $json.toEmail || 'ALERT_EMAIL_TO' }}",
         "subject": "={{ $json.subject }}",
         "emailFormat": "text",
         "text": "={{ $json.text }}",
-        "options": {}
+        "options": { "appendAttribution": false }
       },
       "id": "f7a16666-0006-4000-8000-000000000006",
       "name": "Send plain-text email",
