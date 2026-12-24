@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { GlassPicker } from "./GlassPicker";
 import { GlassSlider } from "./GlassSlider";
@@ -49,6 +49,28 @@ it("shows the drop only while the finger is on the track", () => {
   expect(track.className).toContain("fp-drag--press");
   pointer(track, "cancel");
   expect(track.className).not.toContain("fp-drag--press");
+});
+
+it("keeps the size of the drop in a browser without movementX, as the iPhone (FTW-263)", () => {
+  render(<GlassPicker label="Speed" options={options} value={1} onChange={vi.fn()} />);
+  const track = screen.getByRole("group", { name: "Speed" });
+  track.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 300 }) as DOMRect;
+  track.setPointerCapture = vi.fn();
+  pointer(track, "down", 50);
+  pointer(track, "move", 150);
+  expect(Number(track.style.getPropertyValue("--stretch"))).toBeCloseTo(0.08);
+});
+
+it("waits where the finger let it go until the new option is active (FTW-263)", () => {
+  vi.useFakeTimers();
+  render(<GlassPicker label="Speed" options={options} value={1} onChange={vi.fn()} />);
+  const track = screen.getByRole("group", { name: "Speed" });
+  drag(track, 250, 250);
+  expect(track.style.getPropertyValue("--at")).toBe("2");
+  // Nobody changed the option: the drop goes back.
+  act(() => { vi.runAllTimers(); });
+  expect(track.style.getPropertyValue("--at")).toBe("0");
+  vi.useRealTimers();
 });
 
 it("follows the height in a vertical track", () => {

@@ -25,6 +25,7 @@
   transition:
     translate 0.45s cubic-bezier(0.3, 1.3, 0.5, 1),
     scale 0.4s cubic-bezier(0.3, 1.5, 0.5, 1),
+    transform 0.25s ease-out,
     opacity 0.3s 0.15s,
     visibility 0s 0.45s;
   pointer-events: none;
@@ -62,7 +63,8 @@
 
 .fp-drag--press > .fp-drag__drop {
   opacity: 1;
-  scale: calc(var(--grow-x) + var(--stretch) * var(--give)) calc(var(--grow-y) - var(--stretch) / 2);
+  scale: var(--grow-x) var(--grow-y);
+  transform: scale(calc(1 + var(--stretch) * var(--give)), calc(1 - var(--stretch) / 2));
   transition-delay: 0s;
   visibility: visible;
 }
@@ -73,11 +75,12 @@
 }
 
 .fp-drag--vertical.fp-drag--press > .fp-drag__drop {
-  scale: calc(var(--grow-x) - var(--stretch) / 4) calc(var(--grow-y) + var(--stretch));
+  transform: scale(calc(1 - var(--stretch) / 4), calc(1 + var(--stretch)));
 }
 
 .fp-drag--move > .fp-drag__drop {
-  transition-duration: 0.12s, 0.25s, 0.2s, 0s;
+  /* No transition for the place and the stretch: each move of the finger started it again, so the drop was late. */
+  transition-duration: 0s, 0.25s, 0s, 0.2s, 0s;
   transition-timing-function: ease-out;
 }
 
