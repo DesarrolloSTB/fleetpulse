@@ -8,24 +8,31 @@
 .fp-glass {
   --fp-glass-tint: 45%;
   --fp-glass-blur: 1.5px;
-  background: var(--color-surface-card);
+  /* The reflection is part of the background, so it stays still when the content of a panel scrolls. */
+  background: var(--fp-lens-light, none) 0 0 / 100% 100% no-repeat var(--color-surface-card);
   border: 0;
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.22);
   color: var(--color-text-primary);
 }
 
-.fp-glass::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--fp-lens-light, none) 0 0 / 100% 100%;
-  pointer-events: none;
+/* A button of glass swells under the finger. */
+button.fp-glass {
+  transition: scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+button.fp-glass:active {
+  scale: 1.12;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.fp-glass {
+    transition: none;
+  }
 }
 
 @media not (prefers-reduced-transparency: reduce) {
   .fp-glass {
-    background: color-mix(in srgb, var(--fp-glass-color, var(--color-surface-card)) var(--fp-glass-tint), transparent);
+    background-color: color-mix(in srgb, var(--fp-glass-color, var(--color-surface-card)) var(--fp-glass-tint), transparent);
     -webkit-backdrop-filter: blur(16px) saturate(150%);
     backdrop-filter: var(--fp-lens, blur(14px)) blur(var(--fp-glass-blur)) saturate(150%);
   }
