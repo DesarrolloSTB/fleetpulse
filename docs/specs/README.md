@@ -80,6 +80,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-257.md`](FTW-257.md) | Emails of the SOS and the alerts for the admins and the vehicle owner |
 | [`FTW-259.md`](FTW-259.md) | The phone GPS plugin compiles for the Windows app |
 | [`FTW-263.md`](FTW-263.md) | Liquid glass and the drop of the bar on the iPhone |
+| [`FTW-203.md`](FTW-203.md) | Archive a vehicle instead of deleting it |
 
 ## How to use it
 
