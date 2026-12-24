@@ -47,9 +47,10 @@ public class JdbcAlertAdapter implements AlertPort {
                 SELECT v.id, v.account_id, v.type, v.watch, v.watch_armed, v.speed_limit,
                        ARRAY(SELECT a.type FROM alert a
                              WHERE a.vehicle_id = v.id AND a.closed_at IS NULL) AS open_types,
-                       t.planned_geometry
+                       r.planned_geometry
                 FROM vehicle v
                 LEFT JOIN trip t ON t.vehicle_id = v.id AND t.status = 'ACTIVE'
+                LEFT JOIN trip_route r ON r.trip_id = t.id AND r.status = 'ACTIVE'
                 """).query((rs, row) -> toMonitored(rs)).list();
     }
 
