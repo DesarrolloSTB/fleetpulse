@@ -48,20 +48,24 @@ body {
 
 .fp-brand {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 0 20px 8px;
+  padding: 6px 0 22px 10px;
+}
+
+/* A plate has the font of the titles (FTW-244). */
+.fp-vehicle-card strong,
+.fp-vehicle-panel__title,
+.fp-mycard__plate,
+.fp-alerts__heading strong {
   font-family: var(--font-display);
-  font-size: 1.1875rem;
-  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 /* Light mode: blue tile. Dark mode: dark tile with light lanes, like the icons of the phone (FTW-239). */
 .fp-logo {
   --logo-tile: #2f66e0;
   --logo-lanes: #fff;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
 }
 
@@ -195,6 +199,11 @@ body {
   padding: 12px 12px 12px 24px;
 }
 
+/* The side menu of a computer already has the name. */
+.fp-topbar > .fp-logo {
+  display: none;
+}
+
 .fp-topbar__title {
   margin: 0;
   white-space: nowrap;
@@ -225,6 +234,7 @@ body {
 }
 
 .fp-counter strong {
+  margin-right: 2px;
   font-family: var(--font-display);
   font-size: 1rem;
   color: var(--color-text-primary);
@@ -370,7 +380,7 @@ body {
 
 .fp-livemap__heading h2 {
   margin: 0;
-  font-size: 0.875rem;
+  font: 700 1rem/1.5rem var(--font-display);
 }
 
 /* "All statuses ▾" of Figma screen 4: a plain select styled as a link. */
@@ -479,7 +489,6 @@ body {
 
 .fp-vehicle-panel__title {
   margin: 0;
-  font-family: var(--font-display);
   font-size: 1.125rem;
 }
 
@@ -617,7 +626,9 @@ body {
 
 .fp-splash {
   display: grid;
-  place-items: center;
+  align-content: center;
+  justify-items: center;
+  gap: 18px;
   height: 100vh;
   margin: 0;
   color: var(--color-text-muted);
@@ -957,7 +968,12 @@ body {
   }
 
   .fp-topbar {
-    padding: 8px 10px 8px 18px;
+    padding: 8px 10px 8px 14px;
+  }
+
+  .fp-topbar > .fp-logo {
+    display: block;
+    margin-right: -4px;
   }
 
   .fp-counter {
@@ -1321,7 +1337,8 @@ body {
 
 .fp-mycard__plate {
   margin: 0;
-  font: 700 1.25rem/1.5rem var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.5rem;
 }
 
 .fp-mycard__model,
@@ -1452,6 +1469,28 @@ body {
   flex: 1;
   flex-direction: column;
   padding: 16px 20px 24px;
+}
+
+/* The logo of the driver app, over every screen. */
+.fp-phone > .fp-logo {
+  position: absolute;
+  top: calc(16px + env(safe-area-inset-top));
+  left: 16px;
+  z-index: 1000;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+}
+
+.fp-phone .leaflet-top {
+  top: calc(54px + env(safe-area-inset-top));
+}
+
+/* In line with the logo. */
+.fp-phone .fp-phone-title {
+  padding-left: 48px;
+  line-height: 36px;
 }
 
 .fp-phone__theme {
@@ -1641,6 +1680,13 @@ body {
     min-width: 0;
     padding: 4px 0;
     text-align: center;
+  }
+}
+
+/* The title and the button of the page need the space of the logo. */
+@media (max-width: 359px) {
+  .fp-topbar:has(.fp-button) > .fp-logo {
+    display: none;
   }
 }
 
