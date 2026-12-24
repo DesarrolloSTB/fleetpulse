@@ -70,6 +70,12 @@ const detour = "M802 666L876 617Q888 609 894 622L896 624Q902 637 900 651L898 664
   </p>
 </div>
 
+<script>
+  // The trucks stop while nobody sees them: they took time from every frame of the scroll
+  const map = document.querySelector(".visual");
+  if (map) new IntersectionObserver(([entry]) => map.classList.toggle("paused", !entry?.isIntersecting)).observe(map);
+</script>
+
 <style>
   .visual {
     position: absolute;
@@ -257,6 +263,9 @@ const detour = "M802 666L876 617Q888 609 894 622L896 624Q902 637 900 651L898 664
     .card-map--alert {
       animation: appear 0.5s 1.2s ease-out backwards;
     }
+  }
+  .paused * {
+    animation-play-state: paused !important;
   }
   @keyframes drive {
     0% {
