@@ -154,6 +154,18 @@ class PaymentWebhookTests {
         assertThat(jdbc.sql("SELECT status FROM payment WHERE gateway_id = 'evt_fail_1'")
                 .query(String.class).single()).isEqualTo("FAILED");
 
+        // Stripe tries the charge again: the admin gets one warning, not one for each try.
+        String again = invoicePayload("evt_fail_2", "invoice.payment_failed", CREATED + 1800);
+        mvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content(again)
+                        .header("Stripe-Signature", sign(again)))
+                .andExpect(status().isNoContent());
+        assertThat(jdbc.sql("""
+                SELECT concat_ws(' ', type, data->>'name', data->>'account', data->'recipients'->>0,
+                    CAST(data->>'graceUntil' AS timestamptz) = (SELECT grace_until FROM account WHERE id = account_id))
+                FROM outbox_event WHERE account_id = ?
+                """).param(accountId).query(String.class).list())
+                .containsExactly("MonthlyPaymentFailed Ana Andina ana@acme.test t");
+
         String paid = invoicePayload("evt_paid_1", "invoice.paid", CREATED + 3600);
         mvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content(paid)
                         .header("Stripe-Signature", sign(paid)))

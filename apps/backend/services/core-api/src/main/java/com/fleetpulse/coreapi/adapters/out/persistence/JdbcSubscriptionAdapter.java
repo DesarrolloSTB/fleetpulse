@@ -170,6 +170,9 @@ public class JdbcSubscriptionAdapter implements SubscriptionPort {
             if (checkout && devices > 0) {
                 notices.orderInstallation(accountId, devices);
             }
+            if (updated.status() == AccountStatus.GRACE && latest.status() != AccountStatus.GRACE) {
+                notices.warnFailedPayment(accountId);
+            }
         }
         return true;
     }

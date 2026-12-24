@@ -20,4 +20,15 @@ record PaymentNotices(JdbcClient jdbc) {
                 WHERE a.id = :accountId
                 """).param("devices", devices).param("accountId", accountId).update();
     }
+
+    /** The main admin has until the end of the grace period to pay (FTW-84). */
+    void warnFailedPayment(UUID accountId) {
+        jdbc.sql("""
+                INSERT INTO outbox_event (type, account_id, data)
+                SELECT 'MonthlyPaymentFailed', a.id, jsonb_build_object('account', a.name, 'name', p.name,
+                    'graceUntil', a.grace_until, 'recipients', jsonb_build_array(p.email))
+                FROM account a JOIN user_profile p ON p.account_id = a.id AND p.is_main_admin
+                WHERE a.id = :accountId
+                """).param("accountId", accountId).update();
+    }
 }
