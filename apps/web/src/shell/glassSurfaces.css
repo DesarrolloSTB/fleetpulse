@@ -72,6 +72,27 @@
   top: calc(var(--under-bar) - 10px);
 }
 
+/* Button on the edge of the map that hides the list (FTW-248). */
+.fp-livemap__toggle.fp-glass {
+  --fp-glass-tint: 66%;
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 60px;
+  padding: 0;
+  border-radius: 14px;
+  translate: 0 -50%;
+  cursor: pointer;
+}
+
+.fp-livemap__list + .fp-livemap__toggle {
+  left: 368px;
+}
+
 /* On a computer the vehicle panel floats over the map. */
 @media (min-width: 1024px) {
   .fp-livemap__list {
@@ -97,7 +118,7 @@
 
 /* There is no space for the list, the map and the panel: the list comes back when the panel closes. */
 @media (min-width: 1024px) and (max-width: 1279px) {
-  .fp-livemap:has(.fp-vehicle-panel) .fp-livemap__list {
+  .fp-livemap:has(.fp-vehicle-panel) :is(.fp-livemap__list, .fp-livemap__toggle) {
     display: none;
   }
 }

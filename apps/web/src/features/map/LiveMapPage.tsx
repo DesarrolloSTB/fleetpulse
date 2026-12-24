@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { liquidGlass } from "@fleetpulse/ui";
+import chevronIcon from "../../assets/chevron.svg";
 import type { Role } from "../../model/user";
 import { VehicleListView } from "../vehicles/VehicleListView";
 import type { VehicleListState } from "../vehicles/useVehicleList";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import type { Navigate } from "../../shell/menu";
+import { useCollapsed } from "../../shell/useCollapsed";
 import { usePhone } from "../../shell/usePhone";
 import { LiveMapView } from "./LiveMapView";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
@@ -49,6 +52,8 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, canUs
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<SignalFilter>("all");
   const phone = usePhone();
+  const [collapsed, toggle] = useCollapsed("vehicles");
+  const showList = phone || !collapsed;
 
   // Escape closes the panel wherever the focus is.
   useEffect(() => {
@@ -72,32 +77,51 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, canUs
 
   return (
     <div className="fp-livemap">
-      <aside className="fp-livemap__list" aria-label="Vehicle list">
-        <div className="fp-livemap__heading">
-          <h2>Vehicles</h2>
-          <select
-            className="fp-livemap__filter"
-            aria-label="Signal filter"
-            value={filter}
-            onChange={(event) => setFilter(event.target.value as SignalFilter)}
-          >
-            {FILTERS.map(({ id, label }) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <VehicleListView
-          variant="cards"
-          state={state}
-          rows={visible}
-          onRetry={onRetry}
-          onSignIn={onSignIn}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-        />
-      </aside>
+      {showList && (
+        <aside className="fp-livemap__list" aria-label="Vehicle list">
+          <div className="fp-livemap__heading">
+            <h2>Vehicles</h2>
+            <select
+              className="fp-livemap__filter"
+              aria-label="Signal filter"
+              value={filter}
+              onChange={(event) => setFilter(event.target.value as SignalFilter)}
+            >
+              {FILTERS.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <VehicleListView
+            variant="cards"
+            state={state}
+            rows={visible}
+            onRetry={onRetry}
+            onSignIn={onSignIn}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+          />
+        </aside>
+      )}
+      {!phone && (
+        <button
+          type="button"
+          className="fp-livemap__toggle fp-glass"
+          ref={liquidGlass}
+          aria-label="Vehicle list"
+          aria-expanded={showList}
+          title={showList ? "Hide the list" : "Show the list"}
+          onClick={() => {
+            // A filter that nobody sees would hide vehicles of the map.
+            setFilter("all");
+            toggle();
+          }}
+        >
+          <span className="fp-icon fp-icon--chevron" style={{ maskImage: `url("${chevronIcon}")` }} aria-hidden="true" />
+        </button>
+      )}
       <LiveMapView rows={visible} connected={connected} selectedId={selectedId} onSelect={setSelectedId} covered={phone ? 0 : PANEL_WIDTH} />
       {selected !== null && (
         <VehicleDetailPanel
