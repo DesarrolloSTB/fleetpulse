@@ -1304,9 +1304,8 @@ body {
 }
 
 .fp-myvehicle .fp-map {
-  flex: none;
-  /* With the phone on its side the SOS button stays above the bottom bar. */
-  height: min(300px, calc(100dvh - 120px));
+  /* Takes the free height. With the phone on its side the SOS button stays above the bottom bar. */
+  flex: 1 0 min(300px, calc(100dvh - 120px));
 }
 
 /* The SOS button is over the map, and the map control leaves its corner free (FTW-247). */
@@ -1318,7 +1317,6 @@ body {
 .fp-myvehicle__side {
   position: relative;
   display: flex;
-  flex: 1;
   flex-direction: column;
 }
 

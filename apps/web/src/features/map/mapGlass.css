@@ -69,9 +69,9 @@
 
 /* In the driver app the theme button is in that corner. */
 .fp-phone .fp-map__status {
-  top: 18px;
-  right: 68px;
-  max-width: calc(100% - 160px);
+  top: calc(64px + env(safe-area-inset-top));
+  right: 16px;
+  max-width: calc(100% - 80px);
 }
 
 /* The Android WebView repaints the whole map on every frame when a floating surface bends it (FTW-223).
