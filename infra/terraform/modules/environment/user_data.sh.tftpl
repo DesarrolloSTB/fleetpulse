@@ -78,23 +78,23 @@ POSTGRES_DB=$(env_value POSTGRES_DB)
 DB_HOST=$(env_value DB_HOST)
 run_sql() {
   docker run --rm -i -e PGPASSWORD="$POSTGRES_PASSWORD" postgres:16-alpine \
-    psql -h "$DB_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 "$@"
+    psql -h "$DB_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1
 }
 # Runs again when infra/db/postgres changes. schema.sql does not change existing tables, so a
 # database with data gets the upgrades first, in name order (FTW-191).
 DB_VERSION=$(git rev-parse HEAD:infra/db/postgres)
 if [ "$(cat /opt/fleetpulse/.db-ready 2>/dev/null)" != "$DB_VERSION" ]; then
-  # keycloak: login. fleetpulse_cms: Strapi content (FTW-58). n8n: its flows (FTW-66).
-  for NAME in keycloak fleetpulse_cms n8n; do
-    echo "SELECT 'CREATE DATABASE $NAME' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '$NAME')\gexec" | run_sql
-  done
-  HAS_DATA=$(run_sql -Atc "SELECT to_regclass('public.account') IS NOT NULL")
-  if [ "$HAS_DATA" = "t" ]; then
-    for FILE in infra/db/postgres/upgrade-*.sql; do
-      run_sql < "$FILE"
+  {
+    echo 'SELECT pg_advisory_lock(104);'
+    for NAME in keycloak fleetpulse_cms n8n; do
+      echo "SELECT 'CREATE DATABASE $NAME' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '$NAME')\gexec"
     done
-  fi
-  run_sql < infra/db/postgres/schema.sql
+    echo "SELECT to_regclass('public.account') IS NOT NULL AS has_data\gset"
+    echo '\if :has_data'
+    cat infra/db/postgres/upgrade-*.sql
+    echo '\endif'
+    cat infra/db/postgres/schema.sql
+  } | run_sql
   echo "$DB_VERSION" > /opt/fleetpulse/.db-ready
 fi
 

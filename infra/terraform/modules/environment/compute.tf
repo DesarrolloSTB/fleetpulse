@@ -43,11 +43,8 @@ resource "aws_lb_target_group" "this" {
   vpc_id               = var.vpc_id
   deregistration_delay = 30
 
-  # Caddy answers /healthz itself, but it only starts once api-gateway and
-  # Keycloak are healthy (depends_on in compose), so a healthy target means
-  # the stack behind it is up.
   health_check {
-    path                = "/healthz"
+    path                = "/actuator/health"
     matcher             = "200"
     interval            = 15
     timeout             = 5
