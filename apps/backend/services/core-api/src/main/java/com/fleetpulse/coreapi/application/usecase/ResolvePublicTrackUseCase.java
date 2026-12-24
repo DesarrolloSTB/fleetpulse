@@ -6,6 +6,7 @@ import com.fleetpulse.coreapi.domain.tracking.ShareLink;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
 import java.time.Clock;
 import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 
 /** Opens a customer tracking link (FTW-73): only a known, unrevoked, unexpired link shows the vehicle. */
 public class ResolvePublicTrackUseCase {
@@ -21,16 +22,30 @@ public class ResolvePublicTrackUseCase {
 
     public PublicTrack execute(String token) {
         Instant now = Instant.now(clock);
+        ShareLink link = resolve(token, now);
+        boolean visible = "VEHICLE".equals(link.kind()) || "ACTIVE".equals(link.tripStatus());
+        return new PublicTrack(link, visible ? liveStatePort.findLiveState(link.vehicleId(), now).orElse(null) : null);
+    }
+
+    public String route(String token) {
+        ShareLink link = resolve(token, clock.instant());
+        if (!"TRIP".equals(link.kind()) || !"ACTIVE".equals(link.tripStatus()) || link.activeRoute() == null) {
+            throw new LinkNotFoundException();
+        }
+        return link.activeRoute();
+    }
+
+    private ShareLink resolve(String token, Instant now) {
         ShareLink link = shareLinks.findByToken(token).orElseThrow(LinkNotFoundException::new);
         ShareLink.Unavailable reason = link.unavailableAt(now);
         if (reason != null) {
             throw new LinkGoneException(reason);
         }
-        return new PublicTrack(link, liveStatePort.findLiveState(link.vehicleId(), now).orElse(null));
+        return link;
     }
 
     /** {@code live} is {@code null} when the device never reported. */
-    public record PublicTrack(ShareLink link, LiveState live) {
+    public record PublicTrack(ShareLink link, @Nullable LiveState live) {
     }
 
     public static class LinkNotFoundException extends RuntimeException {
