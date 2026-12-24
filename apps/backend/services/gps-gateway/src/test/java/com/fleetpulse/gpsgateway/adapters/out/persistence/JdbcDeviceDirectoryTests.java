@@ -32,11 +32,11 @@ public class JdbcDeviceDirectoryTests {
     /** One vehicle with one tracker, IMEI {@link #IMEI}. */
     public static void seedDevice(JdbcClient jdbc) {
         jdbc.sql("CREATE TABLE account (id UUID, plan VARCHAR)").update();
-        jdbc.sql("CREATE TABLE vehicle (id UUID, account_id UUID)").update();
+        jdbc.sql("CREATE TABLE vehicle (id UUID, account_id UUID, state VARCHAR DEFAULT 'ACTIVE')").update();
         jdbc.sql("CREATE TABLE gps_device (id UUID PRIMARY KEY, vehicle_id UUID, imei VARCHAR, type VARCHAR)").update();
         jdbc.sql("CREATE TABLE phone_tracker_link (device_id UUID PRIMARY KEY, token_digest VARBINARY)").update();
         jdbc.sql("INSERT INTO account VALUES (?, 'FLEET')").params(ACCOUNT).update();
-        jdbc.sql("INSERT INTO vehicle VALUES (?, ?)").params(VEHICLE, ACCOUNT).update();
+        jdbc.sql("INSERT INTO vehicle (id, account_id) VALUES (?, ?)").params(VEHICLE, ACCOUNT).update();
         jdbc.sql("INSERT INTO gps_device VALUES (?, ?, ?, 'PHONE')").params(UUID.randomUUID(), VEHICLE, IMEI).update();
     }
 
@@ -64,5 +64,12 @@ public class JdbcDeviceDirectoryTests {
     @Test
     void unknownImeiIsEmpty() {
         assertThat(directory.findByImei("000000000000000")).isEmpty();
+    }
+
+    @Test
+    void ignoresArchivedVehicles() {
+        JdbcClient jdbc = JdbcClient.create(database);
+        jdbc.sql("UPDATE vehicle SET state = 'ARCHIVED' WHERE id = ?").param(VEHICLE).update();
+        assertThat(directory.findByImei(IMEI)).isEmpty();
     }
 }
