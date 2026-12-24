@@ -47,6 +47,16 @@
       "type": "string",
       "required": true
     },
+    "gpsPricePerVehicle": {
+      "type": "decimal",
+      "required": true,
+      "min": 0
+    },
+    "maxVehicles": {
+      "type": "integer",
+      "required": true,
+      "min": 1
+    },
     "order": {
       "type": "integer",
       "required": true,

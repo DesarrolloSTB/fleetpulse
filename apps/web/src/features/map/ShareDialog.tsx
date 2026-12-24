@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, liquidGlass } from "@fleetpulse/ui";
 import { QRCodeSVG } from "qrcode.react";
 import type { ShareLink } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
@@ -88,9 +88,9 @@ export function ShareDialog({ vehicleId, plate, accessToken, onClose }: ShareDia
   const error = create.error ?? revoke.error ?? (links.isError ? links.error : null);
 
   return (
-    <section className="fp-panel fp-share" role="dialog" aria-label={`Share ${plate}`}>
+    <section className="fp-panel fp-share fp-glass" ref={liquidGlass} role="dialog" aria-label={`Share ${plate}`}>
       <h2 className="fp-panel__title">Share {plate}</h2>
-      <form aria-label="New share link" onSubmit={submit}>
+      <form className="fp-share__form" aria-label="New share link" onSubmit={submit}>
         <fieldset className="fp-share__expiry">
           <legend>Link expiry</legend>
           {EXPIRIES.map(({ id, label }) => (
@@ -126,7 +126,7 @@ export function ShareDialog({ vehicleId, plate, accessToken, onClose }: ShareDia
       {latest !== null && (
         <div className="fp-share__latest">
           <p className="fp-share__url">{latest.url}</p>
-          <QRCodeSVG value={latest.url} size={128} aria-label={`QR code of the link to ${plate}`} />
+          <QRCodeSVG value={latest.url} size={168} marginSize={3} aria-label={`QR code of the link to ${plate}`} />
           <Button type="button" variant="secondary" onClick={() => void copy()}>
             {copied ? "Copied" : "Copy"}
           </Button>

@@ -1,10 +1,16 @@
 package com.fleetpulse.coreapi.adapters.out.persistence;
 
+import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
 import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
+import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
+import java.sql.Types;
 import java.util.UUID;
+import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,9 +18,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
     private final JdbcClient jdbc;
+    private final ShareLinkPort shareLinks;
 
-    public JdbcVehicleRegistryAdapter(JdbcClient jdbc) {
+    JdbcVehicleRegistryAdapter(JdbcClient jdbc) {
+        this(jdbc, new JdbcShareLinkAdapter(jdbc));
+    }
+
+    @Autowired
+    public JdbcVehicleRegistryAdapter(JdbcClient jdbc, ShareLinkPort shareLinks) {
         this.jdbc = jdbc;
+        this.shareLinks = shareLinks;
     }
 
     @Override
@@ -24,32 +37,36 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
     }
 
     @Override
-    public boolean plateExistsInAccount(UUID accountId, String plate) {
-        return jdbc.sql("SELECT COUNT(*) FROM vehicle WHERE account_id = :accountId AND plate = :plate")
-                .param("accountId", accountId).param("plate", plate).query(Integer.class).single() > 0;
+    public int countGpsByAccount(UUID accountId, @Nullable UUID excludeVehicleId) {
+        return jdbc.sql("""
+                SELECT COUNT(*) FROM vehicle v JOIN gps_device d ON d.vehicle_id = v.id
+                WHERE v.account_id = :accountId AND d.type <> 'PHONE'
+                  AND (CAST(:excludeVehicleId AS UUID) IS NULL OR v.id <> :excludeVehicleId)
+                """)
+                .param("accountId", accountId).param("excludeVehicleId", excludeVehicleId, Types.OTHER)
+                .query(Integer.class).single();
     }
 
     @Override
-    public boolean plateExistsInAccountExcluding(UUID accountId, String plate, UUID excludeVehicleId) {
+    public boolean plateExistsInAccount(UUID accountId, String plate, @Nullable UUID excludeVehicleId) {
         return jdbc.sql("""
                 SELECT COUNT(*) FROM vehicle
-                WHERE account_id = :accountId AND plate = :plate AND id <> :excludeVehicleId
+                WHERE account_id = :accountId AND plate = :plate
+                  AND (CAST(:excludeVehicleId AS UUID) IS NULL OR id <> :excludeVehicleId)
                 """)
                 .param("accountId", accountId).param("plate", plate)
-                .param("excludeVehicleId", excludeVehicleId)
+                .param("excludeVehicleId", excludeVehicleId, Types.OTHER)
                 .query(Integer.class).single() > 0;
     }
 
     @Override
-    public boolean imeiExists(String imei) {
-        return jdbc.sql("SELECT COUNT(*) FROM gps_device WHERE imei = :imei")
-                .param("imei", imei).query(Integer.class).single() > 0;
-    }
-
-    @Override
-    public boolean imeiExistsExcluding(String imei, UUID excludeVehicleId) {
-        return jdbc.sql("SELECT COUNT(*) FROM gps_device WHERE imei = :imei AND vehicle_id <> :excludeVehicleId")
-                .param("imei", imei).param("excludeVehicleId", excludeVehicleId)
+    public boolean imeiExists(String imei, @Nullable UUID excludeVehicleId) {
+        return jdbc.sql("""
+                SELECT COUNT(*) FROM gps_device
+                WHERE imei = :imei
+                  AND (CAST(:excludeVehicleId AS UUID) IS NULL OR vehicle_id <> :excludeVehicleId)
+                """)
+                .param("imei", imei).param("excludeVehicleId", excludeVehicleId, Types.OTHER)
                 .query(Integer.class).single() > 0;
     }
 
@@ -60,15 +77,48 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
     }
 
     @Override
+    public boolean driverHasAnotherVehicle(UUID driverId, @Nullable UUID excludeVehicleId) {
+        return jdbc.sql("""
+                SELECT COUNT(*) FROM vehicle
+                WHERE driver_id = :driverId
+                  AND (CAST(:excludeVehicleId AS UUID) IS NULL OR id <> :excludeVehicleId)
+                """)
+                .param("driverId", driverId).param("excludeVehicleId", excludeVehicleId, Types.OTHER)
+                .query(Integer.class).single() > 0;
+    }
+
+    private void lockAndEnsureSingleVehicle(@Nullable UUID driverId, @Nullable UUID excludeVehicleId) {
+        if (driverId == null) {
+            return;
+        }
+        // Serialize concurrent vehicle saves/updates for the same driver without breaking existing multi-vehicle rows.
+        jdbc.sql("SELECT id FROM user_profile WHERE id = :driverId FOR UPDATE")
+                .param("driverId", driverId).query(UUID.class).optional();
+        if (driverHasAnotherVehicle(driverId, excludeVehicleId)) {
+            throw new VehicleRegistrationRejected(VehicleRegistrationRejected.Reason.ONE_VEHICLE_PER_DRIVER);
+        }
+    }
+
+    @Override
     public boolean existsInAccount(UUID vehicleId, UUID accountId) {
         return jdbc.sql("SELECT COUNT(*) FROM vehicle WHERE id = :vehicleId AND account_id = :accountId")
                 .param("vehicleId", vehicleId).param("accountId", accountId).query(Integer.class).single() > 0;
+    }
+
+    @Override
+    @Transactional
+    public <T> T withLockedAccount(UUID accountId, Supplier<T> work) {
+        jdbc.sql("SELECT id FROM account WHERE id = :accountId FOR UPDATE")
+                .param("accountId", accountId).query(UUID.class).optional()
+                .orElseThrow(() -> new VehicleRegistrationRejected(VehicleRegistrationRejected.Reason.NO_ACCOUNT));
+        return work.get();
     }
 
     /** A new vehicle starts with the engine off and the doors locked, until the device reports. */
     @Override
     @Transactional
     public VehicleSummary save(UUID accountId, NewVehicle vehicle) {
+        lockAndEnsureSingleVehicle(vehicle.driverId(), null);
         UUID id = UUID.randomUUID();
         jdbc.sql("""
                 INSERT INTO vehicle (id, account_id, driver_id, owner_id, plate, type, model, engine_state, doors_state)
@@ -92,16 +142,25 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
     @Override
     @Transactional
     public VehicleSummary update(UUID accountId, UUID vehicleId, NewVehicle vehicle) {
-        jdbc.sql("""
+        lockAndEnsureSingleVehicle(vehicle.driverId(), vehicleId);
+        var settings = jdbc.sql("""
                 UPDATE vehicle
-                SET driver_id = :driverId, owner_id = :ownerId, plate = :plate, type = :type, model = :model
+                SET driver_id = :driverId, owner_id = :ownerId, plate = :plate, type = :type, model = :model,
+                    watch = CASE WHEN :deviceType <> 'GT06' THEN FALSE ELSE COALESCE(:watch, watch) END,
+                    watch_armed = CASE
+                        WHEN :deviceType <> 'GT06' OR :watch = FALSE THEN FALSE
+                        ELSE watch_armed
+                    END,
+                    speed_limit = COALESCE(:speedLimit, speed_limit)
                 WHERE id = :vehicleId AND account_id = :accountId
+                RETURNING watch, speed_limit
                 """)
                 .param("driverId", vehicle.driverId()).param("ownerId", vehicle.ownerId())
                 .param("plate", vehicle.plate()).param("type", vehicle.type().name())
-                .param("model", vehicle.model())
+                .param("model", vehicle.model()).param("deviceType", vehicle.deviceType())
+                .param("watch", vehicle.watch()).param("speedLimit", vehicle.speedLimit())
                 .param("vehicleId", vehicleId).param("accountId", accountId)
-                .update();
+                .query(VehicleSettings.class).single();
         int updatedDevice = jdbc.sql("""
                 UPDATE gps_device
                 SET imei = :imei, type = :type, installation_status = :status
@@ -119,12 +178,19 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
                     .param("status", vehicle.installationStatus())
                     .update();
         }
-        return toSummary(vehicleId, vehicle);
+        shareLinks.revokeIneligibleVehicleLinks(accountId);
+        return new VehicleSummary(vehicleId, vehicle.plate(), vehicle.type(), vehicle.model(),
+                vehicle.driverId(), vehicle.ownerId(),
+                new GpsDeviceInfo(vehicle.imei(), vehicle.deviceType(), vehicle.installationStatus()), settings.watch(),
+                settings.speedLimit() != null ? settings.speedLimit() : vehicle.type().defaultSpeedLimit());
     }
 
     private static VehicleSummary toSummary(UUID id, NewVehicle vehicle) {
         return new VehicleSummary(id, vehicle.plate(), vehicle.type(), vehicle.model(),
                 vehicle.driverId(), vehicle.ownerId(),
                 new GpsDeviceInfo(vehicle.imei(), vehicle.deviceType(), vehicle.installationStatus()));
+    }
+
+    record VehicleSettings(boolean watch, @Nullable Integer speedLimit) {
     }
 }

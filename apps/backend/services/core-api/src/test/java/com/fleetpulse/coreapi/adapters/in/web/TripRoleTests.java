@@ -1,0 +1,68 @@
+package com.fleetpulse.coreapi.adapters.in.web;
+
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fleetpulse.coreapi.application.usecase.CheckWriteAccessUseCase;
+import com.fleetpulse.coreapi.application.usecase.ManageTripsUseCase;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:trip-roles", "fleetpulse.trips.enabled=false"})
+@AutoConfigureMockMvc
+class TripRoleTests {
+    @Autowired MockMvc mvc;
+    @MockitoBean JwtDecoder decoder;
+    @MockitoBean ManageTripsUseCase trips;
+    @MockitoBean CheckWriteAccessUseCase access;
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ACCOUNT_ADMIN", "DRIVER", "VEHICLE_OWNER"})
+    void vehicleRolesCanListTrips(String role) throws Exception {
+        token(role);
+        when(trips.list("user", null)).thenReturn(List.of());
+        mvc.perform(get("/api/v1/trips").header("Authorization", "Bearer token"))
+                .andExpect(status().isOk());
+        verify(trips).list("user", null);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"start", "arrive", "end", "cancel-route"})
+    void ownerCannotChangeTripStatus(String action) throws Exception {
+        token("VEHICLE_OWNER");
+        when(access.canWrite("user")).thenReturn(true);
+        mvc.perform(put("/api/v1/trips/{id}/{action}", UUID.randomUUID(), action)
+                        .header("Authorization", "Bearer token"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(trips);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"routes", "cancel-route"})
+    void driverCannotChangeOrCancelRoutes(String action) throws Exception {
+        token("DRIVER");
+        when(access.canWrite("user")).thenReturn(true);
+        mvc.perform(put("/api/v1/trips/{id}/{action}", UUID.randomUUID(), action)
+                        .contentType("application/json").content("{\"routes\":[]}")
+                        .header("Authorization", "Bearer token"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(trips);
+    }
+
+    private void token(String role) {
+        when(decoder.decode("token")).thenReturn(Jwt.withTokenValue("token").header("alg", "RS256")
+                .subject("user").claim("realm_access", Map.of("roles", List.of(role))).build());
+    }
+}

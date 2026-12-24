@@ -12,7 +12,7 @@ follows this path:
 
 ```
 browser ──HTTPS──> ALB (ACM *.fleetpulse.systems, us-east-1)
-                    ├─ host qa.fleetpulse.systems        -> tg QA   -> ASG QA   (1-3 EC2, one per AZ)
+                    ├─ host grupo1qa.programacionwebuce.net -> tg QA   -> ASG QA   (1-3 EC2, one per AZ)
                     ├─ host fleetpulse.systems           -> tg PROD -> ASG PROD (1-3 EC2, one per AZ)
                     ├─ host www.fleetpulse.systems       -> 301 to fleetpulse.systems
                     └─ anything else                     -> 404
@@ -30,7 +30,7 @@ shared state per environment:
 
 | Layer | QA | PROD |
 | --- | --- | --- |
-| Hostname | `qa.fleetpulse.systems` | `fleetpulse.systems` (`www` redirects) |
+| Hostname | `grupo1qa.programacionwebuce.net` | `fleetpulse.systems` (`www` redirects) |
 | Branch deployed | `test` | `main` |
 | Images (public Docker Hub) | `bnsampedro/fleetpulsebackend:<svc>-qa`, `bnsampedro/fleetpulsefrontend:fleet-app-qa` | `bnsampedro/fleetpulsebackend:<svc>-prod`, `bnsampedro/fleetpulsefrontend:fleet-app-prod` |
 | Replicas | `replicas` (default 3) × `t3.medium` | same |
@@ -76,8 +76,9 @@ There are no AWS credentials in CI. Every replica runs
 2. rebuilds `/opt/fleetpulse/.env` from every SSM parameter under
    `/fleetpulse/<env>/env/` (the parameter name is the variable name);
 3. logs in to Docker Hub with `/fleetpulse/<env>/dockerhub/{USERNAME,TOKEN}` only when a token is set (the repositories are public);
-4. on first run, creates the `keycloak` database and applies
-   `infra/db/postgres/schema.sql` on RDS (idempotent);
+4. on first run, and when `infra/db/postgres/` changes, creates the missing databases on
+   RDS, runs every `upgrade-*.sql` in name order if the database has data, and then
+   `schema.sql`. Every file must be safe to run more than once;
 5. `docker compose pull` and `up -d` with `compose.<env>.yaml` + `compose.aws.yaml`;
 6. takes the Elastic IP of the GPS trackers when no other replica has it.
 
@@ -173,8 +174,9 @@ terraform apply
    a fixed private IP, `10.20.0.10` QA / `10.20.0.11` PROD, data on a separate
    encrypted EBS volume, port 27017 open only to that environment's replicas),
    runs `infra/db/mongo/10-init-mongo.js` and `20-init-users.js` on first boot, and
-   writes `MONGODB_URI` (application user) to SSM. It is a single instance,
-   not a replica set. To use MongoDB Atlas instead, set in `terraform.tfvars`:
+   writes `MONGODB_URI` (application user) to SSM. An existing database gets the FTW-194 unique
+   point index with `mongosh "<root uri>" --file infra/db/mongo/upgrade-ftw-194.js`. It is a single
+   instance, not a replica set. To use MongoDB Atlas instead, set in `terraform.tfvars`:
 
    ```hcl
    mongo_mode        = "atlas"

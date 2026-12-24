@@ -8,12 +8,12 @@ const [baseUrl = 'http://localhost:1337', otherUrl] = process.argv.slice(2);
 
 const expected = {
   'problem-solutions': 3,
-  features: 6,
+  features: 5,
   audiences: 3,
   platforms: 3,
   plans: 3,
-  'gps-options': 3,
-  faqs: 3,
+  'gps-options': 2,
+  faqs: 4,
   'legal-pages': 2,
 };
 

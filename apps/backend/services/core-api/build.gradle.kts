@@ -12,6 +12,8 @@ springBoot {
 extra["mongodb.version"] = "5.15.0"
 
 dependencies {
+    implementation(libs.aws.dynamodb)
+    implementation(project(":libs:sentry-privacy"))
     implementation(project(":libs:web-security"))
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-validation")
@@ -22,6 +24,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-mongodb")
     implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
     implementation("org.springframework.boot:spring-boot-starter-websocket")
+    // FTW-77: Stripe Checkout and Customer Portal (test mode only).
+    implementation(libs.stripe.java)
     runtimeOnly("org.postgresql:postgresql")
     testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
     testImplementation("org.springframework.boot:spring-boot-starter-validation-test")
@@ -41,9 +45,16 @@ dependencies {
 
 // FTW-55: the Testcontainers PostgreSQL starts with the real schema of infra/db/postgres.
 tasks.test {
+    val contract = rootDir.resolve("../../packages/api-contract/paths")
+    inputs.dir(contract).withPropertyName("contractPaths")
+    systemProperty("fleetpulse.contract-paths", contract.absolutePath)
     val schema = rootDir.resolve("../../infra/db/postgres/schema.sql")
     inputs.file(schema).withPropertyName("postgresSchema")
     systemProperty("fleetpulse.schema-sql", schema.absolutePath)
+    val upgrade = rootDir.resolve("../../infra/db/postgres/upgrade-sprint-4.sql")
+    inputs.file(upgrade).withPropertyName("upgradeSql")
+    systemProperty("fleetpulse.upgrade-sql", upgrade.absolutePath)
+    systemProperty("fleetpulse.alerts.enabled", "false")
     val realm = rootDir.resolve("../../infra/keycloak/realm-fleetpulse.json")
     inputs.file(realm).withPropertyName("keycloakRealm")
     systemProperty("fleetpulse.realm-file", realm.absolutePath)

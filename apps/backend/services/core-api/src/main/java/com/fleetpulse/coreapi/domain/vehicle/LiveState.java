@@ -3,7 +3,9 @@ package com.fleetpulse.coreapi.domain.vehicle;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
-/** Last known state of a vehicle. The ignition (engine on) is null when the device does not report it. */
+/** Last known state of a vehicle. The ignition (engine on) is null when the device does not report it.
+ * {@code signalAt} is the newer of the last position and the last engine packet. The battery is a percent;
+ * {@code powered} is false when the GPS gets no power from the vehicle, and null for a phone. */
 public record LiveState(
         double lat,
         double lon,
@@ -12,5 +14,9 @@ public record LiveState(
         @Nullable Boolean ignition,
         Instant recordedAt,
         boolean online,
-        VehicleStatus status) {
+        VehicleStatus status,
+        @Nullable Instant stoppedAt,
+        Instant signalAt,
+        @Nullable Integer battery,
+        @Nullable Boolean powered) {
 }

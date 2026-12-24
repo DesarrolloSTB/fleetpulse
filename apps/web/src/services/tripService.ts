@@ -1,0 +1,46 @@
+import type { ShareLink, Trip, TripInput, TripRouteInput, TripStatus } from "../model/trips";
+import { apiGet, apiPost, apiPut, publicUrl } from "./apiClient";
+
+// Trip lifecycle and customer link (FTW-199). Writes need ACCOUNT_ADMIN (or the vehicle's driver for start/arrive).
+
+/** GET /api/v1/trips, optionally filtered by status. */
+export function fetchTrips(accessToken: string, status?: TripStatus): Promise<Trip[]> {
+  const path = status ? `/v1/trips?status=${status}` : "/v1/trips";
+  return apiGet<Trip[]>(path, accessToken);
+}
+
+/** POST /api/v1/trips: creates a PLANNED trip and its share link together. */
+export function planTrip(accessToken: string, input: TripInput): Promise<Trip> {
+  return apiPost<Trip>("/v1/trips", accessToken, input);
+}
+
+/** PUT /api/v1/trips/{tripId}/start. */
+export function startTrip(accessToken: string, id: string): Promise<Trip> {
+  return apiPut<Trip>(`/v1/trips/${id}/start`, accessToken, undefined);
+}
+
+/** PUT /api/v1/trips/{tripId}/arrive. */
+export function arriveTrip(accessToken: string, id: string): Promise<Trip> {
+  return apiPut<Trip>(`/v1/trips/${id}/arrive`, accessToken, undefined);
+}
+
+/** PUT /api/v1/trips/{tripId}/end: also ends a PLANNED trip (cancellation). */
+export function endTrip(accessToken: string, id: string): Promise<Trip> {
+  return apiPut<Trip>(`/v1/trips/${id}/end`, accessToken, undefined);
+}
+
+/** PUT /api/v1/trips/{tripId}/routes: replaces the routes that did not start. */
+export function changeTripRoutes(accessToken: string, id: string, routes: TripRouteInput[]): Promise<Trip> {
+  return apiPut<Trip>(`/v1/trips/${id}/routes`, accessToken, { routes });
+}
+
+/** PUT /api/v1/trips/{tripId}/cancel-route: the trip goes on with the next route. */
+export function cancelTripRoute(accessToken: string, id: string): Promise<Trip> {
+  return apiPut<Trip>(`/v1/trips/${id}/cancel-route`, accessToken, undefined);
+}
+
+/** GET /api/v1/trips/{tripId}/share: the full address of each customer. */
+export async function fetchTripShareLinks(accessToken: string, id: string): Promise<ShareLink[]> {
+  const links = await apiGet<ShareLink[]>(`/v1/trips/${id}/share`, accessToken);
+  return links.map((link) => ({ ...link, url: publicUrl(link.url) }));
+}

@@ -4,6 +4,8 @@ import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
 import com.fleetpulse.coreapi.application.usecase.UserManagementRejected;
 import com.fleetpulse.coreapi.domain.user.ManagedRole;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -11,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -30,7 +33,10 @@ class KeycloakAdminAdapter implements IdentityProviderPort {
     private final KeycloakAdminProperties keycloak;
 
     KeycloakAdminAdapter(KeycloakAdminProperties keycloak) {
-        this.http = RestClient.builder().baseUrl(keycloak.adminUrl()).build();
+        var httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
+        var requests = new JdkClientHttpRequestFactory(httpClient);
+        requests.setReadTimeout(Duration.ofSeconds(5));
+        this.http = RestClient.builder().baseUrl(keycloak.adminUrl()).requestFactory(requests).build();
         this.keycloak = keycloak;
     }
 

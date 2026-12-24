@@ -63,6 +63,10 @@ spring:
               uri: ${CORE_API_URI:http://localhost:8081}
               predicates:
                 - Path=/api/v1/signup
+            - id: payments-webhook
+              uri: ${CORE_API_URI:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/webhooks/payments
             - id: track
               uri: ${CORE_API_URI:http://localhost:8081}
               predicates:
@@ -79,6 +83,10 @@ spring:
               uri: ${GPS_GATEWAY_UPSTREAM:http://localhost:8082}
               predicates:
                 - Path=/api/osmand/**
+            - id: tracker
+              uri: ${GPS_GATEWAY_UPSTREAM:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/tracker/**
             - id: api
               uri: ${CORE_API_URI:http://localhost:8081}
               predicates:
@@ -101,9 +109,12 @@ fleetpulse:
         - /healthz
         - /api/v1/plans
         - /api/v1/signup
+        # Stripe calls the signed webhook without a Keycloak token (FTW-77).
+        - /api/v1/webhooks/payments
         - /api/public/**
         - /api/osmand
         - /api/osmand/**
+        - /api/v1/tracker/**
         - /api/positions
         # Browsers cannot send Authorization in WebSocket handshakes;
         # core-api checks the Keycloak token on the STOMP CONNECT frame instead.
@@ -112,12 +123,17 @@ fleetpulse:
   ratelimit:
     window-seconds: 60
     default-rate: 20
+    # Trusted proxies in front of the gateway that append to X-Forwarded-For (FTW-50 audit fix).
+    trusted-hops: ${GATEWAY_TRUSTED_HOPS:1}
     routes:
       signup: 5
-      track: 5
+      payments-webhook: 120
+      # The customer page polls every 5 s (12/min, FTW-62); 60 leaves room for 5 people per IP.
+      track: 60
       track-root: 5
       osmand: 60
       osmand-sub: 60
+      tracker: 60
       api: 60
       ws: 60
       assistant: 30

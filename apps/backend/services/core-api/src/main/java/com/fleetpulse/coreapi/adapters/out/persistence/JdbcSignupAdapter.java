@@ -3,19 +3,26 @@ package com.fleetpulse.coreapi.adapters.out.persistence;
 import com.fleetpulse.coreapi.application.port.out.SignupPort;
 import com.fleetpulse.coreapi.domain.account.PendingAccountUser;
 import com.fleetpulse.coreapi.domain.account.SignupCommand;
+import com.fleetpulse.coreapi.domain.audit.AuditEvent;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class JdbcSignupAdapter implements SignupPort {
+    private static final System.Logger LOG = System.getLogger(JdbcSignupAdapter.class.getName());
+
     private final JdbcClient jdbc;
 
-    public JdbcSignupAdapter(JdbcClient jdbc) {
+    private final ApplicationEventPublisher events;
+
+    public JdbcSignupAdapter(JdbcClient jdbc, ApplicationEventPublisher events) {
+        this.events = events;
         this.jdbc = jdbc;
     }
 
@@ -46,8 +53,8 @@ public class JdbcSignupAdapter implements SignupPort {
                 .update();
         jdbc.sql("""
                 INSERT INTO user_profile (id, account_id, keycloak_id, role, name, email,
-                                          can_stop_engine, can_share_links)
-                VALUES (:id, :accountId, :keycloakId, 'ACCOUNT_ADMIN', :name, :email, FALSE, TRUE)
+                                          is_main_admin, can_stop_engine, can_share_links)
+                VALUES (:id, :accountId, :keycloakId, 'ACCOUNT_ADMIN', :name, :email, TRUE, FALSE, TRUE)
                 """)
                 .param("id", userId)
                 .param("accountId", accountId)
@@ -55,6 +62,14 @@ public class JdbcSignupAdapter implements SignupPort {
                 .param("name", command.adminName())
                 .param("email", command.email())
                 .update();
+        jdbc.sql("""
+                INSERT INTO outbox_event (type, account_id, data)
+                VALUES ('AccountSignedUp', :accountId, jsonb_build_object('accountId', :accountId, 'plan', :plan))
+                """)
+                .param("accountId", accountId)
+                .param("plan", command.plan().name())
+                .update();
+        events.publishEvent(AuditEvent.of(accountId, keycloakUserId, AuditEvent.Action.USER_CREATED, userId));
         return accountId;
     }
 
@@ -72,6 +87,32 @@ public class JdbcSignupAdapter implements SignupPort {
                         row.getObject("account_id", UUID.class),
                         row.getString("keycloak_id")))
                 .list();
+    }
+
+    @Override
+    @Transactional
+    public boolean purgePendingAccount(UUID accountId, Runnable beforeCommit) {
+        if (jdbc.sql("SELECT id FROM account WHERE id = :id AND status = 'PENDING_PAYMENT' FOR UPDATE")
+                .param("id", accountId)
+                .query(UUID.class)
+                .optional()
+                .isEmpty()) {
+            return false;
+        }
+        boolean hasPayments = Boolean.TRUE.equals(jdbc.sql(
+                "SELECT EXISTS(SELECT 1 FROM payment WHERE account_id = :id)")
+                .param("id", accountId)
+                .query(Boolean.class)
+                .single());
+        if (hasPayments) {
+            LOG.log(System.Logger.Level.WARNING, "Skipping purge for account with payments account=" + accountId);
+            return false;
+        }
+        jdbc.sql("DELETE FROM account WHERE id = :id")
+                .param("id", accountId)
+                .update();
+        beforeCommit.run();
+        return true;
     }
 
     @Override

@@ -12,21 +12,26 @@ vi.mock("../../services/shareLinkService", () => ({
   revokeShareLink: vi.fn(),
 }));
 
+vi.mock("../vehicles/PhoneGpsControls", () => ({ PhoneGpsControls: ({ plate }: { plate: string }) => <p>{`phone GPS of ${plate}`}</p> }));
+
 const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
   id: "1",
   plate: "PBA-1234",
   model: "Toyota Hilux",
+  type: "PICKUP",
   deviceType: "GT06",
   status: "online",
   speed: "43 km/h",
   lastPosition: "10/12/26, 10:05 AM",
   position: [-2.19, -79.88],
   ignition: null,
+  battery: "—",
   ...over,
 });
 
-function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true) {
+function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true, canUsePhoneGps = false, floating = true) {
   vi.mocked(fetchShareLinks).mockResolvedValue([]);
+  const onNavigate = vi.fn();
   const onClose = vi.fn();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -35,12 +40,15 @@ function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUN
         row={row(over)}
         role={role}
         canShareLinks={canShareLinks}
+        canUsePhoneGps={canUsePhoneGps}
+        floating={floating}
         accessToken="t"
+        onNavigate={onNavigate}
         onClose={onClose}
       />
     </QueryClientProvider>,
   );
-  return { onClose };
+  return { onClose, onNavigate };
 }
 
 describe("VehicleDetailPanel", () => {
@@ -54,8 +62,16 @@ describe("VehicleDetailPanel", () => {
 
     expect(screen.getByRole("heading", { name: "PBA-1234" })).toBeTruthy();
     const facts = screen.getAllByRole("definition").map((dd) => dd.textContent);
-    expect(facts).toEqual(["Toyota Hilux", "GT06", "43 km/h", "10/12/26, 10:05 AM", "Not available"]);
+    expect(facts).toEqual(["Toyota Hilux", "GT06", "43 km/h", "10/12/26, 10:05 AM", "Not available", "—"]);
     expect(screen.getByText("Online").closest(".fp-badge--online")?.textContent).toBe("●Online");
+  });
+
+  it("offers the phone as GPS only to who carries it in the vehicle", () => {
+    renderPanel();
+    expect(screen.queryByText("phone GPS of PBA-1234")).toBeNull();
+    cleanup();
+    renderPanel({}, "ACCOUNT_ADMIN", true, true);
+    expect(screen.getByText("phone GPS of PBA-1234")).toBeTruthy();
   });
 
   it.each([
@@ -68,6 +84,14 @@ describe("VehicleDetailPanel", () => {
     expect(screen.getByText("Engine").nextElementSibling?.textContent).toBe(text);
   });
 
+  it("is glass over the map of a computer and a normal card under the map of a phone (FTW-243)", () => {
+    renderPanel();
+    expect(document.querySelector(".fp-vehicle-panel")?.className).toContain("fp-glass");
+    cleanup();
+    renderPanel({}, "ACCOUNT_ADMIN", true, false, false);
+    expect(document.querySelector(".fp-vehicle-panel")?.className).not.toContain("fp-glass");
+  });
+
   it("closes the panel with its close button", () => {
     const { onClose } = renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
@@ -75,12 +99,12 @@ describe("VehicleDetailPanel", () => {
   });
 
   it("enables Share for a user who may share links and keeps the others as placeholders", () => {
-    renderPanel();
-
+    const { onNavigate } = renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    expect(onNavigate).toHaveBeenCalledWith("history", "1");
     expect(screen.getByRole("button", { name: "Share" }).hasAttribute("disabled")).toBe(false);
-    for (const name of ["History", "Alerts", "Statistics"]) {
-      expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(true);
-    }
+    expect(screen.getByRole("button", { name: "Statistics" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Alerts" }).hasAttribute("disabled")).toBe(false);
   });
 
   it("hides Share when /v1/me says the user may not share links", () => {
@@ -105,5 +129,11 @@ describe("VehicleDetailPanel", () => {
     expect(screen.getByRole("button", { name: "Alerts" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "History" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Statistics" })).toBeNull();
+  });
+
+  it("opens Alerts from the vehicle panel", () => {
+    const { onNavigate } = renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Alerts" }));
+    expect(onNavigate).toHaveBeenCalledWith("alerts");
   });
 });

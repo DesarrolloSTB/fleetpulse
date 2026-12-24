@@ -4,9 +4,19 @@ server:
 spring:
   application:
     name: core-api
+  # The alert check (every 5 s) must not wait for a slow job, like sending events to n8n.
+  task:
+    scheduling:
+      pool:
+        size: 3
   # Generated models carry no @JsonInclude: optional fields that are null stay out of the JSON.
   jackson:
     default-property-inclusion: non_null
+  # An SOS must not wait for the 60 s default when Redis is down (FTW-186).
+  data:
+    redis:
+      timeout: 2s
+      connect-timeout: 2s
   security:
     oauth2:
       resourceserver:
@@ -17,12 +27,24 @@ spring:
 fleetpulse:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  # Routing engines for saved routes and trips (ADR-013).
+  routing:
+    valhalla-url: ${VALHALLA_URL:https://valhalla1.openstreetmap.de}
+    osrm-url: ${OSRM_URL:https://router.project-osrm.org}
   # Keycloak Admin REST API used to create drivers and vehicle owners (FTW-117).
   keycloak:
     admin-url: ${KEYCLOAK_ADMIN_URL:http://localhost:8080}
     realm: fleetpulse
     client-id: fleetpulse-backend
     client-secret: ${KEYCLOAK_BACKEND_SECRET:}
+  # Stripe test mode only (FTW-77). Without keys the API starts, but checkouts answer 503. Never put live keys here; .env.example only names them.
+  stripe:
+    mode: ${STRIPE_MODE:test}
+    secret-key: ${STRIPE_SECRET_KEY:}
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+    success-url: ${PUBLIC_BASE_URL:http://localhost:5173}/app/account/subscription?checkout=success
+    cancel-url: ${PUBLIC_BASE_URL:http://localhost:5173}/app/account/subscription?checkout=cancel
+    portal-return-url: ${PUBLIC_BASE_URL:http://localhost:5173}/app/account/subscription
 
 management:
   endpoints:

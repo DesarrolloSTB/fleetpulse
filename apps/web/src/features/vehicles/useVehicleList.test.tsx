@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { Vehicle } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
 import { fetchVehicles } from "../../services/vehicleService";
 import { useVehicleList } from "./useVehicleList";
@@ -79,5 +80,24 @@ describe("useVehicleList", () => {
     await waitFor(() => expect(activeClient?.getQueryState(["vehicles"])?.status).toBe("error"));
     expect(result.current.state).toBe("ready");
     expect(result.current.rows).toHaveLength(1);
+  });
+
+  it("keeps the row object of a vehicle that did not change", async () => {
+    const vehicles: Vehicle[] = [
+      { id: "1", plate: "PBA-1234", type: "PICKUP", model: "Hilux", device: { imei: "1", type: "GT06" } },
+      { id: "2", plate: "PBB-5678", type: "PICKUP", model: "Hilux", device: { imei: "2", type: "GT06" } },
+    ];
+    fetchMock.mockReset().mockResolvedValue(vehicles);
+    const result = renderList();
+    await waitFor(() => expect(result.current.state).toBe("ready"));
+    const unchanged = result.current.rows[0];
+
+    act(() => activeClient?.setQueryData(["vehicles"], [
+      vehicles[0],
+      { ...vehicles[1], live: { lat: -2, lon: -78, recordedAt: "2026-12-10T10:00:00Z" } },
+    ]));
+
+    await waitFor(() => expect(result.current.rows[1]?.lastPosition).not.toBe("Never reported"));
+    expect(result.current.rows[0]).toBe(unchanged);
   });
 });

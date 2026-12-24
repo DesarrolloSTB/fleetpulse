@@ -15,6 +15,16 @@ class KeycloakRolesConverterTests {
     private final KeycloakRolesConverter converter = new KeycloakRolesConverter();
 
     @Test
+    void mapsTheFleetPulseRolesIncludingSchedulerAndDropsUnknownRoles() {
+        Jwt token = tokenWith(Map.of("roles", List.of(
+                "ACCOUNT_ADMIN", "VEHICLE_OWNER", "DRIVER", "SCHEDULER", "offline_access", "UNKNOWN_ROLE")));
+
+        assertThat(names(converter.convert(token)))
+                .containsExactlyInAnyOrder(
+                        "ROLE_ACCOUNT_ADMIN", "ROLE_VEHICLE_OWNER", "ROLE_DRIVER", "ROLE_SCHEDULER");
+    }
+
+    @Test
     void mapsTheThreeFleetPulseRoles() {
         Jwt token = tokenWith(Map.of("roles", List.of("ACCOUNT_ADMIN", "VEHICLE_OWNER", "DRIVER")));
 

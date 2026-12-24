@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Client } from "@stomp/stompjs";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Vehicle } from "../../model/vehicle";
@@ -14,6 +14,9 @@ export interface PositionMessage {
   online?: boolean;
   /** Engine on/off (FTW-172). Absent when the device does not report it. */
   ignition?: boolean;
+  /** Battery percent and power of the GPS (FTW-238). A position does not bring them. */
+  battery?: number;
+  powered?: boolean;
 }
 
 export const POLL_MILLIS = 15_000;
@@ -22,7 +25,10 @@ export const POLL_MILLIS = 15_000;
 function applyPosition(vehicles: Vehicle[] | undefined, message: PositionMessage): Vehicle[] | undefined {
   return vehicles?.map((vehicle) => {
     if (vehicle.id !== message.vehicleId) return vehicle;
-    const online = message.online ?? true;
+    // A position from before the stop, or sent again, does not start the tracking (FTW-224).
+    const stoppedAt = vehicle.live?.stoppedAt;
+    const beforeStop = !!stoppedAt && Date.parse(message.time) <= Date.parse(stoppedAt);
+    const online = !beforeStop && (message.online ?? true);
     // A device that does not report the engine must not erase the state already known.
     const ignition = message.ignition ?? vehicle.live?.ignition;
     // Same rule as core-api (FTW-195). A late position says nothing about now: keep the status.
@@ -37,6 +43,9 @@ function applyPosition(vehicles: Vehicle[] | undefined, message: PositionMessage
         status,
         recordedAt: message.time,
         ignition,
+        battery: message.battery ?? vehicle.live?.battery,
+        powered: message.powered ?? vehicle.live?.powered,
+        ...(!online && stoppedAt && { stoppedAt }),
       },
     };
   });
@@ -47,12 +56,30 @@ export function useLivePositions(accessToken: string, vehicleIds: string[]): boo
   const queryClient = useQueryClient();
   const [connected, setConnected] = useState(false);
   const ids = vehicleIds.join(",");
+  // Keycloak renews the token every few minutes: the open socket stays, only a new connection needs it (FTW-217).
+  const token = useRef(accessToken);
+  useEffect(() => {
+    token.current = accessToken;
+  }, [accessToken]);
 
   useEffect(() => {
     if (ids === "") return;
+    // One cache write per animation frame: keep only the last message of each vehicle.
+    const pending = new Map<string, PositionMessage>();
+    let raf: number | null = null;
+    const flush = () => {
+      raf = null;
+      const messages = [...pending.values()];
+      pending.clear();
+      if (messages.length === 0) return;
+      queryClient.setQueryData<Vehicle[]>(["vehicles"], (vehicles) =>
+        messages.reduce((list, message) => applyPosition(list, message), vehicles));
+    };
     const client = new Client({
       brokerURL: liveUrl(),
-      connectHeaders: { Authorization: `Bearer ${accessToken}` },
+      beforeConnect: () => {
+        client.connectHeaders = { Authorization: `Bearer ${token.current}` };
+      },
       heartbeatIncoming: 10_000,
       heartbeatOutgoing: 10_000,
       reconnectDelay: 5_000,
@@ -63,7 +90,8 @@ export function useLivePositions(accessToken: string, vehicleIds: string[]): boo
         for (const id of ids.split(",")) {
           client.subscribe(`/topic/vehicle.${id}.position`, (frame) => {
             const message = JSON.parse(frame.body) as PositionMessage;
-            queryClient.setQueryData<Vehicle[]>(["vehicles"], (vehicles) => applyPosition(vehicles, message));
+            pending.set(message.vehicleId, message);
+            if (raf === null) raf = requestAnimationFrame(flush);
           });
         }
       },
@@ -71,10 +99,12 @@ export function useLivePositions(accessToken: string, vehicleIds: string[]): boo
     });
     client.activate();
     return () => {
+      if (raf !== null) cancelAnimationFrame(raf);
+      pending.clear();
       setConnected(false);
       void client.deactivate();
     };
-  }, [accessToken, ids, queryClient]);
+  }, [ids, queryClient]);
 
   // Also with the socket open: a vehicle that stops reporting sends no message (FTW-195).
   useEffect(() => {

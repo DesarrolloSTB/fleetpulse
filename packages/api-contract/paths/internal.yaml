@@ -1,0 +1,11 @@
+pendingAccountCleanup:
+  post:
+    tags: [Internal]
+    operationId: runPendingAccountCleanup
+    summary: Run pending-payment account cleanup
+    description: Internal job endpoint called by the scheduler service account.
+    x-roles: [SCHEDULER]
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }

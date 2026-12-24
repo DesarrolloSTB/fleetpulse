@@ -1,13 +1,18 @@
-import "leaflet/dist/leaflet.css";
-import { useEffect } from "react";
-import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
-import { MapLegend, VehicleMapState, type MapState, type Status } from "@fleetpulse/ui";
+import { useEffect, useRef } from "react";
+import { useMap } from "react-leaflet";
+import type { MapState, Status } from "@fleetpulse/ui";
+import { liquidGlass } from "@fleetpulse/ui";
 import type { VehicleRow } from "../vehicles/vehicleRow";
+import { BaseMap } from "./BaseMap";
+import { FollowVehicle } from "./FollowVehicle";
+import { barBottom } from "./placeCard";
+import { VehicleMarker } from "./VehicleMarker";
 
 const QUITO: [number, number] = [-0.18, -78.47];
+const NO_SELECT = () => {};
 
 const markerState = (status: Status): MapState =>
-  status === "online" ? "normal" : status === "parked" ? "parked" : "no-signal";
+  status === "online" ? "normal" : status === "parked" || status === "stopped" ? status : "no-signal";
 
 type PlacedRow = VehicleRow & { position: [number, number] };
 
@@ -17,53 +22,43 @@ export interface LiveMapViewProps {
   /** The vehicle whose panel is open, if any. */
   selectedId?: string | null;
   onSelect?: (id: string) => void;
+  /** Pixels at the right of the map under the vehicle panel. */
+  covered?: number;
 }
 
-/** Moves the map to the selected vehicle (FTW-178). */
-function CenterOn({ position }: { position: [number, number] | null }) {
+/** Shows every vehicle once, when the first positions arrive (FTW-236). */
+function FitVehicles({ rows }: { rows: PlacedRow[] }) {
   const map = useMap();
+  const done = useRef(false);
   useEffect(() => {
-    if (position !== null) map.setView(position);
-  }, [map, position]);
+    if (done.current || rows.length === 0) return;
+    done.current = true;
+    map.fitBounds(rows.map((row) => row.position), {
+      paddingTopLeft: [56, 56 + barBottom()],
+      paddingBottomRight: [56, 56],
+      maxZoom: 14,
+      animate: false,
+    });
+  }, [map, rows]);
   return null;
 }
 
 // View: one marker per vehicle that has reported; its state is shown with icon and text (FTW-65, NFR-05).
-export function LiveMapView({ rows, connected, selectedId = null, onSelect }: LiveMapViewProps) {
+export function LiveMapView({ rows, connected, selectedId = null, onSelect = NO_SELECT, covered = 0 }: LiveMapViewProps) {
   const placed = rows.filter((row): row is PlacedRow => row.position !== null);
   const selected = placed.find((row) => row.id === selectedId) ?? null;
   return (
     <section className="fp-map" aria-label="Live map">
-      <p className={connected ? "fp-map__status fp-map__status--live" : "fp-map__status"} role="status">{connected ? "Live" : "Reconnecting… positions refresh every 15 s"}</p>
-      <MapContainer center={placed[0]?.position ?? QUITO} zoom={12} className="fp-map__canvas">
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <CenterOn position={selected?.position ?? null} />
-        {placed.map((row) => {
-          const state = markerState(row.status);
-          return (
-            <CircleMarker
-              key={row.id}
-              center={row.position}
-              radius={8}
-              className={`fp-marker fp-marker--${state}`}
-              eventHandlers={{ click: () => onSelect?.(row.id) }}
-            >
-              {/* Hover card of the marker: plate, state, speed and last update (FTW-178). */}
-              <Tooltip direction="top" offset={[0, -10]} className="fp-marker__label">
-                <span className="fp-marker__card">
-                  <VehicleMapState state={state} label={row.plate} />
-                  <span>{row.speed}</span>
-                  <span>{row.lastPosition}</span>
-                </span>
-              </Tooltip>
-            </CircleMarker>
-          );
-        })}
-      </MapContainer>
-      <MapLegend headingLevel="h3" />
+      <p className={`fp-map__status fp-glass${connected ? " fp-map__status--live" : ""}`} role="status" ref={liquidGlass}>
+        {connected ? "Live" : "Reconnecting… positions refresh every 15 s"}
+      </p>
+      <BaseMap center={QUITO} zoom={12}>
+        <FitVehicles rows={placed} />
+        {placed.map((row) => (
+          <VehicleMarker key={row.id} row={row} state={markerState(row.status)} selected={row === selected} onSelect={onSelect} />
+        ))}
+        {selected && <FollowVehicle key={selected.id} position={selected.position} covered={covered} />}
+      </BaseMap>
     </section>
   );
 }

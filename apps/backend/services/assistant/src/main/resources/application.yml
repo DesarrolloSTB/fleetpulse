@@ -10,9 +10,7 @@ spring:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/fleetpulse}
   ai:
-    # FTW-78: the Spring AI model auto-configurations stay off (the ChatModel bean is built in
-    # adapters.config from ASSISTANT_LLM_* only when assistant.llm.provider=openai), so the
-    # service and its tests start without an API key.
+    # Models are built in adapters.config from ASSISTANT_* settings.
     model:
       chat: none
       embedding: none
@@ -26,14 +24,23 @@ spring:
 # LLM provider (FTW-78). provider=openai builds an OpenAI-compatible chat model, so any
 # OpenAI-compatible endpoint works (OpenAI, vLLM, Ollama /v1, LM Studio, ...). provider=none
 # (default) runs without a key and /assistant/ask answers 503 ASSISTANT_UNAVAILABLE.
-# ASSISTANT_LLM_API_KEY is a secret: in QA/PROD it comes from AWS Secrets Manager
-# (LLM_API_KEY_NAME), never from a committed file.
+# ASSISTANT_LLM_API_KEY is a secret: in QA/PROD it comes from AWS Secrets Manager,
+# never from a committed file.
 assistant:
   llm:
     provider: ${ASSISTANT_LLM_PROVIDER:none}
     base-url: ${ASSISTANT_LLM_BASE_URL:https://api.openai.com/v1}
     api-key: ${ASSISTANT_LLM_API_KEY:}
     model: ${ASSISTANT_LLM_MODEL:gpt-4o-mini}
+  embedding:
+    provider: ${ASSISTANT_EMBEDDING_PROVIDER:none}
+    base-url: ${ASSISTANT_EMBEDDING_BASE_URL:https://api.openai.com/v1}
+    api-key: ${ASSISTANT_EMBEDDING_API_KEY:}
+    model: ${ASSISTANT_EMBEDDING_MODEL:text-embedding-3-small}
+    dimensions: ${ASSISTANT_EMBEDDING_DIMENSIONS:1536}
+  rag:
+    minimum-score: ${ASSISTANT_RAG_MINIMUM_SCORE:0.2}
+    default-limit: ${ASSISTANT_RAG_DEFAULT_LIMIT:5}
   # Bounds of the in-memory conversation memory (last N turns per conversation).
   memory:
     max-turns-per-conversation: ${ASSISTANT_MEMORY_MAX_TURNS:10}

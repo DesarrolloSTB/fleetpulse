@@ -1,38 +1,55 @@
 ---
-import Icon from "./Icon.astro";
-
 interface Props {
   name?: string | null;
   inverse?: boolean;
 }
 const { name, inverse = false } = Astro.props;
+
+// The square letters after the F, drawn for FleetPulse.
+const LETTERS =
+  "M322 0h96v316h-96zM322 228h260v88h-260zM600 0h260v88h-260zM600 114h260v88h-260zM600 228h260v88h-260zM878 0h260v88h-260zM878 114h260v88h-260zM878 228h260v88h-260zM1156 0h270v88h-270zM1243 0h96v316h-96zM1444 0h96v316h-96zM1444 0h260v88h-260zM1608 0h96v202h-96zM1444 114h260v88h-260zM1722 0h96v316h-96zM1886 0h96v316h-96zM1722 228h260v88h-260zM2000 0h96v316h-96zM2000 228h260v88h-260zM2278 0h260v88h-260zM2278 0h96v202h-96zM2278 114h260v88h-260zM2442 114h96v202h-96zM2278 228h260v88h-260zM2556 0h260v88h-260zM2556 114h260v88h-260zM2556 228h260v88h-260z";
 ---
 
 <a href="/" class:list={["logo", { "logo--inverse": inverse }]} aria-label={`${name ?? "FleetPulse"} home`}>
-  <span class="logo__mark"><Icon name="activity" size={20} /></span>
-  <span class="logo__name">{name ?? "FleetPulse"}</span>
+  <svg viewBox="0 0 2883 316" aria-hidden="true">
+    <g transform="matrix(1 0 -.2126 1 67 0)">
+      <path class="logo__lanes" d="M0 0h306l-22 88H0zM0 114h212l-22 88H0z"></path>
+      <path class="logo__dot" d="M0 228h88v88H0z"></path>
+      <path d={LETTERS}></path>
+    </g>
+  </svg>
 </a>
 
 <style>
   .logo {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    text-decoration: none;
-    font: 600 20px/28px var(--font-display);
+    min-height: 48px;
     color: var(--color-text-primary);
   }
   .logo--inverse {
     color: var(--color-text-on-inverse);
   }
-  .logo__mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: var(--color-brand-primary);
-    color: #fff;
+  svg {
+    height: 24px;
+    fill: currentColor;
+  }
+  /* Dark mode is the default of the landing (tokens.css). */
+  .logo__lanes {
+    fill: #9cc0ff;
+  }
+  .logo__dot {
+    fill: #8ff3e6;
+  }
+  :global([data-theme="light"]) .logo__lanes {
+    fill: #2f66e0;
+  }
+  :global([data-theme="light"]) .logo__dot {
+    fill: #3aa6a3;
+  }
+  @media (max-width: 480px) {
+    svg {
+      height: 19px;
+    }
   }
 </style>

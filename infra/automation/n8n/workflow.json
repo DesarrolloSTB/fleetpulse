@@ -1,0 +1,208 @@
+{
+  "name": "FleetPulse signed event email",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fleetpulse-events",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "f7a16666-0001-4000-8000-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [240, 300],
+      "webhookId": "ftw66-fleetpulse-events"
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "type": "SHA256",
+        "dataPropertyName": "hmac",
+        "encoding": "hex"
+      },
+      "id": "f7a16666-0002-4000-8000-000000000002",
+      "name": "HMAC raw body",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [460, 300],
+      "credentials": {
+        "crypto": {
+          "id": "ftw66-hmac",
+          "name": "FleetPulse webhook HMAC"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const input = $input.first().json;\nconst signature = String(input.headers?.['x-fleetpulse-signature'] ?? '');\nconst digest = String(input.hmac ?? '');\nconst valid = /^[0-9a-f]{64}$/.test(digest)\n  && /^sha256=[0-9a-f]{64}$/.test(signature)\n  && signature === `sha256=${digest}`;\nconst event = input.body && typeof input.body === 'object' ? input.body : {};\nconst type = JSON.stringify(event.type ?? null);\nconst occurredAt = JSON.stringify(event.occurredAt ?? null);\nlet subject = `FleetPulse event ${type} at ${occurredAt}`;\nlet text = `Type: ${type}\\nTime: ${occurredAt}`;\nconst data = event.data && typeof event.data === 'object' ? event.data : {};\nconst plate = String(data.plate ?? '');\nconst localTime = (value) => new Date(value ?? event.occurredAt)\n  .toLocaleString('en-GB', { timeZone: 'America/Guayaquil' });\n// The same names as the Alerts screen of the web.\nconst alerts = {\n  SOS: 'Emergency SOS', OFF_ROUTE: 'Off route', OVER_SPEED: 'Speed limit exceeded',\n  LOW_BATTERY: 'Low battery', NO_SIGNAL: 'No signal', ENGINE_ON: 'Engine turned on',\n};\nconst toEmail = (Array.isArray(data.recipients) ? data.recipients : [])\n  .filter((email) => /^[^\\s@,]+@[^\\s@,]+\\.[^\\s@,]+$/.test(email)).join(', ');\nif (event.type === 'SosEscalated') {\n  const position = data.position && typeof data.position === 'object' ? data.position : null;\n  const hasPosition = Number.isFinite(position?.lat) && Number.isFinite(position?.lon);\n  const location = hasPosition\n    ? `https://www.google.com/maps?q=${position.lat},${position.lon}`\n    : 'Position not available';\n  subject = `SOS not attended: ${plate}`;\n  text = `Plate: ${plate}\\nTime: ${localTime(data.raisedAt)}\\n${location}`;\n} else if (event.type === 'AlertOpened' || event.type === 'AlertClosed') {\n  const name = alerts[data.type] ?? String(data.type);\n  const closed = event.type === 'AlertClosed';\n  subject = `${name}${closed ? ' ended' : ''}: ${plate}`;\n  text = [`Plate: ${plate}`, `Alert: ${name}`, data.value && `Value: ${data.value}`,\n    `Started: ${localTime(data.startedAt)}`, closed && `Ended: ${localTime(data.closedAt)}`]\n    .filter(Boolean).join('\\n');\n} else if (event.type === 'TripArrivedFar') {\n  subject = `Arrived far from the destination: ${plate}`;\n  text = [`Plate: ${plate}`, data.customer && `Customer: ${data.customer}`, `Time: ${localTime()}`,\n    'The route was marked as arrived, but the vehicle was not within 200 m of its destination.']\n    .filter(Boolean).join('\\n');\n} else if (event.type === 'GpsOrdered') {\n  subject = `New GPS order: ${data.account}`;\n  text = [`Devices: ${data.devices}`, `Account: ${data.account}`, `Name: ${data.name}`,\n    data.phone && `Phone: ${data.phone}`, data.city && `City: ${data.city}`].filter(Boolean).join('\\n');\n} else if (event.type === 'GpsOrderReceived') {\n  subject = 'We received your GPS order';\n  text = [`Hello ${data.name},`, `We received your payment. GPS devices to install: ${data.devices}.`,\n    'We will contact you to agree on the installation.', 'FleetPulse'].join('\\n\\n');\n} else if (event.type === 'MonthlyPaymentFailed') {\n  subject = 'Your FleetPulse payment failed';\n  text = [`Hello ${data.name},`, `We could not charge the monthly payment of ${data.account}.`,\n    `Open Subscription and choose \"Pay now\" before ${localTime(data.graceUntil)}. After that, the account is read-only.`,\n    'FleetPulse'].join('\\n\\n');\n} else if (event.type === 'DailyReportReady') {\n  subject = String(data.subject);\n  text = String(data.text);\n}\nreturn [{ json: { valid, subject, text, toEmail } }];"
+      },
+      "id": "f7a16666-0003-4000-8000-000000000003",
+      "name": "Check signature and format email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f7a16666-0004-4000-8000-000000000004",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f7a16666-0005-4000-8000-000000000005",
+      "name": "Signature valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "ALERT_EMAIL_FROM",
+        "toEmail": "={{ $json.toEmail || 'ALERT_EMAIL_TO' }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": { "appendAttribution": false }
+      },
+      "id": "f7a16666-0006-4000-8000-000000000006",
+      "name": "Send plain-text email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1120, 200],
+      "credentials": {
+        "smtp": {
+          "id": "ftw66-smtp",
+          "name": "FleetPulse SMTP"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"ok\": true\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "f7a16666-0007-4000-8000-000000000007",
+      "name": "Respond 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1340, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"ok\": false\n}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "f7a16666-0008-4000-8000-000000000008",
+      "name": "Respond 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1120, 400]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HMAC raw body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HMAC raw body": {
+      "main": [
+        [
+          {
+            "node": "Check signature and format email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check signature and format email": {
+      "main": [
+        [
+          {
+            "node": "Signature valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature valid?": {
+      "main": [
+        [
+          {
+            "node": "Send plain-text email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send plain-text email": {
+      "main": [
+        [
+          {
+            "node": "Respond 200",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1f7a1666-0001-4000-8000-000000000066",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "ftw66-fleetpulse-events",
+  "tags": []
+}

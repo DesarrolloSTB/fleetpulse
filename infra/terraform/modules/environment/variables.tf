@@ -44,7 +44,19 @@ variable "hostnames" {
 }
 
 variable "redirect_hostnames" {
-  description = "Host headers answered with a 301 to hostnames[0], e.g. www."
+  description = "Host headers answered with a 302 to hostnames[0], e.g. www."
+  type        = list(string)
+  default     = []
+}
+
+variable "http_hostnames" {
+  description = "Hosts served on port 80, because their Cloudflare connects to the ALB over HTTP."
+  type        = list(string)
+  default     = []
+}
+
+variable "api_hostnames" {
+  description = "Redirected hosts whose API, login and WebSocket still answer (one host: a rule takes 5 values)."
   type        = list(string)
   default     = []
 }
@@ -137,8 +149,9 @@ variable "db_multi_az" {
 }
 
 variable "db_backup_retention_days" {
-  type    = number
-  default = 1
+  description = "Days RDS keeps automated backups (free up to the size of the database)."
+  type        = number
+  default     = 7
 }
 
 variable "deletion_protection" {

@@ -22,19 +22,31 @@ tags:
   - name: Devices
     description: Position ingestion from trackers
   - name: Vehicles
-    description: Vehicles, live state, history, share links, SOS and alerts
+    description: Vehicles, live state, history, share links and SOS
+  - name: Alerts
+    description: No signal, speed and engine alerts of the vehicles
+  - name: Audit
+    description: Sensitive account actions
   - name: Account
     description: Subscription and users of the account
   - name: Trips
-    description: Trips, saved routes and customers
+    description: Trip lifecycle and tracking links
+  - name: Routes
+    description: Saved routes and route calculation
+  - name: Customers
+    description: Shipment recipients
   - name: Assistant
     description: AI assistant and semantic search (Business plan)
+  - name: Internal
+    description: Jobs called by the scheduler service account, never by users
   - name: system
     description: Operational endpoints
 
 paths:
   # Operational: service health (used by fleet-service and apps/web)
   /actuator/health:
+    servers:
+      - url: /
     get:
       operationId: getHealth
       summary: Service health check
@@ -81,6 +93,8 @@ paths:
     $ref: paths/vehicles.yaml#/live
   /v1/vehicles/{vehicleId}/history:
     $ref: paths/vehicles.yaml#/history
+  /v1/vehicles/{vehicleId}/stats:
+    $ref: paths/vehicles.yaml#/stats
   /v1/vehicles/{vehicleId}/share-links:
     $ref: paths/vehicles.yaml#/shareLinks
   /v1/vehicles/{vehicleId}/share-links/{linkId}:
@@ -93,10 +107,14 @@ paths:
     $ref: paths/vehicles.yaml#/alerts
 
   # Account: subscription and users
+  /v1/audit-events:
+    $ref: paths/account.yaml#/auditEvents
   /v1/me:
     $ref: paths/account.yaml#/me
   /v1/account/subscription:
     $ref: paths/account.yaml#/subscription
+  /v1/account/emergency-contact:
+    $ref: paths/account.yaml#/emergencyContact
   /v1/users:
     $ref: paths/account.yaml#/users
   /v1/users/{userId}:
@@ -109,6 +127,14 @@ paths:
     $ref: paths/trips.yaml#/trips
   /v1/trips/{tripId}:
     $ref: paths/trips.yaml#/trip
+  /v1/trips/{tripId}/start:
+    $ref: paths/trips.yaml#/tripStart
+  /v1/trips/{tripId}/arrive:
+    $ref: paths/trips.yaml#/tripArrive
+  /v1/trips/{tripId}/routes:
+    $ref: paths/trips.yaml#/tripRoutes
+  /v1/trips/{tripId}/cancel-route:
+    $ref: paths/trips.yaml#/tripCancelRoute
   /v1/trips/{tripId}/end:
     $ref: paths/trips.yaml#/tripEnd
   /v1/trips/{tripId}/share:
@@ -130,6 +156,10 @@ paths:
   /assistant/search:
     $ref: paths/assistant.yaml#/search
 
+  # Internal scheduled jobs
+  /internal/jobs/pending-account-cleanup:
+    $ref: paths/internal.yaml#/pendingAccountCleanup
+
 components:
   securitySchemes:
     bearerAuth:
@@ -145,8 +175,8 @@ components:
     paymentSignature:
       type: apiKey
       in: header
-      name: X-Signature
-      description: HMAC signature of the request body sent by the payment gateway.
+      name: Stripe-Signature
+      description: Stripe webhook signature (STRIPE_WEBHOOK_SECRET) of the raw request body.
 
   schemas:
     Health:

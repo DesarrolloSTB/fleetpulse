@@ -1,52 +1,48 @@
-# FleetPulse Postman Workspace
+# FleetPulse Postman collection
 
-Shared Postman collection (`v2.1`) and the **local** environment for testing the FleetPulse REST API.
-
-**Note:** only the `local` environment is kept here; QA and PROD belong to deploy and are not part of the refactor.
-
-## Files
+Import the collection and select one environment.
 
 | File | Purpose |
 | --- | --- |
-| `fleetpulse.postman_collection.json` | Collection with `Public`, `Vehicles`, and `Local token` folders |
-| `environments/local.postman_environment.json` | Local stack URLs and `fleetpulse-local-cli` |
+| `fleetpulse.postman_collection.json` | Ordered requests and response checks |
+| `environments/local.postman_environment.json` | Local gateway and Keycloak |
+| `environments/qa.postman_environment.json` | QA gateway and Keycloak |
+| `environments/prod.postman_environment.json` | Production gateway and Keycloak |
 
-## Import
+## Run without a browser
 
-1. Open Postman and create or open the team's shared workspace.
-2. Click **Import** and select:
-   - `apps/e2e/postman/fleetpulse.postman_collection.json`
-   - `apps/e2e/postman/environments/local.postman_environment.json`
+Start the local stack as described in the root README. The gateway uses host port 8000, Keycloak uses 8080, and PostgreSQL uses 5432. The run uses `api-gateway`, `core-api`, `gps-gateway`, `keycloak`, `postgres`, `mongodb`, and `redis`. Compose also starts `assistant` as a gateway dependency.
 
-## Authenticate
+Install Bash, curl (7.82 or later), jq, OpenSSL, psql, and pnpm. Export `KEYCLOAK_ADMIN` (normally `admin`), `KEYCLOAK_ADMIN_PASSWORD`, and `POSTGRES_PASSWORD` from your local settings. Set `POSTGRES_USER` if it differs from `fleetpulse`. From the repository root run:
 
-QA/PROD use collection-level OAuth 2.0 **Authorization Code (With PKCE, S256)** via the public Keycloak client `fleetpulse-postman` (one-time manual setup). The local environment targets the local Keycloak on port **8080** and the API gateway on port **8000**.
-
-## Run with Newman (local)
-
-Ensure the local stack is running (`docker compose -f infra/compose.yaml up -d`: Keycloak on `:8080`, API gateway on `:8000`).
-
-Run the **Public** folder:
-
-```bash
-pnpm dlx newman run apps/e2e/postman/fleetpulse.postman_collection.json \
-  -e apps/e2e/postman/environments/local.postman_environment.json \
-  --folder "Public"
+```sh
+pnpm --filter @fleetpulse/e2e test:api:local
 ```
 
-Run the **Local token** folder (pass local credentials via `--env-var`, never commit them):
+The runner signs up a dedicated Business admin, completes the Keycloak profile and activates the linked account in local PostgreSQL. It reuses the admin with a fresh password on each run. Run one copy at a time. Newman runs Login through Phone cleanup, including Tracker.
 
-```bash
-pnpm dlx newman run apps/e2e/postman/fleetpulse.postman_collection.json \
-  -e apps/e2e/postman/environments/local.postman_environment.json \
-  --folder "Local token" \
-  --env-var "username=<demo-user>" \
-  --env-var "password=<demo-password>"
-```
+For QA or production, configure the environment's CLI client and supply disposable test credentials.
 
-## Exporting safely (no secrets)
+**Get token** runs first and saves the access token for the Bearer folders. For the whole collection, omit the folder flags and supply `--env-var "osmandImei=$OSMAND_IMEI"` for a registered OsmAnd device.
 
-- Never commit tokens, passwords, or current values to Git.
-- Before exporting the collection or an environment from Postman:
-  1. Clear any **Current Value** for `accessToken`, `username`, and `password` (keep **Initial Value** empty `""`).
-  2. Export **Initial values only** (or verify the diff shows `"value": ""` for all secret/token fields).
+| Folder | Requests |
+| --- | --- |
+| Login | Get a token with the password grant |
+| Public | Discover Keycloak, check health, list plans, sign up and check 400, 401 and 404 responses |
+| Account | Read the signed-in user |
+| Users | Create, list, read and update a driver, reset the password and delete the driver |
+| Vehicles | Create, list, read and update a vehicle, create and list share links, read public tracking, revoke the link and link a phone |
+| Tracker | Send positions and stop tracking with the linked phone token |
+| Phone cleanup | Unlink the phone even when Tracker is skipped |
+| OsmAnd | Send a position for the supplied IMEI |
+| Assistant | Ask a fleet question with a Business admin account |
+
+Tracker and OsmAnd need the GPS gateway. Assistant needs the assistant service and a gateway reachable at `/assistant/ask`. The supplied Caddy configuration forwards only the API prefix for REST calls. Skip Assistant behind that ingress.
+
+Use a disposable account for runs that write data. Signup and vehicle creation leave records because the API has no implemented delete operation for either. Repeated runs can reach the plan limit or the signup rate limit.
+
+## Browser login with PKCE
+
+In Postman, open the collection's Authorization tab and select **Get New Access Token**. Use the configured S256 flow with `fleetpulse-postman` and the registered browser callback `https://oauth.pstmn.io/v1/browser-callback`. Sign in, copy the access token to the local value of `accessToken`, and skip Login.
+
+Keep credentials and tokens local. Clear runtime values before sharing exports, including access, tracker and share tokens.

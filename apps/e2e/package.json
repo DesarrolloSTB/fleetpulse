@@ -3,10 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "test": "playwright test",
+    "test": "node --test \"gps-simulator/*.test.mjs\" && playwright test",
     "check-types": "tsc --noEmit",
     "test:api": "pnpm dlx newman run postman/fleetpulse.postman_collection.json -e postman/environments/local.postman_environment.json --folder \"Public\"",
-    "simulate": "node gps-simulator/simulate.mjs"
+    "test:api:local": "bash postman/run-local.sh",
+    "simulate": "node gps-simulator/simulate.mjs",
+    "simulate:gt06": "node gps-simulator/drive.mjs"
   },
   "devDependencies": {
     "@fleetpulse/typescript-config": "workspace:*",

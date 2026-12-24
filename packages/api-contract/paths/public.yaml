@@ -34,6 +34,7 @@ paymentWebhook:
     tags: [Public]
     operationId: paymentWebhook
     summary: Payment result from the payment gateway
+    description: Stripe calls this path with a Stripe-Signature header. The signature is checked on the raw body; an invalid or missing signature changes nothing. An event type FleetPulse does not use also answers 204 and changes nothing.
     security: [{ paymentSignature: [] }]
     x-roles: [PAYMENT_GATEWAY]
     requestBody:
@@ -42,7 +43,9 @@ paymentWebhook:
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
-      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '413':
+        description: The body is larger than 256 KB (PAYLOAD_TOO_LARGE)
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Error' } } }
 
 track:
   parameters: [{ $ref: '../components.yaml#/parameters/Token' }]
@@ -64,7 +67,7 @@ trackPositions:
   get:
     tags: [Public]
     operationId: getPublicTrackPositions
-    summary: Path travelled since the link or trip started
+    summary: "Not implemented yet: Path travelled since the link or trip started"
     security: []
     x-roles: [PUBLIC]
     responses:
@@ -81,7 +84,7 @@ trackRoute:
   get:
     tags: [Public]
     operationId: getPublicTrackRoute
-    summary: Planned route of the trip link
+    summary: "Planned route of an ACTIVE trip link"
     security: []
     x-roles: [PUBLIC]
     responses:

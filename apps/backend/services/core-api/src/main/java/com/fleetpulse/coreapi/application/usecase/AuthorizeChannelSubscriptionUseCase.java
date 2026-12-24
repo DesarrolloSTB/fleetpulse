@@ -20,6 +20,7 @@ import java.util.regex.Pattern;
 public class AuthorizeChannelSubscriptionUseCase {
     private static final String UUID_PATTERN = "([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})";
     private static final Pattern VEHICLE_CHANNEL = Pattern.compile("vehicle\\." + UUID_PATTERN + "\\.(position|commands)");
+    private static final Pattern VEHICLE_ALERTS_CHANNEL = Pattern.compile("vehicle\\." + UUID_PATTERN + "\\.alerts");
     private static final Pattern ACCOUNT_CHANNEL =
             Pattern.compile("account\\." + UUID_PATTERN + "\\.(positions|alerts|engine-requests)");
 
@@ -35,7 +36,11 @@ public class AuthorizeChannelSubscriptionUseCase {
         Matcher vehicle = VEHICLE_CHANNEL.matcher(channel);
         if (vehicle.matches()) {
             UUID vehicleId = UUID.fromString(vehicle.group(1));
-            return vehicleCatalog.findVisibleTo(subject).stream().anyMatch(v -> v.id().equals(vehicleId));
+            return vehicleCatalog.findVisibleById(subject, vehicleId).isPresent();
+        }
+        Matcher vehicleAlerts = VEHICLE_ALERTS_CHANNEL.matcher(channel);
+        if (vehicleAlerts.matches()) {
+            return channelAccess.isVehicleOwner(subject, UUID.fromString(vehicleAlerts.group(1)));
         }
         Matcher account = ACCOUNT_CHANNEL.matcher(channel);
         if (account.matches()) {

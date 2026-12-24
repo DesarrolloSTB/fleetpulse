@@ -1,0 +1,22 @@
+package com.fleetpulse.coreapi.application.port.out;
+
+import com.fleetpulse.coreapi.domain.trip.Trip;
+import com.fleetpulse.coreapi.domain.trip.TripLink;
+import com.fleetpulse.coreapi.domain.trip.TripRoute;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.UnaryOperator;
+import org.jspecify.annotations.Nullable;
+
+/** Trips and their links; {@code subject} limits a read to the vehicles that the user sees. */
+public interface TripPort {
+    Trip plan(UUID account, UUID vehicle, List<TripRoute> routes);
+    List<Trip> list(String subject, @Nullable String status);
+    Trip get(String subject, UUID id);
+    List<TripLink> links(String subject, UUID id);
+    List<Trip> active();
+    /** Changes one trip and saves it. Two changes of the same trip wait for each other. */
+    Trip change(UUID id, UnaryOperator<Trip> change);
+    void endOldArrivals(OffsetDateTime cutoff);
+}

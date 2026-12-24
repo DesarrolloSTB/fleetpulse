@@ -1,7 +1,6 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -49,7 +48,8 @@ class PublicTrackTests {
         ResolvePublicTrackUseCase fixedClockUseCase(ShareLinkPort shareLinks) {
             // Speed and heading unknown: the JSON must leave them out.
             LiveStatePort liveState = (id, now) -> Optional.of(new LiveState(-0.22, -78.49, null, null, null,
-                    Instant.parse("2026-12-10T17:58:00Z"), true, VehicleStatus.ONLINE));
+                    Instant.parse("2026-12-10T17:58:00Z"), false, VehicleStatus.TRACKING_STOPPED,
+                    Instant.parse("2026-12-10T17:58:30Z"), Instant.parse("2026-12-10T17:58:00Z"), 80, true));
             return new ResolvePublicTrackUseCase(shareLinks, liveState,
                     Clock.fixed(JdbcShareLinkAdapterTests.EXPIRES.minusSeconds(60), ZoneOffset.UTC));
         }
@@ -70,8 +70,14 @@ class PublicTrackTests {
                 .andExpect(jsonPath("$.tripStatus").doesNotExist())
                 .andExpect(jsonPath("$.live.lat").value(-0.22))
                 .andExpect(jsonPath("$.live.recordedAt").value("2026-12-10T17:58:00Z"))
-                .andExpect(jsonPath("$.live.online").value(true))
+                .andExpect(jsonPath("$.live.stoppedAt").value("2026-12-10T17:58:30Z"))
+                .andExpect(jsonPath("$.live.status").value("TRACKING_STOPPED"))
+                .andExpect(jsonPath("$.live.online").value(false))
                 .andExpect(jsonPath("$.live.speed").doesNotExist())
+                .andExpect(jsonPath("$.live.battery").doesNotExist())
+                .andExpect(jsonPath("$.live.powered").doesNotExist())
+                .andExpect(jsonPath("$.driverName").doesNotExist())
+                .andExpect(jsonPath("$.driverPhone").doesNotExist())
                 .andExpect(header().string("Cache-Control", "no-store"));
     }
 
@@ -103,11 +109,10 @@ class PublicTrackTests {
                 .andExpect(jsonPath("$.code").value("LINK_NOT_FOUND"));
     }
 
-    /** A contract operation without code yet answers 501 from the generated interface (FTW-158). */
     @Test
-    void operationNotBuiltYetAnswersNotImplemented() throws Exception {
+    void vehicleLinkHasNoTripRoute() throws Exception {
         mvc.perform(get("/api/public/track/{token}/route", "vehicle-link"))
-                .andExpect(status().isNotImplemented())
-                .andExpect(content().string(""));
+                .andExpect(status().isNotFound())
+                .andExpect(header().string("Cache-Control", "no-store"));
     }
 }

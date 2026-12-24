@@ -13,12 +13,13 @@ import org.springframework.security.oauth2.jwt.Jwt;
  * Maps the Keycloak realm roles ({@code realm_access.roles}) to Spring authorities
  * ({@code ROLE_ACCOUNT_ADMIN}, ...).
  *
- * <p>Only the three FleetPulse roles of Confluence 7.1 are kept. Keycloak also adds roles such as
+ * <p>Only the three user roles of Confluence 7.1 and the SCHEDULER service role are kept. Keycloak also adds roles such as
  * {@code offline_access} or {@code default-roles-fleetpulse}; they never become authorities.
  */
 public class KeycloakRolesConverter implements Converter<Jwt, Collection<GrantedAuthority>> {
 
-    public static final Set<String> FLEETPULSE_ROLES = Set.of("ACCOUNT_ADMIN", "VEHICLE_OWNER", "DRIVER");
+    public static final Set<String> FLEETPULSE_ROLES = Set.of(
+            "ACCOUNT_ADMIN", "VEHICLE_OWNER", "DRIVER", "SCHEDULER");
 
     private static final String REALM_ACCESS = "realm_access";
     private static final String ROLES = "roles";

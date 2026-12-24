@@ -7,11 +7,12 @@ Source of truth: Confluence `7.1 Keycloak, roles and permission matrix` (FTW-8) 
 The production-ready realm definition lives in `infra/keycloak/realm-fleetpulse.json`:
 
 - **Realm:** `fleetpulse`
-- **Roles:** `ACCOUNT_ADMIN`, `VEHICLE_OWNER`, `DRIVER`
+- **Roles:** `ACCOUNT_ADMIN`, `VEHICLE_OWNER`, `DRIVER`, `SCHEDULER` (internal scheduler service account only)
 - **Driver permission attribute:** `can_stop_engine_directly` (boolean, default `false`, mapped into access/ID tokens via `oidc-usermodel-attribute-mapper`)
 - **Clients:**
   - `fleetpulse-web` — public, Authorization Code + PKCE (`S256`), redirects for local (`http://localhost:5173/app/callback`), QA (`https://qa.<domain>/app/callback`) and PROD (`https://<domain>/app/callback`). The fleet app is served under `/app/` (FTW-46, FTW-47)
-  - `fleetpulse-backend` — confidential service account (`KEYCLOAK_BACKEND_SECRET` injected via `${env.KEYCLOAK_BACKEND_SECRET}`)
+  - `fleetpulse-backend` — confidential service account (`KEYCLOAK_BACKEND_SECRET` injected via `${KEYCLOAK_BACKEND_SECRET}`)
+  - `fleetpulse-scheduler` — confidential service account (`KEYCLOAK_SCHEDULER_SECRET` injected via `${KEYCLOAK_SCHEDULER_SECRET}`), client credentials only, `SCHEDULER` realm role
   - `fleetpulse-app` — public, Authorization Code + PKCE (`S256`) for Tauri desktop & Android (`http://tauri.localhost/callback` on Windows and Android, `tauri://localhost/callback` on Linux and macOS, `http://localhost:1420/callback` for `pnpm desktop:dev`, `fleetpulse://auth/callback`). Existing QA and PROD realms need these URIs added once by hand: see [tauri.md](tauri.md) section 7 (FTW-89)
   - `fleetpulse-postman` — public, Authorization Code + PKCE (`S256`) for the shared Postman workspace (`https://oauth.pstmn.io/v1/callback`, `https://oauth.pstmn.io/v1/browser-callback`)
 - **Security rules:**
@@ -58,7 +59,7 @@ docker exec fleetpulse-keycloak /opt/keycloak/bin/kc.sh export \
 docker cp fleetpulse-keycloak:/tmp/realm-fleetpulse.json infra/keycloak/realm-fleetpulse.json
 ```
 
-After exporting, verify that `fleetpulse-backend.secret` is replaced with `${env.KEYCLOAK_BACKEND_SECRET}` and that no `users` block or plaintext secrets appear in the diff before committing.
+After exporting, verify that `fleetpulse-backend.secret` is replaced with `${KEYCLOAK_BACKEND_SECRET}` and that no `users` block or plaintext secrets appear in the diff before committing.
 
 ## One-time manual client creation in QA and PROD (`fleetpulse-postman`)
 
@@ -72,3 +73,14 @@ Keycloak's `--import-realm` skips realms that already exist in the database, so 
    - `https://oauth.pstmn.io/v1/browser-callback`
    and **Web origins** to `https://oauth.pstmn.io`.
 5. Save, then open **Advanced** and set **Proof Key for Code Exchange Code Challenge Method** to `S256`.
+
+## One-time manual setup in QA and PROD (`SCHEDULER` role and `fleetpulse-scheduler`)
+
+Keycloak's `--import-realm` skips realms that already exist in the database, so in existing QA and PROD environments perform these steps once in the Keycloak Admin Console under the `fleetpulse` realm:
+
+1. Go to **Realm roles -> Create role**, set **Role name** to `SCHEDULER`, and save.
+2. Go to **Clients -> Create client**, set **Client type** to `OpenID Connect` and **Client ID** to `fleetpulse-scheduler`.
+3. Under **Capability config**, turn **Client authentication** ON, enable **Service accounts roles** only (turn **Standard flow**, **Direct access grants**, and **Implicit flow** OFF), and save.
+4. Open the **Service accounts roles** tab of `fleetpulse-scheduler`, click **Assign role -> Filter by realm roles**, and assign `SCHEDULER`.
+5. Open the **Client scopes** tab of `fleetpulse-scheduler` -> click `fleetpulse-scheduler-dedicated` -> **Scope** tab -> turn **Full scope allowed** OFF -> **Assign role -> Filter by realm roles** -> assign `SCHEDULER` (so `SCHEDULER` is emitted in `realm_access.roles`).
+6. Make the client secret equal to `KEYCLOAK_SCHEDULER_SECRET` in SSM Parameter Store (`/fleetpulse/<env>/env/`), as `user_data.sh.tftpl` does for the backend client: `kcadm.sh update clients/<id> -r fleetpulse -s "secret=$KEYCLOAK_SCHEDULER_SECRET"`.

@@ -13,6 +13,8 @@ export class ApiError extends Error {
   }
 }
 
+const READ_TIMEOUT_MILLIS = 10_000;
+
 let baseUrl = "";
 
 /** Called once at startup with the runtime config. */
@@ -20,9 +22,18 @@ export function setApiBaseUrl(url: string): void {
   baseUrl = url.replace(/\/+$/, "");
 }
 
+export function getApiBaseUrl(): string {
+  return baseUrl;
+}
+
 /** STOMP endpoint of FTW-60: same host as the API, with /ws instead of /api. */
 export function liveUrl(): string {
   return baseUrl.replace(/^http/, "ws").replace(/\/api$/, "/ws");
+}
+
+/** Full address of a customer page. The API answers only its path, on the same host. */
+export function publicUrl(path: string): string {
+  return new URL(path, baseUrl).href;
 }
 
 export function apiGet<T>(path: string, accessToken: string): Promise<T> {
@@ -43,9 +54,13 @@ export function apiDelete<T>(path: string, accessToken: string): Promise<T> {
 
 async function request<T>(method: string, path: string, accessToken: string, body?: unknown): Promise<T> {
   const url = `${baseUrl}${path}`;
-  const headers: Record<string, string> = { Accept: "application/json", Authorization: `Bearer ${accessToken}` };
+  const headers: Record<string, string> = { Accept: "application/json" };
+  // Public calls (sign-up) have no token.
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   const init: RequestInit = { headers };
   if (method !== "GET") init.method = method;
+  // On a phone network a read can stay without an answer forever: give up, so the screen offers "Try again" (FTW-230).
+  else init.signal = AbortSignal.timeout(READ_TIMEOUT_MILLIS);
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(body);

@@ -24,6 +24,7 @@
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,
+  "offlineSessionIdleTimeout": 2592000,
   "revokeRefreshToken": true,
   "refreshTokenMaxReuse": 0,
   "roles": {
@@ -39,6 +40,10 @@
       {
         "name": "DRIVER",
         "description": "Driver (Fleet/Business): views assigned vehicle, shares active trip links, and requests or executes engine stop based on can_stop_engine_directly."
+      },
+      {
+        "name": "SCHEDULER",
+        "description": "Internal scheduled job runner (EventBridge / Lambda) calling internal maintenance endpoints."
       }
     ]
   },
@@ -100,7 +105,22 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
       "clientAuthenticatorType": "client-secret",
-      "secret": "${env.KEYCLOAK_BACKEND_SECRET}",
+      "secret": "${KEYCLOAK_BACKEND_SECRET}",
+      "fullScopeAllowed": false,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "fleetpulse-scheduler",
+      "name": "FleetPulse Scheduler",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_SCHEDULER_SECRET}",
       "fullScopeAllowed": false,
       "protocol": "openid-connect"
     },
@@ -117,11 +137,12 @@
       "protocol": "openid-connect",
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://tauri.localhost/*##tauri://localhost/*##http://localhost:1420/*"
+        "post.logout.redirect.uris": "https://app.fleetpulse.systems/*##http://tauri.localhost/*##tauri://localhost/*##http://localhost:1420/*"
       },
       "redirectUris": [
         "tauri://localhost",
         "tauri://localhost/callback",
+        "https://app.fleetpulse.systems/callback",
         "http://tauri.localhost/callback",
         "http://localhost:1420/callback",
         "fleetpulse://auth/callback",
@@ -131,6 +152,7 @@
       ],
       "webOrigins": [
         "tauri://localhost",
+        "https://app.fleetpulse.systems",
         "http://tauri.localhost",
         "http://localhost:1420"
       ],
@@ -202,6 +224,22 @@
           "view-realm"
         ]
       }
+    },
+    {
+      "username": "service-account-fleetpulse-scheduler",
+      "enabled": true,
+      "serviceAccountClientId": "fleetpulse-scheduler",
+      "realmRoles": [
+        "SCHEDULER"
+      ]
+    }
+  ],
+  "scopeMappings": [
+    {
+      "client": "fleetpulse-scheduler",
+      "roles": [
+        "SCHEDULER"
+      ]
     }
   ],
   "clientScopeMappings": {

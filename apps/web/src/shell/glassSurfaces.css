@@ -1,0 +1,138 @@
+/* What floats in glass on every page: the top bar, the forms and the vehicle panel (FTW-243). */
+.fp-topbar.fp-glass {
+  --fp-glass-tint: 66%;
+  --fp-glass-blur: 5px;
+  position: sticky;
+  /* Above the page and under its forms. */
+  z-index: 5;
+  top: 12px;
+  flex-shrink: 0;
+  margin: 12px 12px 0;
+  border-radius: 22px;
+}
+
+.fp-round {
+  transition: scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.fp-round:active {
+  scale: 1.12;
+}
+
+.fp-panel.fp-glass {
+  --fp-glass-tint: 84%;
+  --fp-glass-blur: 12px;
+  z-index: 10;
+  border-radius: 28px;
+}
+
+.fp-vehicle-panel.fp-glass {
+  --fp-glass-tint: 74%;
+  --fp-glass-blur: 6px;
+}
+
+/* A big panel is almost solid: its lens is not seen and it was the slowest part of each frame. The reflection stays. */
+@media not (prefers-reduced-transparency: reduce) {
+  .fp-panel.fp-glass,
+  .fp-vehicle-panel.fp-glass {
+    backdrop-filter: blur(var(--fp-glass-blur)) saturate(150%);
+  }
+}
+
+/* Sign-up: the glass needs something behind it, so the page has the lanes of the logo (FTW-239). */
+.fp-signup {
+  background:
+    radial-gradient(45rem 32rem at 12% 24%, rgba(47, 102, 224, 0.42), transparent),
+    radial-gradient(40rem 30rem at 88% 78%, rgba(58, 166, 163, 0.4), transparent),
+    repeating-linear-gradient(118deg, transparent 0 110px, rgba(59, 98, 173, 0.16) 110px 150px),
+    var(--color-bg-subtle);
+  background-attachment: fixed;
+}
+
+.fp-signup__card.fp-glass {
+  --fp-glass-tint: 68%;
+  --fp-glass-blur: 5px;
+  border-radius: 28px;
+}
+
+/* The live map goes under the top bar, so the glass has the map behind it. TopBar.tsx measures --bar. */
+.fp-livemap {
+  --under-bar: calc(var(--bar) + 16px);
+  position: relative;
+  margin-top: calc(-1 * var(--bar));
+}
+
+.fp-livemap .fp-map__status {
+  top: var(--under-bar);
+  right: 12px;
+}
+
+/* Leaflet adds 10px of margin. */
+.fp-livemap .leaflet-top {
+  top: calc(var(--under-bar) - 10px);
+}
+
+/* Button on the edge of the map that hides the list (FTW-248). */
+.fp-livemap__toggle.fp-glass {
+  --fp-glass-tint: 66%;
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 60px;
+  padding: 0;
+  border-radius: 14px;
+  translate: 0 -50%;
+  cursor: pointer;
+}
+
+.fp-livemap__list + .fp-livemap__toggle {
+  left: 368px;
+}
+
+/* On a computer the vehicle panel floats over the map. */
+@media (min-width: 1024px) {
+  .fp-livemap__list {
+    padding-top: calc(var(--under-bar) + 4px);
+  }
+
+  .fp-vehicle-panel.fp-glass {
+    position: absolute;
+    top: var(--under-bar);
+    right: 12px;
+    max-height: calc(100% - var(--under-bar) - 32px);
+    border-radius: 28px;
+  }
+
+  .fp-livemap:has(.fp-vehicle-panel) .fp-map__status {
+    right: 344px;
+  }
+
+  .fp-livemap:has(.fp-vehicle-panel) .fp-map__follow {
+    left: calc(50% - 166px);
+  }
+}
+
+/* There is no space for the list, the map and the panel: the list comes back when the panel closes. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .fp-livemap:has(.fp-vehicle-panel) :is(.fp-livemap__list, .fp-livemap__toggle) {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  /* Under the clock and the camera of an Android phone. */
+  .fp-topbar.fp-glass {
+    top: calc(8px + env(safe-area-inset-top));
+    margin: calc(8px + env(safe-area-inset-top)) 8px 0;
+  }
+}
+
+/* The Android WebView would repaint the top bar on every frame of the scroll (FTW-223). */
+:root[data-tauri-android="true"] .fp-topbar.fp-glass {
+  --fp-glass-tint: 94%;
+  backdrop-filter: none;
+}

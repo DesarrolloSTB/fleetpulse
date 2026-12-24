@@ -1,0 +1,64 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, expect, it, vi } from "vitest";
+import { fetchVehicles } from "../../services/vehicleService";
+import { fetchHistory } from "../../services/historyService";
+import { ApiError } from "../../services/apiClient";
+import { HistoryPage } from "./HistoryPage";
+
+vi.mock("../../services/vehicleService");
+vi.mock("../../services/historyService");
+const map = vi.hoisted(() => ({ fitBounds: vi.fn() }));
+vi.mock("react-leaflet", () => {
+  const layer = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
+  return { CircleMarker: layer, Tooltip: layer, Polyline: layer, useMap: () => map };
+});
+vi.mock("../map/BaseMap", () => ({ BaseMap: ({ children }: { children?: ReactNode }) => <div>{children}</div> }));
+const vehicle = { id: "v", plate: "ABC", model: "Van", type: "TRUCK", device: { type: "GT06" } } as const;
+const points = [
+  { recordedAt: "2026-12-01T05:00:00Z", lat: 1, lon: 2 },
+  { recordedAt: "2026-12-01T10:00:00Z", lat: 3, lon: 4, speed: 40 },
+];
+function open(plan: "PERSONAL" | "FLEET" | "BUSINESS") {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><HistoryPage token="t" plan={plan} initial="v" /></QueryClientProvider>);
+}
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.clearAllMocks(); });
+
+it.each([["PERSONAL", "2026-11-25"], ["FLEET", "2026-11-02"], ["BUSINESS", "2026-09-03"]] as const)(
+  "limits the picker to local dates for %s", async (plan, min) => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T04:59:00Z"));
+    vi.mocked(fetchVehicles).mockResolvedValue([]);
+    open(plan);
+    expect(await screen.findByText("No vehicles available")).toBeTruthy();
+    const input = screen.getByLabelText("Day") as HTMLInputElement;
+    expect([input.min, input.max]).toEqual([min, "2026-12-01"]);
+    expect(fetchHistory).not.toHaveBeenCalled();
+  },
+);
+
+it("retries expired history, skips a long stop at 16x and seeks through original points", async () => {
+  vi.mocked(fetchVehicles).mockResolvedValue([{ ...vehicle, id: "other" }, vehicle]);
+  vi.mocked(fetchHistory).mockRejectedValueOnce(new ApiError(403, "HISTORY_OUTSIDE_PLAN")).mockResolvedValueOnce(points).mockResolvedValue([]);
+  open("FLEET");
+  expect(await screen.findByText("This data is no longer available")).toBeTruthy();
+  expect(fetchHistory).toHaveBeenCalledWith("t", "v", expect.any(String));
+  fireEvent.click(screen.getByText("Try again"));
+  // The map is loaded with lazy(); under load its chunk can take more than the 1 s default (FTW-75 audit).
+  expect(await screen.findByText("Start", {}, { timeout: 5000 })).toBeTruthy();
+  expect(screen.getByText("End")).toBeTruthy();
+  expect(map.fitBounds).toHaveBeenCalledWith([[1, 2], [3, 4]], expect.anything());
+  vi.useFakeTimers();
+  fireEvent.click(screen.getByRole("button", { name: "16x" }));
+  fireEvent.click(screen.getByText("Play"));
+  fireEvent.click(screen.getByText("Pause"));
+  fireEvent.click(screen.getByText("Play"));
+  act(() => vi.advanceTimersByTime(100));
+  expect(screen.getByText(/40 km\/h/)).toBeTruthy();
+  fireEvent.change(screen.getByRole("slider"), { target: { value: "0" } });
+  expect(screen.getByText(/Speed unavailable/)).toBeTruthy();
+  vi.useRealTimers();
+  fireEvent.change(screen.getByLabelText("Vehicle"), { target: { value: "other" } });
+  expect(await screen.findByText("No positions for this day")).toBeTruthy();
+});

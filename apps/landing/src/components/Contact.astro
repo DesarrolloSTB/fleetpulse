@@ -2,13 +2,14 @@
 import { safeUrl } from "../lib/format";
 import type { FormField, SiteSetting } from "../lib/types";
 import Icon from "./Icon.astro";
+import SectionHeader from "./SectionHeader.astro";
 
 interface Props {
   site: SiteSetting | null;
 }
 const { site } = Astro.props;
 
-type Field = { name: string; type: string; field?: FormField | null; required?: boolean };
+type Field = { name: string; type: "text" | "email" | "number"; field?: FormField | null; required?: boolean };
 const half: Field[] = [
   { name: "name", type: "text", field: site?.formName, required: true },
   { name: "company", type: "text", field: site?.formCompany },
@@ -20,17 +21,16 @@ const full: Field[] = [
 // There is no contact API yet: the form opens the visitor's mail app addressed to contactEmail.
 const email = site?.contactEmail?.trim();
 const mailtoHref = email ? safeUrl(`mailto:${email}`) : undefined;
-const action = email ? safeUrl(`mailto:${email}?subject=FleetPulse%20contact`) : undefined;
 ---
 
 {
   site?.contactTitle && (
     <section class="section" id="contact" aria-labelledby="contact-title">
       <div class="container contact">
-        <div class="contact__copy">
-          {site.contactEyebrow && <p class="eyebrow">{site.contactEyebrow}</p>}
-          <h2 id="contact-title">{site.contactTitle}</h2>
-          {site.contactText && <p class="lead">{site.contactText}</p>}
+        <SectionHeader
+          header={{ eyebrow: site.contactEyebrow, title: site.contactTitle, subtitle: site.contactText }}
+          id="contact-title"
+        >
           {mailtoHref && (
             <a class="contact__line" href={mailtoHref}>
               <span class="icon-tile">
@@ -47,11 +47,11 @@ const action = email ? safeUrl(`mailto:${email}?subject=FleetPulse%20contact`) :
               {site.contactLocation}
             </p>
           )}
-        </div>
+        </SectionHeader>
 
         {
-          action && (
-            <form class="card contact__form" method="post" enctype="text/plain" action={action}>
+          mailtoHref && (
+            <form class="card contact__form" data-mailto={mailtoHref}>
               <div class="row">
                 {half.map(
                   (f) =>
@@ -97,49 +97,34 @@ const action = email ? safeUrl(`mailto:${email}?subject=FleetPulse%20contact`) :
   )
 }
 
+<script>
+  // A mailto: in the "action" of a form is an insecure request for the browser, so we open it as a link.
+  const form = document.querySelector<HTMLFormElement>(".contact__form");
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const lines = [...new FormData(form)].map(([name, value]) => `${name}: ${value}`);
+    location.href = `${form.dataset.mailto}?subject=FleetPulse%20contact&body=${encodeURIComponent(lines.join("\n"))}`;
+  });
+</script>
+
 <style>
   .contact {
     display: grid;
     grid-template-columns: minmax(0, 560px) minmax(0, 560px);
     justify-content: space-between;
+    align-items: start;
     gap: 64px;
-  }
-  .contact__copy {
-    display: grid;
-    gap: 20px;
-    align-content: start;
-  }
-  .eyebrow {
-    font: 600 13px/16px var(--font-body);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-text-brand);
-  }
-  h2 {
-    font-size: 40px;
-    line-height: 50px;
-    letter-spacing: -1px;
-  }
-  .lead {
-    font-size: 20px;
-    line-height: 32px;
-    color: var(--color-text-secondary);
   }
   .contact__line {
     display: inline-flex;
     align-items: center;
     gap: 12px;
-    font-weight: 500;
+    font-weight: 600;
     text-decoration: none;
-  }
-  .contact__line .icon-tile {
-    width: 44px;
-    height: 44px;
   }
   .contact__form {
     display: grid;
     gap: 20px;
-    padding: 40px;
   }
   .row {
     display: grid;
@@ -149,16 +134,16 @@ const action = email ? safeUrl(`mailto:${email}?subject=FleetPulse%20contact`) :
   label {
     display: grid;
     gap: 8px;
-    font: 500 14px/20px var(--font-body);
+    font: 600 16px/24px var(--font-body);
   }
   input,
   textarea {
-    font: 400 16px/24px var(--font-body);
+    font: 400 17px/24px var(--font-body);
     padding: 12px 14px;
     border: 1px solid var(--color-border-strong);
-    border-radius: 10px;
+    border-radius: var(--radius-button);
     color: var(--color-text-primary);
-    background: var(--color-surface-card);
+    background: var(--color-bg-subtle);
     width: 100%;
   }
   textarea {
@@ -170,15 +155,8 @@ const action = email ? safeUrl(`mailto:${email}?subject=FleetPulse%20contact`) :
     }
   }
   @media (max-width: 719px) {
-    h2 {
-      font-size: 30px;
-      line-height: 38px;
-    }
     .row {
       grid-template-columns: 1fr;
-    }
-    .contact__form {
-      padding: 24px;
     }
   }
 </style>

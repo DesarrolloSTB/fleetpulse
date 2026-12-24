@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fleetpulse.assistant.application.usecase.AskAssistantUseCase;
 import com.fleetpulse.assistant.domain.assistant.AssistantAnswer;
+import com.fleetpulse.assistant.domain.assistant.AnswerSource;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -45,7 +46,8 @@ class AssistantControllerTests {
     void askReturnsAnswerAndConversationIdForAccountAdmin() throws Exception {
         when(decoder.decode("admin-token")).thenReturn(jwt("admin-a", "ACCOUNT_ADMIN"));
         when(askAssistant.execute(eq("admin-a"), eq("Is DEMO-001 online?"), isNull()))
-                .thenReturn(new AssistantAnswer("Yes, DEMO-001 is online", "conv-1"));
+                .thenReturn(new AssistantAnswer(
+                        "Yes, DEMO-001 is online", "conv-1", List.of(new AnswerSource("knowledge/map.md#status", "Vehicle status"))));
 
         mvc.perform(post(AssistantController.PATH)
                         .header("Authorization", "Bearer admin-token")
@@ -53,7 +55,9 @@ class AssistantControllerTests {
                         .content("{\"question\":\"Is DEMO-001 online?\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.answer").value("Yes, DEMO-001 is online"))
-                .andExpect(jsonPath("$.conversationId").value("conv-1"));
+                .andExpect(jsonPath("$.conversationId").value("conv-1"))
+                .andExpect(jsonPath("$.sources[0].source").value("knowledge/map.md#status"))
+                .andExpect(jsonPath("$.sources[0].snippet").value("Vehicle status"));
 
         // The account/user id comes from the token subject, never from the body.
         verify(askAssistant).execute("admin-a", "Is DEMO-001 online?", null);
@@ -63,7 +67,7 @@ class AssistantControllerTests {
     void passesTheConversationIdThrough() throws Exception {
         when(decoder.decode("admin-token")).thenReturn(jwt("admin-a", "ACCOUNT_ADMIN"));
         when(askAssistant.execute("admin-a", "And DEMO-002?", "conv-1"))
-                .thenReturn(new AssistantAnswer("DEMO-002 is offline", "conv-1"));
+                .thenReturn(new AssistantAnswer("DEMO-002 is offline", "conv-1", List.of()));
 
         mvc.perform(post(AssistantController.PATH)
                         .header("Authorization", "Bearer admin-token")
@@ -90,6 +94,23 @@ class AssistantControllerTests {
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 
         verifyNoInteractions(askAssistant);
+    }
+
+    @Test
+    void searchRejectsUnauthenticatedRequestsAndNeedsEmbeddings() throws Exception {
+        mvc.perform(post(SearchController.PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\":\"vehicle status\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        when(decoder.decode("admin-token")).thenReturn(jwt("admin-a", "ACCOUNT_ADMIN"));
+        mvc.perform(post(SearchController.PATH)
+                        .header("Authorization", "Bearer admin-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"query\":\"vehicle status\"}"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("ASSISTANT_UNAVAILABLE"));
     }
 
     @Test

@@ -11,6 +11,7 @@
     "beforeBuildCommand": "pnpm build:qa"
   },
   "app": {
+    "androidTauriProtocolHostname": "app.fleetpulse.systems",
     "windows": [
       {
         "label": "main",
@@ -29,6 +30,9 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "android": {
+      "minSdkVersion": 26
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

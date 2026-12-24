@@ -1,0 +1,26 @@
+package com.fleetpulse.coreapi.application.port.out;
+
+import com.fleetpulse.coreapi.domain.alert.Alert;
+import com.fleetpulse.coreapi.domain.alert.AlertPolicy;
+import com.fleetpulse.coreapi.domain.alert.MonitoredVehicle;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+public interface AlertPort {
+    /** Every vehicle with its alert settings and the types it has open. */
+    List<MonitoredVehicle> findMonitored();
+
+    /** Saves the decision and announces only the alerts that this call opened or closed. */
+    void apply(MonitoredVehicle vehicle, AlertPolicy.Decision decision);
+
+    /** The newest 200 alerts of the vehicles this user can see. */
+    List<Alert> findVisible(String subject, boolean onlyActive);
+
+    /** Counts alerts of one vehicle in one account grouped by local date of {@code started_at}. */
+    Map<LocalDate, Integer> countByVehiclePerDay(
+            UUID accountId, UUID vehicleId, Instant from, Instant to, ZoneId zone);
+}

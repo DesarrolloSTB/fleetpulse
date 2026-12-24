@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
+import com.fleetpulse.coreapi.support.AccessRecords;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
 import java.io.IOException;
@@ -60,7 +61,7 @@ class UserManagementTests {
     private static GenericContainer<?> keycloak() {
         try {
             String realm = Files.readString(Path.of(System.getProperty("fleetpulse.realm-file")))
-                    .replace("${env.KEYCLOAK_BACKEND_SECRET}", SECRET)
+                    .replace("${KEYCLOAK_BACKEND_SECRET}", SECRET)
                     .replace("${env.PUBLIC_HOSTNAME:localhost}", "localhost");
             return new GenericContainer<>("quay.io/keycloak/keycloak:26.0.8")
                     .withCopyToContainer(Transferable.of(realm), "/opt/keycloak/data/import/fleetpulse.json")
@@ -92,7 +93,7 @@ class UserManagementTests {
     void managesADriverAcrossKeycloakPostgresAndTheVehicleList() throws Exception {
         String email = "driver-" + UUID.randomUUID() + "@example.org";
         String input = """
-                {"name":"Demo User","email":"%s","role":"DRIVER","vehicleIds":["%s"]}
+                {"name":"Demo User","email":"%s","role":"DRIVER","phone":"+593991112222","vehicleIds":["%s"]}
                 """.formatted(email, fixtures.vehicleA2);
         String created = mvc.perform(post(PATH).with(admin()).contentType(MediaType.APPLICATION_JSON).content(input))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.temporaryPassword").isString())
@@ -105,7 +106,7 @@ class UserManagementTests {
                 .andExpect(jsonPath("$[0].id").value(fixtures.vehicleA2.toString()));
 
         String url = PATH + "/" + id;
-        mvc.perform(get(PATH).with(admin())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(3));
+        mvc.perform(get(PATH).with(admin())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(4));
         mvc.perform(get(url).with(admin())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.temporaryPassword").doesNotExist());
         String updatedEmail = "new-" + email;
@@ -138,11 +139,14 @@ class UserManagementTests {
         String url = PATH + "/" + fixtures.driverA;
         var other = as("admin-b", "ACCOUNT_ADMIN");
         String driver = body("driver@example.org", "DRIVER", false, fixtures.vehicleB1);
+        var before = AccessRecords.read(jdbc);
         mvc.perform(get(url).with(other)).andExpect(status().isNotFound());
         mvc.perform(put(url).with(other).contentType(MediaType.APPLICATION_JSON).content(driver)).andExpect(status().isNotFound());
         mvc.perform(delete(url).with(other)).andExpect(status().isNotFound());
         mvc.perform(post(url + "/reset-password").with(other)).andExpect(status().isNotFound());
-        mvc.perform(delete(PATH + "/" + fixtures.adminA).with(admin())).andExpect(status().isNotFound());
+        assertThat(AccessRecords.read(jdbc)).isEqualTo(before);
+        mvc.perform(delete(PATH + "/" + fixtures.adminA).with(admin())).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("MAIN_ADMIN_PROTECTED"));
         mvc.perform(put(url).with(admin()).contentType(MediaType.APPLICATION_JSON).content(driver))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("UNKNOWN_VEHICLE"));
         mvc.perform(put(url).with(admin()).contentType(MediaType.APPLICATION_JSON)
@@ -176,8 +180,9 @@ class UserManagementTests {
     private static String body(String email, String role, boolean permission, UUID... vehicles) {
         String ids = Arrays.stream(vehicles).map(id -> "\"" + id + "\"")
                 .collect(Collectors.joining(","));
+        String phone = "DRIVER".equals(role) ? "\"+593991112222\"" : "null";
         return """
-                {"name":"Demo User","email":"%s","role":"%s","canStopEngine":%s,"vehicleIds":[%s]}
-                """.formatted(email, role, permission, ids);
+                {"name":"Demo User","email":"%s","role":"%s","phone":%s,"canStopEngine":%s,"vehicleIds":[%s]}
+                """.formatted(email, role, phone, permission, ids);
     }
 }

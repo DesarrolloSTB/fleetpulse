@@ -67,4 +67,57 @@ CREATE OR REPLACE TRIGGER revoke_reassigned_phone
 AFTER UPDATE OF driver_id, owner_id ON vehicle
 FOR EACH ROW EXECUTE FUNCTION revoke_reassigned_phone();
 
+-- FTW-77: Stripe customer/subscription ids, event ordering and webhook idempotency.
+ALTER TABLE account ADD COLUMN IF NOT EXISTS stripe_customer_id VARCHAR(255);
+ALTER TABLE account ADD COLUMN IF NOT EXISTS stripe_subscription_id VARCHAR(255);
+ALTER TABLE account ADD COLUMN IF NOT EXISTS last_event_at TIMESTAMPTZ;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_gateway_id ON payment (gateway_id);
+-- FTW-77 review: the last signup checkout session of the account, so only one open session
+-- exists per account and two paid checkouts cannot create two subscriptions.
+ALTER TABLE account ADD COLUMN IF NOT EXISTS open_checkout_session_id VARCHAR(255);
+
+-- FTW-77 review: accounts from before the paid counts stored 0/0 and could not add vehicles.
+-- Backfill once from their registered vehicles (no device counts as PHONE), only while both counts are
+-- still 0, so an account that already paid keeps its numbers.
+UPDATE account a SET
+    phone_vehicles = (SELECT COUNT(*) FROM vehicle v LEFT JOIN gps_device d ON d.vehicle_id = v.id
+                      WHERE v.account_id = a.id AND COALESCE(d.type, 'PHONE') = 'PHONE'),
+    gps_vehicles = (SELECT COUNT(*) FROM vehicle v JOIN gps_device d ON d.vehicle_id = v.id
+                    WHERE v.account_id = a.id AND d.type <> 'PHONE')
+WHERE a.phone_vehicles = 0 AND a.gps_vehicles = 0;
+
+-- FTW-201: phone, multiple account admins, and main admin flag.
+ALTER TABLE user_profile ADD COLUMN IF NOT EXISTS phone VARCHAR(30);
+ALTER TABLE user_profile ADD COLUMN IF NOT EXISTS is_main_admin BOOLEAN NOT NULL DEFAULT FALSE;
+UPDATE user_profile SET is_main_admin = TRUE
+WHERE role = 'ACCOUNT_ADMIN'
+  AND NOT EXISTS (
+      SELECT 1 FROM user_profile main
+      WHERE main.account_id = user_profile.account_id
+        AND main.is_main_admin = TRUE
+  );
+
+-- FTW-186: SOS idempotency, sent/received timestamps, attend note, and emergency contact.
+ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS alert_id UUID REFERENCES alert (id) ON DELETE CASCADE;
+ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS client_id UUID;
+DROP INDEX IF EXISTS idx_sos_event_client_id;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sos_event_vehicle_client ON sos_event (vehicle_id, client_id) WHERE client_id IS NOT NULL;
+ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS received_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ;
+ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS contact_notified_at TIMESTAMPTZ;
+ALTER TABLE sos_event ADD COLUMN IF NOT EXISTS attend_note VARCHAR(500);
+ALTER TABLE sos_event DROP CONSTRAINT IF EXISTS sos_event_attended_by_fkey;
+ALTER TABLE sos_event ADD CONSTRAINT sos_event_attended_by_fkey
+    FOREIGN KEY (attended_by) REFERENCES user_profile (id) ON DELETE SET NULL;
+ALTER TABLE sos_event ALTER COLUMN position DROP NOT NULL; -- an SOS is saved even without a position
+
+CREATE TABLE IF NOT EXISTS emergency_contact (
+    account_id UUID PRIMARY KEY REFERENCES account (id) ON DELETE CASCADE,
+    name VARCHAR(150) NOT NULL,
+    phone VARCHAR(30) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 COMMIT;

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UserInput } from "../model/user";
 import { setApiBaseUrl } from "./apiClient";
-import { createUser, fetchMe, fetchUsers, resetUserPassword, updateUser } from "./userService";
+import { createUser, fetchMe, fetchUsers, resetUserPassword, signup, updateUser } from "./userService";
 
 const auth = { Accept: "application/json", Authorization: "Bearer t" };
 const json = { ...auth, "Content-Type": "application/json" };
@@ -20,14 +20,14 @@ describe("userService", () => {
   it("lists the users with GET /v1/users", async () => {
     const fetchMock = mockFetch([input]);
     await expect(fetchUsers("t")).resolves.toEqual([input]);
-    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/users", { headers: auth });
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/users", { headers: auth, signal: expect.any(AbortSignal) });
   });
 
   it("reads the signed-in user with GET /v1/me", async () => {
     const me = { userId: "u1", name: "Ana", role: "ACCOUNT_ADMIN", plan: "PERSONAL", accountStatus: "ACTIVE", canShareLinks: true };
     const fetchMock = mockFetch(me);
     await expect(fetchMe("t")).resolves.toEqual(me);
-    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/me", { headers: auth });
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/me", { headers: auth, signal: expect.any(AbortSignal) });
   });
 
   it("creates a user with POST /v1/users", async () => {
@@ -56,6 +56,17 @@ describe("userService", () => {
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/users/u1/reset-password", {
       method: "POST",
       headers: auth,
+    });
+  });
+
+  it("signs up with POST /v1/signup and no token", async () => {
+    const body = { plan: "PERSONAL", accountName: "Ana", adminName: "Ana", email: "ana@mail.ec", password: "secret123", gpsVehicles: 0, phoneVehicles: 1 } as const;
+    const fetchMock = mockFetch({ accountId: "a1" });
+    await expect(signup(body)).resolves.toEqual({ accountId: "a1" });
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/signup", {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(body),
     });
   });
 });

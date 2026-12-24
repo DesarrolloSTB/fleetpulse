@@ -36,10 +36,10 @@ public final class VehicleFixtures {
         VehicleFixtures f = new VehicleFixtures(jdbc);
         f.account(f.accountA, "Account A");
         f.account(f.accountB, "Account B");
-        f.profile(f.adminA, f.accountA, "admin-a", "ACCOUNT_ADMIN");
-        f.profile(f.driverA, f.accountA, "driver-a", "DRIVER");
-        f.profile(f.ownerA, f.accountA, "owner-a", "VEHICLE_OWNER");
-        f.profile(f.adminB, f.accountB, "admin-b", "ACCOUNT_ADMIN");
+        f.profile(f.adminA, f.accountA, "admin-a", "ACCOUNT_ADMIN", null, true);
+        f.profile(f.driverA, f.accountA, "driver-a", "DRIVER", "+593991112222", false);
+        f.profile(f.ownerA, f.accountA, "owner-a", "VEHICLE_OWNER", null, false);
+        f.profile(f.adminB, f.accountB, "admin-b", "ACCOUNT_ADMIN", null, true);
         // Inserted out of order on purpose: the adapter must sort by plate.
         f.vehicle(f.vehicleA2, f.accountA, "A-002", "PICKUP", "D-Max", null, null);
         f.vehicle(f.vehicleA1, f.accountA, "A-001", "PICKUP", "Hilux", f.driverA, f.ownerA);
@@ -52,17 +52,20 @@ public final class VehicleFixtures {
     }
 
     private void account(UUID id, String name) {
-        jdbc.sql("INSERT INTO account (id, name, plan, status) VALUES (?, ?, 'FLEET', 'ACTIVE')")
+        jdbc.sql("""
+                INSERT INTO account (id, name, plan, status, phone_vehicles, gps_vehicles)
+                VALUES (?, ?, 'FLEET', 'ACTIVE', 0, 25)
+                """)
                 .param(id).param(name).update();
     }
 
-    private void profile(UUID id, UUID account, String subject, String role) {
+    private void profile(UUID id, UUID account, String subject, String role, String phone, boolean mainAdmin) {
         jdbc.sql("""
-                INSERT INTO user_profile (id, account_id, keycloak_id, role, name, email)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO user_profile (id, account_id, keycloak_id, role, name, email, phone, is_main_admin)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """)
                 .param(id).param(account).param(subject).param(role)
-                .param(subject).param(subject + "@example.invalid").update();
+                .param(subject).param(subject + "@example.invalid").param(phone).param(mainAdmin).update();
     }
 
     private void vehicle(UUID id, UUID account, String plate, String type, String model, UUID driver, UUID owner) {

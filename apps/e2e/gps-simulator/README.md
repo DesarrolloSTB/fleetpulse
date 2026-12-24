@@ -43,3 +43,20 @@ BASE_URL=https://qa.example.invalid node apps/e2e/gps-simulator/simulate.mjs --i
   per IMEI. Keep `--interval-ms >= 1000` (the simulator prints a warning if `< 1000`).
 - **Step counting:** `--stop-after <n>` counts route steps (each step sends one point per IMEI),
   and stops immediately after the last allowed step without an extra sleep.
+
+## GT06 tracker (`FTW-246`)
+
+`drive.mjs` drives the same route like the hardware tracker (WanWay GS10G): GT06 packets over TCP, port 5023.
+
+```bash
+# DEMO-002 of the demo seed, on the local stack
+pnpm --filter @fleetpulse/e2e simulate:gt06
+
+# Another server and tracker, with the battery at 5 % and without power from the vehicle
+node apps/e2e/gps-simulator/drive.mjs --host gps.example.invalid --imei 000000000043002 --battery 1 --unplugged
+```
+
+- The battery is a level from 0 to 6, as in the real packet.
+- The engine is on while it drives and off at the end, so the vehicle stays "Parked".
+- It fails when the server does not know the IMEI. Never use the IMEI of the real tracker.
+- `gt06.mjs` has the packets, for other tests. Their bytes are in [FTW-190](../../../docs/specs/FTW-190.md).

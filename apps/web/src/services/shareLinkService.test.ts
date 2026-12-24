@@ -7,7 +7,7 @@ const link: ShareLink = {
   id: "l1",
   token: "tok",
   kind: "VEHICLE",
-  url: "https://fleetpulse.app/t/tok",
+  url: "/track/tok",
   expiresAt: "2026-12-18T10:00:00Z",
   revoked: false,
 };
@@ -20,6 +20,8 @@ function mockFetch(status: number, body: unknown) {
   return fetchMock;
 }
 
+const shown = { ...link, url: "http://localhost:8081/track/tok" };
+
 describe("shareLinkService", () => {
   beforeEach(() => {
     setApiBaseUrl("http://localhost:8081/api");
@@ -30,19 +32,20 @@ describe("shareLinkService", () => {
     vi.restoreAllMocks();
   });
 
-  it("lists the active links of a vehicle", async () => {
+  it("lists the active links of a vehicle with their full address", async () => {
     const fetchMock = mockFetch(200, [link]);
 
-    await expect(fetchShareLinks("t", "v1")).resolves.toEqual([link]);
+    await expect(fetchShareLinks("t", "v1")).resolves.toEqual([shown]);
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8081/api/v1/vehicles/v1/share-links", {
       headers: { Accept: "application/json", Authorization: "Bearer t" },
+      signal: expect.any(AbortSignal),
     });
   });
 
   it("creates a link with the chosen expiry", async () => {
     const fetchMock = mockFetch(201, link);
 
-    await expect(createShareLink("t", "v1", { expiresAt: "2026-12-18T10:00:00Z" })).resolves.toEqual(link);
+    await expect(createShareLink("t", "v1", { expiresAt: "2026-12-18T10:00:00Z" })).resolves.toEqual(shown);
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8081/api/v1/vehicles/v1/share-links", {
       method: "POST",
       headers: { Accept: "application/json", Authorization: "Bearer t", "Content-Type": "application/json" },

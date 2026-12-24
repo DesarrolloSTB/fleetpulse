@@ -1,0 +1,44 @@
+package com.fleetpulse.phonegps
+
+import org.json.JSONObject
+
+data class Point(
+    val lat: Double,
+    val lon: Double,
+    val recordedAt: String,
+    val speed: Double? = null,
+    val heading: Double? = null,
+    val battery: Int? = null,
+) {
+    fun toJson(): String {
+        return JSONObject().apply {
+            put("lat", lat)
+            put("lon", lon)
+            put("recordedAt", recordedAt)
+            if (speed != null) put("speed", speed)
+            if (heading != null) put("heading", heading)
+            if (battery != null) put("battery", battery)
+        }.toString()
+    }
+}
+
+enum class RowKind { POINT, STOP }
+
+data class QueueRow(
+    val seq: Long,
+    val session: String,
+    val kind: RowKind,
+    val body: String,
+    val capturedAt: String,
+)
+
+object QueueBatch {
+    const val MAX_BATCH_SIZE = 500
+
+    // The head of the queue decides what is sent: points in capture order, or a stop alone.
+    fun select(rows: List<QueueRow>): List<QueueRow> {
+        val head = rows.firstOrNull() ?: return emptyList()
+        if (head.kind == RowKind.STOP) return listOf(head)
+        return rows.takeWhile { it.kind == RowKind.POINT }.take(MAX_BATCH_SIZE)
+    }
+}

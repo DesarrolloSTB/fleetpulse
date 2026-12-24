@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
+import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
 import com.fleetpulse.gpsgateway.domain.device.Plan;
 import com.fleetpulse.gpsgateway.domain.position.InvalidPositionException;
 import com.fleetpulse.gpsgateway.domain.position.Position;
@@ -21,13 +22,14 @@ class IngestTrackerDataUseCaseTest {
     private static final Instant NOW = Instant.parse("2026-12-15T12:00:00Z");
     private static final DeviceIdentity DEVICE =
             new DeviceIdentity(UUID.randomUUID(), UUID.randomUUID(), Plan.PERSONAL, "GT06");
+    private static final DeviceStatus STATUS = new DeviceStatus(false, 60, true);
 
     private final Map<DeviceIdentity, Position> positions = new HashMap<>();
-    private final Map<DeviceIdentity, Boolean> ignitions = new HashMap<>();
+    private final Map<DeviceIdentity, DeviceStatus> statuses = new HashMap<>();
     private final Map<Position, Instant> history = new HashMap<>();
     private final IngestTrackerDataUseCase useCase = new IngestTrackerDataUseCase(
             imei -> "111".equals(imei) ? Optional.of(DEVICE) : Optional.empty(),
-            positions::put, ignitions::put, (device, position, expiresAt) -> history.put(position, expiresAt),
+            positions::put, statuses::put, (device, position, expiresAt) -> history.put(position, expiresAt),
             Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
@@ -45,9 +47,9 @@ class IngestTrackerDataUseCaseTest {
     }
 
     @Test
-    void publishesTheIgnitionWithoutAPosition() {
-        useCase.ignition("111", false);
-        assertThat(ignitions).containsExactly(Map.entry(DEVICE, false));
+    void publishesTheStatusWithoutAPosition() {
+        useCase.status("111", STATUS);
+        assertThat(statuses).containsExactly(Map.entry(DEVICE, STATUS));
         assertThat(positions).isEmpty();
     }
 
@@ -55,9 +57,9 @@ class IngestTrackerDataUseCaseTest {
     void rejectsAnUnknownImei() {
         assertThatThrownBy(() -> useCase.identify("999")).isInstanceOf(UnknownImeiException.class);
         assertThatThrownBy(() -> useCase.position(position("999", NOW))).isInstanceOf(UnknownImeiException.class);
-        assertThatThrownBy(() -> useCase.ignition("999", true)).isInstanceOf(UnknownImeiException.class);
+        assertThatThrownBy(() -> useCase.status("999", STATUS)).isInstanceOf(UnknownImeiException.class);
         assertThat(positions).isEmpty();
-        assertThat(ignitions).isEmpty();
+        assertThat(statuses).isEmpty();
     }
 
     @Test

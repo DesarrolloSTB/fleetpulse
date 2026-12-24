@@ -25,19 +25,24 @@ vi.mock("./LiveMapView", () => ({
   ),
 }));
 
+vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+
 const row = (id: string, plate: string, status: VehicleRow["status"]): VehicleRow => ({
   id,
   plate,
   model: "Toyota Hilux",
+  type: "PICKUP",
   deviceType: "GT06",
   status,
   speed: "43 km/h",
   lastPosition: "10/12/26, 10:05 AM",
   position: [-2.19, -79.88],
   ignition: null,
+  battery: "—",
 });
 
-const rows = [row("1", "PBA-1234", "online"), row("2", "PBB-5678", "offline"), row("3", "PCC-90", "no-data"), row("4", "PDD-12", "parked")];
+const rows = [row("1", "PBA-1234", "online"), row("2", "PBB-5678", "offline"), row("3", "PCC-90", "no-data"), row("4", "PDD-12", "parked"),
+  { ...row("5", "PEE-15", "stopped"), stoppedAt: "10/12/26, 11:00 AM" }];
 
 function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
   vi.mocked(fetchShareLinks).mockResolvedValue([]);
@@ -50,8 +55,10 @@ function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
         connected
         role={role}
         canShareLinks
+        canUsePhoneGps={false}
         accessToken="t"
         query={query}
+        onNavigate={vi.fn()}
         onRetry={vi.fn()}
         onSignIn={vi.fn()}
       />
@@ -65,7 +72,27 @@ const plates = () => cards().map((text) => text?.match(/^[A-Z]{3}-\d+/)?.[0]);
 const card = (plate: string) => within(list()).getByRole("button", { name: new RegExp(plate) });
 
 describe("LiveMapPage", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+  });
+
+  it("hides the list with its filter, and remembers it (FTW-248)", () => {
+    renderPage();
+    fireEvent.change(screen.getByLabelText("Signal filter"), { target: { value: "parked" } });
+    expect(screen.queryByText("marker PBA-1234")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Vehicle list" }));
+    expect(screen.queryByRole("complementary", { name: "Vehicle list" })).toBeNull();
+    fireEvent.click(screen.getByText("marker PBA-1234"));
+    expect(screen.getByRole("complementary", { name: "Vehicle PBA-1234" })).toBeTruthy();
+
+    cleanup();
+    renderPage();
+    const button = screen.getByRole("button", { name: "Vehicle list" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(button);
+    expect(cards()).toHaveLength(rows.length);
+  });
 
   it("opens the panel of the vehicle whose card is clicked", () => {
     renderPage();
@@ -114,6 +141,13 @@ describe("LiveMapPage", () => {
 
     fireEvent.change(filter, { target: { value: "parked" } });
     expect(plates()).toEqual(["PDD-12"]);
+
+    fireEvent.change(filter, { target: { value: "stopped" } });
+    expect(plates()).toEqual(["PEE-15"]);
+    fireEvent.click(card("PEE-15"));
+    const panel = within(screen.getByRole("complementary", { name: "Vehicle PEE-15" }));
+    expect(panel.getByText("Tracking stopped", { selector: "dt" }).nextElementSibling?.textContent).toBe("10/12/26, 11:00 AM");
+    expect(panel.getByText("Last position").nextElementSibling?.textContent).toBe("10/12/26, 10:05 AM");
   });
 
   it("hides History and Statistics from a driver", () => {

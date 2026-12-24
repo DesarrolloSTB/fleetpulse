@@ -11,7 +11,14 @@ public record NewVehicle(
         @Nullable UUID driverId,
         @Nullable UUID ownerId,
         @Nullable String imei,
-        String deviceType) {
+        String deviceType,
+        @Nullable Boolean watch,
+        @Nullable Integer speedLimit) {
+
+    public NewVehicle(String plate, VehicleType type, String model, @Nullable UUID driverId,
+                      @Nullable UUID ownerId, @Nullable String imei, String deviceType) {
+        this(plate, type, model, driverId, ownerId, imei, deviceType, null, null);
+    }
 
     public NewVehicle {
         imei = (imei == null || imei.isBlank()) ? null : imei.trim();
@@ -20,6 +27,11 @@ public record NewVehicle(
     /** True when an IMEI is assigned to the vehicle. */
     public boolean hasImei() {
         return imei != null;
+    }
+
+    /** True for a GPS device: it needs a paid GPS slot, a phone does not. */
+    public boolean isGps() {
+        return !"PHONE".equals(deviceType);
     }
 
     /** A vehicle without IMEI waits for installation; entering an IMEI marks it installed. */

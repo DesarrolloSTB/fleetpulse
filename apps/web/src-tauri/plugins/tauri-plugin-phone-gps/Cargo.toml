@@ -1,0 +1,15 @@
+[package]
+name = "tauri-plugin-phone-gps"
+version = "0.1.0"
+description = "Phone GPS plugin for FleetPulse (FTW-194)"
+authors = ["FleetPulse team"]
+edition = "2021"
+rust-version = "1.85"
+links = "tauri-plugin-phone-gps"
+
+[build-dependencies]
+tauri-plugin = { version = "=2.8.0", features = ["build"] }
+
+[dependencies]
+tauri = { version = "=2.13.0", features = [] }
+serde = { version = "1", features = ["derive"] }

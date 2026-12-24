@@ -60,14 +60,14 @@ jobs:
 
           if [ "${{ github.ref }}" = "refs/heads/main" ]; then
             env_name="prod"
-            origin="${VAR_ORIGIN_PROD:-https://fleetpulse.systems}"
+            origin="${VAR_ORIGIN_PROD:-https://grupo1prod.programacionwebuce.net}"
             version="$base_version"
             tag="fleet-v${version}"
             product_name="FleetPulse Fleet"
             prerelease="false"
           else
             env_name="qa"
-            origin="${VAR_ORIGIN_QA:-https://qa.fleetpulse.systems}"
+            origin="${VAR_ORIGIN_QA:-https://grupo1qa.programacionwebuce.net}"
             # shortcut: QA patch = run_number, wrong after 999 runs of this workflow; then bump MINOR in VERSION.
             major_minor="${base_version%.*}"
             version="${major_minor}.${GITHUB_RUN_NUMBER}"

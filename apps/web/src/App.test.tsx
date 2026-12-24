@@ -3,15 +3,18 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Session } from "./auth/useSession";
 import type { Me } from "./model/user";
+import { fetchAlerts } from "./services/alertService";
 import { fetchMe } from "./services/userService";
 import { App } from "./App";
 
 const session: Session = {
   status: "signedOut",
   userName: null,
+  email: null,
   accessToken: null,
   error: null,
   signIn: vi.fn(),
+  changePassword: vi.fn(),
   signOut: vi.fn(),
 };
 let current = session;
@@ -21,17 +24,26 @@ const admin: Me = { userId: "u1", name: "Ana", role: "ACCOUNT_ADMIN", plan: "FLE
 vi.mock("./auth/useSession", () => ({ useSession: () => current }));
 // /v1/me (FTW-180) is mocked: each test says who is signed in.
 vi.mock("./services/userService", () => ({ fetchMe: vi.fn() }));
+vi.mock("./services/alertService", () => ({ fetchAlerts: vi.fn().mockResolvedValue([]) }));
 const fetchMeMock = vi.mocked(fetchMe);
+// jsdom has no screen size: these tests see the desktop menu, the phone bar is in TabBar.test.tsx.
+vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 // jsdom cannot draw Leaflet: the map is tested in LiveMapView.test.tsx.
 vi.mock("./features/map/LiveMapView", () => ({ LiveMapView: () => null }));
+vi.mock("./features/alerts/AlertsPage", () => ({ AlertsPage: () => <p>Alert list</p> }));
 vi.mock("./features/map/useLivePositions", () => ({ useLivePositions: () => false }));
 vi.mock("./features/vehicles/AddVehicleForm", () => ({ AddVehicleForm: () => <form aria-label="Add vehicle" /> }));
 vi.mock("./features/users/UsersPage", () => ({ UsersPage: () => <h1>Users</h1> }));
+vi.mock("./features/trips/TripsPage", () => ({ TripsPage: () => <h1>Trips</h1> }));
+vi.mock("./features/routes/RoutesPage", () => ({ RoutesPage: () => <h1>Saved routes</h1> }));
+vi.mock("./features/customers/CustomersPage", () => ({ CustomersPage: () => <h1>Customers</h1> }));
+vi.mock("./features/subscription/SubscriptionPage", () => ({ SubscriptionPage: () => <h1>Subscription</h1> }));
 vi.mock("./features/vehicles/useVehicleList", () => ({
   useVehicleList: () => ({ state: "empty", rows: [], retry: vi.fn() }),
 }));
 
 function renderApp(me: Me | Error = admin) {
+  window.history.replaceState(null, "");
   if (me instanceof Error) fetchMeMock.mockRejectedValue(me);
   else fetchMeMock.mockResolvedValue(me);
   render(
@@ -76,13 +88,22 @@ describe("App", () => {
     expect(session.signOut).toHaveBeenCalledOnce();
   });
 
+  it("an unpaid account sees only Complete your payment and Logout (FTW-185)", async () => {
+    current = signedIn;
+    renderApp({ ...admin, accountStatus: "PENDING_PAYMENT" });
+    expect(await screen.findByRole("heading", { name: "Complete your payment" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Logout" }));
+    expect(session.signOut).toHaveBeenCalledOnce();
+  });
+
   // One row per line of the FTW-182 table: home page, menu and fleet counters.
   it.each([
-    ["admin Fleet", { role: "ACCOUNT_ADMIN", plan: "FLEET" }, "Live map", ["Live map", "Vehicles", "Users"], true],
-    ["admin Business", { role: "ACCOUNT_ADMIN", plan: "BUSINESS" }, "Live map", ["Live map", "Vehicles", "Users"], true],
-    ["admin Personal", { role: "ACCOUNT_ADMIN", plan: "PERSONAL" }, "Live map", ["Live map", "Vehicles"], false],
-    ["vehicle owner", { role: "VEHICLE_OWNER", plan: "FLEET" }, "Live map", ["Live map", "My vehicles"], false],
-    ["driver", { role: "DRIVER", plan: "FLEET" }, "My vehicle", ["My vehicle", "Account"], false],
+    ["admin Fleet", { role: "ACCOUNT_ADMIN", plan: "FLEET" }, "Live map", ["Live map", "Trips", "Vehicles", "Saved routes", "Customers", "Users", "Alerts", "Route history", "Subscription", "Account"], true],
+    ["admin Business", { role: "ACCOUNT_ADMIN", plan: "BUSINESS" }, "Live map", ["Live map", "Trips", "Vehicles", "Saved routes", "Customers", "Users", "Alerts", "Route history", "Subscription", "Account"], true],
+    ["admin Personal", { role: "ACCOUNT_ADMIN", plan: "PERSONAL" }, "Live map", ["Live map", "Vehicles", "Alerts", "Route history", "Subscription", "Account"], false],
+    ["vehicle owner", { role: "VEHICLE_OWNER", plan: "FLEET" }, "Live map", ["Live map", "My vehicles", "Alerts", "Route history", "Account"], false],
+    ["driver", { role: "DRIVER", plan: "FLEET" }, "My vehicle", ["My vehicle", "Alerts", "Account"], false],
   ] as const)("%s: home, menu and counters", async (_, who, title, items, withCounters) => {
     current = signedIn;
     renderApp({ ...admin, ...who });
@@ -96,7 +117,7 @@ describe("App", () => {
     renderApp();
     expect(await home()).toBe("Live map");
     expect(screen.getByText("Account admin · Fleet")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Dark" }));
+    fireEvent.click(screen.getByRole("button", { name: "dark theme" }));
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(localStorage.getItem("fleetpulse-theme")).toBe("dark");
     fireEvent.click(screen.getByRole("button", { name: "Logout" }));
@@ -128,25 +149,38 @@ describe("App", () => {
     expect(screen.getByRole("form", { name: "Add vehicle" })).toBeTruthy();
   });
 
-  it("shows the other Figma entries disabled to the admin only", async () => {
+  it("opens each page of the account from the admin menu", async () => {
     current = signedIn;
-    renderApp({ ...admin, role: "VEHICLE_OWNER" });
-    await home();
-    expect(screen.queryByRole("button", { name: "Alerts" })).toBeNull();
-    cleanup();
-
     renderApp();
     await home();
-    for (const name of ["Trips", "Saved routes", "Customers", "Alerts", "Route history", "Subscription"]) {
-      expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true);
+    for (const name of ["Trips", "Saved routes", "Customers", "Users", "Subscription"]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(await home()).toBe(name);
     }
   });
 
-  it("opens Users from the menu of the account admin", async () => {
+  it("opens Alerts from the live-map bell and from the driver tab", async () => {
     current = signedIn;
     renderApp();
     await home();
-    fireEvent.click(screen.getByRole("button", { name: "Users" }));
-    expect(await home()).toBe("Users");
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    expect(await screen.findByText("Alert list")).toBeTruthy();
+    cleanup();
+
+    renderApp({ ...admin, role: "DRIVER" });
+    await home();
+    fireEvent.click(screen.getByRole("button", { name: "Alerts" }));
+    expect(await screen.findByText("Alert list")).toBeTruthy();
+  });
+
+  it("shows the number of open alerts on the live map", async () => {
+    current = signedIn;
+    vi.mocked(fetchAlerts).mockResolvedValue([
+      { id: "a1", vehicleId: "v1", type: "NO_SIGNAL", startedAt: "2026-10-12T10:00:00Z", closedAt: null, value: null },
+    ]);
+    renderApp();
+    await home();
+
+    expect(await screen.findByText("1", { selector: ".fp-counter--alert strong" })).toBeTruthy();
   });
 });

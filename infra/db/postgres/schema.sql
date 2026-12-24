@@ -23,7 +23,11 @@ CREATE TABLE IF NOT EXISTS account (
     phone_vehicles INT NOT NULL DEFAULT 0,
     contact_phone VARCHAR(30),
     city VARCHAR(100),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    stripe_customer_id VARCHAR(255),
+    stripe_subscription_id VARCHAR(255),
+    last_event_at TIMESTAMPTZ,
+    open_checkout_session_id VARCHAR(255)
 );
 
 -- 2. User profiles linked to Keycloak via keycloak_id (sub)
@@ -34,6 +38,8 @@ CREATE TABLE IF NOT EXISTS user_profile (
     role VARCHAR(30) NOT NULL CHECK (role IN ('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')),
     name VARCHAR(150) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
+    phone VARCHAR(30),
+    is_main_admin BOOLEAN NOT NULL DEFAULT FALSE,
     can_stop_engine BOOLEAN NOT NULL DEFAULT FALSE,
     can_share_links BOOLEAN NOT NULL DEFAULT TRUE
 );
@@ -49,6 +55,9 @@ CREATE TABLE IF NOT EXISTS vehicle (
     model VARCHAR(100) NOT NULL,
     engine_state VARCHAR(20) NOT NULL CHECK (engine_state IN ('ON', 'OFF', 'BLOCKED')),
     doors_state VARCHAR(20) NOT NULL CHECK (doors_state IN ('LOCKED', 'UNLOCKED')),
+    watch BOOLEAN NOT NULL DEFAULT FALSE,
+    watch_armed BOOLEAN NOT NULL DEFAULT FALSE,
+    speed_limit SMALLINT CHECK (speed_limit BETWEEN 1 AND 200),
     UNIQUE (account_id, plate)
 );
 
@@ -106,16 +115,13 @@ CREATE TABLE IF NOT EXISTS saved_route (
     calculation_type VARCHAR(20) NOT NULL CHECK (calculation_type IN ('TRUCK', 'CAR', 'STRAIGHT_LINE'))
 );
 
--- 7. Trips (at most one ACTIVE trip per vehicle)
+-- 7. Trips (at most one ACTIVE trip per vehicle) and their routes, in order
 CREATE TABLE IF NOT EXISTS trip (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vehicle_id UUID NOT NULL REFERENCES vehicle (id),
-    customer_id UUID NOT NULL REFERENCES customer (id),
-    origin JSONB NOT NULL,
-    destination JSONB NOT NULL,
-    planned_geometry JSONB NOT NULL,
-    status VARCHAR(20) NOT NULL CHECK (status IN ('ACTIVE', 'ARRIVED', 'ENDED')),
-    started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    status VARCHAR(20) NOT NULL CHECK (status IN ('PLANNED', 'ACTIVE', 'ARRIVED', 'ENDED')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    started_at TIMESTAMPTZ,
     arrived_at TIMESTAMPTZ,
     ended_at TIMESTAMPTZ
 );
@@ -124,13 +130,39 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_trip_one_active_per_vehicle
     ON trip (vehicle_id)
     WHERE status = 'ACTIVE';
 
+CREATE TABLE IF NOT EXISTS trip_route (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    trip_id UUID NOT NULL REFERENCES trip (id) ON DELETE CASCADE,
+    position SMALLINT NOT NULL,
+    saved_route_id UUID REFERENCES saved_route (id) ON DELETE SET NULL,
+    reversed BOOLEAN NOT NULL DEFAULT FALSE,
+    customer_id UUID REFERENCES customer (id),
+    origin JSONB NOT NULL,
+    destination JSONB NOT NULL,
+    planned_geometry JSONB NOT NULL,
+    status VARCHAR(20) NOT NULL CHECK (status IN ('PLANNED', 'ACTIVE', 'ARRIVED', 'CANCELED')),
+    near_origin_since TIMESTAMPTZ,
+    started_at TIMESTAMPTZ,
+    near_destination_since TIMESTAMPTZ,
+    arrived_at TIMESTAMPTZ,
+    arrived_position JSONB,
+    arrived_far BOOLEAN NOT NULL DEFAULT FALSE,
+    reached_road BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_trip_route_one_active
+    ON trip_route (trip_id)
+    WHERE status = 'ACTIVE';
+
 -- 8. Customer Share Links (with expiration and revocation)
 CREATE TABLE IF NOT EXISTS share_link (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     token VARCHAR(128) NOT NULL UNIQUE,
     kind VARCHAR(20) NOT NULL CHECK (kind IN ('TRIP', 'VEHICLE')),
     trip_id UUID REFERENCES trip (id) ON DELETE CASCADE,
+    customer_id UUID REFERENCES customer (id) ON DELETE CASCADE,
     vehicle_id UUID REFERENCES vehicle (id) ON DELETE CASCADE,
+    created_by UUID REFERENCES user_profile (id) ON DELETE SET NULL,
     expires_at TIMESTAMPTZ NOT NULL,
     revoked BOOLEAN NOT NULL DEFAULT FALSE,
     CHECK (
@@ -149,16 +181,58 @@ CREATE TABLE IF NOT EXISTS alert (
     closed_at TIMESTAMPTZ
 );
 
+-- Domain events are retained until delivered; account_id intentionally has no foreign key.
+CREATE TABLE IF NOT EXISTS outbox_event (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    type VARCHAR(50) NOT NULL,
+    account_id UUID NOT NULL,
+    data JSONB NOT NULL,
+    occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    attempts INT NOT NULL DEFAULT 0,
+    next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    sent_at TIMESTAMPTZ,
+    failed_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_outbox_event_pending
+    ON outbox_event (next_attempt_at, occurred_at)
+    WHERE sent_at IS NULL AND failed_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS daily_report_claim (
+    account_id UUID NOT NULL REFERENCES account (id) ON DELETE CASCADE,
+    report_date DATE NOT NULL,
+    PRIMARY KEY (account_id, report_date)
+);
+
 -- 10. SOS Events
 CREATE TABLE IF NOT EXISTS sos_event (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    alert_id UUID REFERENCES alert (id) ON DELETE CASCADE,
     vehicle_id UUID NOT NULL REFERENCES vehicle (id) ON DELETE CASCADE,
+    client_id UUID,
     source VARCHAR(20) NOT NULL CHECK (source IN ('APP', 'GT06')),
     raised_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    position JSONB NOT NULL,
-    attended_by UUID REFERENCES user_profile (id),
+    sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    position JSONB,
+    published_at TIMESTAMPTZ,
+    contact_notified_at TIMESTAMPTZ,
+    attended_by UUID REFERENCES user_profile (id) ON DELETE SET NULL,
     attended_at TIMESTAMPTZ,
+    attend_note VARCHAR(500),
     escalated BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sos_event_vehicle_client
+    ON sos_event (vehicle_id, client_id) WHERE client_id IS NOT NULL;
+
+-- FTW-186: Personal account emergency contact notified on SOS.
+CREATE TABLE IF NOT EXISTS emergency_contact (
+    account_id UUID PRIMARY KEY REFERENCES account (id) ON DELETE CASCADE,
+    name VARCHAR(150) NOT NULL,
+    phone VARCHAR(30) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- 11. Engine Stop Approval Requests
@@ -201,7 +275,7 @@ CREATE TABLE IF NOT EXISTS payment (
 -- 14. Knowledge Chunks for AI Assistant RAG (pgvector)
 CREATE TABLE IF NOT EXISTS knowledge_chunk (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    account_id UUID NOT NULL REFERENCES account (id) ON DELETE CASCADE,
+    account_id UUID REFERENCES account (id) ON DELETE CASCADE,
     source VARCHAR(255) NOT NULL,
     text TEXT NOT NULL,
     embedding VECTOR(1536) NOT NULL
@@ -214,11 +288,32 @@ CREATE INDEX IF NOT EXISTS idx_vehicle_driver ON vehicle (driver_id);
 CREATE INDEX IF NOT EXISTS idx_vehicle_owner ON vehicle (owner_id);
 CREATE INDEX IF NOT EXISTS idx_saved_route_account ON saved_route (account_id);
 CREATE INDEX IF NOT EXISTS idx_trip_vehicle_status ON trip (vehicle_id, status);
-CREATE INDEX IF NOT EXISTS idx_trip_customer ON trip (customer_id);
+CREATE INDEX IF NOT EXISTS idx_trip_route_trip ON trip_route (trip_id, position);
+CREATE INDEX IF NOT EXISTS idx_trip_route_customer ON trip_route (customer_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_share_link_trip_customer ON share_link (trip_id, customer_id) WHERE kind = 'TRIP';
 CREATE INDEX IF NOT EXISTS idx_share_link_expires ON share_link (expires_at) WHERE revoked = FALSE;
 CREATE INDEX IF NOT EXISTS idx_alert_vehicle_open ON alert (vehicle_id, started_at DESC) WHERE closed_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uk_alert_open_watch_type ON alert (vehicle_id, type)
+    WHERE closed_at IS NULL AND type <> 'SOS';
 CREATE INDEX IF NOT EXISTS idx_sos_vehicle_raised ON sos_event (vehicle_id, raised_at DESC);
 CREATE INDEX IF NOT EXISTS idx_engine_request_vehicle ON engine_request (vehicle_id, status);
 CREATE INDEX IF NOT EXISTS idx_vehicle_command_vehicle_created ON vehicle_command (vehicle_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_payment_account ON payment (account_id, paid_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_gateway_id ON payment (gateway_id);
 CREATE INDEX IF NOT EXISTS idx_knowledge_chunk_account ON knowledge_chunk (account_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_knowledge_chunk_shared ON knowledge_chunk (source) WHERE account_id IS NULL;
+CREATE TABLE IF NOT EXISTS event_embedding (
+    event_id UUID PRIMARY KEY,
+    account_id UUID NOT NULL,
+    data JSONB,
+    attempts INT NOT NULL DEFAULT 0,
+    next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    done_at TIMESTAMPTZ,
+    failed_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_event_embedding_due ON event_embedding (next_attempt_at, event_id)
+    WHERE done_at IS NULL AND failed_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_outbox_closed ON outbox_event (occurred_at, id)
+    WHERE type = 'AlertClosed';

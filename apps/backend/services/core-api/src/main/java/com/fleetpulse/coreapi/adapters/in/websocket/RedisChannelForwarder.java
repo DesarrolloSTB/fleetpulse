@@ -12,6 +12,9 @@ import org.springframework.messaging.simp.SimpMessageSendingOperations;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MimeTypeUtils;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Forwards every message of the Redis pub/sub channels (Confluence 5.3) to the STOMP topic with
@@ -30,6 +33,7 @@ class RedisChannelForwarder implements MessageListener {
             "account.*.engine-requests");
 
     private static final Logger log = LoggerFactory.getLogger(RedisChannelForwarder.class);
+    private static final JsonMapper JSON = new JsonMapper();
 
     private final SimpMessageSendingOperations stomp;
 
@@ -44,8 +48,27 @@ class RedisChannelForwarder implements MessageListener {
             stomp.send("/topic/" + channel, MessageBuilder.withPayload(message.getBody())
                     .setHeader(MessageHeaders.CONTENT_TYPE, MimeTypeUtils.APPLICATION_JSON)
                     .build());
+            if (channel.startsWith("account.") && channel.endsWith(".alerts")) {
+                forwardToVehicleOwner(message.getBody());
+            }
         } catch (MessagingException e) {
             log.warn("Could not forward Redis channel {} to WebSocket", channel, e);
+        }
+    }
+
+    /** A failed send reaches the caller, which logs it. */
+    private void forwardToVehicleOwner(byte[] body) {
+        JsonNode tree;
+        try {
+            tree = JSON.readTree(body);
+        } catch (JacksonException notJson) {
+            return; // The account topic already received it.
+        }
+        if (tree.hasNonNull("ownerId") && tree.hasNonNull("vehicleId")) {
+            stomp.send("/topic/vehicle." + tree.get("vehicleId").asString() + ".alerts",
+                    MessageBuilder.withPayload(body)
+                            .setHeader(MessageHeaders.CONTENT_TYPE, MimeTypeUtils.APPLICATION_JSON)
+                            .build());
         }
     }
 }

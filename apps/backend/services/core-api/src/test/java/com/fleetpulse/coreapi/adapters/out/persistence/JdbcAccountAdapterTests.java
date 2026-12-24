@@ -25,9 +25,10 @@ class JdbcAccountAdapterTests {
         database = new EmbeddedDatabaseBuilder().generateUniqueName(true)
                 .setType(EmbeddedDatabaseType.H2).build();
         JdbcClient jdbc = JdbcClient.create(database);
-        jdbc.sql("CREATE TABLE account (id UUID, plan VARCHAR, status VARCHAR)").update();
+        jdbc.sql("CREATE TABLE account (id UUID, plan VARCHAR, status VARCHAR, phone_vehicles INT, gps_vehicles INT)")
+                .update();
         jdbc.sql("CREATE TABLE user_profile (account_id UUID, keycloak_id VARCHAR)").update();
-        jdbc.sql("INSERT INTO account VALUES (?, 'PERSONAL', 'READ_ONLY')").param(ACCOUNT).update();
+        jdbc.sql("INSERT INTO account VALUES (?, 'PERSONAL', 'READ_ONLY', 1, 2)").param(ACCOUNT).update();
         jdbc.sql("INSERT INTO user_profile VALUES (?, 'admin-a')").param(ACCOUNT).update();
         adapter = new JdbcAccountAdapter(jdbc);
     }
@@ -40,7 +41,7 @@ class JdbcAccountAdapterTests {
     @Test
     void findsTheAccountOfTheUserWithPlanAndStatus() {
         assertThat(adapter.findBySubject("admin-a"))
-                .contains(new Account(ACCOUNT, Plan.PERSONAL, AccountStatus.READ_ONLY));
+                .contains(new Account(ACCOUNT, Plan.PERSONAL, AccountStatus.READ_ONLY, 1, 2));
     }
 
     @Test

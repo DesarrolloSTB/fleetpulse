@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "phone-gps-android",
+  "description": "Allows the Android app to read the phone GPS plugin status.",
+  "platforms": ["android"],
+  "windows": ["main"],
+  "permissions": ["phone-gps:default"]
+}

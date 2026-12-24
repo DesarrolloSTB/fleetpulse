@@ -1,10 +1,11 @@
 package com.fleetpulse.assistant.adapters.in.web;
 
 import com.fleetpulse.assistant.application.port.out.ChatModelUnavailableException;
+import com.fleetpulse.assistant.application.port.out.EmbeddingUnavailableException;
 import java.util.LinkedHashMap;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -36,10 +37,10 @@ class ApiExceptionHandler {
                 .body(errorBody("MALFORMED_JSON", "The request body is not valid JSON"));
     }
 
-    @ExceptionHandler(ChatModelUnavailableException.class)
-    ResponseEntity<Map<String, String>> handleNoModel(ChatModelUnavailableException ex) {
+    @ExceptionHandler({ChatModelUnavailableException.class, EmbeddingUnavailableException.class})
+    ResponseEntity<Map<String, String>> handleNoModel(RuntimeException ex) {
         if (ex.getCause() != null) {
-            log.warn("Language model call failed", ex.getCause());
+            log.warn("AI model call failed", ex.getCause());
         }
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(errorBody("ASSISTANT_UNAVAILABLE", ex.getMessage()));

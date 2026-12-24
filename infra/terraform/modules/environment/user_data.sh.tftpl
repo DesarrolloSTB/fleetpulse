@@ -7,7 +7,7 @@
 # 3. Installs /usr/local/bin/fleetpulse-sync and a systemd timer that runs it
 #    every 5 minutes: pull the branch, rebuild .env from SSM, log in to Docker
 #    Hub when a token is set, `docker compose pull` and `up -d`. That is the whole deploy path.
-# 4. Creates the `keycloak` database and the schema on RDS (idempotent).
+# 4. Creates the databases on RDS and applies the upgrades and the schema (idempotent).
 #
 # No secret is written here: everything comes from SSM at run time.
 set -euo pipefail
@@ -49,12 +49,14 @@ git reset --quiet --hard FETCH_HEAD
 # Every /fleetpulse/<env>/env/<NAME> parameter becomes NAME=value.
 aws ssm get-parameters-by-path --region "$FP_REGION" --path "/fleetpulse/$FP_ENV/env/" \
   --with-decryption --query 'Parameters[].[Name,Value]' --output text \
-  | awk -F'\t' '{ n = $1; sub(".*/", "", n); print n "=" $2 }' > "$ENV_FILE.new"
+  | awk -F'\t' '{ n = $1; sub(".*/", "", n); if (n == "SENTRY_DSN" && $2 == "REPLACE_ME") $2 = ""; print n "=" $2 }' > "$ENV_FILE.new"
 chmod 600 "$ENV_FILE.new"
 mv "$ENV_FILE.new" "$ENV_FILE"
 
-if grep -q "=$PLACEHOLDER$" "$ENV_FILE"; then
-  echo "fleetpulse-sync: $(grep "=$PLACEHOLDER$" "$ENV_FILE" | cut -d= -f1 | tr '\n' ' ')still $PLACEHOLDER in SSM; not starting the stack."
+# n8n starts without the email settings; every other placeholder stops the stack.
+PENDING=$(grep "=$PLACEHOLDER$" "$ENV_FILE" | cut -d= -f1 | grep -vE '^(SMTP|ALERT_EMAIL)_' | tr '\n' ' ' || true)
+if [ -n "$PENDING" ]; then
+  echo "fleetpulse-sync: $${PENDING}still $PLACEHOLDER in SSM; not starting the stack."
   exit 0
 fi
 
@@ -66,7 +68,7 @@ if [ "$DH_TOKEN" != "$PLACEHOLDER" ]; then
   echo "$DH_TOKEN" | docker login --username "$DH_USER" --password-stdin >/dev/null
 fi
 
-# Database bootstrap, idempotent: the keycloak and fleetpulse_cms databases, extensions and tables.
+# Database bootstrap, idempotent: databases, extensions and tables.
 # Read single keys instead of sourcing the file: values such as MONGODB_URI
 # contain characters (&, ?) that the shell would interpret.
 env_value() { grep "^$1=" "$ENV_FILE" | cut -d= -f2-; }
@@ -74,18 +76,26 @@ POSTGRES_PASSWORD=$(env_value POSTGRES_PASSWORD)
 POSTGRES_USER=$(env_value POSTGRES_USER)
 POSTGRES_DB=$(env_value POSTGRES_DB)
 DB_HOST=$(env_value DB_HOST)
-if [ ! -f /opt/fleetpulse/.db-ready ]; then
-  echo "SELECT 'CREATE DATABASE keycloak' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'keycloak')\gexec" \
-    | docker run --rm -i -e PGPASSWORD="$POSTGRES_PASSWORD" postgres:16-alpine \
-        psql -h "$DB_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1
-  # FTW-58: the headless CMS (Strapi) keeps its content in its own database.
-  echo "SELECT 'CREATE DATABASE fleetpulse_cms' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'fleetpulse_cms')\gexec" \
-    | docker run --rm -i -e PGPASSWORD="$POSTGRES_PASSWORD" postgres:16-alpine \
-        psql -h "$DB_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1
+run_sql() {
   docker run --rm -i -e PGPASSWORD="$POSTGRES_PASSWORD" postgres:16-alpine \
-    psql -h "$DB_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 \
-    < "$REPO/infra/db/postgres/schema.sql"
-  touch /opt/fleetpulse/.db-ready
+    psql -h "$DB_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1
+}
+# Runs again when infra/db/postgres changes. schema.sql does not change existing tables, so a
+# database with data gets the upgrades first, in name order (FTW-191).
+DB_VERSION=$(git rev-parse HEAD:infra/db/postgres)
+if [ "$(cat /opt/fleetpulse/.db-ready 2>/dev/null)" != "$DB_VERSION" ]; then
+  {
+    echo 'SELECT pg_advisory_lock(104);'
+    for NAME in keycloak fleetpulse_cms n8n; do
+      echo "SELECT 'CREATE DATABASE $NAME' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '$NAME')\gexec"
+    done
+    echo "SELECT to_regclass('public.account') IS NOT NULL AS has_data\gset"
+    echo '\if :has_data'
+    cat infra/db/postgres/upgrade-*.sql
+    echo '\endif'
+    cat infra/db/postgres/schema.sql
+  } | run_sql
+  echo "$DB_VERSION" > /opt/fleetpulse/.db-ready
 fi
 
 # Render Keycloak realm import file with resolved SSM values: Keycloak 26 does not
@@ -129,7 +139,9 @@ if [ ! -f /opt/fleetpulse/.keycloak-clients-synced ]; then
       -s "attributes.\"post.logout.redirect.uris\"=\"http://localhost:5173/*##https://$PUBLIC_HOSTNAME/*\""
     $KCADM update "clients/$BE_ID" -r fleetpulse -s "secret=$KEYCLOAK_BACKEND_SECRET"
     $KCADM update "clients/$APP_ID" -r fleetpulse \
-      -s "redirectUris=[\"tauri://localhost\",\"tauri://localhost/callback\",\"http://tauri.localhost/callback\",\"http://localhost:1420/callback\",\"fleetpulse://auth/callback\",\"https://$PUBLIC_HOSTNAME/callback\"]"
+      -s "redirectUris=[\"tauri://localhost\",\"tauri://localhost/callback\",\"https://app.fleetpulse.systems/callback\",\"http://tauri.localhost/callback\",\"http://localhost:1420/callback\",\"fleetpulse://auth/callback\",\"https://$PUBLIC_HOSTNAME/callback\"]" \
+      -s "webOrigins=[\"tauri://localhost\",\"https://app.fleetpulse.systems\",\"http://tauri.localhost\",\"http://localhost:1420\"]" \
+      -s "attributes.\"post.logout.redirect.uris\"=\"https://app.fleetpulse.systems/*##http://tauri.localhost/*##tauri://localhost/*##http://localhost:1420/*\""
     touch /opt/fleetpulse/.keycloak-clients-synced
   fi
 fi

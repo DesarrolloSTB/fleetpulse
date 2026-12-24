@@ -19,7 +19,8 @@ class ResolvePublicTrackUseCaseTest {
     private static final Instant NOW = Instant.parse("2026-12-10T12:00:00Z");
     private static final UUID VEHICLE = UUID.randomUUID();
     private static final LiveState LIVE =
-            new LiveState(-0.22, -78.49, 40.0, 90.0, null, NOW, true, VehicleStatus.ONLINE);
+            new LiveState(-0.22, -78.49, 40.0, 90.0, null, NOW, true, VehicleStatus.ONLINE, null, NOW,
+                    null, null);
 
     private static ResolvePublicTrackUseCase useCase(ShareLink link) {
         return new ResolvePublicTrackUseCase(
@@ -36,6 +37,17 @@ class ResolvePublicTrackUseCaseTest {
 
         assertThat(track.link()).isEqualTo(link);
         assertThat(track.live()).isEqualTo(LIVE);
+    }
+
+    @Test
+    void aPositionFromBeforeTheRouteOfTheCustomerIsHidden() {
+        assertThat(trackOfRouteStartedAt(NOW).live()).isEqualTo(LIVE);
+        assertThat(trackOfRouteStartedAt(NOW.plusSeconds(1)).live()).isNull();
+    }
+
+    private static ResolvePublicTrackUseCase.PublicTrack trackOfRouteStartedAt(Instant start) {
+        return useCase(new ShareLink("TRIP", VEHICLE, "A-001", "ACTIVE", NOW.plusSeconds(3600), false, start, null, "{}"))
+                .execute("known");
     }
 
     @Test

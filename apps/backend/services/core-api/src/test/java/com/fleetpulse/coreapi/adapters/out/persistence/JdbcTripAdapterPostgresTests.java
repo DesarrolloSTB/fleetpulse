@@ -1,0 +1,111 @@
+package com.fleetpulse.coreapi.adapters.out.persistence;
+
+import static org.assertj.core.api.Assertions.*;
+
+import com.fleetpulse.coreapi.application.usecase.TripRejected;
+import com.fleetpulse.coreapi.domain.trip.TripRoute;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+class JdbcTripAdapterPostgresTests extends TripPostgresFixture {
+    @Test
+    void rejectsForeignVehicleAndHidesTripFromUnassignedDriver() {
+        assertThatThrownBy(() -> trips.plan(f.accountA, f.vehicleB1, List.of(leg()))).hasMessage("VEHICLE_NOT_FOUND");
+        for (String table : List.of("trip", "trip_route", "share_link")) {
+            assertThat(jdbc.sql("SELECT count(*) FROM " + table).query(Integer.class).single()).isZero();
+        }
+        var trip = trips.plan(f.accountA, f.vehicleA2, List.of(leg()));
+        assertThatThrownBy(() -> trips.get("driver-a", trip.id())).hasMessage("TRIP_NOT_FOUND");
+    }
+
+    @Test
+    void endsOnlyOldArrivals() {
+        var old = plan(leg()).id();
+        var recent = plan(leg()).id();
+        trips.change(old, t -> t.start(now.minusDays(2)));
+        trips.change(old, t -> t.arrive(null, now.minusDays(1)));
+        trips.change(recent, t -> t.start(now));
+        trips.change(recent, t -> t.arrive(null, now));
+        trips.endOldArrivals(now.minusDays(1));
+        assertThat(trips.get("admin-a", old).status().name()).isEqualTo("ENDED");
+        assertThat(trips.get("admin-a", recent).status().name()).isEqualTo("ARRIVED");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void simultaneousStartsHaveOneWinner(boolean sameTrip) throws Exception {
+        var first = plan(leg()).id();
+        var second = sameTrip ? first : plan(leg()).id();
+        var barrier = new CyclicBarrier(2);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var one = pool.submit(startTogether(first, barrier));
+            var two = pool.submit(startTogether(second, barrier));
+            assertThat(List.of(one.get(), two.get())).containsExactlyInAnyOrder("ACTIVE",
+                    sameTrip ? "UNCHANGED" : "VEHICLE_HAS_ACTIVE_TRIP");
+        }
+        assertThat(trips.active()).hasSize(1);
+    }
+
+    private Callable<String> startTogether(UUID id, CyclicBarrier barrier) {
+        return () -> {
+            barrier.await(10, TimeUnit.SECONDS);
+            var transaction = new TransactionTemplate(new DataSourceTransactionManager(source));
+            try {
+                return transaction.execute(status -> {
+                    boolean[] changed = {false};
+                    trips.change(id, trip -> {
+                        var started = trip.start(now);
+                        changed[0] = started != trip;
+                        return started;
+                    });
+                    return changed[0] ? "ACTIVE" : "UNCHANGED";
+                });
+            } catch (TripRejected failure) {
+                return failure.getMessage();
+            }
+        };
+    }
+
+    @Test
+    void reversedRouteStartsAtTheSavedDestination() {
+        var reversed = plan(TripRoute.plan(route, customer, true)).routes().getFirst();
+        assertThat(reversed.origin()).isEqualTo(route.destination());
+        assertThat(reversed.destination()).isEqualTo(route.origin());
+        assertThat(jdbc.sql("""
+                SELECT planned_geometry->'coordinates'->0 = geometry->'coordinates'-> -1
+                FROM trip_route t JOIN saved_route s ON s.id = t.saved_route_id WHERE t.id = ?
+                """).param(reversed.id()).query(Boolean.class).single()).isTrue();
+    }
+
+    @Test
+    void replacesPendingRoutesInOrder() {
+        var trip = plan(leg(), leg(), leg(), leg());
+        var routes = trip.routes();
+        var pending = List.of(routes.get(3), routes.get(0), routes.get(2));
+        trips.change(trip.id(), t -> t.withPending(pending, now));
+        assertThat(trips.get("admin-a", trip.id()).routes()).containsExactlyElementsOf(pending);
+        assertThat(jdbc.sql("SELECT position FROM trip_route WHERE trip_id = ? ORDER BY position")
+                .param(trip.id()).query(Integer.class).list()).containsExactly(1, 2, 3);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void farArrivalWritesOneNotice(boolean hasCustomer) {
+        var id = plan(TripRoute.plan(route, hasCustomer ? customer : null, false)).id();
+        trips.change(id, t -> t.start(now));
+        trips.change(id, t -> t.arrive(null, now));
+        trips.change(id, t -> t.arrive(null, now));
+        assertThat(jdbc.sql("""
+                SELECT data->'recipients'->>0 FROM outbox_event WHERE type = 'TripArrivedFar' AND data->>'tripId' = ?
+                """).param(id.toString()).query(String.class).list()).containsExactly("admin-a@example.invalid");
+    }
+}

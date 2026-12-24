@@ -56,9 +56,27 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-177.md`](FTW-177.md) | Users screen for the account admin (web) |
 | [`FTW-182.md`](FTW-182.md) | Menu and home page by role and plan from `GET /v1/me` (web) |
 | [`FTW-183.md`](FTW-183.md) | Driver "My vehicle" screen (web) |
+| [`FTW-185.md`](FTW-185.md) | Sign-up flow: plan, account, GPS, summary and "Complete your payment" (web) |
+| [`FTW-188.md`](FTW-188.md) | Vehicle statistics per day |
 | [`FTW-190.md`](FTW-190.md) | Spike: GT06 packets of the WanWay GS10G tracker |
 | [`FTW-193.md`](FTW-193.md) | Vehicle form: type, GPS installation pending and edit (web) |
 | [`FTW-195.md`](FTW-195.md) | Vehicle status: online, parked and no signal |
+| [`FTW-202.md`](FTW-202.md) | Cancel the share links of a person who loses the vehicle |
+| [`FTW-200.md`](FTW-200.md) | Screens of trips, saved routes and customers |
+| [`FTW-215.md`](FTW-215.md) | Internal endpoint for the pending-account cleanup |
+| [`FTW-237.md`](FTW-237.md) | New landing page |
+| [`FTW-239.md`](FTW-239.md) | One FleetPulse icon in every app |
+| [`FTW-240.md`](FTW-240.md) | Liquid glass bottom bar on phones and glass controls on the map |
+| [`FTW-241.md`](FTW-241.md) | Account screen for every role, and the phone as GPS in Personal and for the vehicle owner |
+| [`FTW-243.md`](FTW-243.md) | Interactive liquid glass on every screen |
+| [`FTW-244.md`](FTW-244.md) | Name and logo of FleetPulse in every app |
+| [`FTW-245.md`](FTW-245.md) | Lighter icons and specs without links to missing files |
+| [`FTW-242.md`](FTW-242.md) | Trips with several routes, one link for each customer |
+| [`FTW-246.md`](FTW-246.md) | Simulator of the GT06 hardware tracker |
+| [`FTW-247.md`](FTW-247.md) | Trip states with colors, compact cards and old speeds |
+| [`FTW-248.md`](FTW-248.md) | Vehicle list and side menu that can be closed |
+| [`FTW-249.md`](FTW-249.md) | Each trip as a line of stops, also between two routes |
+| [`FTW-251.md`](FTW-251.md) | Off-route alert only after the vehicle was on the road |
 
 ## How to use it
 

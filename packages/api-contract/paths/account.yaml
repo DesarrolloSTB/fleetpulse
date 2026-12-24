@@ -28,24 +28,34 @@ subscription:
   put:
     tags: [Account]
     operationId: updateSubscription
-    summary: Change the plan or cancel
+    summary: Request a checkout, change the plan or paid vehicles, or cancel
+    description: |
+      On PENDING_PAYMENT it creates a new Checkout Session. On GRACE or READ_ONLY checkoutUrl is
+      the Stripe portal, to pay the failed invoice; nothing else changes until it is paid. A higher
+      plan or more paid vehicles returns a checkoutUrl to pay the difference. A lower plan is
+      checked against the registered vehicles and users (409 PLAN_LIMIT_REACHED or
+      REMOVE_USERS_FIRST). cancel=true cancels at period end (409 NO_SUBSCRIPTION without one);
+      a later plan or vehicle change keeps the subscription.
     x-roles: [ACCOUNT_ADMIN]
     requestBody:
       required: true
       content: { application/json: { schema: { $ref: '../components.yaml#/schemas/SubscriptionUpdate' } } }
     responses:
       '200':
-        description: Updated
+        description: Updated, with checkoutUrl when payment is needed
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Subscription' } } }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '409': { $ref: '../components.yaml#/responses/Conflict' }
+      '503':
+        description: Stripe did not answer or is not configured; try again later (PAYMENT_UNAVAILABLE)
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Error' } } }
 
 users:
   get:
     tags: [Account]
     operationId: listUsers
-    summary: Drivers and vehicle owners of the account
+    summary: Users of the account (admins, vehicle owners and drivers)
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '200':
@@ -124,3 +134,50 @@ resetPassword:
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/TemporaryPassword' } } }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
+
+emergencyContact:
+  get:
+    tags: [Account]
+    operationId: getEmergencyContact
+    summary: Emergency contact of a Personal account
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: Emergency contact
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/EmergencyContact' } } }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+  put:
+    tags: [Account]
+    operationId: setEmergencyContact
+    summary: Set the emergency contact of a Personal account
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/EmergencyContact' } } }
+    responses:
+      '200':
+        description: Saved emergency contact
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/EmergencyContact' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+
+auditEvents:
+  get:
+    tags: [Audit]
+    operationId: listAuditEvents
+    summary: Latest sensitive actions in the caller's account, newest first
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: Up to 50 events
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 50
+              items: { $ref: '../components.yaml#/schemas/AuditEvent' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }

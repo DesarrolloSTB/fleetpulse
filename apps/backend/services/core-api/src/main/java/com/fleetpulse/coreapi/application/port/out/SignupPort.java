@@ -14,5 +14,7 @@ public interface SignupPort {
 
     List<PendingAccountUser> findPendingOlderThan(Instant cutoff);
 
+    boolean purgePendingAccount(UUID accountId, Runnable beforeCommit);
+
     void deleteAccount(UUID accountId);
 }

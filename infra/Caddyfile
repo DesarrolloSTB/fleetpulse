@@ -13,6 +13,7 @@
 #   /auth/*                              -> 404 (/auth/admin console is NOT exposed)
 #   /api/*, /ws and /ws/*                -> API Gateway (includes SSE/WebSocket)
 #   /actuator/health                     -> API Gateway status only (uptime check, FTW-121)
+#   /track/* and customer assets         -> Customer tracking page
 #   /app/*                               -> Fleet web app (React SPA)
 #   fallback                             -> Landing (Astro)
 {
@@ -25,6 +26,11 @@
 
 {$SITE_ADDRESS} {
 	encode zstd gzip
+
+	# The public address is always HTTPS, also when Cloudflare calls the ALB on port 80 (FTW-227).
+	# Without this Keycloak builds http:// addresses and the login fails.
+	request_header X-Forwarded-Proto https
+	request_header X-Forwarded-Port 443
 
 	@health path /healthz
 	handle @health {
@@ -45,6 +51,12 @@
 		respond 404
 	}
 
+	@customer path /track /track/* /assets/* /config.json
+	handle @customer {
+		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.sentry.io"
+		reverse_proxy {$CUSTOMER_PAGE_UPSTREAM}
+	}
+
 	# SSE y WebSocket: no almacenar en buffer la respuesta.
 	@stream path /ws /ws/* /api/ws/* /api/stream/* /api/events/*
 	handle @stream {
@@ -58,10 +70,16 @@
 		reverse_proxy {$GATEWAY_UPSTREAM}
 	}
 
+	@assistant path /assistant/*
+	handle @assistant {
+		reverse_proxy {$GATEWAY_UPSTREAM}
+	}
+
 	handle /app/* {
 		# Fleet SPA (Vite). It loads only its own bundle, API and Keycloak, all same origin, and
 		# sends errors to Sentry (FTW-63, https://<org>.ingest.<region>.sentry.io).
-		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' wss: https://*.sentry.io"
+		# 'wasm-unsafe-eval' only lets it run the WebAssembly module of the route history (FTW-75).
+		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' wss: https://*.sentry.io"
 		reverse_proxy {$FLEET_APP_UPSTREAM}
 	}
 

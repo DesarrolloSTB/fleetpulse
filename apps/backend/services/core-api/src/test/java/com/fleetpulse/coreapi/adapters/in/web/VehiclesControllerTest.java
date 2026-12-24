@@ -26,10 +26,11 @@ import org.springframework.web.server.ResponseStatusException;
 class VehiclesControllerTest {
 
     private final VehiclesController controller = new VehiclesController(new ListVisibleVehiclesUseCase(
-            subject -> List.of(new VehicleSummary(UUID.randomUUID(), "A-001", VehicleType.PICKUP, "Hilux", null, null,
+            subject -> List.of(new VehicleSummary(UUID.randomUUID(), "A-001", VehicleType.PICKUP, "Hilux",
+                    UUID.randomUUID(), "Carlos", "+593991112222", null,
                     new GpsDeviceInfo("111", "PHONE", "INSTALLED"))),
             (id, now) -> Optional.empty(),
-            Clock.systemUTC()), null, null, null, null);
+            Clock.systemUTC()), null, null, null, null, null, null, null, null, null);
 
     @AfterEach
     void clearSecurityContext() {
@@ -54,6 +55,8 @@ class VehiclesControllerTest {
 
         assertThat(controller.listVehicles().getBody()).singleElement().satisfies(vehicle -> {
             assertThat(vehicle.getPlate()).isEqualTo("A-001");
+            assertThat(vehicle.getDriverName()).isEqualTo("Carlos");
+            assertThat(vehicle.getDriverPhone()).isEqualTo("+593991112222");
             assertThat(vehicle.getDevice().getType().getValue()).isEqualTo("PHONE");
             assertThat(vehicle.getLive()).isNull();
         });

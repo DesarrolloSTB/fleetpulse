@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
-import type { Vehicle, VehicleInput } from "../../model/vehicle";
+import { Button, liquidGlass } from "@fleetpulse/ui";
+import type { Vehicle, VehicleInput, VehicleUpdateInput } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
 import { createVehicle, updateVehicle } from "../../services/vehicleService";
 
@@ -32,8 +32,12 @@ function errorMessage(error: unknown): string {
       return "This plate is already registered.";
     case "IMEI_TAKEN":
       return "This IMEI is already registered. Check the digits on the device label.";
-    case "PLAN_LIMIT_REACHED":
-      return `Your plan allows ${String((error as ApiError).details?.maxVehicles)} vehicles. Change your plan to add more.`;
+    case "PLAN_LIMIT_REACHED": {
+      const { maxVehicles, maxGpsVehicles } = (error as ApiError).details ?? {};
+      return maxGpsVehicles === undefined
+        ? `Your plan allows ${String(maxVehicles)} vehicles. Change your plan to add more.`
+        : `You paid for ${String(maxGpsVehicles)} GPS vehicles. Pay for one more or use a phone.`;
+    }
     case "ACCOUNT_READ_ONLY":
       return "Your account is read-only until the payment is made.";
     default:
@@ -45,8 +49,9 @@ function errorMessage(error: unknown): string {
 export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleFormProps) {
   const queryClient = useQueryClient();
   const [type, setType] = useState(vehicle?.device.type ?? "GT06");
+  const [watch, setWatch] = useState(vehicle?.watch ?? false);
   const mutation = useMutation({
-    mutationFn: (input: VehicleInput) =>
+    mutationFn: (input: VehicleUpdateInput) =>
       vehicle?.id ? updateVehicle(accessToken, vehicle.id, input) : createVehicle(accessToken, input),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["vehicles"] });
@@ -60,7 +65,7 @@ export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleForm
     const value = (name: string) => String(form.get(name)).trim();
     // PUT replaces the driver and the owner, so the edit sends the ones the vehicle has.
     // The phone id comes from the Android app (FTW-194): an edit keeps it while the GPS stays a phone.
-    mutation.mutate({
+    const input: VehicleUpdateInput = {
       plate: value("plate"),
       type: value("vehicleType") as VehicleInput["type"],
       model: value("model"),
@@ -70,12 +75,18 @@ export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleForm
         imei: type === "PHONE" ? (vehicle?.device.type === "PHONE" ? vehicle.device.imei : null) : value("imei") || null,
         type: type as VehicleInput["device"]["type"],
       },
-    });
+    };
+    if (vehicle) {
+      const speedLimit = value("speedLimit");
+      if (speedLimit !== "") input.speedLimit = Number(speedLimit);
+      if (type === "GT06") input.watch = watch;
+    }
+    mutation.mutate(input);
   }
 
   const title = vehicle ? "Edit vehicle" : "Add vehicle";
   return (
-    <form className="fp-panel" aria-label={title} onSubmit={submit}>
+    <form className="fp-panel fp-glass" ref={liquidGlass} aria-label={title} onSubmit={submit}>
       <h2 className="fp-panel__title">{title}</h2>
       <label>
         Plate
@@ -119,6 +130,18 @@ export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleForm
         </label>
       )}
       {type !== "PHONE" && <small>Leave it empty until the technician installs the GPS.</small>}
+      {vehicle && (
+        <label>
+          Speed limit (km/h)
+          <input name="speedLimit" type="number" min={1} max={200} defaultValue={vehicle.speedLimit} />
+        </label>
+      )}
+      {vehicle && type === "GT06" && (
+        <label className="fp-panel__check">
+          <input type="checkbox" checked={watch} onChange={(event) => setWatch(event.target.checked)} />
+          Tell me if the engine is turned on
+        </label>
+      )}
       {mutation.isError && (
         <p className="fp-panel__error" role="alert">
           {errorMessage(mutation.error)}

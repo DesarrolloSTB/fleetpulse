@@ -67,13 +67,32 @@ class RedisLiveStateAdapterRedisTests {
         UUID vehicle = UUID.randomUUID();
         writeState(vehicle, Map.of(
                 "lat", "-0.224167", "lng", "-78.493333", "speed", "47.2",
-                "heading", "180", "ignition", "true", "last_seen", "2026-12-10T11:59:45Z"));
+                "heading", "180", "ignition", "true", "battery", "60", "powered", "false",
+                "last_seen", "2026-12-10T11:59:45Z"));
 
         Optional<LiveState> state = adapter.findLiveState(vehicle, NOW);
 
         assertThat(state).contains(new LiveState(
                 -0.224167, -78.493333, 47.2, 180.0, true, Instant.parse("2026-12-10T11:59:45Z"), true,
-                VehicleStatus.ONLINE));
+                VehicleStatus.ONLINE, null, Instant.parse("2026-12-10T11:59:45Z"), 60, false));
+    }
+
+    @Test
+    void stopEndsOnlyWhenThePhoneReportsAnotherPosition() {
+        UUID vehicle = UUID.randomUUID();
+        Instant position = NOW.minusSeconds(5);
+        Instant stop = NOW.minusSeconds(2);
+        writeState(vehicle, Map.of("lat", "1", "lng", "2", "last_seen", position.toString(),
+                "stopped_at", stop.toString(), "last_data", NOW.toString()));
+
+        assertThat(adapter.findLiveState(vehicle, NOW)).contains(new LiveState(
+                1, 2, null, null, null, position, false, VehicleStatus.TRACKING_STOPPED, stop, NOW, null, null));
+
+        for (Instant resumed : new Instant[] {stop, NOW}) {
+            writeState(vehicle, Map.of("last_seen", resumed.toString()));
+            assertThat(adapter.findLiveState(vehicle, NOW)).contains(new LiveState(
+                    1, 2, null, null, null, resumed, true, VehicleStatus.ONLINE, null, NOW, null, null));
+        }
     }
 
     /** The adapter marks a vehicle online only when its last position is under 30 seconds old. */
@@ -109,6 +128,8 @@ class RedisLiveStateAdapterRedisTests {
         assertThat(state.speed()).isNull();
         assertThat(state.heading()).isNull();
         assertThat(state.ignition()).isNull();
+        assertThat(state.battery()).isNull();
+        assertThat(state.powered()).isNull();
         assertThat(state.lat()).isEqualTo(1.5);
         assertThat(state.lon()).isEqualTo(2.5);
     }

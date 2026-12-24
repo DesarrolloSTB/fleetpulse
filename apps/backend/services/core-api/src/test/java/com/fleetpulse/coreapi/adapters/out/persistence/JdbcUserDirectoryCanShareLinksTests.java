@@ -29,14 +29,18 @@ class JdbcUserDirectoryCanShareLinksTests {
         JdbcClient jdbc = JdbcClient.create(database);
         jdbc.sql("""
                 CREATE TABLE user_profile (id UUID, account_id UUID, keycloak_id VARCHAR,
-                                           role VARCHAR, name VARCHAR, email VARCHAR,
-                                           can_stop_engine BOOLEAN, can_share_links BOOLEAN)
+                                           role VARCHAR, name VARCHAR, email VARCHAR, phone VARCHAR,
+                                           is_main_admin BOOLEAN, can_stop_engine BOOLEAN, can_share_links BOOLEAN)
                 """).update();
         jdbc.sql("""
                 CREATE TABLE vehicle (id UUID, account_id UUID, driver_id UUID, owner_id UUID)
                 """).update();
         jdbc.sql("""
-                INSERT INTO user_profile VALUES (?, ?, 'driver-sub', 'DRIVER', 'Ana', 'ana@example.com', FALSE, TRUE)
+                CREATE TABLE share_link (id UUID, token VARCHAR, kind VARCHAR, trip_id UUID, vehicle_id UUID,
+                                         created_by UUID, expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN)
+                """).update();
+        jdbc.sql("""
+                INSERT INTO user_profile VALUES (?, ?, 'driver-sub', 'DRIVER', 'Ana', 'ana@example.com', '+593990001111', FALSE, FALSE, TRUE)
                 """).params(USER_ID, ACCOUNT_ID).update();
         adapter = new JdbcUserDirectoryAdapter(jdbc);
     }
@@ -54,7 +58,7 @@ class JdbcUserDirectoryCanShareLinksTests {
                 .isEqualTo(true);
 
         ManagedUser updated = adapter.update(ACCOUNT_ID, USER_ID,
-                new NewUser("Ana", "ana@example.com", ManagedRole.DRIVER, false, false, List.of()));
+                new NewUser("Ana", "ana@example.com", ManagedRole.DRIVER, "+593990001111", false, false, List.of()));
 
         assertThat(updated.canShareLinks()).isFalse();
         assertThat(adapter.find(ACCOUNT_ID, USER_ID))

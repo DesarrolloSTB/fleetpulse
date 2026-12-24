@@ -1,33 +1,59 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "react-oidc-context";
+import { isTauri } from "@tauri-apps/api/core";
 import { ErrorBoundary } from "@sentry/react";
 import "@fleetpulse/ui/styles.css";
 import "./app.css";
+import "./shell/tabbar.css";
+import "./shell/sideMenu.css";
+import "./shell/glassSurfaces.css";
+import "./features/shared/compactTable.css";
+import "./features/trips/trips.css";
+import "./features/trips/stops.css";
+import "./features/map/mapGlass.css";
+import "./features/map/vehicleCard.css";
 import { App } from "./App";
+import { PLANS_URL, SignupPage, planFrom } from "./features/signup/SignupPage";
 import { oidcConfig } from "./auth/oidcConfig";
 import { loadConfig } from "./config/runtimeConfig";
 import { initSentry } from "./observability/sentry";
 import { setApiBaseUrl } from "./services/apiClient";
+import { queryClient } from "./services/queryClient";
 
 async function start() {
+  // Reuse the Android Tauri check so CSS can turn off map blur on that WebView only (FTW-223).
+  if (isTauri() && import.meta.env.TAURI_ANDROID === true) {
+    document.documentElement.dataset.tauriAndroid = "true";
+  }
   // The URLs of each environment are read before the first render.
   const config = await loadConfig();
   setApiBaseUrl(config.apiBaseUrl);
   initSentry(config);
 
-  const queryClient = new QueryClient();
+  // The sign-up page is public: it is not wrapped by the Keycloak auto sign-in (FTW-185).
+  const signup = window.location.pathname.endsWith("/signup");
+  const plan = planFrom(window.location.search);
+  if (signup && plan === null) {
+    // There is no sign-up without a plan: back to the plans of the landing.
+    window.location.replace(PLANS_URL);
+    return;
+  }
 
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       {/* Reports render errors to Sentry; a no-op when Sentry is off. */}
       <ErrorBoundary fallback={<p role="alert">Something went wrong. Reload the page to try again.</p>}>
-        <AuthProvider {...oidcConfig(config, window.location.origin, import.meta.env.BASE_URL)}>
-          <QueryClientProvider client={queryClient}>
-            <App />
-          </QueryClientProvider>
-        </AuthProvider>
+        <QueryClientProvider client={queryClient}>
+          {signup && plan ? (
+            <SignupPage plan={plan} />
+          ) : (
+            <AuthProvider {...oidcConfig(config, window.location.origin, import.meta.env.BASE_URL)}>
+              <App />
+            </AuthProvider>
+          )}
+        </QueryClientProvider>
       </ErrorBoundary>
     </StrictMode>,
   );

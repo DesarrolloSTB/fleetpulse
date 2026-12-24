@@ -5,7 +5,7 @@
     "singularName": "landing-page",
     "pluralName": "landing-pages",
     "displayName": "Landing page",
-    "description": "Section titles, final call to action and SEO of the landing page"
+    "description": "Section titles, cards, final call to action and SEO of the landing page"
   },
   "options": {
     "draftAndPublish": false
@@ -17,34 +17,112 @@
       "component": "shared.seo",
       "repeatable": false
     },
+    "aboutHeader": {
+      "type": "component",
+      "component": "shared.section-header",
+      "repeatable": false
+    },
+    "aboutCards": {
+      "type": "component",
+      "component": "shared.card",
+      "repeatable": true
+    },
     "problemsHeader": {
       "type": "component",
       "component": "shared.section-header",
       "repeatable": false
+    },
+    "valueHeader": {
+      "type": "component",
+      "component": "shared.section-header",
+      "repeatable": false
+    },
+    "valueCards": {
+      "type": "component",
+      "component": "shared.card",
+      "repeatable": true
+    },
+    "howHeader": {
+      "type": "component",
+      "component": "shared.section-header",
+      "repeatable": false
+    },
+    "howCards": {
+      "type": "component",
+      "component": "shared.card",
+      "repeatable": true
     },
     "featuresHeader": {
       "type": "component",
       "component": "shared.section-header",
       "repeatable": false
     },
+    "demoHeader": {
+      "type": "component",
+      "component": "shared.section-header",
+      "repeatable": false
+    },
+    "demoCards": {
+      "type": "component",
+      "component": "shared.card",
+      "repeatable": true
+    },
     "audiencesHeader": {
       "type": "component",
       "component": "shared.section-header",
       "repeatable": false
+    },
+    "benefitsHeader": {
+      "type": "component",
+      "component": "shared.section-header",
+      "repeatable": false
+    },
+    "benefitsCards": {
+      "type": "component",
+      "component": "shared.card",
+      "repeatable": true
     },
     "platformsHeader": {
       "type": "component",
       "component": "shared.section-header",
       "repeatable": false
     },
+    "securityHeader": {
+      "type": "component",
+      "component": "shared.section-header",
+      "repeatable": false
+    },
+    "securityCards": {
+      "type": "component",
+      "component": "shared.card",
+      "repeatable": true
+    },
     "pricingHeader": {
       "type": "component",
       "component": "shared.section-header",
       "repeatable": false
     },
+    "plansNote": {
+      "type": "string"
+    },
     "gpsOptionsTitle": {
       "type": "string",
       "required": true
+    },
+    "faqHeader": {
+      "type": "component",
+      "component": "shared.section-header",
+      "repeatable": false
+    },
+    "serviceHeader": {
+      "type": "component",
+      "component": "shared.section-header",
+      "repeatable": false
+    },
+    "serviceCards": {
+      "type": "component",
+      "component": "shared.card",
+      "repeatable": true
     },
     "finalCtaTitle": {
       "type": "string",
@@ -55,11 +133,6 @@
       "required": true
     },
     "finalCtaPrimary": {
-      "type": "component",
-      "component": "shared.link",
-      "repeatable": false
-    },
-    "finalCtaSecondary": {
       "type": "component",
       "component": "shared.link",
       "repeatable": false

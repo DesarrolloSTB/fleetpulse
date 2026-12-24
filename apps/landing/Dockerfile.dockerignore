@@ -1,5 +1,5 @@
 # Per-Dockerfile ignore for apps/landing/Dockerfile (overrides root .dockerignore).
-# Keeps only root workspace files, packages/ui/ (shared tokens, FTW-54) and apps/landing/.
+# Keeps only root workspace files, the shared settings and apps/landing/.
 *
 !package.json
 !pnpm-lock.yaml
@@ -7,8 +7,6 @@
 !turbo.json
 !packages
 packages/*
-!packages/ui
-!packages/ui/**
 !packages/eslint-config
 !packages/eslint-config/**
 !packages/typescript-config

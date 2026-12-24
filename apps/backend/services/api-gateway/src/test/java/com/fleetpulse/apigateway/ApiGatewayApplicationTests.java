@@ -21,6 +21,8 @@ import com.fleetpulse.apigateway.ratelimit.RateLimitStore;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -100,6 +102,13 @@ class ApiGatewayApplicationTests {
         if (gpsStub == null) {
             gpsStub = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             gpsStub.createContext("/api/osmand", exchange -> {
+                byte[] body = BODY_GPS.getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, body.length);
+                try (OutputStream out = exchange.getResponseBody()) {
+                    out.write(body);
+                }
+            });
+            gpsStub.createContext("/api/v1/tracker", exchange -> {
                 byte[] body = BODY_GPS.getBytes(StandardCharsets.UTF_8);
                 exchange.sendResponseHeaders(200, body.length);
                 try (OutputStream out = exchange.getResponseBody()) {
@@ -195,6 +204,30 @@ class ApiGatewayApplicationTests {
     }
 
     @Test
+    void imeiHeaderDoesNotAvoidTheTrackLimit() {
+        client.get().uri("/api/public/track/a").header("X-IMEI", "1").exchange().expectStatus().isOk();
+        client.get().uri("/api/public/track/a").header("X-IMEI", "2").exchange()
+            .expectStatus().isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    @Test
+    void imeiQueryDoesNotAvoidTheTrackLimit() {
+        client.get().uri("/api/public/track/a?imei=1").exchange().expectStatus().isOk();
+        client.get().uri("/api/public/track/a?imei=2").exchange()
+            .expectStatus().isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    // With trusted-hops=1 the gateway reads the last X-Forwarded-For entry, so a spoofed
+    // first entry cannot pick a new counter (FTW-50 audit fix).
+    @Test
+    void theFirstForwardedForEntryDoesNotAvoidTheTrackLimit() {
+        client.get().uri("/api/public/track/a").header("X-Forwarded-For", "1.1.1.1, 2.2.2.2").exchange()
+            .expectStatus().isOk();
+        client.get().uri("/api/public/track/a").header("X-Forwarded-For", "3.3.3.3, 2.2.2.2").exchange()
+            .expectStatus().isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    @Test
     void exceedingRateLimitReturns429() {
         client.get().uri("/api/public/track/abc123")
             .exchange()
@@ -216,12 +249,40 @@ class ApiGatewayApplicationTests {
     }
 
     @Test
+    void trackerRoutesGoToGpsGatewayWithoutToken() {
+        client.post().uri("/api/v1/tracker/000000000000001/stop")
+            .header("X-Tracker-Token", "token")
+            .header("Content-Type", "application/json")
+            .bodyValue("{\"stoppedAt\":\"2026-12-20T12:00:00Z\"}")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(String.class).isEqualTo(BODY_GPS);
+    }
+
+    @Test
     void osmandRateLimitIsPerImeiNotPerIp() {
         String position = "/api/osmand?lat=0&lon=0&timestamp=1765368000&id=";
         client.post().uri(position + "111111111111111").exchange().expectStatus().isOk();
         client.post().uri(position + "222222222222222").exchange().expectStatus().isOk();
         client.post().uri(position + "111111111111111").exchange()
             .expectStatus().isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    @Test
+    void paymentWebhookIsPublicButOtherWebhookPathsNeedToken() {
+        client.post().uri("/api/v1/webhooks/payments")
+            .header("Content-Type", "application/json")
+            .header("Stripe-Signature", "t=1,v1=abc")
+            .bodyValue("{\"id\":\"evt_1\"}")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(String.class).isEqualTo(BODY_OK);
+
+        client.post().uri("/api/v1/webhooks/other")
+            .header("Content-Type", "application/json")
+            .bodyValue("{}")
+            .exchange()
+            .expectStatus().isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
@@ -282,6 +343,42 @@ class ApiGatewayApplicationTests {
                 org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of("http://localhost:5173"), values))
             .expectHeader().values("Access-Control-Allow-Credentials", values ->
                 org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of("true"), values));
+    }
+
+    @Test
+    void docsRedirectToThePage() {
+        client.get().uri("/api/docs").exchange()
+            .expectStatus().isEqualTo(HttpStatus.PERMANENT_REDIRECT)
+            .expectHeader().location("/api/docs/");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "", "init.js", "swagger-ui-bundle.js", "swagger-ui.css", "openapi.yaml", "components.yaml",
+        "paths/account.yaml", "paths/assistant.yaml", "paths/devices.yaml", "paths/public.yaml",
+        "paths/trips.yaml", "paths/vehicles.yaml"
+    })
+    void docsFilesArePublic(String file) {
+        client.get().uri("/api/docs/" + file).exchange()
+            .expectStatus().isOk()
+            .expectHeader().valueEquals("Cache-Control", "no-cache")
+            .expectHeader().exists(SecurityHeadersWebFilter.CSP)
+            .expectHeader().exists(SecurityHeadersWebFilter.HSTS)
+            .expectHeader().valueEquals(SecurityHeadersWebFilter.X_CONTENT_TYPE, "nosniff")
+            .expectHeader().valueEquals(SecurityHeadersWebFilter.X_FRAME, "DENY")
+            .expectHeader().exists(SecurityHeadersWebFilter.REFERRER)
+            .expectHeader().exists(SecurityHeadersWebFilter.PERMISSIONS);
+    }
+
+    @Test
+    void missingDocsFileReturnsNotFound() {
+        client.get().uri("/api/docs/paths/missing.yaml").exchange().expectStatus().isNotFound();
+    }
+
+    @Test
+    void docsOnlyAllowAnonymousReads() {
+        client.post().uri("/api/docs/init.js").exchange().expectStatus().isUnauthorized();
+        client.get().uri("/api/v1/me").exchange().expectStatus().isUnauthorized();
     }
 
     @Test
