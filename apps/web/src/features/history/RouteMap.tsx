@@ -1,7 +1,7 @@
-import "leaflet/dist/leaflet.css";
 import { useEffect } from "react";
-import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { CircleMarker, Polyline, Tooltip, useMap } from "react-leaflet";
 import type { Position } from "../../services/historyService";
+import { BaseMap } from "../map/BaseMap";
 
 type Line = [number, number][];
 
@@ -17,11 +17,7 @@ function FitRoute({ line }: { line: Line }) {
 export function RouteMap({ line, point }: { line: Line; point: Position }) {
   return (
     <section className="fp-map fp-history__map" aria-label="Route map">
-      <MapContainer center={line[0]} zoom={12} className="fp-map__canvas">
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+      <BaseMap center={line[0]!} zoom={12}>
         <FitRoute line={line} />
         <Polyline positions={line} className="fp-history__line" />
         <CircleMarker center={line[0]!} radius={6} className="fp-history__line">
@@ -31,7 +27,7 @@ export function RouteMap({ line, point }: { line: Line; point: Position }) {
           <Tooltip permanent direction="right">End</Tooltip>
         </CircleMarker>
         <CircleMarker center={[point.lat, point.lon]} radius={8} className="fp-marker fp-marker--normal" />
-      </MapContainer>
+      </BaseMap>
     </section>
   );
 }
