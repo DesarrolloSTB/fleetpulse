@@ -27,9 +27,11 @@ public class JdbcSubscriptionAdapter implements SubscriptionPort {
             FROM account a
             """;
     private final JdbcClient jdbc;
+    private final PaymentNotices notices;
 
     public JdbcSubscriptionAdapter(JdbcClient jdbc) {
         this.jdbc = jdbc;
+        this.notices = new PaymentNotices(jdbc);
     }
 
     @Override
@@ -157,12 +159,20 @@ public class JdbcSubscriptionAdapter implements SubscriptionPort {
         if (inserted == 0) {
             return false;
         }
-        if (event.type() == PaymentNotification.Type.CHECKOUT_SESSION_COMPLETED) {
+        boolean checkout = event.type() == PaymentNotification.Type.CHECKOUT_SESSION_COMPLETED;
+        if (checkout) {
             saveOpenCheckoutSession(accountId, null);
         }
         Subscription updated = change.apply(latest);
         if (!updated.equals(latest)) {
             save(updated);
+            int devices = latest.gpsToInstall(updated.gpsVehicles());
+            if (checkout && devices > 0) {
+                notices.orderInstallation(accountId, devices);
+            }
+            if (updated.status() == AccountStatus.GRACE && latest.status() != AccountStatus.GRACE) {
+                notices.warnFailedPayment(accountId);
+            }
         }
         return true;
     }
