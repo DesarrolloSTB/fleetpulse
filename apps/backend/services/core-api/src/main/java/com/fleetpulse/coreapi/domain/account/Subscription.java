@@ -97,6 +97,12 @@ public record Subscription(
         return monthly.max(java.math.BigDecimal.ZERO).add(devices);
     }
 
+    /** Devices to install after a paid checkout: all of them in the first one, later only the added ones. */
+    public int gpsToInstall(int paidGpsVehicles) {
+        return status == AccountStatus.PENDING_PAYMENT
+                ? paidGpsVehicles : Math.max(0, paidGpsVehicles - gpsVehicles);
+    }
+
     private boolean isStale(Instant eventAt) {
         return eventAt != null && lastEventAt != null && eventAt.isBefore(lastEventAt);
     }

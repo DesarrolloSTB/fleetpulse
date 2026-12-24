@@ -60,6 +60,10 @@ class PaymentWebhookTests {
                 INSERT INTO account (id, name, plan, status, gps_vehicles, phone_vehicles)
                 VALUES (?, 'Andina', 'FLEET', 'PENDING_PAYMENT', 8, 2)
                 """).param(accountId).update();
+        jdbc.sql("""
+                INSERT INTO user_profile (account_id, keycloak_id, role, name, email, is_main_admin)
+                VALUES (?, 'admin-a', 'ACCOUNT_ADMIN', 'Ana', 'ana@acme.test', TRUE)
+                """).param(accountId).update();
     }
 
     @Test
@@ -95,6 +99,8 @@ class PaymentWebhookTests {
                 .andExpect(status().isNoContent());
 
         assertThat(jdbc.sql("SELECT COUNT(*) FROM payment").query(Integer.class).single()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT type FROM outbox_event WHERE account_id = ?").param(accountId)
+                .query(String.class).list()).containsExactlyInAnyOrder("GpsOrdered", "GpsOrderReceived");
         assertThat(jdbc.sql("SELECT status FROM account WHERE id = ?").param(accountId)
                 .query(String.class).single()).isEqualTo("ACTIVE");
     }
