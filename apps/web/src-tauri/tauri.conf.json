@@ -29,6 +29,7 @@
   },
   "bundle": {
     "active": true,
+    "licenseFile": "TERMS.txt",
     "targets": "all",
     "android": {
       "minSdkVersion": 26
@@ -41,6 +42,10 @@
       "icons/icon.ico"
     ],
     "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "startMenuFolder": "FleetPulse"
+      },
       "wix": {
         "upgradeCode": "449938c7-a540-4352-a032-3116523518f6"
       }

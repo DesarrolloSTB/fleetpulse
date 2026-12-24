@@ -232,4 +232,4 @@ After the first build you can see the crate versions with
 Put the real URLs in `.env.qa.local` and `.env.prod.local` and run `pnpm desktop:qa|prod` and
 `pnpm android:qa|prod`. This needs HTTPS in QA and PROD (FTW-52), the Tauri origins in the
 server CORS and the `fleetpulse-app` URIs in Keycloak (see [docs/devops/tauri.md](../../docs/devops/tauri.md),
-section 7). The installers and APKs go to a GitHub Release. No signing key is stored in the repository.
+section 7). The installers and APKs go to a GitHub Release only from `main`; from `test` they are workflow artifacts. No signing key is stored in the repository.
