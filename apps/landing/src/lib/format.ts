@@ -25,7 +25,7 @@ export function isExternal(url: string | null | undefined): boolean {
   return !!url && /^https?:\/\//i.test(url);
 }
 
-export type LinkEnv = { APP_URL?: string; APK_URL?: string; CMS_URL?: string };
+export type LinkEnv = { APP_URL?: string };
 
 /**
  * The CMS stores app links as paths (`/app/`, `/app/signup?plan=fleet`): in QA and PROD Caddy serves the
@@ -40,22 +40,9 @@ export function appLink(url: string, env: LinkEnv = runtimeEnv()): string {
   return base.replace(/\/+$/, "") + "/" + rest;
 }
 
-/** Prefixes relative Strapi media paths (`/uploads/...`) with CMS_URL. */
-export function cmsMediaUrl(url: string, env: LinkEnv = runtimeEnv()): string {
-  const safe = safeUrl(url);
-  if (!safe.startsWith("/")) return safe;
-  const base = (env.CMS_URL || "http://localhost:1337").trim().replace(/\/+$/, "");
-  return `${base}${safe}`;
-}
-
 /** "Sign in" opens the fleet web app. The CMS value wins; APP_URL rewrites /app paths. */
 export function signInUrl(site: Pick<SiteSetting, "signInUrl"> | null, env: LinkEnv = runtimeEnv()): string {
   return appLink(site?.signInUrl || "/app/", env);
-}
-
-/** "Download" goes to the Android APK (GitHub Release). The CMS value wins. */
-export function apkUrl(site: Pick<SiteSetting, "androidDownloadUrl"> | null, env: LinkEnv = runtimeEnv()): string {
-  return safeUrl(site?.androidDownloadUrl || env.APK_URL || "https://github.com/sampedro2002/fleetpulse/releases");
 }
 
 /** Link of a "Choose plan" button: the sign-up page of the app with the chosen plan, never the login (FTW-185). */
