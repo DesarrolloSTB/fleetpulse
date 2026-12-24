@@ -14,11 +14,11 @@ export function drawLens(width: number, height: number, radius: number, edge: nu
   new Uint32Array(map.data.buffer).fill(0xff808080);
   new Uint32Array(light.data.buffer).fill(0x00ffffff);
   const reach = Math.max(MAX_EDGE, radius);
+  // The middle of a big panel is flat: after its left border, jump to the right one.
+  const jump = Math.max(1, width - 2 * reach + 1);
   for (let y = 0; y < height; y++) {
     const middle = y >= reach && y < height - reach;
-    for (let x = 0; x < width; x++) {
-      // The middle of a big panel is flat: jump to its right border.
-      if (middle && x === reach) x = Math.max(x, width - reach);
+    for (let x = 0; x < width; x += middle && x === reach - 1 ? jump : 1) {
       const px = x + 0.5 - width / 2;
       const py = y + 0.5 - height / 2;
       const qx = Math.abs(px) - width / 2 + radius;

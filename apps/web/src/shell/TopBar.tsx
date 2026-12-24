@@ -6,7 +6,7 @@ import { ThemeButton } from "./ThemeButton";
 function glassBar(bar: HTMLElement | null) {
   if (!bar) return;
   const measure = () => {
-    const bottom = parseFloat(getComputedStyle(bar).top) + bar.offsetHeight;
+    const bottom = Number.parseFloat(getComputedStyle(bar).top) + bar.offsetHeight;
     bar.parentElement?.style.setProperty("--bar", `${bottom}px`);
   };
   measure();

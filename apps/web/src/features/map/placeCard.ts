@@ -41,7 +41,7 @@ export function placeCard({ x, y }: XY, area: Area, { width, height }: { width: 
     { space: y - area.top - height, x, y: y - along },
     { space: area.bottom - y - height, x, y: y + along },
   ];
-  const best = sides.reduce((most, side) => (side.space > most.space ? side : most));
+  const best = sides.reduce((most, side) => (side.space > most.space ? side : most), sides[0]!);
   return {
     x: keepIn(best.x, area.left, area.right, width) - x,
     y: keepIn(best.y, area.top, area.bottom, height) - y,

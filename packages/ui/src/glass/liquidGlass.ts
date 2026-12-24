@@ -53,7 +53,7 @@ export function liquidGlass(element: HTMLElement | null) {
     const [width, height] = [target.offsetWidth, target.offsetHeight];
     if (!width || !height) return;
     const style = getComputedStyle(target);
-    const radius = Math.min(parseFloat(style.borderRadius), height / 2);
+    const radius = Math.min(Number.parseFloat(style.borderRadius), height / 2);
     // A small button has a thinner edge, so its text stays straight.
     const edge = Math.min(MAX_EDGE, height / 4);
     const { map, light } = lensOf(width, height, radius, edge);
