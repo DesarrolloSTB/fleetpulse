@@ -1073,6 +1073,38 @@ body {
   color: #92400e;
 }
 
+/* Trips, routes and customers (FTW-200). */
+.fp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.fp-actions .fp-button {
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+
+.fp-table .fp-tag {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.fp-nowrap,
+.fp-trip-times small {
+  white-space: nowrap;
+}
+
+.fp-trip-times {
+  display: grid;
+  gap: 2px;
+}
+
+.fp-filters {
+  margin-bottom: 16px;
+}
+
 /* Phones (Figma mobile web, Confluence 3. UX/UI): the side menu becomes a bottom bar,
    the list goes under the map and the table becomes cards. */
 @media (max-width: 768px) {
@@ -1240,6 +1272,8 @@ body {
 .fp-panel input,
 .fp-panel select {
   padding: 10px 12px;
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
   font: inherit;
   font-weight: 400;
   border: 1px solid var(--color-border-strong);
@@ -1645,6 +1679,56 @@ body {
 
 .fp-mycard__trip .fp-button {
   padding: 4px 12px;
+  font-size: 0.8125rem;
+}
+
+/* Driver trip card: details row and inline confirmation (FTW-200). */
+.fp-driver-trip {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.fp-driver-trip__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.fp-driver-trip__row p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fp-driver-trip__row .fp-button {
+  flex-shrink: 0;
+}
+
+.fp-driver-trip__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border-default);
+}
+
+.fp-driver-trip__confirm p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.fp-driver-trip__confirm .fp-button {
+  padding: 4px 12px;
+  font-size: 0.8125rem;
+}
+
+.fp-driver-trip__error {
+  margin: 0;
+  color: var(--color-status-danger);
   font-size: 0.8125rem;
 }
 

@@ -1,0 +1,51 @@
+import { CircleMarker, Polyline, Tooltip, useMapEvents } from "react-leaflet";
+import type { Place } from "../../model/trips";
+import { BaseMap } from "../map/BaseMap";
+import { FitRoute } from "../map/FitRoute";
+
+type Line = [number, number][];
+const QUITO: [number, number] = [-0.18, -78.47];
+
+function PickPlace({ onPick }: { onPick: (lat: number, lon: number) => void }) {
+  useMapEvents({
+    click(event) {
+      onPick(event.latlng.lat, event.latlng.lng);
+    },
+  });
+  return null;
+}
+
+export interface RoutePickerMapProps {
+  origin: Place | null;
+  destination: Place | null;
+  /** Calculated line, in Leaflet [lat, lon] order. */
+  line: Line;
+  onPick: (lat: number, lon: number) => void;
+}
+
+// View: tap the map to pick origin and destination.
+export function RoutePickerMap({ origin, destination, line, onPick }: RoutePickerMapProps) {
+  return (
+    <section className="fp-map fp-history__map" aria-label="Route map">
+      <BaseMap center={QUITO} zoom={12}>
+        <PickPlace onPick={onPick} />
+        {line.length > 1 && <FitRoute line={line} />}
+        {line.length > 1 && <Polyline positions={line} className="fp-history__line" />}
+        {origin && (
+          <CircleMarker center={[origin.lat, origin.lon]} radius={6} className="fp-history__line">
+            <Tooltip permanent direction="left">
+              Origin
+            </Tooltip>
+          </CircleMarker>
+        )}
+        {destination && (
+          <CircleMarker center={[destination.lat, destination.lon]} radius={6} className="fp-history__line">
+            <Tooltip permanent direction="right">
+              Destination
+            </Tooltip>
+          </CircleMarker>
+        )}
+      </BaseMap>
+    </section>
+  );
+}
