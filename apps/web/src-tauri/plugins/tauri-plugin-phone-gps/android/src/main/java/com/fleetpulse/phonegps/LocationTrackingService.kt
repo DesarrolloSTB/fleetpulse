@@ -9,6 +9,7 @@ import android.os.ResultReceiver
 import androidx.core.content.IntentCompat
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
+import androidx.work.ExistingWorkPolicy
 import java.io.IOException
 import java.time.Instant
 import java.util.UUID
@@ -93,7 +94,8 @@ class LocationTrackingService : Service() {
             val stoppedAt = Instant.now().toString()
             TrackingUpdates.executor.execute {
                 queue.addStop(id, stoppedAt)
-                UploadWorker.schedule(this)
+                // The stop time must not wait for the retry time of an earlier failure.
+                UploadWorker.schedule(this, ExistingWorkPolicy.REPLACE)
             }
         }
         state.clear()
