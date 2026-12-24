@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { components } from "@fleetpulse/api-contract";
-import { liquidGlass } from "@fleetpulse/ui";
+import { liquidGlass, Wordmark } from "@fleetpulse/ui";
 import { TrackMap, type RouteLine } from "./TrackMap";
 
 // The customer link has no login: polling the public endpoint is enough (FTW-62).
@@ -95,7 +95,8 @@ export function App() {
   return (
     <main>
       <section className="track-card fp-glass" ref={liquidGlass}>
-        <h1>{track?.plate ? `Vehicle ${track.plate}` : "FleetPulse tracking"}</h1>
+        <Wordmark />
+        <h1>{track?.plate ? `Vehicle ${track.plate}` : "Tracking"}</h1>
         {error && <p role="alert">{error}</p>}
         {planned && <p role="status">The trip has not started yet</p>}
         {arrived && trip && (
