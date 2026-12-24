@@ -30,7 +30,12 @@
   "bundle": {
     "active": true,
     "licenseFile": "TERMS.txt",
+    "category": "Business",
     "targets": "all",
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "-"
+    },
     "android": {
       "minSdkVersion": 26
     },
