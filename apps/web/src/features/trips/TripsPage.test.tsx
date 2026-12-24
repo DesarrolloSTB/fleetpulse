@@ -26,7 +26,7 @@ vi.mock("../../services/tripService", () => ({
 vi.mock("../../services/customerService", () => ({ fetchCustomers: vi.fn() }));
 vi.mock("../../services/routeService", () => ({ fetchRoutes: vi.fn() }));
 vi.mock("../vehicles/useVehicleList", () => ({
-  useVehicleList: () => ({ state: "ready", rows: [], data: [{ id: "v1", plate: "PBA-1234" }], retry: vi.fn() }),
+  useVehicleList: () => ({ state: "ready", rows: [{ id: "v1", type: "TRUCK", position: [-0.28, -78.47] }], data: [{ id: "v1", plate: "PBA-1234" }], retry: vi.fn() }),
 }));
 
 const writeText = vi.fn().mockResolvedValue(undefined);
@@ -42,7 +42,7 @@ function renderPage() {
   );
 }
 
-const rowOf = (plate: string) => screen.getByText(plate).closest("tr")!;
+const rowOf = (plate: string) => screen.getByText(plate).closest("article")!;
 const dialogButton = (name: string) => within(screen.getByRole("dialog")).getByRole("button", { name });
 
 describe("TripsPage", () => {
@@ -58,9 +58,9 @@ describe("TripsPage", () => {
     vi.mocked(planTrip).mockResolvedValue(planned);
     renderPage();
     expect(screen.getByRole("status").textContent).toBe("Loading trips…");
-    const plannedRow = within(await screen.findByRole("row", { name: /PBA-1234/ }));
-    expect(plannedRow.getByText("Ana Torres")).toBeTruthy();
-    expect(plannedRow.getByText("Quito → Guayaquil")).toBeTruthy();
+    const plannedRow = within(await screen.findByRole("article", { name: /PBA-1234/ }));
+    expect(plannedRow.getAllByText("Ana Torres")).toHaveLength(2);
+    expect(plannedRow.getAllByRole("listitem").map((stop) => stop.textContent)).toEqual(["Quito", "GuayaquilPlannedAna Torres"]);
     expect(plannedRow.getByText(/Created/)).toBeTruthy();
     expect(screen.getByText("Far from the destination")).toBeTruthy();
 
@@ -90,7 +90,7 @@ describe("TripsPage", () => {
     await screen.findByText("PBA-1234");
 
     fireEvent.click(within(rowOf("PBA-1234")).getByRole("button", { name: "Start trip" }));
-    expect(screen.getByText("Start the route Quito → Guayaquil for PBA-1234?")).toBeTruthy();
+    expect(screen.getByText("Start the route Quito → Guayaquil for PBA-1234? The vehicle is about 11.1 km from the start.")).toBeTruthy();
     expect(startTrip).not.toHaveBeenCalled();
     fireEvent.click(dialogButton("Start route"));
     await vi.waitFor(() => expect(startTrip).toHaveBeenCalledWith("t", "t1"));
@@ -124,7 +124,7 @@ describe("TripsPage", () => {
     vi.mocked(fetchRoutes).mockResolvedValue(savedRoutes);
     vi.mocked(fetchCustomers).mockResolvedValue([customer]);
     renderPage();
-    const finished = within(await screen.findByRole("row", { name: /PBC-9012/ }));
+    const finished = within(await screen.findByRole("article", { name: /PBC-9012/ }));
     fireEvent.click(finished.getByText("More"));
     fireEvent.click(finished.getByRole("button", { name: "Return trip" }));
     const form = within(screen.getByRole("form", { name: "Return trip" }));
