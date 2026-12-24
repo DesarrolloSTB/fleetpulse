@@ -7,7 +7,7 @@ import { errorMessage as transitionError } from "./tripCard";
 import { fetchCustomers } from "../../services/customerService";
 import { fetchRoutes } from "../../services/routeService";
 import { arriveTrip, endTrip, fetchTrips, startTrip } from "../../services/tripService";
-import { TopBar } from "../../shell/AppShell";
+import { TopBar } from "../../shell/TopBar";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { EmptyState, ErrorState, LoadingRows } from "../shared/ListStates";
 import { useVehicleList } from "../vehicles/useVehicleList";

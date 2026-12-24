@@ -9,7 +9,7 @@ import { fetchRoutes } from "../../services/routeService";
 import {
   arriveTrip, endTrip, fetchTripShareLink, fetchTrips, planTrip, startTrip,
 } from "../../services/tripService";
-import { menuFor } from "../../shell/AppShell";
+import { menuFor } from "../../shell/menu";
 import { TripsPage } from "./TripsPage";
 
 vi.mock("../../services/tripService", () => ({

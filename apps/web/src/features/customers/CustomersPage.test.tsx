@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { menuFor } from "../../shell/AppShell";
+import { menuFor } from "../../shell/menu";
 import type { Me } from "../../model/user";
 import type { Customer } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";

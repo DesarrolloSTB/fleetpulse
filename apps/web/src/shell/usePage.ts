@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Page } from "./AppShell";
+import type { Page } from "./menu";
 
 // Stripe sends the customer back to /app/account/subscription (FTW-77).
 const firstPage = (): Page => (window.location.pathname.endsWith("/account/subscription") ? "subscription" : "map");

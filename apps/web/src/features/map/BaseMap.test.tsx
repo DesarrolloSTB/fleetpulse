@@ -3,7 +3,12 @@ import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { BaseMap } from "./BaseMap";
 
-const map = vi.hoisted(() => ({ invalidateSize: vi.fn(), getContainer: () => document.body }));
+const zoom = vi.hoisted(() => document.createElement("div"));
+const map = vi.hoisted(() => ({
+  invalidateSize: vi.fn(),
+  getContainer: () => document.body,
+  zoomControl: { getContainer: () => zoom },
+}));
 
 vi.mock("react-leaflet", () => ({
   MapContainer: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
@@ -31,4 +36,13 @@ it("tells Leaflet when a side panel changes the size of the map", () => {
   expect(map.invalidateSize).toHaveBeenCalledOnce();
   unmount();
   expect(disconnect).toHaveBeenCalledOnce();
+});
+
+it("gives the glass to the zoom buttons of Leaflet (FTW-240)", () => {
+  vi.stubGlobal("ResizeObserver", class {
+    observe = vi.fn();
+    disconnect = vi.fn();
+  });
+  render(<BaseMap center={[0, 0]} zoom={12}>{null}</BaseMap>);
+  expect(zoom.className).toBe("fp-glass");
 });

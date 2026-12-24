@@ -1,6 +1,6 @@
 import { Button } from "@fleetpulse/ui";
 import type { Me } from "../../model/user";
-import { TopBar } from "../../shell/AppShell";
+import { TopBar } from "../../shell/TopBar";
 import { ApiError } from "../../services/apiClient";
 import { RoutePlayer } from "./RoutePlayer";
 import { useHistory } from "./useHistory";

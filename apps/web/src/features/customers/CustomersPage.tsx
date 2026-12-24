@@ -5,7 +5,7 @@ import buildingIcon from "../../assets/building.svg";
 import type { Customer } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
 import { deleteCustomer, fetchCustomers } from "../../services/customerService";
-import { TopBar } from "../../shell/AppShell";
+import { TopBar } from "../../shell/TopBar";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { EmptyState, ErrorState, LoadingRows } from "../shared/ListStates";
 import { CustomerForm } from "./CustomerForm";

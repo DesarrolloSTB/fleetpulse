@@ -77,13 +77,19 @@ describe("LiveMapView", () => {
     expect(card?.textContent).toContain("10/12/26, 10:05 AM");
   });
 
-  it("shows both times in the stopped marker and includes the state in the legend", () => {
+  it("shows both times in the stopped marker", () => {
     const stopped = { ...online, status: "stopped", stoppedAt: "10/12/26, 11:00 AM" } as const;
     render(<LiveMapView connected rows={[stopped]} />);
     const card = screen.getByText(online.plate).closest(".fp-marker__card");
     expect(card?.textContent).toContain(`Stopped ${stopped.stoppedAt}`);
     expect(card?.textContent).toContain(`Last position ${online.lastPosition}`);
-    expect(screen.getAllByText("Tracking stopped").some((text) => text.closest("li"))).toBe(true);
+  });
+
+  it("shows no legend, and the name of the state under the vehicle that is selected (FTW-240)", () => {
+    render(<LiveMapView connected rows={[online, parked]} selectedId="1" />);
+    expect(screen.queryByText("Map legend")).toBeNull();
+    expect(screen.getByText("Normal").closest(".fp-marker__state")?.className).toContain("fp-glass");
+    expect(screen.getByText("Parked").closest(".fp-marker__card")).toBeTruthy();
   });
 
   it("selects the vehicle of the marker that is clicked", () => {
