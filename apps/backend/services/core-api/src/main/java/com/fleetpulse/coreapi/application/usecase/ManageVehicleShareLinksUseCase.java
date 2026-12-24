@@ -65,7 +65,7 @@ public class ManageVehicleShareLinksUseCase {
         if (expiresAt == null || !expiresAt.isAfter(Instant.now(clock))) {
             throw new ShareLinkRejected(ShareLinkRejected.Reason.INVALID_EXPIRY);
         }
-        VehicleShareLink link = shareLinks.save(vehicleId, tokenGenerator.get(), expiresAt);
+        VehicleShareLink link = shareLinks.save(vehicleId, tokenGenerator.get(), expiresAt, profile.userId());
         audit.accept(AuditEvent.of(profile.accountId(), subject, Action.SHARE_LINK_CREATED, link.id()));
         return link;
     }

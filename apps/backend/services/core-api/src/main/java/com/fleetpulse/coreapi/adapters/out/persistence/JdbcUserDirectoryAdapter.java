@@ -1,5 +1,6 @@
 package com.fleetpulse.coreapi.adapters.out.persistence;
 
+import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
 import com.fleetpulse.coreapi.application.port.out.UserDirectoryPort;
 import com.fleetpulse.coreapi.application.usecase.UserManagementRejected;
 import com.fleetpulse.coreapi.domain.user.ManagedRole;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -23,9 +25,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
     private final JdbcClient jdbc;
+    private final ShareLinkPort shareLinks;
 
-    public JdbcUserDirectoryAdapter(JdbcClient jdbc) {
+    JdbcUserDirectoryAdapter(JdbcClient jdbc) {
+        this(jdbc, new JdbcShareLinkAdapter(jdbc));
+    }
+
+    @Autowired
+    public JdbcUserDirectoryAdapter(JdbcClient jdbc, ShareLinkPort shareLinks) {
         this.jdbc = jdbc;
+        this.shareLinks = shareLinks;
     }
 
     private static final String USERS = """
@@ -71,6 +80,7 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
     }
 
     @Override
+    @Transactional
     public ManagedUser update(UUID accountId, UUID userId, NewUser user) {
         try {
             jdbc.sql("""
@@ -98,12 +108,15 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
                 : jdbc.sql(unassign + " AND id NOT IN (:retained)").param("retained", user.vehicleIds());
         removed.param("account", accountId).param("id", userId).update();
         assignVehicles(userId, accountId, user.role(), user.vehicleIds());
+        shareLinks.revokeIneligibleVehicleLinks(accountId);
         return new ManagedUser(userId, user.name(), user.email(), user.role(), user.phone(),
                 isMainAdmin, user.canStopEngine(), user.canShareLinks(), user.vehicleIds());
     }
 
     @Override
+    @Transactional
     public void delete(UUID accountId, UUID userId) {
+        shareLinks.revokeByCreatorBeforeDelete(accountId, userId);
         try {
             jdbc.sql("DELETE FROM user_profile WHERE account_id = :account AND id = :id")
                     .param("account", accountId).param("id", userId).update();
@@ -152,6 +165,9 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
         }
         List<UUID> vehicles = user.role() == ManagedRole.ACCOUNT_ADMIN ? List.of() : user.vehicleIds();
         assignVehicles(id, accountId, user.role(), vehicles);
+        if (!vehicles.isEmpty()) {
+            shareLinks.revokeIneligibleVehicleLinks(accountId);
+        }
         return new ManagedUser(id, user.name(), user.email(), user.role(), user.phone(),
                 false, user.canStopEngine(), user.canShareLinks(), vehicles);
     }

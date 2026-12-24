@@ -36,6 +36,10 @@ class JdbcUserDirectoryCanShareLinksTests {
                 CREATE TABLE vehicle (id UUID, account_id UUID, driver_id UUID, owner_id UUID)
                 """).update();
         jdbc.sql("""
+                CREATE TABLE share_link (id UUID, token VARCHAR, kind VARCHAR, trip_id UUID, vehicle_id UUID,
+                                         created_by UUID, expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN)
+                """).update();
+        jdbc.sql("""
                 INSERT INTO user_profile VALUES (?, ?, 'driver-sub', 'DRIVER', 'Ana', 'ana@example.com', '+593990001111', FALSE, FALSE, TRUE)
                 """).params(USER_ID, ACCOUNT_ID).update();
         adapter = new JdbcUserDirectoryAdapter(jdbc);

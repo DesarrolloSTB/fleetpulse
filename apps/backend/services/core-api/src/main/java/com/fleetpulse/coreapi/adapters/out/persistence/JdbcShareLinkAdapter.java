@@ -1,6 +1,7 @@
 package com.fleetpulse.coreapi.adapters.out.persistence;
 
 import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
+import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase.ShareLinkRejected;
 import com.fleetpulse.coreapi.domain.tracking.ShareLink;
 import com.fleetpulse.coreapi.domain.tracking.VehicleShareLink;
 import java.time.Instant;
@@ -9,8 +10,10 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class JdbcShareLinkAdapter implements ShareLinkPort {
@@ -38,18 +41,107 @@ public class JdbcShareLinkAdapter implements ShareLinkPort {
     }
 
     @Override
-    public VehicleShareLink save(UUID vehicleId, String token, Instant expiresAt) {
+    @Transactional
+    public VehicleShareLink save(UUID vehicleId, String token, Instant expiresAt, @Nullable UUID createdBy) {
         UUID id = UUID.randomUUID();
-        jdbc.sql("""
-                INSERT INTO share_link (id, token, kind, trip_id, vehicle_id, expires_at, revoked)
-                VALUES (:id, :token, 'VEHICLE', NULL, :vehicleId, :expiresAt, FALSE)
+        OffsetDateTime expires = OffsetDateTime.ofInstant(expiresAt, ZoneOffset.UTC);
+        if (createdBy == null) {
+            jdbc.sql("""
+                    INSERT INTO share_link (id, token, kind, trip_id, vehicle_id, created_by, expires_at, revoked)
+                    VALUES (:id, :token, 'VEHICLE', NULL, :vehicleId, NULL, :expiresAt, FALSE)
+                    """)
+                    .param("id", id)
+                    .param("token", token)
+                    .param("vehicleId", vehicleId)
+                    .param("expiresAt", expires)
+                    .update();
+            return new VehicleShareLink(id, token, KIND_VEHICLE, vehicleId, expiresAt, false);
+        }
+        // Lock user_profile before vehicle (matching directory/registry order) so concurrent
+        // reassignment or permission removal cannot leave a newly created link active.
+        jdbc.sql("SELECT id FROM user_profile WHERE id = :createdBy FOR UPDATE")
+                .param("createdBy", createdBy).query(UUID.class).optional();
+        jdbc.sql("SELECT id FROM vehicle WHERE id = :vehicleId FOR UPDATE")
+                .param("vehicleId", vehicleId).query(UUID.class).optional();
+        int inserted = jdbc.sql("""
+                INSERT INTO share_link (id, token, kind, trip_id, vehicle_id, created_by, expires_at, revoked)
+                SELECT :id, :token, 'VEHICLE', NULL, v.id, u.id, :expiresAt, FALSE
+                FROM vehicle v
+                JOIN user_profile u ON u.id = :createdBy
+                WHERE v.id = :vehicleId
+                  AND v.account_id = u.account_id
+                  AND (
+                      u.role = 'ACCOUNT_ADMIN'
+                      OR (
+                          u.role IN ('DRIVER', 'VEHICLE_OWNER')
+                          AND u.can_share_links = TRUE
+                          AND (
+                              (u.role = 'DRIVER' AND v.driver_id = u.id)
+                              OR (u.role = 'VEHICLE_OWNER' AND v.owner_id = u.id)
+                          )
+                      )
+                  )
                 """)
                 .param("id", id)
                 .param("token", token)
                 .param("vehicleId", vehicleId)
-                .param("expiresAt", OffsetDateTime.ofInstant(expiresAt, ZoneOffset.UTC))
+                .param("createdBy", createdBy)
+                .param("expiresAt", expires)
                 .update();
+        if (inserted == 0) {
+            throw new ShareLinkRejected(ShareLinkRejected.Reason.SHARE_LINKS_NOT_ALLOWED);
+        }
         return new VehicleShareLink(id, token, KIND_VEHICLE, vehicleId, expiresAt, false);
+    }
+
+    @Override
+    public int revokeIneligibleVehicleLinks(UUID accountId) {
+        return jdbc.sql("""
+                UPDATE share_link l
+                SET revoked = TRUE
+                WHERE l.kind = 'VEHICLE'
+                  AND l.revoked = FALSE
+                  AND l.created_by IS NOT NULL
+                  AND EXISTS (
+                      SELECT 1
+                      FROM vehicle v
+                      JOIN user_profile u ON u.id = l.created_by
+                      WHERE v.id = l.vehicle_id
+                        AND v.account_id = :accountId
+                        AND u.account_id = :accountId
+                        AND u.role IN ('DRIVER', 'VEHICLE_OWNER')
+                        AND (
+                            u.can_share_links = FALSE
+                            OR (u.role = 'DRIVER' AND (v.driver_id IS NULL OR v.driver_id <> u.id))
+                            OR (u.role = 'VEHICLE_OWNER' AND (v.owner_id IS NULL OR v.owner_id <> u.id))
+                        )
+                  )
+                """)
+                .param("accountId", accountId)
+                .update();
+    }
+
+    @Override
+    public int revokeByCreatorBeforeDelete(UUID accountId, UUID userId) {
+        return jdbc.sql("""
+                UPDATE share_link l
+                SET revoked = TRUE
+                WHERE l.kind = 'VEHICLE'
+                  AND l.revoked = FALSE
+                  AND l.created_by = :userId
+                  AND EXISTS (
+                      SELECT 1
+                      FROM user_profile u
+                      JOIN vehicle v ON v.id = l.vehicle_id
+                      WHERE u.id = :userId
+                        AND u.account_id = :accountId
+                        AND v.account_id = :accountId
+                        AND u.role IN ('DRIVER', 'VEHICLE_OWNER')
+                  )
+                """)
+                .param("accountId", accountId)
+                .param("userId", userId)
+                .update();
     }
 
     @Override

@@ -140,6 +140,7 @@ CREATE TABLE IF NOT EXISTS share_link (
     kind VARCHAR(20) NOT NULL CHECK (kind IN ('TRIP', 'VEHICLE')),
     trip_id UUID REFERENCES trip (id) ON DELETE CASCADE,
     vehicle_id UUID REFERENCES vehicle (id) ON DELETE CASCADE,
+    created_by UUID REFERENCES user_profile (id) ON DELETE SET NULL,
     expires_at TIMESTAMPTZ NOT NULL,
     revoked BOOLEAN NOT NULL DEFAULT FALSE,
     CHECK (

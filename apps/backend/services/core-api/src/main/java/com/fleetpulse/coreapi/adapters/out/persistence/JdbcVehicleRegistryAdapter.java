@@ -1,5 +1,6 @@
 package com.fleetpulse.coreapi.adapters.out.persistence;
 
+import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
 import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
 import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
@@ -9,6 +10,7 @@ import java.sql.Types;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,9 +18,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
     private final JdbcClient jdbc;
+    private final ShareLinkPort shareLinks;
 
-    public JdbcVehicleRegistryAdapter(JdbcClient jdbc) {
+    JdbcVehicleRegistryAdapter(JdbcClient jdbc) {
+        this(jdbc, new JdbcShareLinkAdapter(jdbc));
+    }
+
+    @Autowired
+    public JdbcVehicleRegistryAdapter(JdbcClient jdbc, ShareLinkPort shareLinks) {
         this.jdbc = jdbc;
+        this.shareLinks = shareLinks;
     }
 
     @Override
@@ -169,6 +178,7 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
                     .param("status", vehicle.installationStatus())
                     .update();
         }
+        shareLinks.revokeIneligibleVehicleLinks(accountId);
         return new VehicleSummary(vehicleId, vehicle.plate(), vehicle.type(), vehicle.model(),
                 vehicle.driverId(), vehicle.ownerId(),
                 new GpsDeviceInfo(vehicle.imei(), vehicle.deviceType(), vehicle.installationStatus()), settings.watch(),
