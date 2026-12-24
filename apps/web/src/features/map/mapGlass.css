@@ -69,14 +69,14 @@
 
 /* In the driver app the theme button is in that corner. */
 .fp-phone .fp-map__status {
-  top: 18px;
-  right: 68px;
-  max-width: calc(100% - 160px);
+  top: calc(64px + env(safe-area-inset-top));
+  right: 16px;
+  max-width: calc(100% - 80px);
 }
 
 /* The Android WebView repaints the whole map on every frame when a floating surface bends it (FTW-223).
    The drop is small and only there under the finger, so it stays clear (FTW-263). */
-:root[data-tauri-android="true"] .fp-map .fp-glass:not(.fp-drag__glass) {
+:root[data-tauri-android="true"] :is(.fp-map, .fp-phone__bar) .fp-glass:not(.fp-drag__glass) {
   --fp-glass-tint: 92%;
   backdrop-filter: none;
 }

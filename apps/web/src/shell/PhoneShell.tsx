@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { liquidGlass } from "@fleetpulse/ui";
+import { liquidGlass, Wordmark } from "@fleetpulse/ui";
 import type { MenuItem, Page } from "./menu";
 import { Logo } from "./Logo";
 import { TabBar } from "./TabBar";
@@ -18,11 +18,12 @@ export function PhoneShell({ title, menu, page, onNavigate, children }: PhoneShe
   return (
     <div className="fp-phone-page">
       <div className="fp-phone">
-        <Logo />
-        {/* Theme toggle of the Figma phone screens: top right, inside the app. */}
-        <ThemeButton className="fp-phone__theme fp-glass" ref={liquidGlass} />
         <main className="fp-phone__main">
-          <h1 className="fp-sr-only">{title}</h1>
+          <header className="fp-phone__bar">
+            {page === "map" ? <Wordmark /> : <Logo />}
+            <h1 className={page === "map" ? "fp-sr-only" : undefined}>{title}</h1>
+            <ThemeButton className="fp-glass" ref={liquidGlass} />
+          </header>
           {children}
         </main>
         <TabBar menu={menu} page={page} onNavigate={onNavigate} />
