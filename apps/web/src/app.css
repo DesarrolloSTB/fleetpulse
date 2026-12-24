@@ -55,6 +55,7 @@ body {
 .fp-vehicle-card strong,
 .fp-vehicle-panel__title,
 .fp-mycard__plate,
+.fp-table [data-label="Plate"],
 .fp-alerts__heading strong {
   font-family: var(--font-display);
   letter-spacing: 0.02em;
@@ -911,6 +912,28 @@ body {
   margin-left: 6px;
   background: #fef3c7;
   color: #92400e;
+}
+
+/* State of a trip and of its routes (FTW-247). The next route keeps the blue of a tag. */
+.fp-tag--planned,
+.fp-tag--ended {
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+}
+
+.fp-tag--active {
+  background: var(--color-brand-primary);
+  color: var(--color-text-on-brand);
+}
+
+.fp-tag--arrived {
+  background: var(--color-status-success-bg);
+  color: var(--color-status-success-text);
+}
+
+.fp-tag--canceled {
+  background: var(--color-status-danger-bg);
+  color: var(--color-map-sos);
 }
 
 /* Trips, routes and customers (FTW-200). */
@@ -1989,12 +2012,13 @@ body {
   text-align: left;
 }
 
-.fp-trip-routes small {
-  display: block;
+.fp-trip-routes [aria-current] div {
+  color: var(--color-text-primary);
+  font-weight: 600;
 }
 
-.fp-trip-routes .fp-tag {
-  margin: 4px 6px 0 0;
+.fp-trip-routes :is(small, .fp-tag) {
+  margin: 2px 8px 0 0;
 }
 
 /* A popover is drawn over the table and the bar of the phone, next to its button. */

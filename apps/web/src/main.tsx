@@ -8,6 +8,7 @@ import "@fleetpulse/ui/styles.css";
 import "./app.css";
 import "./shell/tabbar.css";
 import "./shell/glassSurfaces.css";
+import "./features/shared/compactTable.css";
 import "./features/map/mapGlass.css";
 import "./features/map/vehicleCard.css";
 import { App } from "./App";
