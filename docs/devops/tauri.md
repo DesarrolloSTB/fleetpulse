@@ -69,6 +69,11 @@ pnpm desktop:prod     # installer of PROD
 The installers are in `apps/web/src-tauri/target/release/bundle/msi/` and `.../nsis/`.
 The first build compiles about 400 Rust crates and takes several minutes.
 
+The `-setup.exe` shows these pages: welcome, terms (`src-tauri/TERMS.txt`), install location,
+Start menu folder, progress, and finish (open the app, desktop shortcut). It installs for the
+current user, so it does not ask for administrator rights. The `.msi` shows the same terms.
+`TERMS.txt` is a copy of the CMS legal pages: change both together.
+
 ## 4. Android
 
 The Android project `apps/web/src-tauri/gen/android/` is **not** committed (it is in
@@ -96,11 +101,13 @@ Run `pnpm tauri android init` again after switching between QA and PROD locally 
 
 ## 5. Automated release pipeline and signing (FTW-91)
 
-[`.github/workflows/release-apps.yml`](../../.github/workflows/release-apps.yml) builds the Windows installers (`-setup.exe`, `.msi`) and a signed Android APK on pushes to `test` (QA pre-release `fleet-qa-v<MAJOR>.<MINOR>.<run_number>`) and `main` (PROD release `fleet-v<VERSION>`).
+[`.github/workflows/release-apps.yml`](../../.github/workflows/release-apps.yml) builds the Windows installers (`-setup.exe`, `.msi`) and a signed Android APK on pushes to `test` and `main`. **Only `main` creates a GitHub Release** (`fleet-v<VERSION>`). On `test` the files are workflow artifacts (`windows-installers` and `android-apk`, kept 14 days): open the run in **Actions** and download them.
 
-1. `prepare` computes the target environment, version, and tag from `VERSION`, and creates (or reuses on re-run) a **draft** GitHub Release.
-2. `windows` and `android` build in parallel, patch `tauri.conf.json` (version and, on `main`, `tauri.prod.conf.json`), and upload the installers and signed APK to the draft release.
-3. `publish` smoke-checks `<origin>/app/` and the Keycloak OIDC discovery endpoint, publishes the release (`--draft=false`), and on QA distributes the APK to Firebase App Distribution (`qa-testers`) if the Firebase secrets are configured.
+Every release needs a new `VERSION`: `prepare` stops if `fleet-v<VERSION>` is already published.
+
+1. `prepare` computes the target environment, version, and tag from `VERSION`. On `main` it also creates (or reuses on re-run) a **draft** GitHub Release.
+2. `windows` and `android` build in parallel, patch `tauri.conf.json` (version and, on `main`, `tauri.prod.conf.json`), and upload the installers and signed APK as artifacts and, on `main`, to the draft release.
+3. `publish` smoke-checks `<origin>/app/` and the Keycloak OIDC discovery endpoint, publishes the release on `main` (`--draft=false`), and on QA distributes the APK to Firebase App Distribution (`qa-testers`) if the Firebase secrets are configured.
 
 ### Secrets and variables
 

@@ -1,9 +1,9 @@
 # Release Tauri Apps (Windows & Android) - FTW-91
 #
 # Builds installable Windows (.exe, .msi) and signed Android (.apk) variants of
-# apps/web and publishes them to a GitHub Release:
-#   - push to `test` -> QA pre-release (`fleet-qa-v<MAJOR>.<MINOR>.<run_number>`)
-#   - push to `main` -> PROD release (`fleet-v<VERSION>`)
+# apps/web:
+#   - push to `test` -> QA build, kept as workflow artifacts (no GitHub Release)
+#   - push to `main` -> PROD GitHub Release (`fleet-v<VERSION>`)
 #
 # All actions are pinned to a full commit SHA matching ci.yml / deploy.yml.
 
@@ -13,6 +13,7 @@ on:
   push:
     branches: [test, main]
     paths:
+      - 'VERSION'
       - 'apps/web/**'
       - 'packages/**'
       - 'pnpm-lock.yaml'
@@ -41,7 +42,6 @@ jobs:
       version: ${{ steps.meta.outputs.version }}
       tag: ${{ steps.meta.outputs.tag }}
       product_name: ${{ steps.meta.outputs.product_name }}
-      prerelease: ${{ steps.meta.outputs.prerelease }}
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -64,7 +64,6 @@ jobs:
             version="$base_version"
             tag="fleet-v${version}"
             product_name="FleetPulse Fleet"
-            prerelease="false"
           else
             env_name="qa"
             origin="${VAR_ORIGIN_QA:-https://grupo1qa.programacionwebuce.net}"
@@ -73,7 +72,6 @@ jobs:
             version="${major_minor}.${GITHUB_RUN_NUMBER}"
             tag="fleet-qa-v${version}"
             product_name="FleetPulse Fleet QA"
-            prerelease="true"
           fi
 
           echo "Environment: $env_name"
@@ -87,17 +85,16 @@ jobs:
             echo "version=$version"
             echo "tag=$tag"
             echo "product_name=$product_name"
-            echo "prerelease=$prerelease"
           } >> "$GITHUB_OUTPUT"
 
       - name: Create or reuse draft release
+        if: steps.meta.outputs.env == 'prod'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.meta.outputs.tag }}
           PRODUCT_NAME: ${{ steps.meta.outputs.product_name }}
           VERSION: ${{ steps.meta.outputs.version }}
           ENV_NAME: ${{ steps.meta.outputs.env }}
-          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
         run: |
           existing=$(gh release view "$TAG" --json isDraft -q .isDraft 2>/dev/null || true)
           if [ "$existing" = "false" ]; then
@@ -112,9 +109,6 @@ jobs:
               --title "$PRODUCT_NAME $VERSION"
               --notes "Automated $ENV_NAME build from commit ${GITHUB_SHA:0:7}."
             )
-            if [ "$PRERELEASE" = "true" ]; then
-              flags+=(--prerelease)
-            fi
             gh release create "$TAG" "${flags[@]}"
             echo "Created draft release $TAG."
           fi
@@ -204,13 +198,14 @@ jobs:
 
       - name: Build Windows installers
         shell: bash
-        run: pnpm --filter @fleetpulse/web exec tauri build --bundles nsis,msi
+        run: |
+          # The cached target folder can hold installers of an older version.
+          rm -rf apps/web/src-tauri/target/release/bundle
+          pnpm --filter @fleetpulse/web exec tauri build --bundles nsis,msi
 
-      - name: Upload Windows installers to release
+      - name: Collect Windows installers
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.prepare.outputs.tag }}
           ENV_NAME: ${{ needs.prepare.outputs.env }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
@@ -220,12 +215,28 @@ jobs:
             echo "::error::Expected NSIS and MSI installers were not produced."
             exit 1
           fi
-          nsis_dst="$RUNNER_TEMP/fleetpulse-fleet-${ENV_NAME}-${VERSION}-x64-setup.exe"
-          msi_dst="$RUNNER_TEMP/fleetpulse-fleet-${ENV_NAME}-${VERSION}-x64.msi"
+          mkdir -p "$RUNNER_TEMP/installers"
+          nsis_dst="$RUNNER_TEMP/installers/fleetpulse-fleet-${ENV_NAME}-${VERSION}-x64-setup.exe"
+          msi_dst="$RUNNER_TEMP/installers/fleetpulse-fleet-${ENV_NAME}-${VERSION}-x64.msi"
           cp "$nsis_src" "$nsis_dst"
           cp "$msi_src" "$msi_dst"
           ls -lh "$nsis_dst" "$msi_dst"
-          gh release upload "$TAG" "$nsis_dst" "$msi_dst" --clobber
+
+      - name: Upload Windows installers artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-installers
+          path: ${{ runner.temp }}/installers/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Windows installers to release
+        if: needs.prepare.outputs.env == 'prod'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release upload "$TAG" "$RUNNER_TEMP"/installers/* --clobber
 
   android:
     name: Build signed Android APK
@@ -380,6 +391,7 @@ jobs:
           ls -lh "$signed_apk"
 
       - name: Upload signed APK to release
+        if: needs.prepare.outputs.env == 'prod'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.prepare.outputs.tag }}
@@ -393,14 +405,14 @@ jobs:
         with:
           name: android-apk
           path: ${{ runner.temp }}/fleetpulse-fleet-${{ needs.prepare.outputs.env }}-${{ needs.prepare.outputs.version }}.apk
-          retention-days: 1
+          retention-days: 14
 
       - name: Clean up keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
 
   publish:
-    name: Publish release
+    name: Publish release (PROD) or distribute (QA)
     needs: [prepare, windows, android]
     runs-on: ubuntu-latest
     environment: ${{ needs.prepare.outputs.env }}
@@ -424,6 +436,7 @@ jobs:
           done
 
       - name: Publish GitHub Release
+        if: needs.prepare.outputs.env == 'prod'
         env:
           TAG: ${{ needs.prepare.outputs.tag }}
           ENV_NAME: ${{ needs.prepare.outputs.env }}
