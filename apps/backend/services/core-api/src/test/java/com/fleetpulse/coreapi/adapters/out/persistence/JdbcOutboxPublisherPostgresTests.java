@@ -265,7 +265,7 @@ class JdbcOutboxPublisherPostgresTests {
     }
 
     private MonitoredVehicle monitored() {
-        return new MonitoredVehicle(fixtures.vehicleA1, fixtures.accountA, false, false, 70, Set.of());
+        return new MonitoredVehicle(fixtures.vehicleA1, fixtures.accountA, false, false, 70, Set.of(), null);
     }
 
     private static AlertPolicy.Decision openDecision() {

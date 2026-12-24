@@ -1,23 +1,30 @@
 package com.fleetpulse.coreapi.domain.alert;
 
+import com.fleetpulse.coreapi.domain.trip.GeoDistance;
+import com.fleetpulse.coreapi.domain.trip.LineString;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /** Pure alert decisions for one vehicle. */
 public final class AlertPolicy {
     private static final Duration NO_SIGNAL_DELAY = Duration.ofMinutes(5);
+    private static final int OFF_ROUTE_METRES = 500;
 
-    public Decision evaluate(boolean watch, boolean armed, int speedLimit, @Nullable LiveState live,
-            Set<AlertType> openAlerts, Instant now) {
+    public Decision evaluate(MonitoredVehicle vehicle, @Nullable LiveState live, Instant now) {
+        boolean watch = vehicle.watch();
+        boolean armed = vehicle.armed();
+        var openAlerts = vehicle.openTypes();
         Map<AlertType, Change> changes = new EnumMap<>(AlertType.class);
         changes.put(AlertType.NO_SIGNAL, noSignal(live, openAlerts.contains(AlertType.NO_SIGNAL), now));
-        changes.put(AlertType.OVER_SPEED, overSpeed(live, speedLimit, openAlerts.contains(AlertType.OVER_SPEED), now));
+        changes.put(AlertType.OVER_SPEED, overSpeed(live, vehicle.speedLimit(),
+                openAlerts.contains(AlertType.OVER_SPEED), now));
+        changes.put(AlertType.OFF_ROUTE, offRoute(vehicle.route(), live,
+                openAlerts.contains(AlertType.OFF_ROUTE), now));
         boolean nextArmed = watch && (armed || (live != null && Boolean.FALSE.equals(live.ignition())));
         changes.put(AlertType.ENGINE_ON, engine(watch, armed, live, openAlerts.contains(AlertType.ENGINE_ON), now));
         return new Decision(changes, nextArmed);
@@ -37,6 +44,15 @@ public final class AlertPolicy {
         if (live.speed() <= limit) return open ? Change.close() : Change.keep();
         return !open && live.status() == VehicleStatus.ONLINE
                 ? Change.open(Math.round(live.speed()) + " km/h", now) : Change.keep();
+    }
+
+    /** Without a route there is no trip in progress, or its route is only a straight line. */
+    private static Change offRoute(@Nullable LineString route, @Nullable LiveState live, boolean open, Instant now) {
+        if (route == null) return open ? Change.close() : Change.keep();
+        if (live == null || live.status() != VehicleStatus.ONLINE) return Change.keep();
+        long metres = Math.round(GeoDistance.metresToLine(live.lat(), live.lon(), route));
+        if (metres <= OFF_ROUTE_METRES) return open ? Change.close() : Change.keep();
+        return open ? Change.keep() : Change.open(metres + " m from the route", now);
     }
 
     private static Change engine(boolean watch, boolean armed, @Nullable LiveState live, boolean open, Instant now) {
