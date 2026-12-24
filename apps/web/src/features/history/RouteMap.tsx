@@ -1,17 +1,9 @@
-import { useEffect } from "react";
-import { CircleMarker, Polyline, Tooltip, useMap } from "react-leaflet";
+import { CircleMarker, Polyline, Tooltip } from "react-leaflet";
 import type { Position } from "../../services/historyService";
 import { BaseMap } from "../map/BaseMap";
+import { FitRoute } from "../map/FitRoute";
 
 type Line = [number, number][];
-
-function FitRoute({ line }: { line: Line }) {
-  const map = useMap();
-  useEffect(() => {
-    map.fitBounds(line, { padding: [32, 32], maxZoom: 16 });
-  }, [line, map]);
-  return null;
-}
 
 // View: the line of the day, its ends and the current point of the player.
 export function RouteMap({ line, point }: { line: Line; point: Position }) {
