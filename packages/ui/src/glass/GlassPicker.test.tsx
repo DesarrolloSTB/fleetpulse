@@ -58,7 +58,12 @@ it("keeps the size of the drop in a browser without movementX, as the iPhone (FT
   track.setPointerCapture = vi.fn();
   pointer(track, "down", 50);
   pointer(track, "move", 150);
-  expect(Number(track.style.getPropertyValue("--stretch"))).toBeCloseTo(0.08);
+  const drop = track.querySelector<HTMLElement>(".fp-drag__drop")!;
+  expect(Number(drop.style.getPropertyValue("--stretch"))).toBeCloseTo(0.08);
+  expect(drop.style.getPropertyValue("--at")).toBe("1");
+  // Then the drop takes its place from the track again.
+  pointer(track, "up", 150);
+  expect(drop.getAttribute("style")).toBe("");
 });
 
 it("waits where the finger let it go until the new option is active (FTW-263)", () => {
@@ -67,6 +72,10 @@ it("waits where the finger let it go until the new option is active (FTW-263)", 
   const track = screen.getByRole("group", { name: "Speed" });
   drag(track, 250, 250);
   expect(track.style.getPropertyValue("--at")).toBe("2");
+  // It is glass until it arrives.
+  expect(track.className).toContain("fp-drag--press");
+  act(() => { vi.runAllTimers(); });
+  expect(track.className).not.toContain("fp-drag--press");
   // Nobody changed the option: the drop goes back.
   act(() => { vi.runAllTimers(); });
   expect(track.style.getPropertyValue("--at")).toBe("0");

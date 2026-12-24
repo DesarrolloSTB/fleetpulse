@@ -76,7 +76,7 @@
 
 /* The Android WebView repaints the whole map on every frame when a floating surface bends it (FTW-223).
    The drop is small and only there under the finger, so it stays clear (FTW-263). */
-:root[data-tauri-android="true"] .fp-map .fp-glass:not(.fp-drag__drop) {
+:root[data-tauri-android="true"] .fp-map .fp-glass:not(.fp-drag__glass) {
   --fp-glass-tint: 92%;
   backdrop-filter: none;
 }
