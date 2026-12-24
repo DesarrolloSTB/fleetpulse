@@ -31,6 +31,7 @@ final class OsrmClient {
         var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
         var requests = new JdkClientHttpRequestFactory(http);
         requests.setReadTimeout(Duration.ofSeconds(6));
+        requests.enableCompression(false); // the public server names its gzip answers deflate
         client = RestClient.builder().requestFactory(requests).build();
     }
 
