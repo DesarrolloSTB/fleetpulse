@@ -6,6 +6,7 @@ mailpit=http://127.0.0.1:8025/api/v1/messages
 secret=${N8N_WEBHOOK_SECRET:-ftw66-local-webhook-secret}
 body='{"id":"ftw66-test-1","type":"vehicle.sos","occurredAt":"2026-12-21T18:00:00Z","accountId":"account-1","data":{"vehicleId":"vehicle-1"}}'
 escalation='{"id":"ftw66-test-2","type":"SosEscalated","occurredAt":"2026-12-21T18:05:00Z","accountId":"account-1","data":{"alertId":"alert-1","vehicleId":"vehicle-1","plate":"A-001","raisedAt":"2026-12-21T18:00:00Z","position":{"lat":-0.22,"lon":-78.51},"recipients":["admin@fleetpulse.local","owner@fleetpulse.local"]}}'
+sos='{"id":"ftw257-test-1","type":"SosRaised","occurredAt":"2026-12-24T19:00:00Z","accountId":"account-1","data":{"alertId":"alert-4","plate":"A-005","raisedAt":"2026-12-24T19:00:00Z","position":{"lat":-0.22,"lon":-78.51},"recipients":["chief@fleetpulse.local"]}}'
 report='{"id":"ftw118-test-1","type":"DailyReportReady","occurredAt":"2026-12-22T12:00:00Z","accountId":"account-1","data":{"reportDate":"2026-12-21","recipients":["boss@fleetpulse.local"],"subject":"FleetPulse daily report - 2026-12-21","text":"No events yesterday"}}'
 alert='{"id":"ftw255-test-1","type":"AlertOpened","occurredAt":"2026-12-24T15:00:00Z","accountId":"account-1","data":{"alertId":"alert-2","plate":"A-002","type":"OFF_ROUTE","value":"812 m from the route","startedAt":"2026-12-24T15:00:00Z","closedAt":null}}'
 ended='{"id":"ftw255-test-2","type":"AlertClosed","occurredAt":"2026-12-24T15:20:00Z","accountId":"account-1","data":{"alertId":"alert-3","plate":"A-003","type":"LOW_BATTERY","value":null,"startedAt":"2026-12-24T15:00:00Z","closedAt":"2026-12-24T15:20:00Z"}}'
@@ -56,11 +57,12 @@ send_signed "$arrival"
 send_signed "$order"
 send_signed "$received"
 send_signed "$failed"
+send_signed "$sos"
 
 after=$(message_count)
-expected=$((before + 9))
+expected=$((before + 10))
 [ "$after" = "$expected" ] || {
-  echo "Expected nine new Mailpit messages (total $expected), got $after" >&2
+  echo "Expected ten new Mailpit messages (total $expected), got $after" >&2
   exit 1
 }
 
@@ -79,5 +81,8 @@ require_text "$messages" '"Subject"[[:space:]]*:[[:space:]]*"We received your GP
 require_text "$messages" '"Address"[[:space:]]*:[[:space:]]*"buyer@fleetpulse\.local"'
 require_text "$messages" '"Subject"[[:space:]]*:[[:space:]]*"Your FleetPulse payment failed"'
 require_text "$messages" '"Address"[[:space:]]*:[[:space:]]*"payer@fleetpulse\.local"'
+require_text "$messages" '"Subject"[[:space:]]*:[[:space:]]*"Emergency SOS: A-005"'
+require_text "$messages" '"Address"[[:space:]]*:[[:space:]]*"chief@fleetpulse\.local"'
+require_text "$messages" 'maps\?q=-0\.22,-78\.51'
 
-echo "Signed webhooks returned 200; invalid signatures returned 401; nine emails arrived with a clear subject, and reached their recipients."
+echo "Signed webhooks returned 200; invalid signatures returned 401; ten emails arrived with a clear subject, and reached their recipients."
