@@ -1,0 +1,139 @@
+/* Stops joined by a line (FTW-249): down here, and from left to right in a wide trip. */
+:is(.fp-trips, .fp-stops) [data-state] {
+  --stop: var(--color-border-strong);
+}
+
+:is(.fp-trips, .fp-stops) [data-state="arrived"] {
+  --stop: var(--color-status-success);
+}
+
+:is(.fp-trips, .fp-stops) [data-state="active"] {
+  --stop: var(--color-brand-primary);
+}
+
+:is(.fp-trips, .fp-stops) [data-state="canceled"] {
+  --stop: var(--color-status-danger);
+}
+
+.fp-stop__way {
+  --turn: 90deg;
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--stop);
+}
+
+.fp-stop__way--free {
+  background: repeating-linear-gradient(var(--turn), var(--stop) 0 5px, transparent 5px 10px);
+}
+
+.fp-stop__vehicle {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-brand-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand-primary) 22%, transparent);
+  color: var(--color-text-on-brand);
+}
+
+.fp-stops {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fp-stop {
+  position: relative;
+  display: grid;
+  min-height: 24px;
+  padding: 0 0 16px 34px;
+}
+
+.fp-stop:last-child {
+  padding-bottom: 0;
+}
+
+.fp-stop[aria-current] .fp-stop__name {
+  font-weight: 600;
+}
+
+.fp-stop__dot {
+  position: absolute;
+  z-index: 1;
+  top: 3px;
+  left: 7px;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--stop);
+  border-radius: 50%;
+  background: var(--color-surface-card);
+}
+
+[data-state="arrived"] > .fp-stop__dot {
+  background: var(--stop);
+}
+
+.fp-stop > .fp-stop__way {
+  --turn: 180deg;
+  position: absolute;
+  top: 19px;
+  bottom: -1px;
+  left: 12px;
+  width: 4px;
+  height: auto;
+}
+
+/* In the middle of the way or on the stop, not in the space of the names. */
+.fp-stop .fp-stop__vehicle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+/* Space for the vehicle between two stops. */
+.fp-stop:has(> .fp-stop__way .fp-stop__vehicle) {
+  padding-bottom: 40px;
+}
+
+.fp-stop .fp-stop__canceled {
+  color: var(--color-map-sos);
+  font-weight: 600;
+}
+
+.fp-stop .fp-stop__far {
+  color: var(--color-map-speeding);
+  font-weight: 600;
+}
+
+@container (min-width: 760px) {
+  .fp-trip:not(.fp-trip--long) .fp-stops {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  .fp-trip:not(.fp-trip--long) .fp-stop {
+    align-content: start;
+    padding: 28px 4px 0;
+    text-align: center;
+  }
+
+  .fp-trip:not(.fp-trip--long) .fp-stop__dot {
+    top: 5px;
+    left: calc(50% - 7px);
+  }
+
+  .fp-trip:not(.fp-trip--long) .fp-stop > .fp-stop__way {
+    --turn: 90deg;
+    top: 10px;
+    bottom: auto;
+    left: calc(50% + 11px);
+    width: calc(100% - 22px);
+    height: 4px;
+  }
+}

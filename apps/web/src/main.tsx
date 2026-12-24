@@ -10,6 +10,8 @@ import "./shell/tabbar.css";
 import "./shell/sideMenu.css";
 import "./shell/glassSurfaces.css";
 import "./features/shared/compactTable.css";
+import "./features/trips/trips.css";
+import "./features/trips/stops.css";
 import "./features/map/mapGlass.css";
 import "./features/map/vehicleCard.css";
 import { App } from "./App";
