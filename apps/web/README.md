@@ -7,6 +7,8 @@ React code runs in three places:
 | --- | --- | --- |
 | Web | `pnpm build` (Vite, base `/app/`) | Docker image `fleet-app` behind Caddy at `https://<host>/app/` (FTW-47) |
 | Windows desktop | `pnpm desktop:qa` / `pnpm desktop:prod` (Tauri 2) | `.exe` and `.msi` installers |
+| Linux and macOS desktop | Release pipeline ([docs/devops/tauri.md](../../docs/devops/tauri.md)) | `.deb`, `.rpm`, `.AppImage` and `.dmg` |
+| iPhone and iPad | Release pipeline, unsigned | `.ipa` (cannot be installed until it is signed) |
 | Android | `pnpm android:qa` / `pnpm android:prod` (Tauri 2) | debug `.apk` |
 
 Spec: [docs/specs/FTW-89.md](../../docs/specs/FTW-89.md) · Full guide: [docs/devops/tauri.md](../../docs/devops/tauri.md)

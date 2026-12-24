@@ -41,18 +41,18 @@ describe("oidcConfig", () => {
   });
 
   it.each([
-    ["Android", "https://app.fleetpulse.systems"],
-    ["Windows", "http://tauri.localhost"],
-    ["Linux and macOS", "tauri://localhost"],
-    ["tauri dev", "http://localhost:1420"],
-  ])("uses <origin>/callback inside Tauri on %s without offline_access on desktop", (_platform, origin) => {
+    ["Android", "https://app.fleetpulse.systems", "https://app.fleetpulse.systems"],
+    ["Windows", "http://tauri.localhost", "http://tauri.localhost"],
+    ["Linux, macOS and iOS", "tauri://localhost", "http://tauri.localhost"],
+    ["tauri dev", "http://localhost:1420", "http://localhost:1420"],
+  ])("returns to an HTTP(S) address inside Tauri on %s without offline_access on desktop", (_platform, origin, returnOrigin) => {
     mockIsTauri.mockReturnValue(true);
     const config = oidcConfig(tauriBuild, origin, "/");
 
     expect(config.client_id).toBe("fleetpulse-app");
     expect(config.authority).toBe("https://qa.fleetpulse.example.com/auth/realms/fleetpulse");
-    expect(config.redirect_uri).toBe(`${origin}/callback`);
-    expect(config.post_logout_redirect_uri).toBe(`${origin}/`);
+    expect(config.redirect_uri).toBe(`${returnOrigin}/callback`);
+    expect(config.post_logout_redirect_uri).toBe(`${returnOrigin}/`);
     expect(config.scope).toBe("openid profile email");
   });
 

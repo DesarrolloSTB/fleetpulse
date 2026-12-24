@@ -1,7 +1,8 @@
 [package]
 name = "fleetpulse-fleet"
 version = "0.1.0"
-description = "FleetPulse fleet app (apps/web) packaged with Tauri 2 for desktop and Android (FTW-89)"
+# Shown to the user by the Linux app menu and packages.
+description = "Fleet telemetry and route management"
 authors = ["FleetPulse team"]
 edition = "2021"
 rust-version = "1.85"
