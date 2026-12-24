@@ -1,6 +1,6 @@
 'use strict';
 
-const seed = require('../data/seed.json');
+const { loadSeed } = require('./seed');
 
 // Content types that the landing page reads (FTW-58). The public role can
 // only read them: find for every type, findOne for the collection types.
@@ -47,14 +47,7 @@ async function seedIfEmpty(strapi) {
   ]);
   if (siteSettingCount > 0 || heroCount > 0) return;
 
-  for (const [type, data] of Object.entries(seed.single)) {
-    await strapi.documents(`api::${type}.${type}`).create({ data });
-  }
-  for (const [type, items] of Object.entries(seed.collections)) {
-    for (const data of items) {
-      await strapi.documents(`api::${type}.${type}`).create({ data, status: 'published' });
-    }
-  }
+  await loadSeed(strapi);
   strapi.log.info('[cms] Seed loaded from data/seed.json');
 }
 
