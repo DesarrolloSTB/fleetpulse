@@ -1,10 +1,9 @@
-import { Logo } from "./Logo";
+import { Wordmark } from "@fleetpulse/ui";
 
 export function Brand() {
   return (
     <span className="fp-brand">
-      <Logo />
-      FleetPulse
+      <Wordmark />
     </span>
   );
 }

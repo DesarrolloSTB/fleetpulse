@@ -52,7 +52,7 @@
 
   /* Fonts (each app loads the font files) */
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Sora", "Inter", system-ui, sans-serif;
+  --font-display: "Tektur", "Inter", system-ui, sans-serif;
 
   /* Radius */
   --radius-card: 12px;

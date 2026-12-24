@@ -56,6 +56,11 @@ main {
   border-radius: 28px;
 }
 
+.track-card .fp-wordmark {
+  height: 13px;
+  margin-bottom: 12px;
+}
+
 .track-card h1 {
   margin: 0;
   font-family: var(--font-display);

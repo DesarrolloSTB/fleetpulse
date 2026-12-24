@@ -1,6 +1,14 @@
 /* FleetPulse login (FTW-136): Figma "Web · 1 Login – Keycloak" card over keycloak.v2.
    Colors are the @fleetpulse/ui tokens (packages/ui/src/tokens.css) and the Dark column of the soft palette. */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Sora:wght@600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap");
+
+/* The font of the titles of the web app (FTW-244). License: ../font/OFL.txt. */
+@font-face {
+  font-family: "Tektur";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../font/tektur-700-slanted.woff2") format("woff2");
+}
 
 :root {
   --fp-brand: #3b62ad;
@@ -79,38 +87,30 @@ html.pf-v5-theme-dark {
   box-shadow: none;
 }
 
+/* The drawing of the name; its text stays for screen readers (FTW-244). */
 #kc-header-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 18px;
+  height: 22px;
+  margin: 0 0 22px;
   padding: 0;
-  color: var(--fp-text) !important;
-  font: 600 20px "Sora", sans-serif;
-  letter-spacing: normal;
-  text-transform: none;
+  overflow: hidden;
+  background: url("../img/wordmark.svg") left / auto 100% no-repeat;
+  text-indent: -999px;
 }
 
-#kc-header-wrapper::before {
-  content: "";
-  width: 30px;
-  height: 30px;
-  background: url("../img/logo.svg") center / contain no-repeat;
-}
-
-html.pf-v5-theme-dark #kc-header-wrapper::before {
-  background-image: url("../img/logo-dark.svg");
+html.pf-v5-theme-dark #kc-header-wrapper {
+  background-image: url("../img/wordmark-dark.svg");
 }
 
 .pf-v5-c-login__main-header {
   display: block;
   margin-bottom: 18px;
+  border: 0;
 }
 
 #kc-page-title {
   margin: 0;
   color: var(--fp-text);
-  font: 600 24px "Sora", sans-serif;
+  font: 700 24px "Tektur", "Inter", sans-serif;
 }
 
 /* Intro text first, then the error, then the form (Figma order). */

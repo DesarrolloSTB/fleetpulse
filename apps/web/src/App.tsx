@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, Wordmark } from "@fleetpulse/ui";
 import { useSession } from "./auth/useSession";
 import type { Me } from "./model/user";
 import type { Vehicle } from "./model/vehicle";
@@ -205,6 +205,7 @@ export function App() {
   if (session.status !== "signedIn" || session.accessToken === null || !me.data) {
     return (
       <p className="fp-splash" role="status">
+        <Wordmark />
         Signing in…
       </p>
     );

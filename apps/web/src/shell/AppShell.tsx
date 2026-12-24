@@ -51,7 +51,7 @@ export function AppShell({ menu, page, onNavigate, userName, userDetail, onSignO
   }
   return (
     <div className="fp-shell">
-      <nav className="fp-sidebar" aria-label="Main">
+      <nav className="fp-sidebar fp-wordmark--inverse" aria-label="Main">
         <Brand />
         <SideMenu menu={menu} page={page} onNavigate={onNavigate} />
         <div className="fp-sidebar__user">{account}</div>

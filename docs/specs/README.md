@@ -62,6 +62,14 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-193.md`](FTW-193.md) | Vehicle form: type, GPS installation pending and edit (web) |
 | [`FTW-195.md`](FTW-195.md) | Vehicle status: online, parked and no signal |
 | [`FTW-202.md`](FTW-202.md) | Cancel the share links of a person who loses the vehicle |
+| [`FTW-200.md`](FTW-200.md) | Screens of trips, saved routes and customers |
+| [`FTW-237.md`](FTW-237.md) | New landing page |
+| [`FTW-239.md`](FTW-239.md) | One FleetPulse icon in every app |
+| [`FTW-240.md`](FTW-240.md) | Liquid glass bottom bar on phones and glass controls on the map |
+| [`FTW-241.md`](FTW-241.md) | Account screen for every role, and the phone as GPS in Personal and for the vehicle owner |
+| [`FTW-243.md`](FTW-243.md) | Interactive liquid glass on every screen |
+| [`FTW-244.md`](FTW-244.md) | Name and logo of FleetPulse in every app |
+| [`FTW-245.md`](FTW-245.md) | Lighter icons and specs without links to missing files |
 
 ## How to use it
 
