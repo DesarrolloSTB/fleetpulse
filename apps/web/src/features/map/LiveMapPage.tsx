@@ -74,7 +74,7 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, canUs
     <div className="fp-livemap">
       <aside className="fp-livemap__list" aria-label="Vehicle list">
         <div className="fp-livemap__heading">
-          <h2>Vehicles ({rows.length})</h2>
+          <h2>Vehicles</h2>
           <select
             className="fp-livemap__filter"
             aria-label="Signal filter"
@@ -105,6 +105,7 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, canUs
           role={role}
           canShareLinks={canShareLinks}
           canUsePhoneGps={canUsePhoneGps}
+          floating={!phone}
           accessToken={accessToken}
           onNavigate={onNavigate}
           onClose={() => setSelectedId(null)}

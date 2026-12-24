@@ -29,7 +29,14 @@
 .fp-vehicle-panel.fp-glass {
   --fp-glass-tint: 74%;
   --fp-glass-blur: 6px;
-  border-radius: 28px;
+}
+
+/* A big panel is almost solid: its lens is not seen and it was the slowest part of each frame. The reflection stays. */
+@media not (prefers-reduced-transparency: reduce) {
+  .fp-panel.fp-glass,
+  .fp-vehicle-panel.fp-glass {
+    backdrop-filter: blur(var(--fp-glass-blur)) saturate(150%);
+  }
 }
 
 /* Sign-up: the glass needs something behind it, so the page has the lanes of the logo (FTW-239). */
@@ -48,21 +55,27 @@
   border-radius: 28px;
 }
 
-/* On a computer the map and its list go under the top bar, and the vehicle panel floats over the map. */
-@media (min-width: 769px) {
-  .fp-livemap {
-    --under-bar: 92px;
-    position: relative;
-    margin-top: calc(-1 * var(--under-bar));
-  }
+/* The live map goes under the top bar, so the glass has the map behind it. TopBar.tsx measures --bar. */
+.fp-livemap {
+  --under-bar: calc(var(--bar) + 16px);
+  position: relative;
+  margin-top: calc(-1 * var(--bar));
+}
 
+.fp-livemap .fp-map__status {
+  top: var(--under-bar);
+  right: 12px;
+}
+
+/* Leaflet adds 10px of margin. */
+.fp-livemap .leaflet-top {
+  top: calc(var(--under-bar) - 10px);
+}
+
+/* On a computer the vehicle panel floats over the map. */
+@media (min-width: 1024px) {
   .fp-livemap__list {
-    padding-top: calc(var(--under-bar) + 14px);
-  }
-
-  .fp-livemap .fp-map__status,
-  .fp-livemap .leaflet-top {
-    top: var(--under-bar);
+    padding-top: calc(var(--under-bar) + 4px);
   }
 
   .fp-vehicle-panel.fp-glass {
@@ -70,6 +83,7 @@
     top: var(--under-bar);
     right: 12px;
     max-height: calc(100% - var(--under-bar) - 32px);
+    border-radius: 28px;
   }
 
   .fp-livemap:has(.fp-vehicle-panel) .fp-map__status {
@@ -81,14 +95,18 @@
   }
 }
 
-@media (max-width: 768px) {
-  .fp-topbar.fp-glass {
-    top: 8px;
-    margin: 8px 8px 0;
+/* There is no space for the list, the map and the panel: the list comes back when the panel closes. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .fp-livemap:has(.fp-vehicle-panel) .fp-livemap__list {
+    display: none;
   }
+}
 
-  .fp-vehicle-panel.fp-glass {
-    margin: 12px 12px 0;
+@media (max-width: 1023px) {
+  /* Under the clock and the camera of an Android phone. */
+  .fp-topbar.fp-glass {
+    top: calc(8px + env(safe-area-inset-top));
+    margin: calc(8px + env(safe-area-inset-top)) 8px 0;
   }
 }
 

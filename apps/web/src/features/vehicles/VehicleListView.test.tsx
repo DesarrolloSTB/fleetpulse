@@ -88,7 +88,7 @@ describe("VehicleListView", () => {
   it("shows one card per vehicle for the live map panel", () => {
     renderView("ready", [row], "cards");
     expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.getByRole("listitem").textContent).toBe("PBA-1234●OnlineToyota Hilux · 43 km/h12/2/26, 10:30 AM");
+    expect(screen.getByRole("listitem").textContent).toBe("PBA-1234●Online43 km/h · Toyota Hilux12/2/26, 10:30 AM");
   });
 
   it("makes each card a button that selects its vehicle", () => {

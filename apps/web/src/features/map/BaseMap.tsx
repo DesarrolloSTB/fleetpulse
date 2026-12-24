@@ -25,10 +25,10 @@ function GlassZoom() {
   return null;
 }
 
-/** The map of every screen. app.css gives the tiles the colors of the theme (FTW-236). */
+/** The map of every screen. "tapHold" gives a long press to Android too, not only to an iPhone. app.css gives the tiles the colors of the theme (FTW-236). */
 export function BaseMap({ center, zoom, children }: { center: [number, number]; zoom: number; children: ReactNode }) {
   return (
-    <MapContainer center={center} zoom={zoom} className="fp-map__canvas">
+    <MapContainer center={center} zoom={zoom} className="fp-map__canvas" tapHold>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"

@@ -60,10 +60,8 @@
   animation: none;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1023px) {
   .fp-map__status {
-    top: 12px;
-    right: 12px;
     max-width: calc(100% - 100px);
     border-radius: 20px;
   }

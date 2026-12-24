@@ -2,18 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import { DomEvent } from "leaflet";
 import { useMap, useMapEvent } from "react-leaflet";
 import { GlassPicker } from "@fleetpulse/ui";
+import { barBottom } from "./placeCard";
 
 const FOLLOW_ZOOM = 16;
+/** Pixels at the bottom of the map under the control of this file. */
+const CONTROL_HEIGHT = 76;
 
 export interface FollowVehicleProps {
-  plate: string;
   position: [number, number];
   /** Pixels at the right of the map under a panel: the vehicle goes to the middle of the rest. */
   covered: number;
 }
 
 /** Flies to the selected vehicle and keeps it in the center while it moves. Dragging the map stops it. */
-export function FollowVehicle({ plate, position: [lat, lng], covered }: FollowVehicleProps) {
+export function FollowVehicle({ position: [lat, lng], covered }: FollowVehicleProps) {
   const map = useMap();
   const [following, setFollowing] = useState(true);
   const arrived = useRef(false);
@@ -26,7 +28,9 @@ export function FollowVehicle({ plate, position: [lat, lng], covered }: FollowVe
 
   useEffect(() => {
     if (!following) return;
-    const center = (zoom: number) => map.unproject(map.project([lat, lng], zoom).add([covered / 2, 0]), zoom);
+    // The middle of the part of the map that nothing covers.
+    const offset: [number, number] = [covered / 2, (CONTROL_HEIGHT - barBottom()) / 2];
+    const center = (zoom: number) => map.unproject(map.project([lat, lng], zoom).add(offset), zoom);
     if (arrived.current) {
       map.panTo(center(map.getZoom()));
       return;
@@ -55,7 +59,7 @@ export function FollowVehicle({ plate, position: [lat, lng], covered }: FollowVe
         label="Map movement"
         options={[
           { value: "free", label: "Free map" },
-          { value: "follow", label: `Follow ${plate}` },
+          { value: "follow", label: "Follow" },
         ]}
         value={following ? "follow" : "free"}
         onChange={change}

@@ -96,8 +96,8 @@ export function VehicleListView({
                 <StatusBadge status={row.status} />
               </span>
               <span className="fp-vehicle-card__line fp-vehicle-card__meta">
-                <span>
-                  {row.model} · {row.speed}
+                <span title={row.model}>
+                  {row.speed} · {row.model}
                 </span>
                 <span>{row.lastPosition}</span>
               </span>

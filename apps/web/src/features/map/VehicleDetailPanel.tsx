@@ -14,6 +14,8 @@ export interface VehicleDetailPanelProps {
   canShareLinks: boolean;
   /** The user can turn this phone into the GPS of the vehicle (FTW-194). Only the Android app shows it. */
   canUsePhoneGps: boolean;
+  /** On a computer it floats over the map in glass. On a phone it is a normal card under the map. */
+  floating: boolean;
   accessToken: string;
   onNavigate: Navigate;
   onClose: () => void;
@@ -33,12 +35,12 @@ const ACTIONS: readonly PanelAction[] = [
 
 // View: summary of the selected vehicle (Figma "Web · 5 Vehicle detail – Summary"). Read only,
 // except Share, which opens the share dialog when the user may share links (FTW-181).
-export function VehicleDetailPanel({ row, role, canShareLinks, canUsePhoneGps, accessToken, onNavigate, onClose }: VehicleDetailPanelProps) {
+export function VehicleDetailPanel({ row, role, canShareLinks, canUsePhoneGps, floating, accessToken, onNavigate, onClose }: VehicleDetailPanelProps) {
   const [sharing, setSharing] = useState(false);
   const actions = ACTIONS.filter((action) => !(action.hiddenForDriver && role === "DRIVER"));
   return (
     <>
-      <aside className="fp-vehicle-panel fp-glass" ref={liquidGlass} aria-label={`Vehicle ${row.plate}`}>
+      <aside className={`fp-vehicle-panel${floating ? " fp-glass" : ""}`} ref={floating ? liquidGlass : undefined} aria-label={`Vehicle ${row.plate}`}>
         <header className="fp-vehicle-panel__head">
           <h2 className="fp-vehicle-panel__title">{row.plate}</h2>
           <StatusBadge status={row.status} />
