@@ -852,6 +852,13 @@ body {
   }
 }
 
+/* The Android WebView repaints the whole map on every frame when a floating surface blurs it. */
+:root[data-tauri-android="true"] .fp-map__status,
+:root[data-tauri-android="true"] .fp-map .fp-map-legend,
+:root[data-tauri-android="true"] .fp-map .leaflet-control.leaflet-bar {
+  backdrop-filter: none;
+}
+
 .fp-table {
   width: 100%;
   border-collapse: separate;
