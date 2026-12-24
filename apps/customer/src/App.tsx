@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { components } from "@fleetpulse/api-contract";
+import { liquidGlass } from "@fleetpulse/ui";
 import { TrackMap, type RouteLine } from "./TrackMap";
 
 // The customer link has no login: polling the public endpoint is enough (FTW-62).
@@ -75,7 +76,15 @@ export function App() {
       .catch(() => undefined);
   }, [token, activeTrip]);
 
-  if (!token) return <main><p role="alert">Open the tracking link you received.</p></main>;
+  if (!token) {
+    return (
+      <main>
+        <section className="track-card fp-glass" ref={liquidGlass}>
+          <p role="alert">Open the tracking link you received.</p>
+        </section>
+      </main>
+    );
+  }
   const live = track?.live;
   const signal = live?.status && Object.hasOwn(SIGNAL, live.status) ? SIGNAL[live.status] : SIGNAL.NO_SIGNAL;
   const at: [number, number] | undefined = live && [live.lat, live.lon];
@@ -85,21 +94,23 @@ export function App() {
 
   return (
     <main>
-      <h1>{track?.plate ? `Vehicle ${track.plate}` : "FleetPulse tracking"}</h1>
-      {error && <p role="alert">{error}</p>}
-      {planned && <p role="status">The trip has not started yet</p>}
-      {arrived && trip && (
-        <p role="status">
-          Arrived{trip.arrivedAt && ` · ${new Date(trip.arrivedAt).toLocaleString()}`}
-        </p>
-      )}
-      {waiting && <p>Waiting for the first position…</p>}
-      {live && (!trip || activeTrip) && (
-        <p role="status">
-          {signal.text}{signal.state === "stopped" && live.stoppedAt && ` · ${new Date(live.stoppedAt).toLocaleString()}`}
-          {" · "}{Math.round(live.speed ?? 0)} km/h · Last position · {new Date(live.recordedAt).toLocaleString()}
-        </p>
-      )}
+      <section className="track-card fp-glass" ref={liquidGlass}>
+        <h1>{track?.plate ? `Vehicle ${track.plate}` : "FleetPulse tracking"}</h1>
+        {error && <p role="alert">{error}</p>}
+        {planned && <p role="status">The trip has not started yet</p>}
+        {arrived && trip && (
+          <p role="status">
+            Arrived{trip.arrivedAt && ` · ${new Date(trip.arrivedAt).toLocaleString()}`}
+          </p>
+        )}
+        {waiting && <p>Waiting for the first position…</p>}
+        {live && (!trip || activeTrip) && (
+          <p role="status">
+            {signal.text}{signal.state === "stopped" && live.stoppedAt && ` · ${new Date(live.stoppedAt).toLocaleString()}`}
+            {" · "}{Math.round(live.speed ?? 0)} km/h · Last position · {new Date(live.recordedAt).toLocaleString()}
+          </p>
+        )}
+      </section>
       {track && at && (!trip || activeTrip) && (
         <TrackMap at={at} plate={track.plate ?? "Vehicle"} state={signal.state} route={activeTrip ? route : []} />
       )}

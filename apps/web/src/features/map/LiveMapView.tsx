@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
 import type { MapState, Status } from "@fleetpulse/ui";
-import { liquidGlass } from "../../glass/liquidGlass";
+import { liquidGlass } from "@fleetpulse/ui";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { BaseMap } from "./BaseMap";
 import { FollowVehicle } from "./FollowVehicle";
+import { barBottom } from "./placeCard";
 import { VehicleMarker } from "./VehicleMarker";
 
 const QUITO: [number, number] = [-0.18, -78.47];
@@ -21,6 +22,8 @@ export interface LiveMapViewProps {
   /** The vehicle whose panel is open, if any. */
   selectedId?: string | null;
   onSelect?: (id: string) => void;
+  /** Pixels at the right of the map under the vehicle panel. */
+  covered?: number;
 }
 
 /** Shows every vehicle once, when the first positions arrive (FTW-236). */
@@ -30,13 +33,18 @@ function FitVehicles({ rows }: { rows: PlacedRow[] }) {
   useEffect(() => {
     if (done.current || rows.length === 0) return;
     done.current = true;
-    map.fitBounds(rows.map((row) => row.position), { padding: [56, 56], maxZoom: 14, animate: false });
+    map.fitBounds(rows.map((row) => row.position), {
+      paddingTopLeft: [56, 56 + barBottom()],
+      paddingBottomRight: [56, 56],
+      maxZoom: 14,
+      animate: false,
+    });
   }, [map, rows]);
   return null;
 }
 
 // View: one marker per vehicle that has reported; its state is shown with icon and text (FTW-65, NFR-05).
-export function LiveMapView({ rows, connected, selectedId = null, onSelect = NO_SELECT }: LiveMapViewProps) {
+export function LiveMapView({ rows, connected, selectedId = null, onSelect = NO_SELECT, covered = 0 }: LiveMapViewProps) {
   const placed = rows.filter((row): row is PlacedRow => row.position !== null);
   const selected = placed.find((row) => row.id === selectedId) ?? null;
   return (
@@ -49,7 +57,7 @@ export function LiveMapView({ rows, connected, selectedId = null, onSelect = NO_
         {placed.map((row) => (
           <VehicleMarker key={row.id} row={row} state={markerState(row.status)} selected={row === selected} onSelect={onSelect} />
         ))}
-        {selected && <FollowVehicle key={selected.id} plate={selected.plate} position={selected.position} />}
+        {selected && <FollowVehicle key={selected.id} position={selected.position} covered={covered} />}
       </BaseMap>
     </section>
   );

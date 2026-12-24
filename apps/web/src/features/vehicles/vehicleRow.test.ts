@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Vehicle } from "../../model/vehicle";
-import { toVehicleRow } from "./vehicleRow";
+import { timeAgo, toVehicleRow } from "./vehicleRow";
 
 const base: Vehicle = {
   id: "7f1c2b9e-0000-4000-8000-000000000001",
@@ -9,6 +9,18 @@ const base: Vehicle = {
   type: "TRUCK",
   device: { imei: "359710045678901", type: "GT06" },
 };
+
+describe("timeAgo", () => {
+  const now = Date.parse("2026-12-23T12:00:00Z");
+  it.each([
+    ["2026-12-23T11:59:50Z", "now"],
+    ["2026-12-23T11:58:00Z", "2 minutes ago"],
+    ["2026-12-23T09:00:00Z", "3 hours ago"],
+    ["2026-12-22T12:00:00Z", "yesterday"],
+  ])("says how old %s is: %s", (iso, text) => {
+    expect(timeAgo(iso, now)).toBe(text);
+  });
+});
 
 describe("toVehicleRow", () => {
   it("maps an online vehicle with speed and last position", () => {

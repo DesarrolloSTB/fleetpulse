@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, liquidGlass } from "@fleetpulse/ui";
 import type { Vehicle, VehicleInput, VehicleUpdateInput } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
 import { createVehicle, updateVehicle } from "../../services/vehicleService";
@@ -86,7 +86,7 @@ export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleForm
 
   const title = vehicle ? "Edit vehicle" : "Add vehicle";
   return (
-    <form className="fp-panel" aria-label={title} onSubmit={submit}>
+    <form className="fp-panel fp-glass" ref={liquidGlass} aria-label={title} onSubmit={submit}>
       <h2 className="fp-panel__title">{title}</h2>
       <label>
         Plate

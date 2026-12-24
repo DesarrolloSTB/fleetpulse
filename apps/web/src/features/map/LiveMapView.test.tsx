@@ -1,15 +1,19 @@
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { act, render, screen, fireEvent, cleanup } from "@testing-library/react";
 import type { DivIcon } from "leaflet";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { LiveMapView } from "./LiveMapView";
 
 const map = vi.hoisted(() => ({
   fitBounds: vi.fn(),
   flyTo: vi.fn(),
+  project: ([lat, lng]: [number, number]) => ({ add: ([x, y]: [number, number]) => [lat + y, lng + x] }),
+  unproject: (point: [number, number]) => point,
   getZoom: () => 12,
-  getContainer: () => ({ scrollIntoView: vi.fn() }),
+  getSize: () => ({ x: 800, y: 600 }),
+  latLngToContainerPoint: () => ({ x: 400, y: 300 }),
+  getContainer: () => ({ scrollIntoView: vi.fn(), getBoundingClientRect: () => ({ top: 0, left: 0, right: 800, bottom: 600 }) }),
   once: vi.fn(),
   off: vi.fn(),
 }));
@@ -19,12 +23,19 @@ vi.mock("./BaseMap", () => ({ BaseMap: ({ children }: { children?: ReactNode }) 
 
 // jsdom cannot draw Leaflet layers: the markers only show their icon and their children here.
 vi.mock("react-leaflet", () => {
-  interface MarkerProps { children?: ReactNode; eventHandlers: { click: () => void }; position: [number, number]; icon: DivIcon }
+  interface MarkerProps { children?: ReactNode; eventHandlers: Record<"click" | "mouseover" | "mouseout" | "contextmenu", () => void>; position: [number, number]; icon: DivIcon }
   const Marker = ({ children, eventHandlers, position, icon }: MarkerProps) => {
     const key = position.join(",");
     renders.set(key, (renders.get(key) ?? 0) + 1);
     return (
-      <div onClick={eventHandlers.click} data-testid={key} data-icon={String(icon.options.html)}>
+      <div
+        onClick={eventHandlers.click}
+        onMouseOver={eventHandlers.mouseover}
+        onMouseOut={eventHandlers.mouseout}
+        onContextMenu={eventHandlers.contextmenu}
+        data-testid={key}
+        data-icon={String(icon.options.html)}
+      >
         {children}
       </div>
     );
@@ -51,7 +62,21 @@ const online = row("1", "PBA-1234", "online", [-0.2, -78.5]);
 const offline = row("2", "PBB-5678", "offline", [-0.21, -78.51]);
 const parked = row("4", "PDD-12", "parked", [-0.22, -78.52]);
 
+const marker = ({ position }: VehicleRow) => screen.getByTestId(String(position));
+/** The card that opens with the mouse over the marker of a vehicle. */
+const cardOf = (vehicle: VehicleRow) => {
+  fireEvent.mouseOver(marker(vehicle));
+  return screen.getByText(vehicle.plate).closest(".fp-marker__card");
+};
+const device = (mouse: boolean) =>
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: mouse && query.includes("hover"),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+
 describe("LiveMapView", () => {
+  beforeEach(() => device(true));
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
@@ -62,25 +87,33 @@ describe("LiveMapView", () => {
     render(<LiveMapView connected={false} rows={[online, offline, parked, row("3", "PBC-9", "no-data", null)]} />);
 
     expect(screen.getByRole("status").textContent).toContain("Reconnecting");
-    const state = (plate: string, name: string) => screen.getByText(plate).closest(".fp-marker__card")?.querySelector(`.fp-map-state--${name}`);
-    expect(state("PBA-1234", "normal")).toBeTruthy();
-    expect(state("PBB-5678", "no-signal")).toBeTruthy();
-    expect(state("PDD-12", "parked")).toBeTruthy();
+    expect(cardOf(online)?.querySelector(".fp-map-state--normal")).toBeTruthy();
+    expect(cardOf(offline)?.querySelector(".fp-map-state--no-signal")).toBeTruthy();
+    expect(cardOf(parked)?.querySelector(".fp-map-state--parked")).toBeTruthy();
     expect(screen.queryByText("PBC-9")).toBeNull();
   });
 
   it("shows plate, speed and last update in the hover card of a marker", () => {
     render(<LiveMapView connected rows={[online]} />);
 
-    const card = screen.getByText("PBA-1234").closest(".fp-marker__card");
+    const card = cardOf(online);
     expect(card?.textContent).toContain("40 km/h");
     expect(card?.textContent).toContain("10/12/26, 10:05 AM");
+  });
+
+  it("shows battery, engine, the age of the position and a ring with the speed in the card (FTW-243)", () => {
+    const recordedAt = new Date(Date.now() - 5 * 60_000).toISOString();
+    render(<LiveMapView connected rows={[{ ...online, kmh: 60, battery: "80%", ignition: true, recordedAt }]} />);
+    const card = cardOf(online);
+    expect(card?.className).toContain("fp-glass");
+    for (const text of ["Battery 80%", "Engine On", "5 minutes ago"]) expect(card?.textContent).toContain(text);
+    expect(card?.querySelector<HTMLElement>(".fp-speed-ring")?.style.getPropertyValue("--part")).toBe("0.5");
   });
 
   it("shows both times in the stopped marker", () => {
     const stopped = { ...online, status: "stopped", stoppedAt: "10/12/26, 11:00 AM" } as const;
     render(<LiveMapView connected rows={[stopped]} />);
-    const card = screen.getByText(online.plate).closest(".fp-marker__card");
+    const card = cardOf(online);
     expect(card?.textContent).toContain(`Stopped ${stopped.stoppedAt}`);
     expect(card?.textContent).toContain(`Last position ${online.lastPosition}`);
   });
@@ -88,17 +121,43 @@ describe("LiveMapView", () => {
   it("shows no legend, and the name of the state under the vehicle that is selected (FTW-240)", () => {
     render(<LiveMapView connected rows={[online, parked]} selectedId="1" />);
     expect(screen.queryByText("Map legend")).toBeNull();
-    expect(screen.getByText("Normal").closest(".fp-marker__state")?.className).toContain("fp-glass");
-    expect(screen.getByText("Parked").closest(".fp-marker__card")).toBeTruthy();
+    expect(screen.getByText("Online").closest(".fp-marker__state")?.className).toContain("fp-glass");
+    expect(screen.queryByText("Parked")).toBeNull();
   });
 
   it("selects the vehicle of the marker that is clicked", () => {
     const onSelect = vi.fn();
     render(<LiveMapView connected rows={[online]} selectedId={null} onSelect={onSelect} />);
 
-    fireEvent.click(screen.getByText("PBA-1234"));
+    fireEvent.click(marker(online));
 
     expect(onSelect).toHaveBeenCalledWith("1");
+  });
+
+  it("closes the card when the mouse leaves the marker (FTW-243)", () => {
+    render(<LiveMapView connected rows={[online]} />);
+    expect(cardOf(online)).toBeTruthy();
+    fireEvent.mouseOut(marker(online));
+    expect(screen.queryByText("PBA-1234")).toBeNull();
+  });
+
+  it("opens the card on a phone only with a long press, until the next touch of the map (FTW-243)", () => {
+    device(false);
+    const onSelect = vi.fn();
+    render(<LiveMapView connected rows={[online]} onSelect={onSelect} />);
+
+    // The browser of a phone sends this one after a tap.
+    fireEvent.mouseOver(marker(online));
+    expect(screen.queryByText("PBA-1234")).toBeNull();
+
+    fireEvent.contextMenu(marker(online));
+    expect(screen.getByText("PBA-1234").closest(".fp-marker__card")).toBeTruthy();
+    expect(onSelect).not.toHaveBeenCalled();
+
+    const [events, close] = map.once.mock.calls.at(-1)!;
+    expect(events).toBe("click dragstart");
+    act(() => close());
+    expect(screen.queryByText("PBA-1234")).toBeNull();
   });
 
   it("draws the silhouette of the vehicle type and marks the selected one", () => {
@@ -125,8 +184,9 @@ describe("LiveMapView", () => {
   it("follows the selected vehicle", () => {
     render(<LiveMapView connected rows={[online, offline]} selectedId="2" />);
 
-    expect(map.flyTo).toHaveBeenCalledWith([-0.21, -78.51], 16, expect.anything());
-    expect(screen.getByRole("button", { name: "Following PBB-5678" })).toBeTruthy();
+    // 38 pixels lower: the control covers the 76 pixels at the bottom of the map.
+    expect(map.flyTo).toHaveBeenCalledWith([-0.21 + 38, -78.51], 16, expect.anything());
+    expect(screen.getByRole("button", { name: "Follow" })).toBeTruthy();
   });
 
   it("does not render again a marker whose vehicle did not change", () => {

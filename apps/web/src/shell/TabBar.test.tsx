@@ -42,6 +42,25 @@ describe("TabBar", () => {
     expect(onSignOut).toHaveBeenCalledOnce();
   });
 
+  it("shows the side menu on a computer, with the glass on the current page", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    const onNavigate = vi.fn();
+    render(
+      <AppShell menu={menuFor(admin)} page="trips" onNavigate={onNavigate} userName="Ana Torres" userDetail="Account admin" onSignOut={vi.fn()}>
+        content
+      </AppShell>,
+    );
+    const track = bar().querySelector<HTMLElement>(".fp-drag")!;
+    expect(track.style.getPropertyValue("--at")).toBe("1");
+    expect(screen.getByRole("button", { name: "Trips" }).getAttribute("aria-current")).toBe("page");
+    track.getBoundingClientRect = () => ({ top: 0, height: 1000 }) as DOMRect;
+    track.setPointerCapture = vi.fn();
+    fireEvent(track, new MouseEvent("pointerdown", { bubbles: true, clientY: 150 }));
+    fireEvent(track, new MouseEvent("pointermove", { bubbles: true, clientY: 250 }));
+    fireEvent(track, new MouseEvent("pointerup", { bubbles: true, clientY: 250 }));
+    expect(onNavigate).toHaveBeenCalledExactlyOnceWith("vehicles");
+  });
+
   it("opens the section that is tapped, on the bar and in More", () => {
     const onNavigate = vi.fn();
     render(<TabBar menu={menuFor(admin)} page="map" onNavigate={onNavigate} account="Ana" />);
@@ -64,11 +83,11 @@ describe("TabBar", () => {
 
   it("shows the drop of glass only while the finger is on the bar", () => {
     render(<TabBar menu={menuFor(admin)} page="map" onNavigate={vi.fn()} account="Ana" />);
-    expect(bar().className).toBe("fp-tabbar");
+    expect(bar().className).toBe("fp-tabbar fp-drag");
     fireEvent(bar(), new MouseEvent("pointerdown", { bubbles: true, clientX: 0 }));
-    expect(bar().className).toBe("fp-tabbar fp-tabbar--press");
+    expect(bar().className).toBe("fp-tabbar fp-drag fp-drag--press");
     fireEvent(bar(), new MouseEvent("pointercancel", { bubbles: true }));
-    expect(bar().className).toBe("fp-tabbar");
+    expect(bar().className).toBe("fp-tabbar fp-drag");
   });
 
   it("takes a very short movement as a tap", () => {

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, liquidGlass } from "@fleetpulse/ui";
 import type { CalculationType, LineString, Place, RouteCalculation, RouteRequest, SavedRouteInput } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
 import { calculateRoute, createRoute } from "../../services/routeService";
@@ -75,7 +75,7 @@ export function RouteForm({ accessToken, onClose }: RouteFormProps) {
   const error = calculate.error ?? save.error;
   const fallback = calculated && calculated.result.calculationType !== calculated.requested;
   return (
-    <form className="fp-panel" aria-label="New route" onSubmit={submit}>
+    <form className="fp-panel fp-glass" ref={liquidGlass} aria-label="New route" onSubmit={submit}>
       <h2 className="fp-panel__title">New route</h2>
       <label>
         Route name

@@ -50,7 +50,7 @@ it("retries expired history, skips a long stop at 16x and seeks through original
   expect(screen.getByText("End")).toBeTruthy();
   expect(map.fitBounds).toHaveBeenCalledWith([[1, 2], [3, 4]], expect.anything());
   vi.useFakeTimers();
-  fireEvent.change(screen.getByLabelText("Playback speed"), { target: { value: "16" } });
+  fireEvent.click(screen.getByRole("button", { name: "16x" }));
   fireEvent.click(screen.getByText("Play"));
   fireEvent.click(screen.getByText("Pause"));
   fireEvent.click(screen.getByText("Play"));

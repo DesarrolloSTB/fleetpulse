@@ -1,0 +1,77 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { GlassPicker } from "./GlassPicker";
+import { GlassSlider } from "./GlassSlider";
+import { useGlassDrag } from "./useGlassDrag";
+
+const options = [
+  { value: 1, label: "1x" },
+  { value: 4, label: "4x" },
+  { value: 16, label: "16x" },
+];
+const pointer = (target: HTMLElement, type: string, at = 0) => fireEvent(target, new MouseEvent(`pointer${type}`, { bubbles: true, clientX: at, clientY: at }));
+
+/** Moves the finger over a track of 300 px. */
+function drag(track: HTMLElement, from: number, to: number) {
+  track.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 300 }) as DOMRect;
+  track.setPointerCapture = vi.fn();
+  pointer(track, "down", from);
+  pointer(track, "move", to);
+  pointer(track, "up", to);
+}
+
+afterEach(cleanup);
+
+it("picks another option with a tap, and nothing with a tap on the same one", () => {
+  const onChange = vi.fn();
+  render(<GlassPicker label="Speed" options={options} value={1} onChange={onChange} />);
+  expect(screen.getByRole("button", { name: "1x" }).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "1x" }));
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "4x" }));
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(4);
+});
+
+it("picks the option where the drop is let go, and takes a short movement as a tap", () => {
+  const onChange = vi.fn();
+  render(<GlassPicker label="Speed" options={options} value={1} onChange={onChange} />);
+  const track = screen.getByRole("group", { name: "Speed" });
+  drag(track, 50, 53);
+  expect(onChange).not.toHaveBeenCalled();
+  drag(track, 50, 900);
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(16);
+});
+
+it("shows the drop only while the finger is on the track", () => {
+  render(<GlassPicker label="Speed" options={options} value={1} onChange={vi.fn()} />);
+  const track = screen.getByRole("group", { name: "Speed" });
+  pointer(track, "down");
+  expect(track.className).toContain("fp-drag--press");
+  pointer(track, "cancel");
+  expect(track.className).not.toContain("fp-drag--press");
+});
+
+it("follows the height in a vertical track", () => {
+  const onDrop = vi.fn();
+  const Menu = () => <nav {...useGlassDrag({ count: 3, active: 0, vertical: true, onDrop })} />;
+  render(<Menu />);
+  drag(screen.getByRole("navigation"), 10, 150);
+  expect(onDrop).toHaveBeenCalledExactlyOnceWith(1);
+});
+
+it("is a normal range input with a drop while it is pressed", () => {
+  const onChange = vi.fn();
+  const { rerender } = render(<GlassSlider aria-label="Position" min={0} max={4} value={1} onChange={onChange} />);
+  const input = screen.getByRole("slider", { name: "Position" });
+  const slider = input.parentElement!;
+  expect(slider.style.getPropertyValue("--part")).toBe("0.25");
+  pointer(input, "down");
+  expect(slider.className).toContain("fp-slider--press");
+  pointer(input, "up");
+  expect(slider.className).toBe("fp-slider");
+  fireEvent.change(input, { target: { value: "3" } });
+  expect(onChange).toHaveBeenCalledOnce();
+  // One point: there is no way to move.
+  rerender(<GlassSlider aria-label="Position" min={0} max={0} value={0} onChange={onChange} />);
+  expect(slider.style.getPropertyValue("--part")).toBe("0");
+});

@@ -29,7 +29,7 @@ const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
   ...over,
 });
 
-function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true, canUsePhoneGps = false) {
+function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true, canUsePhoneGps = false, floating = true) {
   vi.mocked(fetchShareLinks).mockResolvedValue([]);
   const onNavigate = vi.fn();
   const onClose = vi.fn();
@@ -41,6 +41,7 @@ function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUN
         role={role}
         canShareLinks={canShareLinks}
         canUsePhoneGps={canUsePhoneGps}
+        floating={floating}
         accessToken="t"
         onNavigate={onNavigate}
         onClose={onClose}
@@ -81,6 +82,14 @@ describe("VehicleDetailPanel", () => {
     renderPanel({ ignition });
 
     expect(screen.getByText("Engine").nextElementSibling?.textContent).toBe(text);
+  });
+
+  it("is glass over the map of a computer and a normal card under the map of a phone (FTW-243)", () => {
+    renderPanel();
+    expect(document.querySelector(".fp-vehicle-panel")?.className).toContain("fp-glass");
+    cleanup();
+    renderPanel({}, "ACCOUNT_ADMIN", true, false, false);
+    expect(document.querySelector(".fp-vehicle-panel")?.className).not.toContain("fp-glass");
   });
 
   it("closes the panel with its close button", () => {

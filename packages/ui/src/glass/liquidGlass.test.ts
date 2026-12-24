@@ -65,3 +65,21 @@ it("waits while the element is hidden", async () => {
   await glassOn({ width: 0 });
   expect(images).toEqual([]);
 });
+
+it("draws the lens of two elements of the same size only once (FTW-243)", async () => {
+  const { element } = await glassOn();
+  const { liquidGlass } = await import("./liquidGlass");
+  liquidGlass(element);
+  expect(document.querySelectorAll("filter")).toHaveLength(2);
+  expect(images).toHaveLength(2);
+});
+
+it("shows the rainbow only in the elements that ask for it (FTW-243)", async () => {
+  const { element } = await glassOn();
+  expect(document.querySelectorAll("feDisplacementMap")).toHaveLength(1);
+  document.body.innerHTML = "";
+  element.style.setProperty("--fp-glass-rainbow", "1");
+  const { liquidGlass } = await import("./liquidGlass");
+  liquidGlass(element);
+  expect(document.querySelectorAll("feDisplacementMap")).toHaveLength(3);
+});

@@ -25,6 +25,8 @@ vi.mock("./LiveMapView", () => ({
   ),
 }));
 
+vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+
 const row = (id: string, plate: string, status: VehicleRow["status"]): VehicleRow => ({
   id,
   plate,

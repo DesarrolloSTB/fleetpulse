@@ -1,7 +1,9 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, POLL_MS } from "./App";
+
+const map = vi.hoisted(() => ({ panTo: vi.fn(), drag: () => {} }));
 
 // jsdom cannot draw Leaflet layers: the map pieces only render their children here.
 vi.mock("react-leaflet", () => {
@@ -15,7 +17,10 @@ vi.mock("react-leaflet", () => {
     Tooltip: Box,
     TileLayer: () => null,
     Polyline,
-    useMap: () => ({ panTo: vi.fn() }),
+    useMap: () => map,
+    useMapEvent: (_: string, listener: () => void) => {
+      map.drag = listener;
+    },
   };
 });
 
@@ -43,6 +48,17 @@ describe("App", () => {
   it("asks for the link when the page has no token", async () => {
     await openLink("/");
     expect(screen.getByRole("alert").textContent).toContain("tracking link");
+  });
+
+  it("follows the vehicle until the customer drags the map", async () => {
+    const moved = reply(200, { plate: "PBA-1234", live: { ...live, lat: -0.3 } });
+    await openLink("/track/abc", reply(200, { plate: "PBA-1234", live }), moved, moved);
+    expect(map.panTo).toHaveBeenLastCalledWith([-0.2, -78.5]);
+    act(() => map.drag());
+    await act(async () => vi.advanceTimersByTime(POLL_MS));
+    expect(map.panTo).toHaveBeenLastCalledWith([-0.2, -78.5]);
+    fireEvent.click(screen.getByRole("button", { name: "Follow vehicle" }));
+    expect(map.panTo).toHaveBeenLastCalledWith([-0.3, -78.5]);
   });
 
   it("shows the vehicle and refreshes it every 5 s", async () => {

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, liquidGlass } from "@fleetpulse/ui";
 import type { User, UserInput } from "../../model/user";
 import { ApiError } from "../../services/apiClient";
 import { createUser, resetUserPassword, updateUser } from "../../services/userService";
@@ -57,7 +57,7 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
 
   if (password !== null) {
     return (
-      <section className="fp-panel" aria-label="Temporary password">
+      <section className="fp-panel fp-glass" ref={liquidGlass} aria-label="Temporary password">
         <h2 className="fp-panel__title">Temporary password</h2>
         <p>Give it to the user. Keycloak asks for a new password at the first login.</p>
         <code className="fp-password">{password}</code>
@@ -91,7 +91,7 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
   const title = user ? "Edit user" : "Add user";
   const error = save.error ?? reset.error;
   return (
-    <form className="fp-panel" aria-label={title} onSubmit={submit}>
+    <form className="fp-panel fp-glass" ref={liquidGlass} aria-label={title} onSubmit={submit}>
       <h2 className="fp-panel__title">{title}</h2>
       <label>
         Full name

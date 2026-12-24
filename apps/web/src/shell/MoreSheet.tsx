@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { liquidGlass } from "../glass/liquidGlass";
+import { liquidGlass } from "@fleetpulse/ui";
 import type { MenuItem, Page } from "./menu";
 
 export const SHEET_ID = "more-sections";

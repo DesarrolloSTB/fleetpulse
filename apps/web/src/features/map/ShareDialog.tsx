@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, liquidGlass } from "@fleetpulse/ui";
 import { QRCodeSVG } from "qrcode.react";
 import type { ShareLink } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
@@ -88,7 +88,7 @@ export function ShareDialog({ vehicleId, plate, accessToken, onClose }: ShareDia
   const error = create.error ?? revoke.error ?? (links.isError ? links.error : null);
 
   return (
-    <section className="fp-panel fp-share" role="dialog" aria-label={`Share ${plate}`}>
+    <section className="fp-panel fp-share fp-glass" ref={liquidGlass} role="dialog" aria-label={`Share ${plate}`}>
       <h2 className="fp-panel__title">Share {plate}</h2>
       <form className="fp-share__form" aria-label="New share link" onSubmit={submit}>
         <fieldset className="fp-share__expiry">
