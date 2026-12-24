@@ -61,6 +61,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-190.md`](FTW-190.md) | Spike: GT06 packets of the WanWay GS10G tracker |
 | [`FTW-193.md`](FTW-193.md) | Vehicle form: type, GPS installation pending and edit (web) |
 | [`FTW-195.md`](FTW-195.md) | Vehicle status: online, parked and no signal |
+| [`FTW-202.md`](FTW-202.md) | Cancel the share links of a person who loses the vehicle |
 
 ## How to use it
 
