@@ -6,8 +6,31 @@ pub fn run() {
     #[cfg(any(target_os = "linux", target_os = "macos", target_os = "ios"))]
     let builder = builder.plugin(login_return::plugin());
     builder
-        .run(tauri::generate_context!())
-        .expect("error while running the FleetPulse fleet app");
+        .build(tauri::generate_context!())
+        .expect("error while running the FleetPulse fleet app")
+        .run(|_app, _event| {
+            #[cfg(target_os = "android")]
+            background::on_event(_app, _event);
+        });
+}
+
+// The phone GPS service lives in this process, so removing the app from the recent apps
+// must not end it. When the app opens again, Android gives a new screen without a window.
+#[cfg(target_os = "android")]
+mod background {
+    use tauri::{AppHandle, RunEvent, WebviewWindowBuilder};
+
+    pub fn on_event(app: &AppHandle, event: RunEvent) {
+        match event {
+            RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
+            RunEvent::ActivityRequested { activity_id, .. } => {
+                // It fails when the user closes the app again at once: the tracking must go on.
+                let _ = WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])
+                    .and_then(|window| window.activity_id(activity_id).build());
+            }
+            _ => {}
+        }
+    }
 }
 
 // WebKit refuses a redirect from Keycloak to tauri://localhost. The login returns to

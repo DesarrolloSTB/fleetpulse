@@ -1,13 +1,12 @@
 package com.fleetpulse.phonegps
 
 import android.Manifest.permission
-import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.os.Bundle
 import android.os.ResultReceiver
-import android.view.View
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
@@ -16,14 +15,17 @@ import org.json.JSONObject
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
-internal class TrackingControl(private val activity: Activity) {
-    private val store = LinkStore(activity)
-    private val state = TrackingState(activity)
+internal class TrackingControl(private val context: Context) {
+    private val store = LinkStore(context)
+    private val state = TrackingState(context)
 
     fun status(): JSObject {
+        // A forced stop or a restart of the phone ends the service but not the saved session.
+        val collecting = state.load() != null &&
+            runCatching { send(LocationTrackingService.ACTION_START) }.getOrDefault(false)
         val link = store.load()
         return JSObject().apply {
-            put("state", if (state.load() == null) "idle" else "collecting")
+            put("state", if (collecting) "collecting" else "idle")
             put("linked", link != null)
             put("plate", link?.plate ?: JSONObject.NULL)
         }
@@ -32,13 +34,13 @@ internal class TrackingControl(private val activity: Activity) {
     fun start() {
         val link = checkNotNull(store.load()) { "NOT_LINKED: Link this phone to a vehicle first" }
         val granted = PackageManager.PERMISSION_GRANTED
-        check(ContextCompat.checkSelfPermission(activity, permission.ACCESS_FINE_LOCATION) == granted &&
-            ContextCompat.checkSelfPermission(activity, permission.ACCESS_COARSE_LOCATION) == granted) {
+        check(ContextCompat.checkSelfPermission(context, permission.ACCESS_FINE_LOCATION) == granted &&
+            ContextCompat.checkSelfPermission(context, permission.ACCESS_COARSE_LOCATION) == granted) {
             "LOCATION_PERMISSION: Allow precise location access"
         }
-        val manager = activity.getSystemService(LocationManager::class.java)
+        val manager = context.getSystemService(LocationManager::class.java)
         check(manager != null && LocationManagerCompat.isLocationEnabled(manager)) { "LOCATION_OFF: Turn on location services" }
-        check(NotificationManagerCompat.from(activity).areNotificationsEnabled()) {
+        check(NotificationManagerCompat.from(context).areNotificationsEnabled()) {
             "NOTIFICATIONS_BLOCKED: Allow notifications for this app"
         }
         check(send(LocationTrackingService.ACTION_START, link.plate)) { "Tracking could not start" }
@@ -55,18 +57,16 @@ internal class TrackingControl(private val activity: Activity) {
                 result.complete(resultCode == 1)
             }
         }
-        val intent = Intent(activity, LocationTrackingService::class.java)
+        val intent = Intent(context, LocationTrackingService::class.java)
             .setAction(action)
             .putExtra(LocationTrackingService.EXTRA_REPLY, reply)
-        activity.runOnUiThread {
+        ContextCompat.getMainExecutor(context).execute {
             try {
                 if (plate != null) {
-                    check(activity.window.decorView.windowVisibility == View.VISIBLE && !activity.isFinishing &&
-                        !activity.isDestroyed) { "Open the app to start tracking" }
                     intent.putExtra(LocationTrackingService.EXTRA_PLATE, plate)
-                    ContextCompat.startForegroundService(activity, intent)
+                    ContextCompat.startForegroundService(context, intent)
                 } else {
-                    activity.startService(intent)
+                    context.startService(intent)
                 }
             } catch (error: Exception) {
                 result.completeExceptionally(error)

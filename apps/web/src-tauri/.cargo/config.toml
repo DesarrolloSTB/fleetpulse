@@ -1,0 +1,10 @@
+# Added by wry to the Android web view. When the user removes the app from the recent apps, some
+# phones end the renderer of the page first. Without this answer Android also ends the whole app,
+# and the phone GPS with it. Here only the screen closes.
+[env]
+WRY_RUSTWEBVIEWCLIENT_CLASS_EXTENSION = """
+    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        (view.context as? android.app.Activity)?.finishAndRemoveTask()
+        return true
+    }
+"""
