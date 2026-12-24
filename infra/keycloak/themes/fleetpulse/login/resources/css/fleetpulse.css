@@ -31,7 +31,13 @@ html.pf-v5-theme-dark {
 }
 
 .login-pf body {
-  background: linear-gradient(143deg, #1a1f26, #1e232a 60%, #172866);
+  /* Lanes of the logo behind the card, like the sign-up page (FTW-243). */
+  background:
+    radial-gradient(45rem 32rem at 18% 20%, rgba(47, 102, 224, 0.55), transparent),
+    radial-gradient(40rem 30rem at 84% 82%, rgba(58, 166, 163, 0.45), transparent),
+    repeating-linear-gradient(118deg, transparent 0 110px, rgba(156, 192, 255, 0.1) 110px 150px),
+    #1a1f26;
+  background-attachment: fixed;
   font-family: "Inter", system-ui, sans-serif;
 }
 
@@ -44,9 +50,22 @@ html.pf-v5-theme-dark {
   width: min(460px, 100% - 32px);
   margin: auto;
   padding: 36px 40px 32px;
-  border-radius: 24px;
+  border-radius: 28px;
   background: var(--fp-card);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+/* Frosted glass with a bright edge. It stays solid for people who ask for less transparency. */
+@media not (prefers-reduced-transparency: reduce) {
+  .pf-v5-c-login__container {
+    background: color-mix(in srgb, var(--fp-card) 84%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    box-shadow:
+      inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.55),
+      inset -1px -1px 1px rgba(255, 255, 255, 0.25),
+      0 24px 60px rgba(0, 0, 0, 0.35);
+  }
 }
 
 .pf-v5-c-login__header,

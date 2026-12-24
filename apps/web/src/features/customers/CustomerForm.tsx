@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, liquidGlass } from "@fleetpulse/ui";
 import type { Customer, CustomerInput } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
 import { createCustomer, updateCustomer } from "../../services/customerService";
@@ -44,7 +44,7 @@ export function CustomerForm({ accessToken, customer, onClose }: CustomerFormPro
 
   const title = customer ? "Edit customer" : "New customer";
   return (
-    <form className="fp-panel" aria-label={title} onSubmit={submit}>
+    <form className="fp-panel fp-glass" ref={liquidGlass} aria-label={title} onSubmit={submit}>
       <h2 className="fp-panel__title">{title}</h2>
       <label>
         Name

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, liquidGlass } from "@fleetpulse/ui";
 import { QRCodeSVG } from "qrcode.react";
 import type { Trip } from "../../model/trips";
 import { fetchTripShareLink } from "../../services/tripService";
@@ -31,7 +31,7 @@ export function TripSharePanel({ accessToken, trip, onClose }: TripSharePanelPro
   }
 
   return (
-    <section className="fp-panel fp-share" role="dialog" aria-label={`Share trip ${trip.vehiclePlate}`}>
+    <section className="fp-panel fp-share fp-glass" ref={liquidGlass} role="dialog" aria-label={`Share trip ${trip.vehiclePlate}`}>
       <h2 className="fp-panel__title">Share trip</h2>
       {link.isPending && <p role="status">Loading link…</p>}
       {link.isError && !url && (

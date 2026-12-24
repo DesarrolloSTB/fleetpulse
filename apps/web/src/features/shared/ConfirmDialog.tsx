@@ -1,4 +1,4 @@
-import { Button } from "@fleetpulse/ui";
+import { Button, liquidGlass } from "@fleetpulse/ui";
 
 export interface ConfirmDialogProps {
   title: string;
@@ -13,7 +13,7 @@ export interface ConfirmDialogProps {
 // One confirmation before an action that changes or deletes data (FTW-199).
 export function ConfirmDialog({ title, message, confirmLabel, busy = false, error = null, onConfirm, onCancel }: ConfirmDialogProps) {
   return (
-    <section className="fp-panel" role="dialog" aria-label={title}>
+    <section className="fp-panel fp-glass" ref={liquidGlass} role="dialog" aria-label={title}>
       <h2 className="fp-panel__title">{title}</h2>
       <p>{message}</p>
       {error && (

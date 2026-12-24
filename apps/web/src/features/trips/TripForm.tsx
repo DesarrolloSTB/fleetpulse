@@ -1,6 +1,6 @@
 import { type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, liquidGlass } from "@fleetpulse/ui";
 import type { Customer, SavedRoute, TripInput } from "../../model/trips";
 import type { Vehicle } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
@@ -52,7 +52,7 @@ export function TripForm({ accessToken, vehicles, customers, routes, onClose }: 
 
   const ready = vehicles.length > 0 && customers.length > 0 && routes.length > 0;
   return (
-    <form className="fp-panel" aria-label="Plan a trip" onSubmit={submit}>
+    <form className="fp-panel fp-glass" ref={liquidGlass} aria-label="Plan a trip" onSubmit={submit}>
       <h2 className="fp-panel__title">Plan a trip</h2>
       <label>
         Vehicle
