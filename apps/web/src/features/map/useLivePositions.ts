@@ -59,6 +59,17 @@ export function useLivePositions(accessToken: string, vehicleIds: string[]): boo
 
   useEffect(() => {
     if (ids === "") return;
+    // One cache write per animation frame: keep only the last message of each vehicle.
+    const pending = new Map<string, PositionMessage>();
+    let raf: number | null = null;
+    const flush = () => {
+      raf = null;
+      const messages = [...pending.values()];
+      pending.clear();
+      if (messages.length === 0) return;
+      queryClient.setQueryData<Vehicle[]>(["vehicles"], (vehicles) =>
+        messages.reduce((list, message) => applyPosition(list, message), vehicles));
+    };
     const client = new Client({
       brokerURL: liveUrl(),
       beforeConnect: () => {
@@ -74,7 +85,8 @@ export function useLivePositions(accessToken: string, vehicleIds: string[]): boo
         for (const id of ids.split(",")) {
           client.subscribe(`/topic/vehicle.${id}.position`, (frame) => {
             const message = JSON.parse(frame.body) as PositionMessage;
-            queryClient.setQueryData<Vehicle[]>(["vehicles"], (vehicles) => applyPosition(vehicles, message));
+            pending.set(message.vehicleId, message);
+            if (raf === null) raf = requestAnimationFrame(flush);
           });
         }
       },
@@ -82,6 +94,8 @@ export function useLivePositions(accessToken: string, vehicleIds: string[]): boo
     });
     client.activate();
     return () => {
+      if (raf !== null) cancelAnimationFrame(raf);
+      pending.clear();
       setConnected(false);
       void client.deactivate();
     };
