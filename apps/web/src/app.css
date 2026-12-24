@@ -1279,7 +1279,7 @@ body {
   flex-direction: column;
   width: 100%;
   max-width: 400px;
-  height: min(820px, calc(100vh - 48px));
+  height: min(820px, calc(100dvh - 48px));
   overflow: hidden;
   border: 1px solid var(--color-border-strong);
   border-radius: 24px;
@@ -1305,7 +1305,8 @@ body {
 
 .fp-myvehicle .fp-map {
   flex: none;
-  height: 300px;
+  /* With the phone on its side the SOS button stays above the bottom bar. */
+  height: min(300px, calc(100dvh - 120px));
 }
 
 /* The SOS button is over the map, and the map control leaves its corner free (FTW-247). */
@@ -1716,8 +1717,8 @@ body {
   }
 }
 
-/* On a phone the app fills the screen. */
-@media (max-width: 480px) {
+/* On a phone the app fills the screen, also on its side. */
+@media (max-width: 480px), (max-height: 480px) {
   .fp-phone-page {
     padding: 0;
   }
