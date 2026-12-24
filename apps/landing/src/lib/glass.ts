@@ -1,5 +1,5 @@
 // Liquid glass: bends what is behind the edges of every .glass element, like a real lens.
-// Only Chromium can use an SVG filter as backdrop. Other browsers keep the glass of styles/glass.css.
+// Only Chromium can use an SVG filter as backdrop. Other browsers get the reflection and the frosted glass of styles/glass.css.
 const EDGE = 32; // width in px of the curved edge
 const BEND = 28; // how many px the edge moves the background
 
@@ -52,20 +52,21 @@ function lensFilter(id: string, w: number, h: number, map: string) {
 }
 
 const brands = (navigator as { userAgentData?: { brands: { brand: string }[] } }).userAgentData?.brands;
-const solid = matchMedia("(prefers-reduced-transparency: reduce)").matches;
-if (!solid && brands?.some((b) => b.brand === "Chromium")) {
+const lens = brands?.some((b) => b.brand === "Chromium");
+if (!matchMedia("(prefers-reduced-transparency: reduce)").matches) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("style", "position:absolute;width:0;height:0");
   document.body.append(svg);
-  document.documentElement.classList.add("lens");
+  if (lens) document.documentElement.classList.add("lens");
   document.querySelectorAll<HTMLElement>(".glass").forEach((el, i) => {
     const holder = svg.appendChild(document.createElementNS(svg.namespaceURI, "g")) as SVGGElement;
     new ResizeObserver(() => {
       const [w, h] = [el.offsetWidth, el.offsetHeight];
       if (!w || !h) return;
       const [map, light] = drawGlass(w, h, Math.min(parseFloat(getComputedStyle(el).borderRadius), h / 2));
-      holder.innerHTML = lensFilter(`glass-${i}`, w, h, map);
       el.style.setProperty("--glass-light", `url(${light})`);
+      if (!lens) return;
+      holder.innerHTML = lensFilter(`glass-${i}`, w, h, map);
       el.style.backdropFilter = `url(#glass-${i}) blur(1.5px) saturate(140%)`;
     }).observe(el);
   });

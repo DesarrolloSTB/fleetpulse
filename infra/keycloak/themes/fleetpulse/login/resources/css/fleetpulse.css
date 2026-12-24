@@ -59,20 +59,20 @@ html.pf-v5-theme-dark {
   margin: auto;
   padding: 36px 40px 32px;
   border-radius: 28px;
-  background: var(--fp-card);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  /* Frosted glass with a bright edge */
+  background: color-mix(in srgb, var(--fp-card) 84%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.55),
+    inset -1px -1px 1px rgba(255, 255, 255, 0.25),
+    0 24px 60px rgba(0, 0, 0, 0.35);
 }
 
-/* Frosted glass with a bright edge. It stays solid for people who ask for less transparency. */
-@media not (prefers-reduced-transparency: reduce) {
+/* Solid for people who ask for less transparency. Safari does not know "not (...)" here (FTW-263). */
+@media (prefers-reduced-transparency: reduce) {
   .pf-v5-c-login__container {
-    background: color-mix(in srgb, var(--fp-card) 84%, transparent);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    backdrop-filter: blur(18px) saturate(160%);
-    box-shadow:
-      inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.55),
-      inset -1px -1px 1px rgba(255, 255, 255, 0.25),
-      0 24px 60px rgba(0, 0, 0, 0.35);
+    background: var(--fp-card);
   }
 }
 

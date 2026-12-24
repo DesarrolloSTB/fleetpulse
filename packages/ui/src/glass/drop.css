@@ -6,27 +6,33 @@
   --grow-x: 1.3;
   --grow-y: 1.16;
   --give: 1;
+  --stretch: 0;
+  /* Fast at the start and soft at the end, as the bars of a phone. */
+  --glide: 0.42s cubic-bezier(0.32, 0.72, 0, 1);
   position: relative;
   touch-action: none;
   user-select: none;
 }
 
 /* The selection is a flat pill. Under the finger it becomes a drop of glass: it grows, glides to the finger,
-   gets longer with the speed, and goes back to a pill when it arrives. */
+   gets longer with the speed, and goes back to a pill when it arrives.
+   The place is one "transform" in a layer of its own, so the graphics card moves it also while a page is drawn.
+   The glass inside grows by itself. */
 .fp-drag__pill,
 .fp-drag__drop {
+  --stretch-x: calc(1 + var(--stretch) * var(--give));
+  --stretch-y: calc(1 - var(--stretch) / 2);
   position: absolute;
   top: var(--pad);
   bottom: var(--pad);
   left: var(--pad);
   width: calc((100% - 2 * var(--pad)) / var(--count));
   border-radius: 999px;
-  translate: calc(var(--at) * 100%);
+  transform: translateX(calc(var(--at) * 100%)) scale(var(--stretch-x), var(--stretch-y));
   transition:
-    translate 0.45s cubic-bezier(0.3, 1.3, 0.5, 1),
-    scale 0.4s cubic-bezier(0.3, 1.5, 0.5, 1),
-    opacity 0.3s 0.15s,
-    visibility 0s 0.45s;
+    transform var(--glide),
+    opacity 0.2s;
+  will-change: transform;
   pointer-events: none;
 }
 
@@ -36,7 +42,7 @@
   bottom: auto;
   width: auto;
   height: calc((100% - 2 * var(--pad)) / var(--count));
-  translate: 0 calc(var(--at) * 100%);
+  transform: translateY(calc(var(--at) * 100%)) scale(var(--stretch-x), var(--stretch-y));
 }
 
 .fp-drag__pill {
@@ -44,25 +50,36 @@
 }
 
 .fp-drag__drop {
+  z-index: 1;
+}
+
+.fp-drag__glass {
   --fp-glass-rainbow: 1;
   --fp-glass-tint: 8%;
   --fp-glass-blur: 0px;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   /* Without a lens (Safari, Firefox) it only shines: the frost of the other glass would hide the words. */
-  --fp-glass-frost: 0px;
-  z-index: 1;
+  -webkit-backdrop-filter: var(--fp-glass-bent, none);
+  backdrop-filter: var(--fp-glass-bent, none);
   opacity: 0;
   /* At rest the browser does not calculate its glass. */
   visibility: hidden;
+  transition:
+    transform 0.4s cubic-bezier(0.3, 1.5, 0.5, 1),
+    opacity 0.25s,
+    visibility 0s 0.25s;
 }
 
 .fp-drag--press > .fp-drag__pill {
   opacity: 0;
-  transition-delay: 0s;
 }
 
-.fp-drag--press > .fp-drag__drop {
+.fp-drag--press .fp-drag__glass {
   opacity: 1;
-  scale: calc(var(--grow-x) + var(--stretch) * var(--give)) calc(var(--grow-y) - var(--stretch) / 2);
+  transform: scale(var(--grow-x), var(--grow-y));
+  transition-duration: 0.4s, 0.1s, 0s;
   transition-delay: 0s;
   visibility: visible;
 }
@@ -72,13 +89,16 @@
   --grow-y: 1.2;
 }
 
-.fp-drag--vertical.fp-drag--press > .fp-drag__drop {
-  scale: calc(var(--grow-x) - var(--stretch) / 4) calc(var(--grow-y) + var(--stretch));
+.fp-drag--vertical > .fp-drag__pill,
+.fp-drag--vertical > .fp-drag__drop {
+  --stretch-x: calc(1 - var(--stretch) / 4);
+  --stretch-y: calc(1 + var(--stretch));
 }
 
+/* Each move of the finger would start the transition again, and the drop would be late. */
+.fp-drag--move > .fp-drag__pill,
 .fp-drag--move > .fp-drag__drop {
-  transition-duration: 0.12s, 0.25s, 0.2s, 0s;
-  transition-timing-function: ease-out;
+  transition-duration: 0s;
 }
 
 .fp-picker {
@@ -97,7 +117,7 @@
 }
 
 /* It moves over words: with a soft edge the letters stay letters. */
-.fp-picker > .fp-drag__drop {
+.fp-picker .fp-drag__glass {
   --fp-glass-bend: 0.8;
 }
 
@@ -213,6 +233,7 @@
 @media (prefers-reduced-motion: reduce) {
   .fp-drag__pill,
   .fp-drag__drop,
+  .fp-drag__glass,
   .fp-slider__drop {
     transition: none;
   }

@@ -129,7 +129,7 @@ describe("App", () => {
     renderApp();
     await home();
     fireEvent.click(screen.getByRole("button", { name: "Vehicles" }));
-    expect(await home()).toBe("Vehicles");
+    expect(await screen.findByRole("heading", { level: 1, name: "Vehicles" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Vehicles" }).getAttribute("aria-current")).toBe("page");
   });
 
@@ -138,14 +138,14 @@ describe("App", () => {
     renderApp({ ...admin, role: "VEHICLE_OWNER" });
     await home();
     fireEvent.click(screen.getByRole("button", { name: "My vehicles" }));
-    expect(await home()).toBe("My vehicles");
+    expect(await screen.findByRole("heading", { level: 1, name: "My vehicles" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Add vehicle" })).toBeNull();
     cleanup();
 
     renderApp();
     await home();
     fireEvent.click(screen.getByRole("button", { name: "Vehicles" }));
-    fireEvent.click(screen.getByRole("button", { name: "Add vehicle" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add vehicle" }));
     expect(screen.getByRole("form", { name: "Add vehicle" })).toBeTruthy();
   });
 
@@ -155,7 +155,7 @@ describe("App", () => {
     await home();
     for (const name of ["Trips", "Saved routes", "Customers", "Users", "Subscription"]) {
       fireEvent.click(screen.getByRole("button", { name }));
-      expect(await home()).toBe(name);
+      expect(await screen.findByRole("heading", { level: 1, name })).toBeTruthy();
     }
   });
 

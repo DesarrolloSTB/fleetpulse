@@ -22,20 +22,21 @@ afterEach(() => {
 });
 
 it("tells Leaflet when a side panel changes the size of the map", () => {
-  let resize = () => {};
+  // The glass of the zoom buttons has its own observer.
+  const resizes: (() => void)[] = [];
   const disconnect = vi.fn();
   vi.stubGlobal("ResizeObserver", class {
-    constructor(callback: () => void) { resize = callback; }
+    constructor(callback: () => void) { resizes.push(callback); }
     observe = vi.fn();
     disconnect = disconnect;
   });
   const { unmount } = render(<BaseMap center={[0, 0]} zoom={12}><p>marker</p></BaseMap>);
 
-  resize();
+  resizes.forEach((resize) => resize());
   expect(screen.getByText("marker")).toBeTruthy();
   expect(map.invalidateSize).toHaveBeenCalledOnce();
   unmount();
-  expect(disconnect).toHaveBeenCalledOnce();
+  expect(disconnect).toHaveBeenCalledTimes(resizes.length);
 });
 
 it("gives the glass to the zoom buttons of Leaflet (FTW-240)", () => {

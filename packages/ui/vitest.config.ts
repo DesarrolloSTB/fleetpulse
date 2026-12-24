@@ -3,6 +3,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "jsdom",
+    setupFiles: "./vitest.setup.ts",
     // lcov is imported by SonarCloud (FTW-131); text keeps the terminal readable.
     coverage: {
       provider: "v8",

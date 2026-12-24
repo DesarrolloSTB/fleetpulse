@@ -14,7 +14,9 @@
 
 .glass {
   position: relative;
-  background: var(--color-bg-inverse);
+  background: color-mix(in srgb, var(--color-bg-inverse) 78%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
   border: 0;
   box-shadow: 0 6px 20px var(--glass-shadow);
 }
@@ -33,11 +35,10 @@
   background: color-mix(in srgb, var(--color-bg-inverse) var(--glass-tint), transparent);
 }
 
-@media not (prefers-reduced-transparency: reduce) {
-  :root:not(.lens) .glass {
-    background: color-mix(in srgb, var(--color-bg-inverse) 78%, transparent);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    backdrop-filter: blur(18px) saturate(140%);
+/* Not "@media not (...)" for the glass: Safari does not know this question and answers no to both (FTW-263) */
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--color-bg-inverse);
   }
 }
 
