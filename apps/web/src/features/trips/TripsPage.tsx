@@ -11,18 +11,21 @@ import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { placeLabel } from "../shared/format";
 import { EmptyState, ErrorState, LoadingRows } from "../shared/ListStates";
 import { useVehicleList } from "../vehicles/useVehicleList";
-import { currentRoute, errorMessage as transitionError, nextRoute } from "./tripCard";
+import { STATUS_LABELS } from "./TripItem";
+import { currentRoute, errorMessage as transitionError, farWarning, nextRoute } from "./tripCard";
 import { TripForm, type TripFormProps } from "./TripForm";
+import { TripList, type TripAction } from "./TripList";
 import { TripSharePanel } from "./TripSharePanel";
-import { STATUS_LABELS, TripTable, type TripAction } from "./TripTable";
 
 /** Title and question of the confirmation; ending a planned trip cancels it. */
-function confirmation(trip: Trip, action: TripAction) {
+function confirmation(trip: Trip, action: TripAction, position: [number, number] | null) {
   const plate = trip.vehiclePlate;
   const route = currentRoute(trip) ?? nextRoute(trip);
   const path = route && `${placeLabel(route.origin)} → ${placeLabel(route.destination)}`;
-  if (action === "start") return { title: "Start route", message: `Start the route ${path} for ${plate}?` };
-  if (action === "arrive") return { title: "Mark as arrived", message: `Mark the route ${path} for ${plate} as arrived?` };
+  const warning = route && farWarning(route, position);
+  const far = warning ? ` ${warning}.` : "";
+  if (action === "start") return { title: "Start route", message: `Start the route ${path} for ${plate}?${far}` };
+  if (action === "arrive") return { title: "Mark as arrived", message: `Mark the route ${path} for ${plate} as arrived?${far}` };
   if (action === "cancelRoute") return { title: "Cancel route", message: `Cancel the route ${path} for ${plate}?` };
   if (trip.status === "PLANNED") return { title: "Cancel trip", message: `Cancel the planned trip for ${plate}?` };
   return { title: "End trip", message: `End the trip for ${plate}?` };
@@ -71,8 +74,9 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
     );
   } else if (trips.data) {
     content = (
-      <TripTable
-        rows={trips.data}
+      <TripList
+        trips={trips.data}
+        vehicles={vehicles.rows}
         onAction={(trip, action) => {
           transition.reset();
           setConfirming({ trip, action });
@@ -87,7 +91,8 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
   const changed = trips.data?.some(
     (trip) => trip.id === confirming?.trip.id && currentRoute(trip)?.id !== currentRoute(confirming.trip)?.id,
   );
-  const dialog = confirming && !changed ? confirmation(confirming.trip, confirming.action) : null;
+  const position = vehicles.rows.find(({ id }) => id === confirming?.trip.vehicleId)?.position ?? null;
+  const dialog = confirming && !changed ? confirmation(confirming.trip, confirming.action, position) : null;
   return (
     <>
       <TopBar title="Trips">

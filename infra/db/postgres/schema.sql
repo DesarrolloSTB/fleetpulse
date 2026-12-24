@@ -146,7 +146,8 @@ CREATE TABLE IF NOT EXISTS trip_route (
     near_destination_since TIMESTAMPTZ,
     arrived_at TIMESTAMPTZ,
     arrived_position JSONB,
-    arrived_far BOOLEAN NOT NULL DEFAULT FALSE
+    arrived_far BOOLEAN NOT NULL DEFAULT FALSE,
+    reached_road BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_trip_route_one_active
@@ -293,7 +294,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_share_link_trip_customer ON share_link (tri
 CREATE INDEX IF NOT EXISTS idx_share_link_expires ON share_link (expires_at) WHERE revoked = FALSE;
 CREATE INDEX IF NOT EXISTS idx_alert_vehicle_open ON alert (vehicle_id, started_at DESC) WHERE closed_at IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uk_alert_open_watch_type ON alert (vehicle_id, type)
-    WHERE closed_at IS NULL AND type IN ('NO_SIGNAL', 'ENGINE_ON', 'OVER_SPEED');
+    WHERE closed_at IS NULL AND type <> 'SOS';
 CREATE INDEX IF NOT EXISTS idx_sos_vehicle_raised ON sos_event (vehicle_id, raised_at DESC);
 CREATE INDEX IF NOT EXISTS idx_engine_request_vehicle ON engine_request (vehicle_id, status);
 CREATE INDEX IF NOT EXISTS idx_vehicle_command_vehicle_created ON vehicle_command (vehicle_id, created_at DESC);

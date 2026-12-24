@@ -1,7 +1,6 @@
 package com.fleetpulse.coreapi.domain.alert;
 
 import com.fleetpulse.coreapi.domain.trip.GeoDistance;
-import com.fleetpulse.coreapi.domain.trip.LineString;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import java.time.Duration;
@@ -26,12 +25,15 @@ public final class AlertPolicy {
         changes.put(AlertType.NO_SIGNAL, noSignal(live, openAlerts.contains(AlertType.NO_SIGNAL), now));
         changes.put(AlertType.OVER_SPEED, overSpeed(live, vehicle.speedLimit(),
                 openAlerts.contains(AlertType.OVER_SPEED), now));
-        changes.put(AlertType.OFF_ROUTE, offRoute(vehicle.route(), live,
+        var road = vehicle.road();
+        Long metres = metresToRoad(road, live);
+        boolean reached = road != null && (road.reached() || (metres != null && metres <= OFF_ROUTE_METRES));
+        changes.put(AlertType.OFF_ROUTE, offRoute(road, metres, reached,
                 openAlerts.contains(AlertType.OFF_ROUTE), now));
         changes.put(AlertType.LOW_BATTERY, lowBattery(live, openAlerts.contains(AlertType.LOW_BATTERY), now));
         boolean nextArmed = watch && (armed || (live != null && Boolean.FALSE.equals(live.ignition())));
         changes.put(AlertType.ENGINE_ON, engine(watch, armed, live, openAlerts.contains(AlertType.ENGINE_ON), now));
-        return new Decision(changes, nextArmed);
+        return new Decision(changes, nextArmed, reached);
     }
 
     private static Change noSignal(@Nullable LiveState live, boolean open, Instant now) {
@@ -50,13 +52,21 @@ public final class AlertPolicy {
                 ? Change.open(Math.round(live.speed()) + " km/h", now) : Change.keep();
     }
 
-    /** Without a route there is no trip in progress, or its route is only a straight line. */
-    private static Change offRoute(@Nullable LineString route, @Nullable LiveState live, boolean open, Instant now) {
-        if (route == null) return open ? Change.close() : Change.keep();
-        if (live == null || live.status() != VehicleStatus.ONLINE) return Change.keep();
-        long metres = Math.round(GeoDistance.metresToLine(live.lat(), live.lon(), route));
+    private static @Nullable Long metresToRoad(@Nullable PlannedRoad road, @Nullable LiveState live) {
+        if (road == null || live == null || live.status() != VehicleStatus.ONLINE) return null;
+        return Math.round(GeoDistance.metresToLine(live.lat(), live.lon(), road.line()));
+    }
+
+    /**
+     * Without a road there is no trip in progress, or its route is only a straight line. A route can start far
+     * from its first place: the vehicle leaves the road only after it was on it (FTW-251).
+     */
+    private static Change offRoute(@Nullable PlannedRoad road, @Nullable Long metres, boolean reached, boolean open,
+                                   Instant now) {
+        if (road == null) return open ? Change.close() : Change.keep();
+        if (metres == null) return Change.keep();
         if (metres <= OFF_ROUTE_METRES) return open ? Change.close() : Change.keep();
-        return open ? Change.keep() : Change.open(metres + " m from the route", now);
+        return open || !reached ? Change.keep() : Change.open(metres + " m from the route", now);
     }
 
     private static Change lowBattery(@Nullable LiveState live, boolean open, Instant now) {
@@ -86,5 +96,6 @@ public final class AlertPolicy {
         static Change open(String value, Instant startedAt) { return new Change(Action.OPEN, value, startedAt); }
     }
 
-    public record Decision(Map<AlertType, Change> changes, boolean armed) { }
+    /** {@code reachedRoad}: the vehicle is or was on the road of its route in progress. */
+    public record Decision(Map<AlertType, Change> changes, boolean armed, boolean reachedRoad) { }
 }

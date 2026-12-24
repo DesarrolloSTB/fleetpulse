@@ -7,6 +7,7 @@ import com.fleetpulse.coreapi.domain.alert.AlertPolicy;
 import com.fleetpulse.coreapi.domain.alert.AlertPolicy.Change;
 import com.fleetpulse.coreapi.domain.alert.AlertType;
 import com.fleetpulse.coreapi.domain.alert.MonitoredVehicle;
+import com.fleetpulse.coreapi.domain.alert.PlannedRoad;
 import com.fleetpulse.coreapi.domain.trip.LineString;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.sql.ResultSet;
@@ -47,7 +48,7 @@ public class JdbcAlertAdapter implements AlertPort {
                 SELECT v.id, v.account_id, v.type, v.watch, v.watch_armed, v.speed_limit,
                        ARRAY(SELECT a.type FROM alert a
                              WHERE a.vehicle_id = v.id AND a.closed_at IS NULL) AS open_types,
-                       r.planned_geometry
+                       r.id AS route_id, r.planned_geometry, r.reached_road
                 FROM vehicle v
                 LEFT JOIN trip t ON t.vehicle_id = v.id AND t.status = 'ACTIVE'
                 LEFT JOIN trip_route r ON r.trip_id = t.id AND r.status = 'ACTIVE'
@@ -60,6 +61,10 @@ public class JdbcAlertAdapter implements AlertPort {
         if (decision.armed() != vehicle.armed()) {
             jdbc.sql("UPDATE vehicle SET watch_armed = :armed WHERE id = :id")
                     .param("armed", decision.armed()).param("id", vehicle.id()).update();
+        }
+        var road = vehicle.road();
+        if (road != null && decision.reachedRoad() && !road.reached()) {
+            jdbc.sql("UPDATE trip_route SET reached_road = TRUE WHERE id = ?").param(road.routeId()).update();
         }
         decision.changes().forEach((type, change) -> {
             Optional<Alert> changed = switch (change.action()) {
@@ -166,12 +171,14 @@ public class JdbcAlertAdapter implements AlertPort {
         return new MonitoredVehicle(rs.getObject("id", UUID.class), rs.getObject("account_id", UUID.class),
                 rs.getBoolean("watch"), rs.getBoolean("watch_armed"),
                 limit != null ? limit : VehicleType.valueOf(rs.getString("type")).defaultSpeedLimit(), open,
-                toRoad(rs.getString("planned_geometry")));
+                toRoad(rs));
     }
 
-    private static @Nullable LineString toRoad(@Nullable String geometry) {
+    private static @Nullable PlannedRoad toRoad(ResultSet rs) throws SQLException {
+        String geometry = rs.getString("planned_geometry");
         LineString line = geometry == null ? null : RouteJson.readGeometry(geometry);
-        return line != null && line.isRoad() ? line : null;
+        return line == null || !line.isRoad() ? null
+                : new PlannedRoad(rs.getObject("route_id", UUID.class), line, rs.getBoolean("reached_road"));
     }
 
     private static Alert toAlert(ResultSet rs) throws SQLException {

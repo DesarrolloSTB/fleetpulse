@@ -917,7 +917,7 @@ body {
   color: #92400e;
 }
 
-/* State of a trip and of its routes (FTW-247). The next route keeps the blue of a tag. */
+/* State of a trip (FTW-247). */
 .fp-tag--planned,
 .fp-tag--ended {
   background: var(--color-bg-subtle);
@@ -932,11 +932,6 @@ body {
 .fp-tag--arrived {
   background: var(--color-status-success-bg);
   color: var(--color-status-success-text);
-}
-
-.fp-tag--canceled {
-  background: var(--color-status-danger-bg);
-  color: var(--color-map-sos);
 }
 
 /* Trips, routes and customers (FTW-200). */
@@ -955,16 +950,6 @@ body {
 .fp-table .fp-tag {
   display: inline-block;
   white-space: nowrap;
-}
-
-.fp-nowrap,
-.fp-trip-times small {
-  white-space: nowrap;
-}
-
-.fp-trip-times {
-  display: grid;
-  gap: 2px;
 }
 
 .fp-filters {
@@ -2021,25 +2006,7 @@ body {
   }
 }
 
-/* Trips with several routes (FTW-242). */
-.fp-trip-routes {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding-left: 1.4em;
-  text-align: left;
-}
-
-.fp-trip-routes [aria-current] div {
-  color: var(--color-text-primary);
-  font-weight: 600;
-}
-
-.fp-trip-routes :is(small, .fp-tag) {
-  margin: 2px 8px 0 0;
-}
-
-/* A popover is drawn over the table and the bar of the phone, next to its button. */
+/* A popover is drawn over the cards and the bar of the phone, next to its button. */
 .fp-menu {
   position-area: bottom span-left;
   position-try-fallbacks: flip-block;

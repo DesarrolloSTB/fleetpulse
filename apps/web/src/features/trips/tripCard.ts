@@ -29,6 +29,10 @@ export function distanceMeters(from: [number, number], to: { lat: number; lon: n
   return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(a));
 }
 
+/** The same 200 m of core-api. */
+export const isAt = (position: [number, number], place: { lat: number; lon: number }) =>
+  distanceMeters(position, place) < FAR_METERS;
+
 /** The ACTIVE trip of the vehicle, or else its earliest PLANNED trip. */
 export function tripFor(trips: Trip[], vehicleId: string): Trip | undefined {
   const mine = trips.filter((trip) => trip.vehicleId === vehicleId);
@@ -36,11 +40,11 @@ export function tripFor(trips: Trip[], vehicleId: string): Trip | undefined {
   return mine.find((trip) => trip.status === "ACTIVE") ?? mine.filter((trip) => trip.status === "PLANNED").sort(byCreation)[0];
 }
 
-/** Warning shown in the arrival confirmation when the vehicle is more than 200 m away. */
+/** Warning of a confirmation: more than 200 m from the start of the next route, or from the end of the current one. */
 export function farWarning(route: TripRoute, position: [number, number] | null): string | null {
-  if (route.status !== "ACTIVE" || position === null) return null;
-  const meters = distanceMeters(position, route.destination);
-  return meters > FAR_METERS ? `You are about ${(meters / 1000).toFixed(1)} km from the destination` : null;
+  const [place, name] = route.status === "PLANNED" ? [route.origin, "start"] : [route.destination, "destination"];
+  if (position === null || isAt(position, place)) return null;
+  return `The vehicle is about ${(distanceMeters(position, place) / 1000).toFixed(1)} km from the ${name}`;
 }
 
 export const currentRoute = (trip: Trip) => trip.routes.find((route) => route.status === "ACTIVE");

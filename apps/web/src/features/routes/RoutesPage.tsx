@@ -7,8 +7,8 @@ import { ApiError } from "../../services/apiClient";
 import { deleteRoute, fetchRoutes } from "../../services/routeService";
 import { TopBar } from "../../shell/TopBar";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
-import { placeLabel } from "../shared/format";
 import { EmptyState, ErrorState, LoadingRows } from "../shared/ListStates";
+import { StopLine } from "../trips/StopLine";
 import { CALCULATION_LABELS } from "./calculationLabels";
 import { RouteForm } from "./RouteForm";
 
@@ -45,11 +45,11 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
     );
   } else {
     content = (
-      <table className="fp-table">
+      <table className="fp-table fp-table--compact">
         <caption className="fp-sr-only">Saved routes</caption>
         <thead>
           <tr>
-            {["Name", "Type", "Origin", "Destination"].map((column) => (
+            {["Name", "Route", "Type"].map((column) => (
               <th key={column} scope="col">
                 {column}
               </th>
@@ -63,11 +63,17 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
           {routes.data?.map((route) => (
             <tr key={route.id}>
               <td data-label="Name">{route.name}</td>
+              <td data-label="Route">
+                <StopLine
+                  stops={[
+                    { id: "from", place: route.origin, state: "active" },
+                    { id: "to", place: route.destination, state: "active" },
+                  ]}
+                />
+              </td>
               <td data-label="Type">
                 <span className="fp-tag">{CALCULATION_LABELS[route.calculationType]}</span>
               </td>
-              <td data-label="Origin">{placeLabel(route.origin)}</td>
-              <td data-label="Destination">{placeLabel(route.destination)}</td>
               <td>
                 <Button type="button" variant="secondary" onClick={() => setDeleting(route)}>
                   Delete

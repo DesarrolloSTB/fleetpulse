@@ -1,0 +1,103 @@
+/* Trips as a line of stops (FTW-249). On a phone the line goes down and opens with a button. */
+.fp-trips {
+  container-type: inline-size;
+  display: grid;
+  gap: 10px;
+}
+
+.fp-trip {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 16px;
+  background: var(--color-surface-card);
+  font-size: 0.875rem;
+}
+
+.fp-trip small,
+.fp-stop small {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.fp-trip__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.fp-trip__head h2 {
+  margin: 0;
+  font: 700 1.0625rem/1.5rem var(--font-display);
+}
+
+.fp-trip__head small {
+  margin-left: auto;
+}
+
+.fp-trip__now {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.fp-trip__now p {
+  display: grid;
+  flex: 1;
+  margin: 0;
+}
+
+.fp-trip__now strong {
+  font-size: 1rem;
+}
+
+.fp-trip__count {
+  white-space: nowrap;
+}
+
+.fp-trip__bar {
+  display: flex;
+  gap: 5px;
+}
+
+.fp-trip__toggle {
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-brand);
+  font: 600 0.8125rem/1.25rem var(--font-body);
+  cursor: pointer;
+}
+
+.fp-trip__line > .fp-stops {
+  margin-top: 8px;
+}
+
+.fp-trip__line:not([data-open="true"]) > .fp-stops {
+  display: none;
+}
+
+/* On a computer the line is always open, with the names under it. */
+@container (min-width: 760px) {
+  .fp-trip {
+    grid-template-columns: 170px 1fr auto;
+    align-items: center;
+    gap: 14px 24px;
+  }
+
+  .fp-trip__head small {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .fp-trip__line {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .fp-trip:not(.fp-trip--long) :is(.fp-trip__now > .fp-stop__vehicle, .fp-trip__bar, .fp-trip__toggle) {
+    display: none;
+  }
+}

@@ -27,5 +27,7 @@ describe("trip routes", () => {
     expect(farWarning(current, null)).toBeNull();
     expect(farWarning(current, [route.destination.lat, route.destination.lon])).toBeNull();
     expect(farWarning(current, [route.origin.lat, route.origin.lon])).toContain("from the destination");
+    expect(farWarning(route, [route.origin.lat, route.origin.lon])).toBeNull();
+    expect(farWarning(route, [route.origin.lat - 0.1, route.origin.lon])).toBe("The vehicle is about 11.1 km from the start");
   });
 });

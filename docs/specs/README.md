@@ -74,6 +74,8 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-246.md`](FTW-246.md) | Simulator of the GT06 hardware tracker |
 | [`FTW-247.md`](FTW-247.md) | Trip states with colors, compact cards and old speeds |
 | [`FTW-248.md`](FTW-248.md) | Vehicle list and side menu that can be closed |
+| [`FTW-249.md`](FTW-249.md) | Each trip as a line of stops, also between two routes |
+| [`FTW-251.md`](FTW-251.md) | Off-route alert only after the vehicle was on the road |
 
 ## How to use it
 

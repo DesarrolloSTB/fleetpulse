@@ -105,7 +105,7 @@ class JdbcOutboxPublisherPostgresTests {
         var alerts = alertPort();
         alerts.apply(monitored(), openDecision());
         var close = new AlertPolicy.Decision(Map.of(AlertType.OVER_SPEED,
-                new AlertPolicy.Change(AlertPolicy.Action.CLOSE, null, null)), false);
+                new AlertPolicy.Change(AlertPolicy.Action.CLOSE, null, null)), false, false);
         alerts.apply(monitored(), close);
         alerts.apply(monitored(), close);
 
@@ -285,7 +285,7 @@ class JdbcOutboxPublisherPostgresTests {
 
     private static AlertPolicy.Decision openDecision() {
         return new AlertPolicy.Decision(Map.of(AlertType.OVER_SPEED,
-                new AlertPolicy.Change(AlertPolicy.Action.OPEN, "75 km/h", Instant.now())), false);
+                new AlertPolicy.Change(AlertPolicy.Action.OPEN, "75 km/h", Instant.now())), false, false);
     }
 
     private void insertEvent() {
