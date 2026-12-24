@@ -9,9 +9,9 @@ import org.springframework.stereotype.Component;
 
 /** Periodically deletes unpaid PENDING_PAYMENT accounts older than 7 days (FTW-184). */
 @Component
-class PendingAccountCleanupJob {
+public class PendingAccountCleanupJob {
     private static final Logger log = LoggerFactory.getLogger(PendingAccountCleanupJob.class);
-    private static final Duration RETENTION = Duration.ofDays(7);
+    public static final Duration RETENTION = Duration.ofDays(7);
 
     private final PurgePendingAccountsUseCase purgePendingAccounts;
 

@@ -60,7 +60,7 @@ class ContractRoleTests {
             var mapping = entry.getKey();
             var verb = mapping.getMethodsCondition().getMethods().iterator().next().asHttpMethod();
             var path = mapping.getPatternValues().iterator().next().replaceAll("\\{[^}]+}", "1");
-            return Stream.of("ACCOUNT_ADMIN", "VEHICLE_OWNER", "DRIVER", "ROLELESS", "ANONYMOUS")
+            return Stream.of("ACCOUNT_ADMIN", "VEHICLE_OWNER", "DRIVER", "SCHEDULER", "ROLELESS", "ANONYMOUS")
                     .map(role -> Arguments.of(verb, path, method, bean, role, allowed));
         });
     }

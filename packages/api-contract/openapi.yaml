@@ -37,6 +37,8 @@ tags:
     description: Shipment recipients
   - name: Assistant
     description: AI assistant and semantic search (Business plan)
+  - name: Internal
+    description: Jobs called by the scheduler service account, never by users
   - name: system
     description: Operational endpoints
 
@@ -153,6 +155,10 @@ paths:
     $ref: paths/assistant.yaml#/ask
   /assistant/search:
     $ref: paths/assistant.yaml#/search
+
+  # Internal scheduled jobs
+  /internal/jobs/pending-account-cleanup:
+    $ref: paths/internal.yaml#/pendingAccountCleanup
 
 components:
   securitySchemes:
