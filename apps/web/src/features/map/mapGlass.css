@@ -74,8 +74,9 @@
   max-width: calc(100% - 160px);
 }
 
-/* The Android WebView repaints the whole map on every frame when a floating surface bends it (FTW-223). */
-:root[data-tauri-android="true"] .fp-map .fp-glass {
+/* The Android WebView repaints the whole map on every frame when a floating surface bends it (FTW-223).
+   The drop is small and only there under the finger, so it stays clear (FTW-263). */
+:root[data-tauri-android="true"] .fp-map .fp-glass:not(.fp-drag__drop) {
   --fp-glass-tint: 92%;
   backdrop-filter: none;
 }

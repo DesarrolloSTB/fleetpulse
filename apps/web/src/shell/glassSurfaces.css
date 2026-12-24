@@ -32,11 +32,9 @@
 }
 
 /* A big panel is almost solid: its lens is not seen and it was the slowest part of each frame. The reflection stays. */
-@media not (prefers-reduced-transparency: reduce) {
-  .fp-panel.fp-glass,
-  .fp-vehicle-panel.fp-glass {
-    backdrop-filter: blur(var(--fp-glass-blur)) saturate(150%);
-  }
+.fp-panel.fp-glass,
+.fp-vehicle-panel.fp-glass {
+  backdrop-filter: blur(var(--fp-glass-blur)) saturate(150%);
 }
 
 /* Sign-up: the glass needs something behind it, so the page has the lanes of the logo (FTW-239). */

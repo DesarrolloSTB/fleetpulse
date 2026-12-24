@@ -1,7 +1,7 @@
 import { drawLens, MAX_EDGE } from "./drawLens";
 
 // Liquid glass of the landing (FTW-237) for React: <div className="fp-glass" ref={liquidGlass}>.
-// Only Chromium (Chrome, Edge, Windows app, Android app) bends the background; glass.css has the rest.
+// Only Chromium (Chrome, Edge, Windows app, Android app) bends the background; the others only get the reflection.
 const brands = (navigator as { userAgentData?: { brands: { brand: string }[] } }).userAgentData?.brands;
 const canBend = brands?.some(({ brand }) => brand === "Chromium") ?? false;
 const SVG = "http://www.w3.org/2000/svg";
@@ -42,12 +42,13 @@ function lensFilter(id: string, width: number, height: number, map: string, effe
 
 /** React ref: draws the lens with the size of the element, again when it changes, and cleans up. */
 export function liquidGlass(element: HTMLElement | null) {
-  if (!element || !canBend) return;
+  if (!element) return;
   const id = `fp-lens-${++count}`;
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("class", "fp-glass__filter");
   document.body.append(svg);
   let timer = 0;
+  let drawn = false;
 
   function draw(target: HTMLElement) {
     const [width, height] = [target.offsetWidth, target.offsetHeight];
@@ -59,15 +60,17 @@ export function liquidGlass(element: HTMLElement | null) {
     const { map, light } = lensOf(width, height, radius, edge);
     const bend = Number(style.getPropertyValue("--fp-glass-bend")) || 1.8;
     const effect = style.getPropertyValue("--fp-glass-rainbow") ? rainbow : move;
+    target.style.setProperty("--fp-lens-light", `url(${light})`);
+    drawn = true;
+    if (!canBend) return;
     svg.innerHTML = lensFilter(id, width, height, map, effect(bend * edge));
     target.style.setProperty("--fp-lens", `url(#${id})`);
-    target.style.setProperty("--fp-lens-light", `url(${light})`);
   }
 
   const observer = new ResizeObserver(() => {
     clearTimeout(timer);
     // The first lens at once; while a window changes its size, only the last one.
-    if (svg.hasChildNodes()) timer = window.setTimeout(draw, RESIZE_WAIT_MILLIS, element);
+    if (drawn) timer = window.setTimeout(draw, RESIZE_WAIT_MILLIS, element);
     else draw(element);
   });
   observer.observe(element);
