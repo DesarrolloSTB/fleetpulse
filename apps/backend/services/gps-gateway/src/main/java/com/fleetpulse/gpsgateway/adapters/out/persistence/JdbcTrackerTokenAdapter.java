@@ -35,6 +35,7 @@ public class JdbcTrackerTokenAdapter implements TrackerTokenPort {
                 JOIN account a ON a.id = v.account_id
                 WHERE d.imei = :deviceId
                   AND d.type = 'PHONE'
+                  AND v.state = 'ACTIVE'
                   AND l.token_digest IS NOT NULL
                 """).param("deviceId", deviceId).query((rs, row) -> new Candidate(
                         new DeviceIdentity(

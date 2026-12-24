@@ -78,9 +78,13 @@ public class JdbcTripAdapter implements TripPort {
     @Transactional
     public Trip plan(UUID account, UUID vehicle, List<TripRoute> routes) {
         UUID id = UUID.randomUUID();
+        // Archiving holds this account row: wait for it, so an archived vehicle never gets a new trip.
+        jdbc.sql("SELECT id FROM account WHERE id = :account FOR SHARE")
+                .param("account", account).query(UUID.class).optional();
         int planned = jdbc.sql("""
                 INSERT INTO trip (id, vehicle_id, status)
-                SELECT :id, id, 'PLANNED' FROM vehicle WHERE id = :vehicle AND account_id = :account
+                SELECT :id, id, 'PLANNED' FROM vehicle
+                WHERE id = :vehicle AND account_id = :account AND state = 'ACTIVE'
                 """).param("id", id).param("vehicle", vehicle).param("account", account).update();
         if (planned == 0) throw new TripRejected(VEHICLE_NOT_FOUND);
         rows.saveRoutes(id, List.of(), routes);

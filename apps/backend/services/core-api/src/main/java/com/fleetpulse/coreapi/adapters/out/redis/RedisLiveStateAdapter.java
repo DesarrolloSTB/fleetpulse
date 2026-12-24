@@ -22,6 +22,11 @@ public class RedisLiveStateAdapter implements LiveStatePort {
     }
 
     @Override
+    public void deleteLiveState(UUID vehicleId) {
+        redis.delete("vehicle:" + vehicleId + ":state");
+    }
+
+    @Override
     public Optional<LiveState> findLiveState(UUID vehicleId, Instant now) {
         Map<String, String> hash = redis.<String, String>opsForHash()
                 .entries("vehicle:" + vehicleId + ":state");

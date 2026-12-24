@@ -58,6 +58,12 @@ CREATE TABLE IF NOT EXISTS vehicle (
     watch BOOLEAN NOT NULL DEFAULT FALSE,
     watch_armed BOOLEAN NOT NULL DEFAULT FALSE,
     speed_limit SMALLINT CHECK (speed_limit BETWEEN 1 AND 200),
+    state VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (state IN ('ACTIVE', 'ARCHIVED')),
+    archived_at TIMESTAMPTZ,
+    CONSTRAINT vehicle_archived_at_check CHECK (
+        (state = 'ACTIVE' AND archived_at IS NULL) OR
+        (state = 'ARCHIVED' AND archived_at IS NOT NULL)
+    ),
     UNIQUE (account_id, plate)
 );
 

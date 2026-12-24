@@ -110,6 +110,12 @@ class JdbcTrackerTokenAdapterTests {
         assertThat(adapter.findDevice(DEVICE_ID, TOKEN)).isEmpty();
     }
 
+    @Test
+    void rejectsArchivedVehicleToken() {
+        jdbc.sql("UPDATE vehicle SET state = 'ARCHIVED', archived_at = NOW() WHERE id = ?").param(vehicle).update();
+        assertThat(adapter.findDevice(DEVICE_ID, TOKEN)).isEmpty();
+    }
+
     private static byte[] sha256(String token) throws Exception {
         return MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.US_ASCII));
     }

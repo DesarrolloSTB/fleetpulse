@@ -8,6 +8,7 @@ public record AuditEvent(UUID eventId, UUID accountId, String actorId, Action ac
     public enum Action {
         USER_CREATED("USER"), USER_UPDATED("USER"), USER_DELETED("USER"), PASSWORD_RESET("USER"),
         VEHICLE_CREATED("VEHICLE"), VEHICLE_UPDATED("VEHICLE"),
+        VEHICLE_ARCHIVED("VEHICLE"), VEHICLE_RESTORED("VEHICLE"),
         SHARE_LINK_CREATED("SHARE_LINK"), SHARE_LINK_REVOKED("SHARE_LINK");
 
         private final String targetType;

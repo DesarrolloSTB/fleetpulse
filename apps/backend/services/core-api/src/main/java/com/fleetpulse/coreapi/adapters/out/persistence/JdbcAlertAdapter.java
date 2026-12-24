@@ -68,6 +68,7 @@ public class JdbcAlertAdapter implements AlertPort {
                 FROM vehicle v
                 LEFT JOIN trip t ON t.vehicle_id = v.id AND t.status = 'ACTIVE'
                 LEFT JOIN trip_route r ON r.trip_id = t.id AND r.status = 'ACTIVE'
+                WHERE v.state = 'ACTIVE'
                 """).query((rs, row) -> toMonitored(rs)).list();
     }
 

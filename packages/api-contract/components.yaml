@@ -187,6 +187,9 @@ schemas:
   VehicleType:
     type: string
     enum: [CAR, PICKUP, TRUCK, BUS, MOTORCYCLE]
+  VehicleState:
+    type: string
+    enum: [ACTIVE, ARCHIVED]
   GpsDevice:
     type: object
     required: [type]
@@ -209,6 +212,8 @@ schemas:
       - type: object
         properties:
           id: { type: string, format: uuid }
+          state: { $ref: '#/schemas/VehicleState', readOnly: true }
+          archivedAt: { type: string, format: date-time, nullable: true, readOnly: true }
           driverName: { type: string, nullable: true, readOnly: true }
           driverPhone: { type: string, nullable: true, readOnly: true }
           live: { $ref: '#/schemas/LiveState' }

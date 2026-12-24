@@ -62,7 +62,7 @@ class SubscriptionApiTests {
                     email VARCHAR, role VARCHAR, is_main_admin BOOLEAN
                 )
                 """).update();
-        jdbc.sql("CREATE TABLE vehicle (id UUID, account_id UUID)").update();
+        jdbc.sql("CREATE TABLE vehicle (id UUID, account_id UUID, state VARCHAR DEFAULT 'ACTIVE')").update();
         jdbc.sql("CREATE TABLE gps_device (vehicle_id UUID, type VARCHAR)").update();
     }
 
