@@ -38,7 +38,8 @@ export interface TripFormProps {
 // View: window to plan, change, repeat or return a trip (FTW-242).
 export function TripForm({ accessToken, vehicles, customers, routes, start, onClose }: TripFormProps) {
   const queryClient = useQueryClient();
-  const [rows, setRows] = useState(() => start.routes.map(toRow));
+  const [initialRows] = useState(() => start.routes.map(toRow));
+  const [rows, setRows] = useState(initialRows);
   const save = useMutation({
     mutationFn: (vehicleId: string) => {
       const inputs = rows.map(({ routeId, customerId, reverse }) => ({ routeId, customerId, reverse }));
@@ -65,6 +66,7 @@ export function TripForm({ accessToken, vehicles, customers, routes, start, onCl
       title={start.title}
       onClose={onClose}
       onSubmit={submit}
+      changed={rows !== initialRows}
       actions={
         <>
           <Button type="button" variant="secondary" onClick={onClose}>
