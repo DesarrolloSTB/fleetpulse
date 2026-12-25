@@ -30,10 +30,10 @@ object TrackingNotification {
     fun showEnded(context: Context, plate: String) =
         notice(context, "Tracking of $plate ended", "This phone is not linked to the vehicle any more.")
 
-    /** Android can tell about its start after the driver already opened the app. */
+    /** The phone restarted, or Android ended the app. The driver may have opened it again already. */
     fun showInterrupted(context: Context, plate: String) {
-        if (manager(context).activeNotifications.any { it.id == ID }) return
-        notice(context, "Tracking of $plate stopped", "The phone restarted. Open the app to continue.")
+        if (LocationTrackingService.running) return
+        notice(context, "Tracking of $plate stopped", "The phone restarted or closed the app. Open the app to continue.")
     }
 
     private fun notice(context: Context, title: String, text: String) {
