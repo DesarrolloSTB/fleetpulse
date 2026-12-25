@@ -89,7 +89,8 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
       email: String(form.get("email")).trim(),
       role,
       phone: phone || null,
-      canShareLinks: user?.canShareLinks ?? false,
+      // An admin can always share, so the form does not show the option (FTW-288).
+      canShareLinks: role === "ACCOUNT_ADMIN" || form.has("canShareLinks"),
       vehicleIds: role === "ACCOUNT_ADMIN" ? [] : form.getAll("vehicleIds").map(String).filter(Boolean),
     });
   }
@@ -149,6 +150,12 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
               </option>
             ))}
           </select>
+        </label>
+      )}
+      {role !== "ACCOUNT_ADMIN" && (
+        <label className="fp-panel__check">
+          <input type="checkbox" name="canShareLinks" defaultChecked={user?.canShareLinks ?? true} />
+          Can share links
         </label>
       )}
       {user && (
