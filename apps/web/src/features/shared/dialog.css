@@ -9,6 +9,11 @@
   background: none;
 }
 
+/* Only the map to choose a route needs a big window. */
+.fp-dialog:has(.fp-map) {
+  width: min(640px, calc(100vw - 32px));
+}
+
 .fp-dialog::backdrop {
   background: rgba(15, 23, 42, 0.45);
 }
@@ -36,7 +41,8 @@
 
 /* On a phone it is a sheet at the bottom, near the thumb. */
 @media (max-width: 600px) {
-  .fp-dialog {
+  .fp-dialog,
+  .fp-dialog:has(.fp-map) {
     width: auto;
     margin: auto 8px calc(8px + env(safe-area-inset-bottom));
   }
