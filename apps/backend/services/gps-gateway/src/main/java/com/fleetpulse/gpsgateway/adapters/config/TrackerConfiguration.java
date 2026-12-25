@@ -1,6 +1,7 @@
 package com.fleetpulse.gpsgateway.adapters.config;
 
 import com.fleetpulse.gpsgateway.application.port.out.FindDeviceByImeiPort;
+import com.fleetpulse.gpsgateway.application.port.out.GpsTracePort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishPositionPort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishStatusPort;
 import com.fleetpulse.gpsgateway.application.port.out.RecordStopPort;
@@ -21,18 +22,19 @@ class TrackerConfiguration {
             FindDeviceByImeiPort devices,
             PublishPositionPort positions,
             PublishStatusPort statuses,
-            SavePositionPort history) {
-        return new IngestTrackerDataUseCase(devices, positions, statuses, history, Clock.systemUTC());
+            SavePositionPort history,
+            GpsTracePort traces) {
+        return new IngestTrackerDataUseCase(devices, positions, statuses, history, traces, Clock.systemUTC());
     }
 
     @Bean
     IngestPhonePositionsUseCase ingestPhonePositionsUseCase(
-            TrackerTokenPort tokens, IngestTrackerDataUseCase tracker) {
-        return new IngestPhonePositionsUseCase(tokens, tracker, Clock.systemUTC());
+            TrackerTokenPort tokens, IngestTrackerDataUseCase tracker, GpsTracePort traces) {
+        return new IngestPhonePositionsUseCase(tokens, tracker, traces, Clock.systemUTC());
     }
 
     @Bean
-    RecordPhoneStopUseCase recordPhoneStopUseCase(TrackerTokenPort tokens, RecordStopPort stops) {
-        return new RecordPhoneStopUseCase(tokens, stops);
+    RecordPhoneStopUseCase recordPhoneStopUseCase(TrackerTokenPort tokens, RecordStopPort stops, GpsTracePort traces) {
+        return new RecordPhoneStopUseCase(tokens, stops, traces);
     }
 }

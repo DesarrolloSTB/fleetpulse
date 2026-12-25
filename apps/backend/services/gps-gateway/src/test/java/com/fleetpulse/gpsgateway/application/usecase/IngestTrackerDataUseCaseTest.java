@@ -30,6 +30,7 @@ class IngestTrackerDataUseCaseTest {
     private final IngestTrackerDataUseCase useCase = new IngestTrackerDataUseCase(
             imei -> "111".equals(imei) ? Optional.of(DEVICE) : Optional.empty(),
             positions::put, statuses::put, (device, position, expiresAt) -> history.put(position, expiresAt),
+            new InMemoryGpsTraces(),
             Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test

@@ -21,12 +21,12 @@ public class JdbcPhoneLinkAdapter implements PhoneLinkPort {
     @Override
     @Transactional
     public Optional<String> link(String subject, UUID vehicleId, byte[] tokenDigest) {
-        // Lock the vehicle before replacing its device so reassignment and relinking serialize.
+        // The GPS of the vehicle stays (FTW-289). Lock the vehicle before replacing its phone so reassignment and relinking serialize.
         var userId = lockVisibleUser(subject, vehicleId);
         if (userId.isEmpty()) {
             return Optional.empty();
         }
-        jdbc.sql("DELETE FROM gps_device WHERE vehicle_id = ?").param(vehicleId).update();
+        jdbc.sql("DELETE FROM gps_device WHERE vehicle_id = ? AND type = 'PHONE'").param(vehicleId).update();
         for (int attempt = 0; attempt < 5; attempt++) {
             String imei = String.format(Locale.ROOT, "%015d", RANDOM.nextLong(1_000_000_000_000_000L));
             UUID deviceId = UUID.randomUUID();

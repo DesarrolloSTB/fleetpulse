@@ -23,7 +23,7 @@ public class JdbcVehicleCatalogAdapter implements VehicleCatalogPort {
                    d.imei, d.type, d.installation_status
             FROM user_profile p
             JOIN vehicle v ON v.account_id = p.account_id
-            JOIN gps_device d ON d.vehicle_id = v.id
+            """ + MainDevice.JOIN + """
             LEFT JOIN user_profile driver ON driver.id = v.driver_id
             WHERE p.keycloak_id = :subject
               AND (p.role = 'ACCOUNT_ADMIN'

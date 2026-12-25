@@ -67,14 +67,18 @@ CREATE TABLE IF NOT EXISTS vehicle (
     UNIQUE (account_id, plate)
 );
 
--- 4. GPS Devices (1-to-1 with vehicle; IMEI is unique here when present)
+-- 4. GPS Devices (one GPS and one backup phone for each vehicle; IMEI is unique here when present)
 CREATE TABLE IF NOT EXISTS gps_device (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    vehicle_id UUID NOT NULL UNIQUE REFERENCES vehicle (id) ON DELETE CASCADE,
+    vehicle_id UUID NOT NULL REFERENCES vehicle (id) ON DELETE CASCADE,
     imei VARCHAR(20) UNIQUE,
     type VARCHAR(20) NOT NULL CHECK (type IN ('GT06', 'PHONE', 'OSMAND')),
     installation_status VARCHAR(20) NOT NULL CHECK (installation_status IN ('PENDING', 'INSTALLED'))
 );
+
+-- FTW-289: the GPS of the truck and the phone of the driver on the same vehicle.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_gps_device_gps ON gps_device (vehicle_id) WHERE type <> 'PHONE';
+CREATE UNIQUE INDEX IF NOT EXISTS idx_gps_device_phone ON gps_device (vehicle_id) WHERE type = 'PHONE';
 
 -- FTW-194: keep the phone device visible after its credential is revoked.
 CREATE TABLE IF NOT EXISTS phone_tracker_link (
