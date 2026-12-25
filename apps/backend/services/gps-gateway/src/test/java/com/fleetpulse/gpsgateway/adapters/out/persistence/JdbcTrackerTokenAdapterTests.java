@@ -77,6 +77,17 @@ class JdbcTrackerTokenAdapterTests {
     }
 
     @Test
+    void thePhoneOfAVehicleWithGpsIsABackup() {
+        jdbc.sql("""
+                INSERT INTO gps_device (vehicle_id, imei, type, installation_status)
+                VALUES (?, '350000000000001', 'GT06', 'INSTALLED')
+                """).param(vehicle).update();
+
+        assertThat(adapter.findDevice(DEVICE_ID, TOKEN))
+                .contains(new DeviceIdentity(vehicle, account, Plan.FLEET, "PHONE", true));
+    }
+
+    @Test
     void wrongTokenIsEmpty() {
         assertThat(adapter.findDevice(DEVICE_ID, "wrong-token")).isEmpty();
     }
