@@ -80,6 +80,7 @@ export function RouteForm({ accessToken, onClose }: RouteFormProps) {
       title="New route"
       onClose={onClose}
       onSubmit={submit}
+      changed={origin !== null}
       actions={
         <>
           <Button type="button" variant="secondary" onClick={onClose}>
