@@ -19,6 +19,10 @@ class LocationTrackingService : Service() {
     private val queue by lazy { TrackingQueue(this) }
     private val state by lazy { TrackingState(this) }
     private var updates: TrackingUpdates? = null
+        set(value) {
+            field = value
+            running = value != null
+        }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -79,6 +83,7 @@ class LocationTrackingService : Service() {
         }
         val current = TrackingUpdates(applicationContext, session.id, queue)
         updates = current
+        TrackingCheckWorker.schedule(this)
         try {
             current.start(::stopTracking)
         } catch (_: SecurityException) {
@@ -115,6 +120,10 @@ class LocationTrackingService : Service() {
         const val ACTION_STOP = "com.fleetpulse.phonegps.action.STOP"
         const val EXTRA_REPLY = "reply"
         const val EXTRA_PLATE = "plate"
+
+        @Volatile
+        var running = false
+            private set
 
         /** The server refused the link: the phone stops using the location, and the driver knows it. */
         fun endRevoked(context: Context) {

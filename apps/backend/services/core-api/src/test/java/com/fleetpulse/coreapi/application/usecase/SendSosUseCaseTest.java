@@ -16,6 +16,7 @@ import com.fleetpulse.coreapi.application.port.out.EmergencyContactPort;
 import com.fleetpulse.coreapi.application.port.out.EmergencyEmailPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
+import com.fleetpulse.coreapi.application.port.out.SosNoticePort;
 import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort;
 import com.fleetpulse.coreapi.domain.account.Plan;
 import com.fleetpulse.coreapi.domain.sos.EmergencyContact;
@@ -44,13 +45,14 @@ class SendSosUseCaseTest {
     private static final UUID ADMIN = UUID.randomUUID();
 
     private final SosRepositoryPort sosRepo = mock();
+    private final SosNoticePort sosNotices = mock();
     private final LiveStatePort liveState = mock();
     private final AlertPublisherPort alertPublisher = mock();
     private final EmergencyContactPort emergencyContacts = mock();
     private final ShareLinkPort shareLinks = mock();
     private final EmergencyEmailPort emergencyEmail = mock();
     private final SendSosUseCase useCase = new SendSosUseCase(
-            sosRepo, liveState, alertPublisher, emergencyContacts, shareLinks, emergencyEmail,
+            sosRepo, sosNotices, liveState, alertPublisher, emergencyContacts, shareLinks, emergencyEmail,
             Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
@@ -237,7 +239,7 @@ class SendSosUseCaseTest {
 
         useCase.send("personal-admin", VEHICLE, new SendSosCommand(null, -0.22, -78.51, NOW));
         verify(shareLinks, never()).save(any(), anyString(), any(), any());
-        verify(sosRepo, never()).markContactNotified(any(), any());
+        verify(sosNotices, never()).markContactNotified(any(), any());
     }
 
     @Test
@@ -246,13 +248,13 @@ class SendSosUseCaseTest {
                 NOW, NOW, NOW, null, -0.2, -78.5, NOW, null, null);
         SosAlert succeeding = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
                 NOW, NOW, NOW, null, -0.21, -78.51, NOW, null, null);
-        when(sosRepo.findUndeliveredOpenAppSos(50)).thenReturn(java.util.List.of(failing, succeeding));
+        when(sosNotices.findUndeliveredOpenAppSos(50)).thenReturn(java.util.List.of(failing, succeeding));
         doThrow(new IllegalStateException("Redis down")).when(alertPublisher).publishSos(failing);
 
         int delivered = useCase.publishPendingAlerts(50);
 
         assertThat(delivered).isEqualTo(1);
-        verify(sosRepo, never()).markPublished(eq(failing.id()), any());
-        verify(sosRepo).markPublished(succeeding.id(), NOW);
+        verify(sosNotices, never()).markPublished(eq(failing.id()), any());
+        verify(sosNotices).markPublished(succeeding.id(), NOW);
     }
 }

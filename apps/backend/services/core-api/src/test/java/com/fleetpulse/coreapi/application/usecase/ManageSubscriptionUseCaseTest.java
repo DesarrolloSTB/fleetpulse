@@ -331,6 +331,42 @@ class ManageSubscriptionUseCaseTest {
     }
 
     @Test
+    void downgradeIsRejectedInsideTheLockWhenATotalVehicleWasRegisteredInBetween() {
+        Subscription active = subscription(Plan.FLEET, AccountStatus.ACTIVE, 4, 0);
+        when(subscriptions.findBySubject("admin-a")).thenReturn(Optional.of(active));
+        when(registry.countByAccount(accountId)).thenReturn(3, 4);
+        when(registry.countGpsByAccount(accountId, null)).thenReturn(0);
+        lockedRowIs(active);
+
+        assertThatThrownBy(() -> useCase.update("admin-a", change(Plan.FLEET, 3, 0, false)))
+                .isInstanceOfSatisfying(SubscriptionRejected.class, rejected -> {
+                    assertThat(rejected.reason()).isEqualTo(SubscriptionRejected.Reason.PLAN_LIMIT_REACHED);
+                    assertThat(rejected.details()).containsEntry("registered", 4)
+                            .containsEntry("vehicles", 3)
+                            .containsEntry("removeFirst", 1);
+                });
+        assertThat(gateway.subscriptionUpdates).isEmpty();
+    }
+
+    @Test
+    void downgradeIsRejectedInsideTheLockWhenAGpsVehicleWasRegisteredInBetween() {
+        Subscription active = subscription(Plan.FLEET, AccountStatus.ACTIVE, 2, 2);
+        when(subscriptions.findBySubject("admin-a")).thenReturn(Optional.of(active));
+        when(registry.countByAccount(accountId)).thenReturn(3);
+        when(registry.countGpsByAccount(accountId, null)).thenReturn(1, 2);
+        lockedRowIs(active);
+
+        assertThatThrownBy(() -> useCase.update("admin-a", change(Plan.FLEET, 2, 1, false)))
+                .isInstanceOfSatisfying(SubscriptionRejected.class, rejected -> {
+                    assertThat(rejected.reason()).isEqualTo(SubscriptionRejected.Reason.PLAN_LIMIT_REACHED);
+                    assertThat(rejected.details()).containsEntry("registeredGps", 2)
+                            .containsEntry("gpsVehicles", 1)
+                            .containsEntry("removeFirst", 1);
+                });
+        assertThat(gateway.subscriptionUpdates).isEmpty();
+    }
+
+    @Test
     void activeAccountWithoutAStripeSubscriptionPaysWithASubscriptionCheckout() {
         Subscription legacy = new Subscription(accountId, Plan.FLEET, AccountStatus.ACTIVE, null,
                 2, 8, null, null, null);

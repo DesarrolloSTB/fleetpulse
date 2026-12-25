@@ -1,6 +1,7 @@
 package com.fleetpulse.gpsgateway.application.usecase;
 
 import com.fleetpulse.gpsgateway.application.port.out.FindDeviceByImeiPort;
+import com.fleetpulse.gpsgateway.application.port.out.GpsTracePort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishPositionPort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishStatusPort;
 import com.fleetpulse.gpsgateway.application.port.out.SavePositionPort;
@@ -16,6 +17,7 @@ public class IngestTrackerDataUseCase {
     private final PublishPositionPort positions;
     private final PublishStatusPort statuses;
     private final SavePositionPort history;
+    private final GpsTracePort traces;
     private final Clock clock;
 
     public IngestTrackerDataUseCase(
@@ -23,11 +25,13 @@ public class IngestTrackerDataUseCase {
             PublishPositionPort positions,
             PublishStatusPort statuses,
             SavePositionPort history,
+            GpsTracePort traces,
             Clock clock) {
         this.devices = devices;
         this.positions = positions;
         this.statuses = statuses;
         this.history = history;
+        this.traces = traces;
         this.clock = clock;
     }
 
@@ -49,6 +53,14 @@ public class IngestTrackerDataUseCase {
     }
 
     private void publish(DeviceIdentity device, Position valid, Instant now) {
+        if (device.isGps()) {
+            boolean covered = traces.find(device.vehicleId()).coveredAt(valid.recordedAt());
+            traces.gpsSeen(device.vehicleId(), now, valid, valid.ignition());
+            // The phone already gave this part of the road: both together would count the distance twice.
+            if (covered) {
+                return;
+            }
+        }
         positions.publish(device, valid);
         Instant expiresAt = device.plan().expiryOf(valid.recordedAt());
         if (expiresAt.isAfter(now)) {
@@ -61,6 +73,9 @@ public class IngestTrackerDataUseCase {
     }
 
     public void status(DeviceIdentity device, DeviceStatus status) {
+        if (device.isGps()) {
+            traces.gpsSeen(device.vehicleId(), Instant.now(clock), null, status.ignition());
+        }
         statuses.publishStatus(device, status);
     }
 }

@@ -5,9 +5,11 @@ import { usePhoneGps } from "./usePhoneGps";
 interface Props {
   vehicleId: string;
   plate: string;
+  /** The vehicle also has a GPS: the phone is only its backup (FTW-289). */
+  hasGps: boolean;
 }
 
-export function PhoneGpsControls({ vehicleId, plate }: Props) {
+export function PhoneGpsControls({ vehicleId, plate, hasGps }: Props) {
   const gps = usePhoneGps();
   const [confirmation, setConfirmation] = useState<"link" | "unlink" | null>(null);
   if (!gps.available) return null;
@@ -16,6 +18,9 @@ export function PhoneGpsControls({ vehicleId, plate }: Props) {
   const linkedHere = status?.linked && status.plate === plate;
   const collecting = linkedHere && status.state === "collecting";
   const action = linkedHere ? "unlink" : "link";
+  const linkText = hasGps
+    ? `The GPS of ${plate} stays. This phone gives the location only when that GPS has no signal.`
+    : `This phone will be the GPS of ${plate}.`;
 
   function confirm() {
     setConfirmation(null);
@@ -27,10 +32,13 @@ export function PhoneGpsControls({ vehicleId, plate }: Props) {
     <div role="group" aria-label="Phone GPS">
       {status?.linked && !linkedHere && <p>This phone is linked to {status.plate}</p>}
       {collecting && <p>Tracking {plate} on this phone</p>}
+      {linkedHere && status.needsAutostart && (
+        <p>To keep tracking, turn on Autostart for FleetPulse in the settings of this phone.</p>
+      )}
       {error && <p role="alert">{error.replace(/^[A-Z_]+:\s*/, "")}</p>}
       {status && (confirmation === action ? (
         <>
-          <p>{linkedHere ? `Unlink this phone from ${plate}?` : `This phone will replace the current GPS device for ${plate}.`}</p>
+          <p>{linkedHere ? `Unlink this phone from ${plate}?` : linkText}</p>
           <Button type="button" disabled={busy} onClick={confirm}>Confirm</Button>
           <Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirmation(null)}>Cancel</Button>
         </>

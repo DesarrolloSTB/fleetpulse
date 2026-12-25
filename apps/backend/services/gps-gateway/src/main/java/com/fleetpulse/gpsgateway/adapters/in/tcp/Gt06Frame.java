@@ -21,6 +21,9 @@ record Gt06Frame(int type, ByteBuffer content, int serial) {
     /** Type (1), serial (2) and CRC (2): a packet without content. */
     private static final int MIN_LENGTH = 5;
     private static final int IMEI_BYTES = 8;
+    /** In an alarm, the status comes after the location and the cell. */
+    private static final int STATUS_AT = 27;
+    private static final int ALARM_CODE_AT = STATUS_AT + 3;
     private static final int ACC_ON = 0b10;
     private static final int POWERED = 0b100;
     /** Percent of each battery level of the protocol, from 0 (empty) to 6 (full). */
@@ -74,8 +77,8 @@ record Gt06Frame(int type, ByteBuffer content, int serial) {
     }
 
     /** Engine, battery and power. In an alarm they come after the location and the cell. */
-    DeviceStatus status() throws ProtocolException {
-        int at = type == ALARM ? 27 : 0;
+    DeviceStatus deviceStatus() throws ProtocolException {
+        int at = type == ALARM ? STATUS_AT : 0;
         if (content.capacity() < at + 2) {
             throw new ProtocolException("GT06 packet without status");
         }
@@ -84,6 +87,12 @@ record Gt06Frame(int type, ByteBuffer content, int serial) {
         // An unknown level is not a reason to close the connection: the positions still arrive.
         Integer battery = level >= 0 && level < BATTERY_PERCENT.length ? BATTERY_PERCENT[level] : null;
         return new DeviceStatus((flags & ACC_ON) != 0, battery, (flags & POWERED) != 0);
+    }
+
+    /** Flags and code of an alarm, only for the log: the GS10G has no published list of codes (FTW-278). */
+    String alarmCode() {
+        return content.capacity() <= ALARM_CODE_AT ? "without code"
+                : "0x%02X, flags 0x%02X".formatted(content.get(ALARM_CODE_AT), content.get(STATUS_AT));
     }
 
     /** CRC-16/X-25 of the length and the body. The length has 2 bytes in a long packet. */

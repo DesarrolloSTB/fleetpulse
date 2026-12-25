@@ -66,6 +66,10 @@ pnpm desktop:qa       # installer of QA
 pnpm desktop:prod     # installer of PROD
 ```
 
+Opening the app again shows the window that is already open, with its last size and position
+(FTW-225). To start with the default size, close the app and delete `.window-state.json` in
+`%APPDATA%\com.fleetpulse.fleet.qa`. The desktop build needs Rust 1.94 or newer.
+
 The installers are in `apps/web/src-tauri/target/release/bundle/msi/` and `.../nsis/`.
 The first build compiles about 400 Rust crates and takes several minutes.
 

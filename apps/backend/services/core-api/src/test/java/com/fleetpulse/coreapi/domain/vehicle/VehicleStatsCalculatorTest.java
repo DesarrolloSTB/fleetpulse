@@ -51,6 +51,28 @@ class VehicleStatsCalculatorTest {
     }
 
     @Test
+    void aStillGpsAddsNoDistance() {
+        var calc = new VehicleStatsCalculator();
+        for (int i = 0; i < 60; i++) {
+            // About 11 m to the north and back.
+            calc.accept(point(i % 2 == 0 ? -0.2000 : -0.1999, -78.50, "2026-12-20T15:%02d:00Z".formatted(i), "0"));
+        }
+
+        assertThat(calc.result().getFirst().distanceKm()).isZero();
+    }
+
+    @Test
+    void theSmallStepsOfASlowVehicleAddUp() {
+        var calc = new VehicleStatsCalculator();
+        for (int i = 0; i <= 50; i++) {
+            calc.accept(point(-0.2 + i * 0.0001, -78.50, "2026-12-20T15:%02d:00Z".formatted(i), "4"));
+        }
+
+        assertThat(calc.result().getFirst().distanceKm()).isCloseTo(
+                VehicleStatsCalculator.haversineKm(-0.2, -78.50, -0.195, -78.50), within(0.001));
+    }
+
+    @Test
     void splitsDaysAtGuayaquilMidnightNotUtcAndDoesNotJoinAcrossDays() {
         var calc = new VehicleStatsCalculator();
         // 2026-12-20T04:59:00Z = 2026-12-19 23:59 Guayaquil (UTC-5)

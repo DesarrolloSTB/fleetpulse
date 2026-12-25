@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Session } from "./auth/useSession";
 import type { Me } from "./model/user";
-import { fetchAlerts } from "./services/alertService";
+import { fetchFleetSummary } from "./services/fleetSummaryService";
 import { fetchMe } from "./services/userService";
 import { ApiError } from "./services/apiClient";
 import { restoreVehicle } from "./services/vehicleService";
@@ -27,8 +27,12 @@ const admin: Me = { userId: "u1", name: "Ana", role: "ACCOUNT_ADMIN", plan: "FLE
 vi.mock("./auth/useSession", () => ({ useSession: () => current }));
 // /v1/me (FTW-180) is mocked: each test says who is signed in.
 vi.mock("./services/userService", () => ({ fetchMe: vi.fn() }));
-vi.mock("./services/alertService", () => ({ fetchAlerts: vi.fn().mockResolvedValue([]) }));
+// The dashboard counters read fleetSummary through GraphQL (FTW-44).
+vi.mock("./services/fleetSummaryService", () => ({
+  fetchFleetSummary: vi.fn().mockResolvedValue({ vehicles: 0, online: 0, onTrip: 0, activeAlerts: 0 }),
+}));
 const fetchMeMock = vi.mocked(fetchMe);
+let queryClient: QueryClient;
 // jsdom has no screen size: these tests see the desktop menu, the phone bar is in TabBar.test.tsx.
 vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 // jsdom cannot draw Leaflet: the map is tested in LiveMapView.test.tsx.
@@ -58,8 +62,9 @@ function renderApp(me: Me | Error = admin) {
   window.history.replaceState(null, "");
   if (me instanceof Error) fetchMeMock.mockRejectedValue(me);
   else fetchMeMock.mockResolvedValue(me);
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={queryClient}>
       <App />
     </QueryClientProvider>,
   );
@@ -201,12 +206,31 @@ describe("App", () => {
 
   it("shows the number of open alerts on the live map", async () => {
     current = signedIn;
-    vi.mocked(fetchAlerts).mockResolvedValue([
-      { id: "a1", vehicleId: "v1", type: "NO_SIGNAL", startedAt: "2026-10-12T10:00:00Z", closedAt: null, value: null },
-    ]);
+    vi.mocked(fetchFleetSummary).mockResolvedValue({ vehicles: 3, online: 2, onTrip: 1, activeAlerts: 1 });
     renderApp();
     await home();
 
     expect(await screen.findByText("1", { selector: ".fp-counter--alert strong" })).toBeTruthy();
+  });
+
+  it("shows the four counters and keeps the last numbers when a refresh fails (FTW-44)", async () => {
+    current = signedIn;
+    vi.mocked(fetchFleetSummary)
+      .mockResolvedValueOnce({ vehicles: 4, online: 3, onTrip: 1, activeAlerts: 2 })
+      .mockRejectedValueOnce(new Error("502"));
+    renderApp();
+    await home();
+
+    expect(await screen.findByText("4", { selector: ".fp-counter strong" })).toBeTruthy();
+    expect(screen.getByText("3", { selector: ".fp-counter--online strong" })).toBeTruthy();
+    expect(screen.getByText("1", { selector: ".fp-counter--trip strong" })).toBeTruthy();
+    expect(screen.getByText("2", { selector: ".fp-counter--alert strong" })).toBeTruthy();
+
+    // The 15 s refresh fails: the last numbers stay on screen.
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ["fleetSummary"] });
+    });
+    expect(screen.getByText("3", { selector: ".fp-counter--online strong" })).toBeTruthy();
+    expect(screen.getByText("2", { selector: ".fp-counter--alert strong" })).toBeTruthy();
   });
 });

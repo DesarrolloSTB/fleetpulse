@@ -20,6 +20,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-36.md`](FTW-36.md) | SDD template task (this folder) |
 | [`FTW-41.md`](FTW-41.md) | Keycloak realm for production and Tauri client (retroactive) |
 | [`FTW-42.md`](FTW-42.md) | GitHub Actions CI/CD for QA and production (retroactive) |
+| [`FTW-44.md`](FTW-44.md) | GraphQL endpoint for the fleet dashboard (core-api and web counters) |
 | [`FTW-45.md`](FTW-45.md) | Public landing page with Astro (SSR) reading the Strapi CMS |
 | [`FTW-46.md`](FTW-46.md) | Login with Keycloak and the vehicle list in apps/fleet |
 | [`FTW-47.md`](FTW-47.md) | Images on Docker Hub and manual deployment runbook for QA and PROD |
@@ -58,7 +59,9 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-183.md`](FTW-183.md) | Driver "My vehicle" screen (web) |
 | [`FTW-185.md`](FTW-185.md) | Sign-up flow: plan, account, GPS, summary and "Complete your payment" (web) |
 | [`FTW-188.md`](FTW-188.md) | Vehicle statistics per day |
+| [`FTW-189.md`](FTW-189.md) | Statistics in the vehicle panel |
 | [`FTW-190.md`](FTW-190.md) | Spike: GT06 packets of the WanWay GS10G tracker |
+| [`FTW-278.md`](FTW-278.md) | Use the alarms of the GS10G tracker |
 | [`FTW-193.md`](FTW-193.md) | Vehicle form: type, GPS installation pending and edit (web) |
 | [`FTW-195.md`](FTW-195.md) | Vehicle status: online, parked and no signal |
 | [`FTW-202.md`](FTW-202.md) | Cancel the share links of a person who loses the vehicle |
@@ -76,11 +79,14 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-247.md`](FTW-247.md) | Trip states with colors, compact cards and old speeds |
 | [`FTW-248.md`](FTW-248.md) | Vehicle list and side menu that can be closed |
 | [`FTW-249.md`](FTW-249.md) | Each trip as a line of stops, also between two routes |
+| [`FTW-225.md`](FTW-225.md) | Windows app with a single window that remembers its size |
 | [`FTW-251.md`](FTW-251.md) | Off-route alert only after the vehicle was on the road |
+| [`FTW-252.md`](FTW-252.md) | Split two of the three longest classes of core-api (move code only) |
 | [`FTW-257.md`](FTW-257.md) | Emails of the SOS and the alerts for the admins and the vehicle owner |
 | [`FTW-259.md`](FTW-259.md) | The phone GPS plugin compiles for the Windows app |
 | [`FTW-263.md`](FTW-263.md) | Liquid glass and the drop of the bar on the iPhone |
 | [`FTW-203.md`](FTW-203.md) | Archive a vehicle instead of deleting it |
+| [`FTW-234.md`](FTW-234.md) | Keep the vehicle limit when a downgrade and a new vehicle happen at the same time |
 
 ## How to use it
 

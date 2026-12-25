@@ -9,6 +9,7 @@ trackerPositions:
       assignment before accepting the batch. A missing, invalid or revoked token returns 401.
       Validate the entire batch before publishing. Retries preserve the original capture times
       and do not duplicate history. Older points do not move the live marker backwards.
+      The points of a phone are ignored while the GPS of its vehicle reports (FTW-289).
     security: [{ trackerToken: [] }]
     x-roles: [TRACKER]
     requestBody:
@@ -21,7 +22,12 @@ trackerPositions:
             maxItems: 500
             items: { $ref: '../components.yaml#/schemas/TrackerPosition' }
     responses:
-      '202': { description: Positions accepted }
+      '202':
+        description: Positions accepted
+        headers:
+          X-Tracker-Standby:
+            description: True while the GPS of the vehicle works. The phone can then send once per minute.
+            schema: { type: boolean }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }
 

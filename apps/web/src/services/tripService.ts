@@ -19,9 +19,9 @@ export function startTrip(accessToken: string, id: string): Promise<Trip> {
   return apiPut<Trip>(`/v1/trips/${id}/start`, accessToken, undefined);
 }
 
-/** PUT /api/v1/trips/{tripId}/arrive. */
-export function arriveTrip(accessToken: string, id: string): Promise<Trip> {
-  return apiPut<Trip>(`/v1/trips/${id}/arrive`, accessToken, undefined);
+/** PUT /api/v1/trips/{tripId}/arrive: only for the route that the person saw (FTW-254). */
+export function arriveTrip(accessToken: string, id: string, tripRouteId: string): Promise<Trip> {
+  return apiPut<Trip>(`/v1/trips/${id}/arrive?tripRouteId=${tripRouteId}`, accessToken, undefined);
 }
 
 /** PUT /api/v1/trips/{tripId}/end: also ends a PLANNED trip (cancellation). */
@@ -35,8 +35,8 @@ export function changeTripRoutes(accessToken: string, id: string, routes: TripRo
 }
 
 /** PUT /api/v1/trips/{tripId}/cancel-route: the trip goes on with the next route. */
-export function cancelTripRoute(accessToken: string, id: string): Promise<Trip> {
-  return apiPut<Trip>(`/v1/trips/${id}/cancel-route`, accessToken, undefined);
+export function cancelTripRoute(accessToken: string, id: string, tripRouteId: string): Promise<Trip> {
+  return apiPut<Trip>(`/v1/trips/${id}/cancel-route?tripRouteId=${tripRouteId}`, accessToken, undefined);
 }
 
 /** GET /api/v1/trips/{tripId}/share: the full address of each customer. */

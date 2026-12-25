@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.os.Build
 import android.os.Bundle
 import android.os.ResultReceiver
 import androidx.core.app.NotificationManagerCompat
@@ -28,6 +29,8 @@ internal class TrackingControl(private val context: Context) {
             put("state", if (collecting) "collecting" else "idle")
             put("linked", link != null)
             put("plate", link?.plate ?: JSONObject.NULL)
+            // Also Redmi and Poco: without Autostart they do not start again an app that Android ended.
+            put("needsAutostart", Build.MANUFACTURER == "Xiaomi")
         }
     }
 

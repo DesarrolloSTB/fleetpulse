@@ -26,6 +26,7 @@ public class TrackerController {
     public static final String PATH = "/api/v1/tracker/{imei}/positions";
     public static final String STOP_PATH = "/api/v1/tracker/{imei}/stop";
     private static final String TOKEN_HEADER = "X-Tracker-Token";
+    private static final String STANDBY_HEADER = "X-Tracker-Standby";
 
     private final IngestPhonePositionsUseCase ingest;
     private final RecordPhoneStopUseCase stop;
@@ -44,8 +45,8 @@ public class TrackerController {
             positions.add(toPosition(imei, point));
         }
         Integer battery = body.isEmpty() ? null : body.getLast().battery();
-        ingest.execute(imei, token, positions, battery);
-        return ResponseEntity.accepted().build();
+        boolean inUse = ingest.execute(imei, token, positions, battery);
+        return ResponseEntity.accepted().header(STANDBY_HEADER, String.valueOf(!inUse)).build();
     }
 
     @PostMapping(STOP_PATH)

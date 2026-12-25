@@ -4,6 +4,8 @@ export interface PhoneGpsStatus {
   state: "idle" | "collecting";
   linked: boolean;
   plate: string | null;
+  /** Xiaomi phones: the user must turn on Autostart (FTW-273). */
+  needsAutostart?: boolean;
 }
 
 export interface PhoneGpsPermissions {

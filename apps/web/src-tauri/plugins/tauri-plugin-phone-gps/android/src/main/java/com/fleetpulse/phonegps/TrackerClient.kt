@@ -4,16 +4,18 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 
-// Sends queued rows to gps-gateway and returns the HTTP status.
+data class TrackerAnswer(val status: Int, val standby: Boolean)
+
+// Sends queued rows to gps-gateway and returns its answer.
 // The token only travels in the X-Tracker-Token header and nothing here logs bodies.
 object TrackerClient {
     private const val TIMEOUT_MS = 15_000
 
-    fun postPositions(link: StoredLink, body: String): Int = post(link, "positions", body)
+    fun postPositions(link: StoredLink, body: String): TrackerAnswer = post(link, "positions", body)
 
-    fun postStop(link: StoredLink, body: String): Int = post(link, "stop", body)
+    fun postStop(link: StoredLink, body: String): TrackerAnswer = post(link, "stop", body)
 
-    private fun post(link: StoredLink, path: String, body: String): Int {
+    private fun post(link: StoredLink, path: String, body: String): TrackerAnswer {
         val baseUrl = link.apiBaseUrl.trim().trimEnd('/')
         if (!PhoneLinkClient.isAllowedBaseUrl(baseUrl)) {
             throw IOException("API base URL must use https")
@@ -33,7 +35,7 @@ object TrackerClient {
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("X-Tracker-Token", link.trackerToken)
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-            return connection.responseCode
+            return TrackerAnswer(connection.responseCode, connection.getHeaderField("X-Tracker-Standby") == "true")
         } finally {
             connection.disconnect()
         }

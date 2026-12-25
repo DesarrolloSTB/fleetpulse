@@ -33,6 +33,7 @@ class IngestOsmandPositionUseCaseTest {
                     (device, position) -> published.add(position),
                     (device, status) -> { },
                     (device, position, expiresAt) -> { },
+                    new InMemoryGpsTraces(),
                     CLOCK),
             CLOCK);
 

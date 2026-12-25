@@ -28,7 +28,9 @@ public class JdbcTrackerTokenAdapter implements TrackerTokenPort {
         }
         byte[] digest = sha256(token);
         return jdbc.sql("""
-                SELECT d.vehicle_id, v.account_id, a.plan, d.type, l.token_digest
+                SELECT d.vehicle_id, v.account_id, a.plan, d.type, l.token_digest,
+                       EXISTS (SELECT 1 FROM gps_device gps
+                               WHERE gps.vehicle_id = v.id AND gps.type <> 'PHONE') AS backup
                 FROM gps_device d
                 JOIN phone_tracker_link l ON l.device_id = d.id
                 JOIN vehicle v ON v.id = d.vehicle_id
@@ -42,7 +44,8 @@ public class JdbcTrackerTokenAdapter implements TrackerTokenPort {
                                 rs.getObject("vehicle_id", UUID.class),
                                 rs.getObject("account_id", UUID.class),
                                 Plan.valueOf(rs.getString("plan")),
-                                rs.getString("type")),
+                                rs.getString("type"),
+                                rs.getBoolean("backup")),
                         MessageDigest.isEqual(rs.getBytes("token_digest"), digest)))
                 .optional()
                 .filter(Candidate::tokenMatches)

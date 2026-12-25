@@ -1,5 +1,6 @@
 package com.fleetpulse.gpsgateway.adapters.in.tcp;
 
+import com.fleetpulse.gpsgateway.application.usecase.InMemoryGpsTraces;
 import com.fleetpulse.gpsgateway.application.usecase.IngestTrackerDataUseCase;
 import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
 import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
@@ -24,5 +25,6 @@ final class RecordedTracker {
             (device, position) -> positions.add(position),
             (device, status) -> statuses.add(status),
             (device, position, expiresAt) -> { },
+            new InMemoryGpsTraces(),
             Clock.fixed(Instant.parse("2026-12-15T03:36:00Z"), ZoneOffset.UTC));
 }

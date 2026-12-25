@@ -5,13 +5,13 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Keycloak subject of the request: the generated interfaces have no token parameter. */
-final class CurrentUser {
+/** Keycloak subject of the request: the generated interfaces have no token parameter. Also used by the GraphQL adapter (FTW-44). */
+public final class CurrentUser {
 
     private CurrentUser() {
     }
 
-    static String subject() {
+    public static String subject() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String subject = authentication == null ? null : authentication.getName();
         if (subject == null || subject.isBlank()) {
