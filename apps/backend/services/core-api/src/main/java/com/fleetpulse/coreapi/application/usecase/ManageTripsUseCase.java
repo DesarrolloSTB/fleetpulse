@@ -10,6 +10,7 @@ import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
 import com.fleetpulse.coreapi.domain.user.UserProfile;
 import com.fleetpulse.coreapi.domain.trip.Place;
 import com.fleetpulse.coreapi.domain.trip.PlannedRoute;
+import com.fleetpulse.coreapi.domain.trip.RouteStatus;
 import com.fleetpulse.coreapi.domain.trip.Trip;
 import com.fleetpulse.coreapi.domain.trip.TripLink;
 import com.fleetpulse.coreapi.domain.trip.TripRoute;
@@ -36,15 +37,15 @@ public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, Cus
         requireOperator(subject);
         return change(subject, id, trip -> trip.start(now()));
     }
-    public Trip arrive(String subject, UUID id) {
+    public Trip arrive(String subject, UUID id, @Nullable UUID seenRoute) {
         requireOperator(subject);
         Place position = positions.findLiveState(trips.get(subject, id).vehicleId(), clock.instant())
                 .map(state -> new Place(null, state.lat(), state.lon())).orElse(null);
-        return change(subject, id, trip -> trip.arrive(position, now()));
+        return change(subject, id, trip -> isOn(trip, seenRoute) ? trip.arrive(position, now()) : trip);
     }
-    public Trip cancelRoute(String subject, UUID id) {
+    public Trip cancelRoute(String subject, UUID id, @Nullable UUID seenRoute) {
         access.requireAdminWrite(subject);
-        return change(subject, id, trip -> trip.cancelRoute(now()));
+        return change(subject, id, trip -> isOn(trip, seenRoute) ? trip.cancelRoute(now()) : trip);
     }
     public Trip end(String subject, UUID id) {
         access.requireAdminWrite(subject);
@@ -72,6 +73,10 @@ public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, Cus
             if (changed == trip) throw new TripRejected(INVALID_TRIP_STATUS);
             return changed;
         });
+    }
+    /** The vehicle can begin its next route while the person reads the question about this one (FTW-254). */
+    private static boolean isOn(Trip trip, @Nullable UUID seenRoute) {
+        return seenRoute == null || trip.first(RouteStatus.ACTIVE).filter(route -> seenRoute.equals(route.id())).isPresent();
     }
     private List<TripRoute> copy(UUID account, List<PlannedRoute> routes) {
         return routes.stream().map(planned -> {
