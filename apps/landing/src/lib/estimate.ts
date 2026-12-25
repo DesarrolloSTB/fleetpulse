@@ -5,6 +5,6 @@ export type PlanPrices = Pick<Plan, "pricePerVehicle" | "gpsPricePerVehicle" | "
 
 /** Monthly price of a plan. A plan has a maximum, so more vehicles than that are not counted. */
 export function estimate(plan: PlanPrices, wanted: number, useGps: boolean) {
-  const vehicles = Math.min(wanted, plan.maxVehicles);
+  const vehicles = Math.min(wanted, Number(plan.maxVehicles));
   return { vehicles, monthly: vehicles * Number(useGps ? plan.gpsPricePerVehicle : plan.pricePerVehicle) };
 }
