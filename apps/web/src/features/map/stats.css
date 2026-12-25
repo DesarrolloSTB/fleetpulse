@@ -1,0 +1,61 @@
+/* Statistics of a vehicle (FTW-189): the numbers of a day and one bar per day. */
+.fp-stats__day {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.fp-stats__total {
+  color: var(--color-text-secondary);
+}
+
+.fp-stats__chart {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fp-stats__chart li {
+  flex: 1;
+}
+
+/* The whole column is the button, so a short bar is easy to touch. */
+.fp-stats__chart button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 0;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.fp-stats__chart button:hover,
+.fp-stats__chart button[aria-pressed="true"] {
+  background: var(--color-brand-primary-soft);
+}
+
+.fp-stats__chart button[aria-pressed="true"] {
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+.fp-stats__track {
+  display: flex;
+  align-items: flex-end;
+  width: 22px;
+  height: 120px;
+  border-bottom: 1px solid var(--color-border-strong);
+}
+
+.fp-stats__bar {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: var(--color-text-brand);
+}
