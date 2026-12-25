@@ -63,7 +63,7 @@ export function VehicleDetailPanel({ row, role, canShareLinks, canUsePhoneGps, f
             <dd>{row.battery}</dd>
           </div>
         </dl>
-        {canUsePhoneGps && <PhoneGpsControls key={row.id} vehicleId={row.id} plate={row.plate} />}
+        {canUsePhoneGps && <PhoneGpsControls key={row.id} vehicleId={row.id} plate={row.plate} hasGps={row.deviceType !== "PHONE"} />}
         <ul className="fp-vehicle-panel__menu">
           {/* Only with "Can share links" (GET /v1/me); the API checks it again. */}
           {canShareLinks && (

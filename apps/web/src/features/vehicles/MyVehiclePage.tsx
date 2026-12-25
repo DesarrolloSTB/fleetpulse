@@ -78,7 +78,7 @@ export function MyVehiclePage({ state, rows, connected, driverName, canShareLink
             </div>
             <StatusBadge status={row.status} />
           </header>
-          <PhoneGpsControls key={row.id} vehicleId={row.id} plate={row.plate} />
+          <PhoneGpsControls key={row.id} vehicleId={row.id} plate={row.plate} hasGps={row.deviceType !== "PHONE"} />
           <dl className="fp-mycard__facts">
             {facts.map((fact) => (
               <div key={fact.label} className="fp-mycard__fact">

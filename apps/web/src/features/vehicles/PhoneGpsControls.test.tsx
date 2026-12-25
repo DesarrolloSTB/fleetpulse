@@ -6,7 +6,7 @@ import { usePhoneGps } from "./usePhoneGps";
 vi.mock("./usePhoneGps");
 afterEach(cleanup);
 
-function show(overrides: Partial<ReturnType<typeof usePhoneGps>> = {}) {
+function show(overrides: Partial<ReturnType<typeof usePhoneGps>> = {}, hasGps = false) {
   const gps: ReturnType<typeof usePhoneGps> = {
     available: true, busy: false, error: null,
     status: { linked: false, plate: null, state: "idle" },
@@ -14,7 +14,7 @@ function show(overrides: Partial<ReturnType<typeof usePhoneGps>> = {}) {
     ...overrides,
   };
   vi.mocked(usePhoneGps).mockReturnValue(gps);
-  const { container } = render(<PhoneGpsControls vehicleId="v1" plate="ABC-123" />);
+  const { container } = render(<PhoneGpsControls vehicleId="v1" plate="ABC-123" hasGps={hasGps} />);
   return { gps, container };
 }
 
@@ -27,7 +27,7 @@ it("renders nothing when unavailable", () => {
 it("links the selected vehicle only after confirmation", () => {
   const { gps } = show();
   click("Use this phone as GPS");
-  expect(screen.getByText("This phone will replace the current GPS device for ABC-123.")).toBeTruthy();
+  expect(screen.getByText("This phone will be the GPS of ABC-123.")).toBeTruthy();
   click("Cancel");
   expect(gps.link).not.toHaveBeenCalled();
   click("Use this phone as GPS");
@@ -52,11 +52,11 @@ it("shows the tracking plate and stops collection", () => {
   expect(gps.stop).toHaveBeenCalledOnce();
 });
 
-it("names the other plate and offers to replace the selected vehicle's GPS", () => {
-  show({ status: { linked: true, plate: "XYZ-456", state: "idle" } });
+it("names the other plate and tells that the GPS of the vehicle stays", () => {
+  show({ status: { linked: true, plate: "XYZ-456", state: "idle" } }, true);
   expect(screen.getByText("This phone is linked to XYZ-456")).toBeTruthy();
   click("Use this phone as GPS");
-  expect(screen.getByText(/replace the current GPS device for ABC-123/)).toBeTruthy();
+  expect(screen.getByText(/The GPS of ABC-123 stays/)).toBeTruthy();
 });
 
 it("shows the error in plain words and disables the action while busy", () => {
