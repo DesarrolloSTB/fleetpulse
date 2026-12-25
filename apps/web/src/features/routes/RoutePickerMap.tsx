@@ -23,7 +23,7 @@ export interface RoutePickerMapProps {
   onPick: (lat: number, lon: number) => void;
 }
 
-// View: tap the map to pick origin and destination.
+// View: tap the map to pick origin and destination. The points go in the pane of the markers, over the line.
 export function RoutePickerMap({ origin, destination, line, onPick }: RoutePickerMapProps) {
   return (
     <section className="fp-map fp-history__map" aria-label="Route map">
@@ -32,14 +32,14 @@ export function RoutePickerMap({ origin, destination, line, onPick }: RoutePicke
         {line.length > 1 && <FitRoute line={line} />}
         {line.length > 1 && <Polyline positions={line} className="fp-history__line" />}
         {origin && (
-          <CircleMarker center={[origin.lat, origin.lon]} radius={9} className="fp-place fp-place--origin">
+          <CircleMarker center={[origin.lat, origin.lon]} radius={9} pane="markerPane" className="fp-place fp-place--origin">
             <Tooltip permanent opacity={1} direction="left" offset={[-8, 0]} className="fp-place fp-place--origin">
               Origin
             </Tooltip>
           </CircleMarker>
         )}
         {destination && (
-          <CircleMarker center={[destination.lat, destination.lon]} radius={9} className="fp-place fp-place--destination">
+          <CircleMarker center={[destination.lat, destination.lon]} radius={9} pane="markerPane" className="fp-place fp-place--destination">
             <Tooltip permanent opacity={1} direction="right" offset={[8, 0]} className="fp-place fp-place--destination">
               Destination
             </Tooltip>
