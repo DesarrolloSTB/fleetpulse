@@ -31,6 +31,7 @@ public final class AlertPolicy {
         changes.put(AlertType.OFF_ROUTE, offRoute(road, metres, reached,
                 openAlerts.contains(AlertType.OFF_ROUTE), now));
         changes.put(AlertType.LOW_BATTERY, lowBattery(live, openAlerts.contains(AlertType.LOW_BATTERY), now));
+        changes.put(AlertType.POWER_CUT, powerCut(live, openAlerts.contains(AlertType.POWER_CUT), now));
         boolean nextArmed = watch && (armed || (live != null && Boolean.FALSE.equals(live.ignition())));
         changes.put(AlertType.ENGINE_ON, engine(watch, armed, live, openAlerts.contains(AlertType.ENGINE_ON), now));
         return new Decision(changes, nextArmed, reached);
@@ -70,15 +71,23 @@ public final class AlertPolicy {
     }
 
     private static Change lowBattery(@Nullable LiveState live, boolean open, Instant now) {
-        if (live == null || live.status() == VehicleStatus.NO_SIGNAL
-                || live.status() == VehicleStatus.TRACKING_STOPPED) return Change.keep();
+        if (live == null || isSilent(live)) return Change.keep();
         Integer battery = live.battery();
-        boolean unplugged = Boolean.FALSE.equals(live.powered());
-        if (unplugged || (battery != null && battery <= LOW_BATTERY_PERCENT)) {
-            return open ? Change.keep() : Change.open(
-                    unplugged ? "GPS without power from the vehicle" : "Battery at " + battery + "%", now);
+        if (battery != null && battery <= LOW_BATTERY_PERCENT) {
+            return open ? Change.keep() : Change.open("Battery at " + battery + "%", now);
         }
         return open && (battery == null || battery >= CHARGED_PERCENT) ? Change.close() : Change.keep();
+    }
+
+    /** A phone does not know the power of the vehicle (null), so it does not close the alert of the GPS (FTW-278). */
+    private static Change powerCut(@Nullable LiveState live, boolean open, Instant now) {
+        if (live == null || live.powered() == null || isSilent(live)) return Change.keep();
+        if (live.powered()) return open ? Change.close() : Change.keep();
+        return open ? Change.keep() : Change.open("It works with its own battery", now);
+    }
+
+    private static boolean isSilent(LiveState live) {
+        return live.status() == VehicleStatus.NO_SIGNAL || live.status() == VehicleStatus.TRACKING_STOPPED;
     }
 
     private static Change engine(boolean watch, boolean armed, @Nullable LiveState live, boolean open, Instant now) {

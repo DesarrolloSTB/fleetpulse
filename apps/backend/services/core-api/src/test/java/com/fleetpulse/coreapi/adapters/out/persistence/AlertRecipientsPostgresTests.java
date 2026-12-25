@@ -45,7 +45,7 @@ class AlertRecipientsPostgresTests {
     }
 
     @ParameterizedTest
-    @EnumSource(names = {"OFF_ROUTE", "LOW_BATTERY"})
+    @EnumSource(names = {"OFF_ROUTE", "LOW_BATTERY", "POWER_CUT"})
     void startAndEndGoToTheAdminsAndTheOwner(AlertType type) {
         apply(fixtures.vehicleA1, type, new Change(Action.OPEN, null, Instant.now()));
         apply(fixtures.vehicleA1, type, new Change(Action.CLOSE, null, null));
