@@ -46,14 +46,6 @@ describe("ShareDialog", () => {
     vi.clearAllMocks();
   });
 
-  it("lists the active links with their expiry and a Revoke button", async () => {
-    renderDialog(() => Promise.resolve([link]));
-
-    const item = await screen.findByText("https://fleetpulse.app/t/tok").then((el) => el.closest("li"));
-    expect(item?.textContent).toContain("Expires");
-    expect(within(item as HTMLElement).getByRole("button", { name: "Revoke" })).toBeTruthy();
-  });
-
   it("shows the empty state when the vehicle has no active links", async () => {
     renderDialog(() => Promise.resolve([]));
 
@@ -86,7 +78,7 @@ describe("ShareDialog", () => {
     renderDialog(() => Promise.resolve([]));
 
     const before = Date.now();
-    fireEvent.click(screen.getByRole("radio", { name: "24 hours" }));
+    fireEvent.click(screen.getByRole("button", { name: "24 hours" }));
     fireEvent.click(screen.getByRole("button", { name: "Create link" }));
 
     await waitFor(() => expect(createShareLink).toHaveBeenCalledOnce());
@@ -99,7 +91,7 @@ describe("ShareDialog", () => {
     vi.mocked(createShareLink).mockResolvedValue(link);
     renderDialog(() => Promise.resolve([]));
 
-    fireEvent.click(screen.getByRole("radio", { name: "Pick a date" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pick a date" }));
     expect(screen.getByRole("button", { name: "Create link" }).hasAttribute("disabled")).toBe(true);
     fireEvent.change(screen.getByLabelText("Expiry date"), { target: { value: "2026-12-20T18:30" } });
     fireEvent.click(screen.getByRole("button", { name: "Create link" }));

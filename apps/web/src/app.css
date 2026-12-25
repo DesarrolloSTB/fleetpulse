@@ -1165,6 +1165,33 @@ body {
   gap: 8px;
 }
 
+.fp-share__heading {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.fp-share__links {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fp-share__links li {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
+  font-size: 0.875rem;
+}
+
+.fp-share__links .fp-button {
+  flex: 1;
+  padding: 6px 0;
+}
+
 /* Vehicle share dialog (Figma "Web · Vehicle detail – Share", FTW-181). */
 .fp-share__form {
   display: flex;
@@ -1222,29 +1249,6 @@ body {
 
 .fp-share__url {
   word-break: break-all;
-}
-
-.fp-share__heading {
-  margin: 0;
-  font-size: 1rem;
-}
-
-.fp-share__links {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.fp-share__links li {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-button);
 }
 
 /* Users panel (Figma screens 15 and 15c, FTW-177). */
