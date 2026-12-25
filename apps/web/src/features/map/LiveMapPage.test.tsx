@@ -123,6 +123,18 @@ describe("LiveMapPage", () => {
     expect(screen.queryByRole("heading", { name: "PBA-1234" })).toBeNull();
   });
 
+  it("keeps the panel when Escape closes a window over it", () => {
+    renderPage();
+    fireEvent.click(card("PBA-1234"));
+    const dialog = document.body.appendChild(document.createElement("dialog"));
+    dialog.showModal();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    dialog.remove();
+
+    expect(screen.getByRole("heading", { name: "PBA-1234" })).toBeTruthy();
+  });
+
   it("filters the list by plate", () => {
     renderPage("ACCOUNT_ADMIN", " pbb");
 
