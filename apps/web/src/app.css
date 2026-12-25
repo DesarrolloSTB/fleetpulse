@@ -1134,7 +1134,8 @@ body {
   border-radius: var(--radius-button);
 }
 
-.fp-panel fieldset {
+/* The routes of a trip have their own card, so they are not here. */
+.fp-panel fieldset:not([class]) {
   display: flex;
   flex-direction: column;
   gap: 14px;
