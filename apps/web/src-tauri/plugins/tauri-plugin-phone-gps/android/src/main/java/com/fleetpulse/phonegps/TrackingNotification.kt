@@ -12,7 +12,7 @@ object TrackingNotification {
     const val ID = 194
 
     fun build(context: Context, plate: String): Notification {
-        manager(context).cancel(ENDED_ID)
+        manager(context).cancel(NOTICE_ID)
         val stop = PendingIntent.getService(
             context,
             STOP_REQUEST,
@@ -27,12 +27,18 @@ object TrackingNotification {
             .build()
     }
 
-    fun showEnded(context: Context, plate: String) {
-        val ended = builder(context, "Tracking of $plate ended")
-            .setContentText("This phone is not linked to the vehicle any more.")
-            .setAutoCancel(true)
-            .build()
-        manager(context).notify(ENDED_ID, ended)
+    fun showEnded(context: Context, plate: String) =
+        notice(context, "Tracking of $plate ended", "This phone is not linked to the vehicle any more.")
+
+    /** Android can tell about its start after the driver already opened the app. */
+    fun showInterrupted(context: Context, plate: String) {
+        if (manager(context).activeNotifications.any { it.id == ID }) return
+        notice(context, "Tracking of $plate stopped", "The phone restarted. Open the app to continue.")
+    }
+
+    private fun notice(context: Context, title: String, text: String) {
+        val notice = builder(context, title).setContentText(text).setAutoCancel(true).build()
+        manager(context).notify(NOTICE_ID, notice)
     }
 
     private fun builder(context: Context, title: String): NotificationCompat.Builder {
@@ -60,7 +66,7 @@ object TrackingNotification {
 
     private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
 
-    private const val ENDED_ID = 195
+    private const val NOTICE_ID = 195
     private const val CHANNEL_ID = "phone-gps-tracking"
     private const val STOP_REQUEST = 1
     private const val OPEN_REQUEST = 2
