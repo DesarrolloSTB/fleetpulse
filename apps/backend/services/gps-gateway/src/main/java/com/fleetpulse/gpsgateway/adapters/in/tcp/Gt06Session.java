@@ -40,6 +40,7 @@ class Gt06Session {
                 case Gt06Frame.STATUS -> updateStatus(frame);
                 case Gt06Frame.LOCATION -> publishPosition(frame);
                 case Gt06Frame.ALARM -> {
+                    log.info("GPS alarm {}, IMEI ending in {}", frame.alarm(), lastDigits);
                     updateStatus(frame);
                     publishPosition(frame);
                 }

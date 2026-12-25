@@ -7,7 +7,11 @@ import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.io.IOException;
 import java.net.ProtocolException;
+import java.nio.ByteBuffer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 class Gt06SessionTest {
     private final RecordedTracker tracker = new RecordedTracker();
@@ -30,6 +34,21 @@ class Gt06SessionTest {
 
         assertThat(tracker.statuses).containsExactly(new DeviceStatus(true, 100, true));
         assertThat(tracker.positions).extracting(Position::ignition).containsExactly(true);
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void theCodeOfAnAlarmIsInTheLogWithoutTheImei(CapturedOutput log) throws IOException {
+        receive(Gt06Packets.LOGIN, Gt06Packets.ALARM);
+
+        assertThat(log).contains("GPS alarm 0x4C, flags 0x46, IMEI ending in 0099").doesNotContain(Gt06Packets.IMEI);
+    }
+
+    @Test
+    void anAlarmWithoutCodeDoesNotFail() {
+        var shortAlarm = new Gt06Frame(Gt06Frame.ALARM, ByteBuffer.allocate(29), 1);
+
+        assertThat(shortAlarm.alarm()).isEqualTo("without code");
     }
 
     @Test
