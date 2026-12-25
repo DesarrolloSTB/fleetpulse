@@ -1,4 +1,5 @@
 ---
+import { hasPrices } from "../lib/estimate";
 import { formatGpsPrice, formatMoney, planItems, planUrl } from "../lib/format";
 import type { GpsOption, Plan, SectionHeader as Header } from "../lib/types";
 import Icon from "./Icon.astro";
@@ -81,7 +82,7 @@ const gpsDevicePrice = Number(gpsOptions.find((o) => o.billing === "once")?.pric
           </div>
         )}
 
-        {plans.length > 0 && (
+        {plans.length > 0 && plans.every(hasPrices) && (
           <div class="estimate">
             <Photo class="map-image" name="hero-map" alt="" sizes="1250px" />
             <div class="estimate__panel glass">
