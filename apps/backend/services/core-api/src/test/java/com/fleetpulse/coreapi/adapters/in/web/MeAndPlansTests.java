@@ -31,6 +31,7 @@ class MeAndPlansTests {
     private JdbcClient jdbc;
     @MockitoBean
     private JwtDecoder decoder;
+    private UUID accountId;
 
     @BeforeAll
     void seedDatabase() {
@@ -39,7 +40,7 @@ class MeAndPlansTests {
                 CREATE TABLE user_profile (id UUID, account_id UUID, keycloak_id VARCHAR,
                                            role VARCHAR, name VARCHAR, can_share_links BOOLEAN)
                 """).update();
-        UUID accountId = UUID.randomUUID();
+        accountId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE')").param(accountId).update();
         jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-sub', 'DRIVER', 'Carlos', FALSE)")
@@ -55,6 +56,7 @@ class MeAndPlansTests {
         mvc.perform(get("/api/v1/me").header("Authorization", "Bearer driver-token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.userId").isNotEmpty())
+                .andExpect(jsonPath("$.accountId").value(accountId.toString()))
                 .andExpect(jsonPath("$.name").value("Carlos"))
                 .andExpect(jsonPath("$.role").value("DRIVER"))
                 .andExpect(jsonPath("$.plan").value("FLEET"))

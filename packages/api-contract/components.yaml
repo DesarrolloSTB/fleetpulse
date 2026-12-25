@@ -179,9 +179,10 @@ schemas:
       temporaryPassword: { type: string }
   Me:
     type: object
-    required: [userId, name, role, plan, accountStatus, canShareLinks]
+    required: [userId, accountId, name, role, plan, accountStatus, canShareLinks]
     properties:
       userId: { type: string, format: uuid }
+      accountId: { type: string, format: uuid, description: The account of the live channels }
       name: { type: string }
       role: { $ref: '#/schemas/Role' }
       plan: { $ref: '#/schemas/PlanCode' }
