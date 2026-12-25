@@ -10,10 +10,12 @@ export interface DialogProps {
   children: ReactNode;
   /** Makes the window a form, which asks before it loses what the user wrote. */
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
+  /** Something changed that is not in a field, such as a place of the map. It asks too. */
+  changed?: boolean;
 }
 
 /** The shared window (FTW-285). The browser closes it with Escape, keeps the focus inside and gives it back. */
-export function Dialog({ title, onClose, actions, children, onSubmit }: DialogProps) {
+export function Dialog({ title, onClose, actions, children, onSubmit, changed = false }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const written = useRef(false);
   const [asking, setAsking] = useState(false);
@@ -29,7 +31,7 @@ export function Dialog({ title, onClose, actions, children, onSubmit }: DialogPr
   function closed() {
     // StrictMode closes and opens the window again before this event arrives, and a removed window has no ref.
     if (ref.current?.open !== false) return;
-    if (written.current) setAsking(true);
+    if (written.current || changed) setAsking(true);
     else onClose();
   }
 
