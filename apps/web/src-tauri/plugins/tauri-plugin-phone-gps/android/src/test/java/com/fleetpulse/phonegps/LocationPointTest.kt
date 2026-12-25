@@ -1,7 +1,9 @@
 package com.fleetpulse.phonegps
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LocationPointTest {
@@ -26,6 +28,14 @@ class LocationPointTest {
     fun leavesTheBatteryEmptyWhenAndroidDoesNotKnowIt() {
         assertNull(LocationPoint.toPoint(4.6, -74.07, 1_700_000_000_000, null, null, Int.MIN_VALUE).battery)
         assertEquals(0, LocationPoint.toPoint(4.6, -74.07, 1_700_000_000_000, null, null, 0).battery)
+    }
+
+    @Test
+    fun refusesAFixThatCanBeFarFromThePhone() {
+        assertTrue(LocationPoint.isAccurate(12f))
+        assertTrue(LocationPoint.isAccurate(100f))
+        assertFalse(LocationPoint.isAccurate(100.1f))
+        assertFalse(LocationPoint.isAccurate(null))
     }
 
     @Test
