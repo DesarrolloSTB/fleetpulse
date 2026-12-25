@@ -32,7 +32,7 @@ This directory contains the Architecture Decision Records for **FleetPulse**, mi
 | ADR-024 | Rebuild on the new monorepo vs extend the prototype | Proposed | [ADR-024-monorepo-rebuild.md](ADR-024-monorepo-rebuild.md) |
 | ADR-025 | Fourth database (DynamoDB) vs immutable PostgreSQL for command audit | Accepted | [ADR-025-dynamodb-command-audit.md](ADR-025-dynamodb-command-audit.md) |
 | ADR-026 | Container image registry — Docker Hub vs GHCR | Proposed | [ADR-026-container-image-registry.md](ADR-026-container-image-registry.md) |
-| ADR-027 | Microfrontends — React-only independent builds vs Module Federation + Vue 3 | Proposed | [ADR-027-microfrontends-strategy.md](ADR-027-microfrontends-strategy.md) |
+| ADR-027 | Microfrontends — React-only independent builds vs Module Federation + Vue 3 | Accepted | [ADR-027-microfrontends-strategy.md](ADR-027-microfrontends-strategy.md) |
 | ADR-028 | gRPC for GPS ingestion — optional vs discarded | Proposed | [ADR-028-grpc-gps-ingestion.md](ADR-028-grpc-gps-ingestion.md) |
 | ADR-029 | Design principles and where they are applied | Proposed | [ADR-029-design-principles.md](ADR-029-design-principles.md) |
 | ADR-030 | Repository layout (frontend, backend, contracts, infra, tests, docs) | Superseded by ADR-031 | [ADR-030-repository-layout.md](ADR-030-repository-layout.md) |
