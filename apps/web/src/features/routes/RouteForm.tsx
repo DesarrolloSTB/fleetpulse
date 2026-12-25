@@ -112,19 +112,19 @@ export function RouteForm({ accessToken, onClose }: RouteFormProps) {
         line={calculated ? toLatLngs(calculated.result.geometry) : []}
         onPick={pick}
       />
-      <div>
+      <div className="fp-route-places">
         <p>
-          Origin: <span>{placeLabel(origin)}</span>{" "}
-          <Button type="button" variant="secondary" disabled={!origin} onClick={() => { setOrigin(null); setDestination(null); setCalculated(null); }}>
-            Clear origin
-          </Button>
+          Origin: <span>{placeLabel(origin)}</span>
         </p>
+        <Button type="button" variant="secondary" disabled={!origin} onClick={() => { setOrigin(null); setDestination(null); setCalculated(null); }}>
+          Clear origin
+        </Button>
         <p>
-          Destination: <span>{placeLabel(destination)}</span>{" "}
-          <Button type="button" variant="secondary" disabled={!destination} onClick={() => { setDestination(null); setCalculated(null); }}>
-            Clear destination
-          </Button>
+          Destination: <span>{placeLabel(destination)}</span>
         </p>
+        <Button type="button" variant="secondary" disabled={!destination} onClick={() => { setDestination(null); setCalculated(null); }}>
+          Clear destination
+        </Button>
       </div>
       <Button
         type="button"
