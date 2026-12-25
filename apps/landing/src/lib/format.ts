@@ -1,6 +1,6 @@
 // Pure helpers used by the components. They have unit tests in tests/format.test.ts.
 import { runtimeEnv } from "./env";
-import type { Block, BlockChild, GpsOption, SiteSetting } from "./types";
+import type { Block, BlockChild, GpsOption, Plan, SiteSetting } from "./types";
 
 const SYMBOLS: Record<string, string> = { USD: "$", EUR: "€" };
 
@@ -18,6 +18,16 @@ export function formatGpsPrice(option: Pick<GpsOption, "price" | "billing">): st
   if (option.billing === "once") return `${money} once`;
   if (option.billing === "monthly") return `${money} / month`;
   return money;
+}
+
+/** Lines of a plan card. */
+export function planItems(plan: Pick<Plan, "pricePerVehicle" | "gpsPricePerVehicle" | "maxVehicles" | "features">): string[] {
+  const { pricePerVehicle: phone, gpsPricePerVehicle: gps, maxVehicles, features } = plan;
+  return [
+    `Up to ${maxVehicles} vehicles`,
+    `Phone ${formatMoney(phone)} or GPS ${formatMoney(gps)} per vehicle per month`,
+    ...features.map((f) => f.text),
+  ];
 }
 
 /** Links that leave the site open in a new tab. */
