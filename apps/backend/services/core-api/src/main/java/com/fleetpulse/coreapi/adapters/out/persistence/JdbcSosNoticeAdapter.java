@@ -27,10 +27,9 @@ public class JdbcSosNoticeAdapter implements SosNoticePort {
     }
 
     @Override
-    public List<SosAlert> findUndeliveredOpenAppSos(int limit) {
+    public List<SosAlert> findUndeliveredOpenSos(int limit) {
         return jdbc.sql(SosRows.ALERT_SELECT + """
-                WHERE s.source = 'APP'
-                  AND s.alert_id IS NOT NULL
+                WHERE s.alert_id IS NOT NULL
                   AND s.published_at IS NULL
                   AND a.type = 'SOS'
                   AND a.closed_at IS NULL
@@ -52,6 +51,7 @@ public class JdbcSosNoticeAdapter implements SosNoticePort {
                     JOIN vehicle v ON v.id = s.vehicle_id
                     JOIN account a ON a.id = v.account_id
                     WHERE s.escalated = FALSE
+                      AND s.alert_id IS NOT NULL
                       AND s.attended_at IS NULL
                       AND s.received_at BETWEEN NOW() - INTERVAL '24 hours' AND NOW() - INTERVAL '5 minutes'
                       AND a.plan IN ('FLEET', 'BUSINESS')

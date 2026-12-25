@@ -89,6 +89,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-234.md`](FTW-234.md) | Keep the vehicle limit when a downgrade and a new vehicle happen at the same time |
 | [`FTW-285.md`](FTW-285.md) | One shared window for forms, questions, Share and QR |
 | [`FTW-280.md`](FTW-280.md) | Buttons of the vehicle panel, Share and QR windows |
+| [`FTW-287.md`](FTW-287.md) | SOS from the notification of the phone GPS |
 | [`FTW-288.md`](FTW-288.md) | "Can share links" in the user form |
 
 ## How to use it

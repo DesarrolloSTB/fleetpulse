@@ -60,6 +60,27 @@ trackerStop:
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }
 
+trackerSos:
+  parameters: [{ $ref: '../components.yaml#/parameters/Imei' }]
+  post:
+    tags: [Devices]
+    operationId: sendTrackerSos
+    summary: SOS from the notification of the phone GPS (FTW-287)
+    description: >-
+      gps-gateway checks the token as in the positions and saves the SOS. core-api opens its alert
+      in the next seconds. Sending the same clientId again does not create a second SOS.
+    security: [{ trackerToken: [] }]
+    x-roles: [TRACKER]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '../components.yaml#/schemas/TrackerSos' }
+    responses:
+      '202': { description: SOS accepted }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+
 osmand:
   post:
     tags: [Devices]

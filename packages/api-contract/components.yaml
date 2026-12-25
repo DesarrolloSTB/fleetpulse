@@ -271,6 +271,21 @@ schemas:
             minimum: 0
             maximum: 100
             description: Battery of the phone in percent (FTW-238). The last point of the batch counts.
+  TrackerSos:
+    type: object
+    required: [clientId, sentAt]
+    properties:
+      clientId:
+        type: string
+        format: uuid
+        description: The phone creates it once per SOS, so a retry does not open a second one.
+      sentAt: { type: string, format: date-time }
+      lat: { type: number, minimum: -90, maximum: 90 }
+      lon: { type: number, minimum: -180, maximum: 180 }
+      positionAt:
+        type: string
+        format: date-time
+        description: Time of the position. Required when lat and lon are present.
   LiveState:
     description: Last known state from Redis. In Vehicle, `live` is absent when the device never reported.
     allOf:
