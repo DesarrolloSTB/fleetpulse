@@ -32,15 +32,15 @@ export function RoutePickerMap({ origin, destination, line, onPick }: RoutePicke
         {line.length > 1 && <FitRoute line={line} />}
         {line.length > 1 && <Polyline positions={line} className="fp-history__line" />}
         {origin && (
-          <CircleMarker center={[origin.lat, origin.lon]} radius={6} className="fp-history__line">
-            <Tooltip permanent direction="left">
+          <CircleMarker center={[origin.lat, origin.lon]} radius={6} className="fp-place fp-place--origin">
+            <Tooltip permanent direction="left" className="fp-place fp-place--origin">
               Origin
             </Tooltip>
           </CircleMarker>
         )}
         {destination && (
-          <CircleMarker center={[destination.lat, destination.lon]} radius={6} className="fp-history__line">
-            <Tooltip permanent direction="right">
+          <CircleMarker center={[destination.lat, destination.lon]} radius={6} className="fp-place fp-place--destination">
+            <Tooltip permanent direction="right" className="fp-place fp-place--destination">
               Destination
             </Tooltip>
           </CircleMarker>

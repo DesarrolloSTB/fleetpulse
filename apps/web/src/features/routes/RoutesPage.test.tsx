@@ -24,7 +24,7 @@ const leaflet = vi.hoisted(() => ({
 vi.mock("../map/BaseMap", () => ({ BaseMap: ({ children }: { children?: ReactNode }) => <div>{children}</div> }));
 // jsdom cannot draw Leaflet: capture the map click and line from the mocked layers.
 vi.mock("react-leaflet", () => {
-  const Box = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
+  const Box = ({ children, className }: { children?: ReactNode; className?: string }) => <div className={className}>{children}</div>;
   return {
     CircleMarker: Box,
     Tooltip: Box,
@@ -90,6 +90,8 @@ describe("RoutesPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Calculate" }));
     expect(await screen.findByText("The server used Straight line instead of Car.")).toBeTruthy();
     expect(screen.getByText("12.4 km · 25 min")).toBeTruthy();
+    expect(screen.getByText("Origin").className).toContain("fp-place--origin");
+    expect(screen.getByText("Destination").className).toContain("fp-place--destination");
     expect(screen.getByTestId("line").getAttribute("data-count")).toBe("2");
     expect(leaflet.fitBounds).toHaveBeenCalledWith([[-0.2, -78.5], [-0.25, -78.4]], expect.anything());
     expect(calculateRoute).toHaveBeenCalledWith("t", {
