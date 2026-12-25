@@ -76,6 +76,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-247.md`](FTW-247.md) | Trip states with colors, compact cards and old speeds |
 | [`FTW-248.md`](FTW-248.md) | Vehicle list and side menu that can be closed |
 | [`FTW-249.md`](FTW-249.md) | Each trip as a line of stops, also between two routes |
+| [`FTW-225.md`](FTW-225.md) | Windows app with a single window that remembers its size |
 | [`FTW-251.md`](FTW-251.md) | Off-route alert only after the vehicle was on the road |
 | [`FTW-252.md`](FTW-252.md) | Split two of the three longest classes of core-api (move code only) |
 | [`FTW-257.md`](FTW-257.md) | Emails of the SOS and the alerts for the admins and the vehicle owner |

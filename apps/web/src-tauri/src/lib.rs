@@ -2,7 +2,10 @@
 // The app shows the React build of apps/web with the local phone-gps plugin.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default().plugin(tauri_plugin_phone_gps::init());
+    let builder = tauri::Builder::default();
+    #[cfg(desktop)]
+    let builder = desktop_window::add_plugins(builder);
+    let builder = builder.plugin(tauri_plugin_phone_gps::init());
     #[cfg(any(target_os = "linux", target_os = "macos", target_os = "ios"))]
     let builder = builder.plugin(login_return::plugin());
     builder
@@ -12,6 +15,32 @@ pub fn run() {
             #[cfg(target_os = "android")]
             background::on_event(_app, _event);
         });
+}
+
+// One window per app (FTW-225): opening it again shows the open one, with its last size and place.
+#[cfg(desktop)]
+mod desktop_window {
+    use tauri::{Builder, Manager, Wry};
+    use tauri_plugin_window_state::StateFlags;
+
+    pub fn add_plugins(builder: Builder<Wry>) -> Builder<Wry> {
+        builder
+            // It must be the first plugin, so a second copy ends before it does anything else.
+            .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.unminimize();
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                }
+            }))
+            .plugin(
+                tauri_plugin_window_state::Builder::default()
+                    .with_state_flags(
+                        StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED,
+                    )
+                    .build(),
+            )
+    }
 }
 
 // The phone GPS service lives in this process, so removing the app from the recent apps
