@@ -46,13 +46,13 @@ describe("CustomersPage", () => {
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: " Carmen " } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: " " } });
     fireEvent.click(screen.getByRole("button", { name: "Create customer" }));
-    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "New customer" })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "New customer" })).toBeNull());
     expect(createCustomer).toHaveBeenCalledWith("t", { name: "Carmen", email: null, phone: null });
 
     fireEvent.click(within(screen.getByRole("row", { name: /Ana Pérez/ })).getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ana P." } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "Edit customer" })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit customer" })).toBeNull());
     expect(updateCustomer).toHaveBeenCalledWith("t", "c1", { name: "Ana P.", email: "ana@shop.ec", phone: "+593991112222" });
 
     fireEvent.click(within(screen.getByRole("row", { name: /Ana Pérez/ })).getByRole("button", { name: "Delete" }));

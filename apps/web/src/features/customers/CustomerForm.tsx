@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, liquidGlass } from "@fleetpulse/ui";
+import { Button } from "@fleetpulse/ui";
 import type { Customer, CustomerInput } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
 import { createCustomer, updateCustomer } from "../../services/customerService";
+import { Dialog } from "../shared/Dialog";
 
 function errorMessage(error: unknown): string {
   switch (error instanceof ApiError ? error.code : undefined) {
@@ -21,7 +22,7 @@ export interface CustomerFormProps {
   onClose: () => void;
 }
 
-// View: side panel to add or edit a customer (FTW-199).
+// View: window to add or edit a customer (FTW-199).
 export function CustomerForm({ accessToken, customer, onClose }: CustomerFormProps) {
   const queryClient = useQueryClient();
   const [name, setName] = useState(customer?.name ?? "");
@@ -44,8 +45,21 @@ export function CustomerForm({ accessToken, customer, onClose }: CustomerFormPro
 
   const title = customer ? "Edit customer" : "New customer";
   return (
-    <form className="fp-panel fp-glass" ref={liquidGlass} aria-label={title} onSubmit={submit}>
-      <h2 className="fp-panel__title">{title}</h2>
+    <Dialog
+      title={title}
+      onClose={onClose}
+      onSubmit={submit}
+      actions={
+        <>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={save.isPending}>
+            {customer ? "Save" : "Create customer"}
+          </Button>
+        </>
+      }
+    >
       <label>
         Name
         <input name="name" required maxLength={150} value={name} onChange={(event) => setName(event.target.value)} />
@@ -63,14 +77,6 @@ export function CustomerForm({ accessToken, customer, onClose }: CustomerFormPro
           {errorMessage(save.error)}
         </p>
       )}
-      <div className="fp-panel__actions">
-        <Button type="button" variant="secondary" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={save.isPending}>
-          {customer ? "Save" : "Create customer"}
-        </Button>
-      </div>
-    </form>
+    </Dialog>
   );
 }
