@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { fetchShareLinks } from "../../services/shareLinkService";
 import type { VehicleRow } from "./vehicleRow";
 import { MyVehiclePage, type MyVehiclePageProps } from "./MyVehiclePage";
 
@@ -24,6 +25,11 @@ vi.mock("../../services/tripService", () => ({
   fetchTrips: vi.fn(() => new Promise(() => undefined)),
   startTrip: vi.fn(),
   arriveTrip: vi.fn(),
+}));
+vi.mock("../../services/shareLinkService", () => ({
+  fetchShareLinks: vi.fn(),
+  createShareLink: vi.fn(),
+  revokeShareLink: vi.fn(),
 }));
 
 const row: VehicleRow = {
@@ -87,9 +93,13 @@ describe("MyVehiclePage", () => {
     expect(screen.getByText("87%")).toBeTruthy();
   });
 
-  it("shows Share when the driver can share links", () => {
+  it("opens the share dialog outside the trip card", () => {
+    vi.mocked(fetchShareLinks).mockResolvedValue([]);
     renderPage();
-    expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Share PBA-1234" });
+    expect(dialog.closest(".fp-driver-trip")).toBeNull();
   });
 
   it("has no Share button when the driver cannot share links", () => {
