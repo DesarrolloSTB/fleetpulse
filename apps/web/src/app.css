@@ -1145,7 +1145,7 @@ body {
   border: 0;
 }
 
-.fp-panel legend {
+.fp-panel fieldset:not([class]) legend {
   margin-bottom: 10px;
   padding: 0;
   color: var(--color-text-muted);
