@@ -19,3 +19,13 @@
   max-height: calc(100dvh - 96px);
   overflow: hidden;
 }
+
+/* Only the content scrolls. The padding leaves space for the focus ring of the fields. */
+.fp-dialog__content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+}
