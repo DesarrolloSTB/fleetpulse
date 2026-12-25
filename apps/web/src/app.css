@@ -561,11 +561,6 @@ body {
   cursor: not-allowed;
 }
 
-.fp-vehicle-panel__soon {
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
-}
-
 /* Empty, error and expired session: a centered card, as the Figma empty state. */
 .fp-state {
   display: flex;
