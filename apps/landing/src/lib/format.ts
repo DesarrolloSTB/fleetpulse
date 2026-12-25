@@ -24,7 +24,7 @@ export function formatGpsPrice(option: Pick<GpsOption, "price" | "billing">): st
 export function planItems(plan: Pick<Plan, "pricePerVehicle" | "gpsPricePerVehicle" | "maxVehicles" | "features">): string[] {
   const { pricePerVehicle: phone, gpsPricePerVehicle: gps, maxVehicles, features } = plan;
   return [
-    `Up to ${maxVehicles} vehicles`,
+    ...(maxVehicles ? [`Up to ${maxVehicles} vehicles`] : []),
     `Phone ${formatMoney(phone)} or GPS ${formatMoney(gps)} per vehicle per month`,
     ...features.map((f) => f.text),
   ];
