@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import seed from "../../cms/data/seed.json";
-import { estimate } from "../src/lib/estimate";
+import { estimate, hasPrices } from "../src/lib/estimate";
 
 const [personal, fleet, business] = seed.collections.plan;
 
@@ -23,5 +23,15 @@ describe("estimate", () => {
 
   it("accepts the decimals that Strapi returns as text", () => {
     expect(estimate({ pricePerVehicle: "7.50", gpsPricePerVehicle: "9", maxVehicles: 5 }, 2, false).monthly).toBe(15);
+  });
+});
+
+describe("hasPrices", () => {
+  it("accepts the plans with a maximum and both prices", () => {
+    expect([personal, fleet, business].every(hasPrices)).toBe(true);
+  });
+
+  it.each([{ maxVehicles: null }, { pricePerVehicle: null }, { gpsPricePerVehicle: null }])("refuses a plan with %o", (empty) => {
+    expect(hasPrices({ ...fleet, ...empty })).toBe(false);
   });
 });
