@@ -707,6 +707,11 @@ path.fp-place {
   font-weight: 600;
 }
 
+/* The blue of the map colors: it is lighter in dark mode. */
+.fp-route-line {
+  stroke: var(--color-map-engine-on);
+}
+
 /* The controls float over the map, above the credits of OpenStreetMap. */
 .fp-history__route {
   position: relative;

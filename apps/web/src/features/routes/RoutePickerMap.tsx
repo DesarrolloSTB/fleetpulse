@@ -30,7 +30,7 @@ export function RoutePickerMap({ origin, destination, line, onPick }: RoutePicke
       <BaseMap center={QUITO} zoom={12}>
         <PickPlace onPick={onPick} />
         {line.length > 1 && <FitRoute line={line} />}
-        {line.length > 1 && <Polyline positions={line} className="fp-history__line" />}
+        {line.length > 1 && <Polyline positions={line} weight={5} className="fp-route-line" />}
         {origin && (
           <CircleMarker center={[origin.lat, origin.lon]} radius={9} pane="markerPane" className="fp-place fp-place--origin">
             <Tooltip permanent opacity={1} direction="left" offset={[-8, 0]} className="fp-place fp-place--origin">
