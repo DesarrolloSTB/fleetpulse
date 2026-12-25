@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button, liquidGlass } from "@fleetpulse/ui";
+import { Button } from "@fleetpulse/ui";
 import { fetchStats } from "../../services/statsService";
+import { Dialog } from "../shared/Dialog";
 import { ErrorState } from "../shared/ListStates";
 import { dayName, duration, fillWeek, kilometers, lastWeek } from "./lastWeek";
 import "./stats.css";
@@ -28,8 +29,15 @@ export function StatsDialog({ vehicleId, plate, accessToken, onClose }: StatsDia
   const total = week.reduce((sum, { distanceKm }) => sum + distanceKm, 0);
 
   return (
-    <section className="fp-panel fp-glass" ref={liquidGlass} role="dialog" aria-label={`Statistics ${plate}`}>
-      <h2 className="fp-panel__title">Statistics {plate}</h2>
+    <Dialog
+      title={`Statistics ${plate}`}
+      onClose={onClose}
+      actions={
+        <Button type="button" variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+      }
+    >
       {stats.isPending && <p role="status">Loading statistics…</p>}
       {stats.isError && <ErrorState message="Could not load the statistics." onRetry={() => void stats.refetch()} />}
       {day && (
@@ -76,11 +84,6 @@ export function StatsDialog({ vehicleId, plate, accessToken, onClose }: StatsDia
           </ul>
         </>
       )}
-      <div className="fp-panel__actions">
-        <Button type="button" variant="secondary" onClick={onClose}>
-          Close
-        </Button>
-      </div>
-    </section>
+    </Dialog>
   );
 }
