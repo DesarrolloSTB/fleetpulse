@@ -1,0 +1,192 @@
+/* Small examples of the app over the map of the welcome (FTW-294). */
+.fp-welcome__sky {
+  position: absolute;
+  z-index: 2;
+  top: calc(env(safe-area-inset-top) + 72px);
+  left: 22px;
+  right: 22px;
+  max-width: 436px;
+  margin: 0 auto;
+}
+
+.fp-step-cards {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+/* A phone on its side has no room for them. */
+@media (max-height: 480px) {
+  .fp-step-cards {
+    display: none;
+  }
+}
+
+.fp-step-card {
+  --fp-glass-color: var(--land);
+  --fp-glass-tint: 62%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  animation: fp-card 0.6s 0.3s cubic-bezier(0.2, 1.2, 0.3, 1) both;
+}
+
+.fp-welcome__sky .fp-step-card {
+  animation-name: fp-drop;
+}
+
+@keyframes fp-card {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.96);
+  }
+}
+
+@keyframes fp-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-70px);
+  }
+}
+
+.fp-step-card__tile {
+  display: grid;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 12px;
+  background: #3aa6a3;
+  color: #fff;
+}
+
+.fp-step-card__tile[data-color="alert"] {
+  background: #d9574f;
+}
+
+.fp-step-card__tile[data-color="brand"],
+.fp-step-card__pill[data-color="brand"] {
+  background: #2f66e0;
+  color: #fff;
+}
+
+.fp-step-card__tile[data-color="plain"] {
+  overflow: hidden;
+  background: #fff;
+  color: #1e2633;
+}
+
+.fp-step-card__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.fp-step-card :is(strong, small) {
+  display: block;
+}
+
+.fp-step-card strong {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.fp-step-card small {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.fp-step-card__live {
+  color: #1f8f89;
+  font-size: 0.8125rem;
+}
+
+:root[data-theme="dark"] .fp-step-card__live {
+  color: #5fd0ca;
+}
+
+.fp-step-card__pill {
+  padding: 8px 13px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+  font-size: 0.875rem;
+}
+
+.fp-step-card__field {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+}
+
+.fp-step-switch {
+  width: 50px;
+  height: 30px;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: 20px;
+  background: #3aa6a3;
+}
+
+.fp-step-switch::after {
+  content: "";
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  transform: translateX(20px);
+  animation: fp-switch 0.5s 1s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+@keyframes fp-switch {
+  from {
+    transform: none;
+  }
+}
+
+.fp-step-card--stats {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.fp-step-card--stats > span:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.fp-step-card--stats strong {
+  font: 700 1.6rem var(--font-display);
+}
+
+.fp-step-days {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  height: 52px;
+}
+
+.fp-step-days i {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  background: #6f9bf0;
+  transform-origin: bottom;
+  animation: fp-grow 0.6s cubic-bezier(0.2, 1.2, 0.3, 1) both;
+}
+
+@keyframes fp-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.fp-step-clock {
+  margin: 0;
+  color: #f3f5f8;
+  font: 700 3.8rem/1 var(--font-display);
+  text-align: center;
+  animation: fp-rise 0.8s 0.5s both;
+}
