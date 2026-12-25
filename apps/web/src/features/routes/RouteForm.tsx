@@ -86,9 +86,22 @@ export function RouteForm({ accessToken, onClose }: RouteFormProps) {
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={!calculated || save.isPending}>
-            Save route
-          </Button>
+          {/* One main button: first the route is calculated, then it is saved. */}
+          {calculated ? (
+            <Button type="submit" disabled={save.isPending}>
+              Save route
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              disabled={!origin || !destination || calculate.isPending}
+              onClick={() => {
+                if (origin && destination) calculate.mutate({ origin, destination, calculationType: type });
+              }}
+            >
+              Calculate
+            </Button>
+          )}
         </>
       }
     >
@@ -126,15 +139,6 @@ export function RouteForm({ accessToken, onClose }: RouteFormProps) {
           Clear destination
         </Button>
       </div>
-      <Button
-        type="button"
-        disabled={!origin || !destination || calculate.isPending}
-        onClick={() => {
-          if (origin && destination) calculate.mutate({ origin, destination, calculationType: type });
-        }}
-      >
-        Calculate
-      </Button>
       {calculated && (
         <div role="status">
           <p>
