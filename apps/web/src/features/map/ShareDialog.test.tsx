@@ -46,6 +46,33 @@ describe("ShareDialog", () => {
     vi.clearAllMocks();
   });
 
+  it("shows the QR code of an old link again, until the link is revoked", async () => {
+    vi.mocked(revokeShareLink).mockResolvedValue(undefined);
+    renderDialog(() => Promise.resolve([link]));
+
+    const item = within(await screen.findByRole("listitem"));
+    expect(item.getByText(/^Ends .*2026/)).toBeTruthy();
+    expect(screen.queryByRole("img")).toBeNull();
+
+    fireEvent.click(item.getByRole("button", { name: "See QR" }));
+    expect(screen.getByRole("img", { name: "QR code of the link to PBA-1234" })).toBeTruthy();
+
+    fireEvent.click(item.getByRole("button", { name: "Revoke" }));
+    await waitFor(() => expect(screen.queryByRole("img")).toBeNull());
+  });
+
+  it("opens the share menu of the system when there is one", async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { value: share, configurable: true });
+    renderDialog(() => Promise.resolve([link]));
+
+    fireEvent.click(await screen.findByRole("button", { name: "See QR" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    Reflect.deleteProperty(navigator, "share");
+
+    expect(share).toHaveBeenCalledWith({ url: link.url });
+  });
+
   it("shows the empty state when the vehicle has no active links", async () => {
     renderDialog(() => Promise.resolve([]));
 
