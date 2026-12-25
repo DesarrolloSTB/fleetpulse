@@ -113,51 +113,57 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
         </>
       }
     >
-      <label>
-        Full name
-        <input name="name" required maxLength={150} defaultValue={user?.name} />
-      </label>
-      <label>
-        Email
-        <input name="email" type="email" required maxLength={255} defaultValue={user?.email} />
-      </label>
-      <label>
-        Phone
-        <input name="phone" type="tel" maxLength={30} required={role === "DRIVER"} defaultValue={user?.phone ?? ""} />
-      </label>
-      <label>
-        Role
-        <select value={role} disabled={user !== undefined} onChange={(event) => setRole(event.target.value as Role)}>
-          {user?.role === "ACCOUNT_ADMIN" && <option value="ACCOUNT_ADMIN">Account admin</option>}
-          <option value="DRIVER">Driver</option>
-          <option value="VEHICLE_OWNER">Vehicle owner</option>
-        </select>
-        {user && <small>The role cannot change after the user is created.</small>}
-      </label>
-      {role !== "ACCOUNT_ADMIN" && (
-        /* A driver has one vehicle, a vehicle owner can have several (US-03 #5). */
-        <label key={role}>
-          {role === "DRIVER" ? "Assigned vehicle" : "Vehicles"}
-          <select
-            name="vehicleIds"
-            multiple={role === "VEHICLE_OWNER"}
-            defaultValue={role === "DRIVER" ? (user?.vehicleIds?.[0] ?? "") : (user?.vehicleIds ?? [])}
-          >
-            {role === "DRIVER" && <option value="">No vehicle</option>}
-            {vehicles.map(({ id, plate }) => (
-              <option key={id} value={id}>
-                {plate}
-              </option>
-            ))}
+      <fieldset>
+        <legend>Person</legend>
+        <label>
+          Full name
+          <input name="name" required maxLength={150} defaultValue={user?.name} />
+        </label>
+        <label>
+          Email
+          <input name="email" type="email" required maxLength={255} defaultValue={user?.email} />
+        </label>
+        <label>
+          Phone
+          <input name="phone" type="tel" maxLength={30} required={role === "DRIVER"} defaultValue={user?.phone ?? ""} />
+        </label>
+      </fieldset>
+      <fieldset>
+        <legend>Access</legend>
+        <label>
+          Role
+          <select value={role} disabled={user !== undefined} onChange={(event) => setRole(event.target.value as Role)}>
+            {user?.role === "ACCOUNT_ADMIN" && <option value="ACCOUNT_ADMIN">Account admin</option>}
+            <option value="DRIVER">Driver</option>
+            <option value="VEHICLE_OWNER">Vehicle owner</option>
           </select>
+          {user && <small>The role cannot change after the user is created.</small>}
         </label>
-      )}
-      {role !== "ACCOUNT_ADMIN" && (
-        <label className="fp-panel__check">
-          <input type="checkbox" name="canShareLinks" defaultChecked={user?.canShareLinks ?? true} />
-          Can share links
-        </label>
-      )}
+        {role !== "ACCOUNT_ADMIN" && (
+          /* A driver has one vehicle, a vehicle owner can have several (US-03 #5). */
+          <label key={role}>
+            {role === "DRIVER" ? "Assigned vehicle" : "Vehicles"}
+            <select
+              name="vehicleIds"
+              multiple={role === "VEHICLE_OWNER"}
+              defaultValue={role === "DRIVER" ? (user?.vehicleIds?.[0] ?? "") : (user?.vehicleIds ?? [])}
+            >
+              {role === "DRIVER" && <option value="">No vehicle</option>}
+              {vehicles.map(({ id, plate }) => (
+                <option key={id} value={id}>
+                  {plate}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {role !== "ACCOUNT_ADMIN" && (
+          <label className="fp-panel__check">
+            <input type="checkbox" name="canShareLinks" defaultChecked={user?.canShareLinks ?? true} />
+            Can share links
+          </label>
+        )}
+      </fieldset>
       {user && (
         <Button type="button" variant="secondary" disabled={reset.isPending} onClick={() => reset.mutate()}>
           Reset password
