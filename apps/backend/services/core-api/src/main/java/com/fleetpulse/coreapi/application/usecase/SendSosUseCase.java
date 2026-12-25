@@ -103,9 +103,14 @@ public class SendSosUseCase {
         }
     }
 
+    /** Opens the SOS that came through gps-gateway, and publishes each alert that is not delivered yet. */
     public int publishPendingAlerts(int limit) {
+        int opened = sosRepo.openWaitingSos(limit);
+        if (opened > 0) {
+            LOG.log(System.Logger.Level.INFO, "Opened waiting SOS count=" + opened);
+        }
         int delivered = 0;
-        for (SosAlert alert : sosNotices.findUndeliveredOpenAppSos(limit)) {
+        for (SosAlert alert : sosNotices.findUndeliveredOpenSos(limit)) {
             if (publishAlert(alert, clock.instant())) {
                 delivered++;
             }

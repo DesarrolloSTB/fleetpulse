@@ -248,7 +248,7 @@ class SendSosUseCaseTest {
                 NOW, NOW, NOW, null, -0.2, -78.5, NOW, null, null);
         SosAlert succeeding = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
                 NOW, NOW, NOW, null, -0.21, -78.51, NOW, null, null);
-        when(sosNotices.findUndeliveredOpenAppSos(50)).thenReturn(java.util.List.of(failing, succeeding));
+        when(sosNotices.findUndeliveredOpenSos(50)).thenReturn(java.util.List.of(failing, succeeding));
         doThrow(new IllegalStateException("Redis down")).when(alertPublisher).publishSos(failing);
 
         int delivered = useCase.publishPendingAlerts(50);
