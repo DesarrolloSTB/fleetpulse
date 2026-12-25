@@ -96,7 +96,7 @@ describe("AlertsPage", () => {
   });
 
   it("uses readable names for every alert type and a dash when a plate is unavailable", async () => {
-    const types: Alert["type"][] = ["SOS", "OFF_ROUTE", "OVER_SPEED", "LOW_BATTERY", "NO_SIGNAL", "ENGINE_ON"];
+    const types: Alert["type"][] = ["SOS", "OFF_ROUTE", "OVER_SPEED", "LOW_BATTERY", "POWER_CUT", "NO_SIGNAL", "ENGINE_ON"];
     vi.mocked(fetchAlerts).mockResolvedValue(types.map((type, index) => ({
       id: `a${index}`, vehicleId: "missing", type, startedAt: "2026-10-12T10:00:00Z", value: null, closedAt: null,
     })));

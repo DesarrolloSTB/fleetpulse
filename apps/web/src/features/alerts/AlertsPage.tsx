@@ -9,6 +9,7 @@ const TYPES: Record<Alert["type"], string> = {
   OFF_ROUTE: "Off route",
   OVER_SPEED: "Speed limit exceeded",
   LOW_BATTERY: "Low battery",
+  POWER_CUT: "GPS without power",
   NO_SIGNAL: "No signal",
   ENGINE_ON: "Engine turned on",
 };
