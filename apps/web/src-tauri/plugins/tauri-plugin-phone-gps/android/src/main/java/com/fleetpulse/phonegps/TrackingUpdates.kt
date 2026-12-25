@@ -35,6 +35,7 @@ internal class TrackingUpdates(
             .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         for (location in result.locations) {
             if (!active) return
+            if (!LocationPoint.isAccurate(location.accuracy.takeIf { location.hasAccuracy() })) continue
             queue.addPoint(
                 session,
                 LocationPoint.toPoint(
