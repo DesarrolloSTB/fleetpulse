@@ -21,6 +21,10 @@ describe("planItems", () => {
   it("starts with the maximum and the two prices", () => {
     expect(planItems(plan)).toEqual(["Up to 25 vehicles", "Phone $8 or GPS $12 per vehicle per month", "Trips"]);
   });
+
+  it("leaves out the lines without data", () => {
+    expect(planItems({ ...plan, gpsPricePerVehicle: null, maxVehicles: null })).toEqual(["Trips"]);
+  });
 });
 
 describe("Sign in and Download links", () => {
