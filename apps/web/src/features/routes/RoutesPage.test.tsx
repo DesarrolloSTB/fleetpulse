@@ -150,7 +150,7 @@ describe("RoutesPage", () => {
   });
 
   it.each(["PERSONAL", "DRIVER"] as const)("does not give the Saved routes page to %s", (role) => {
-    const me: Me = { userId: "u", name: "A", role: role === "DRIVER" ? role : "ACCOUNT_ADMIN", plan: role === "DRIVER" ? "FLEET" : "PERSONAL", accountStatus: "ACTIVE", canShareLinks: true };
+    const me: Me = { userId: "u", accountId: "a1", name: "A", role: role === "DRIVER" ? role : "ACCOUNT_ADMIN", plan: role === "DRIVER" ? "FLEET" : "PERSONAL", accountStatus: "ACTIVE", canShareLinks: true };
     expect(menuFor(me).map((item) => item.label)).not.toContain("Saved routes");
   });
 });

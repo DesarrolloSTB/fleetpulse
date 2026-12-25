@@ -18,7 +18,7 @@ vi.mock("./CityMap", async () => {
 const wide = vi.fn(() => ({ matches: true }));
 vi.stubGlobal("matchMedia", wide);
 
-const driver: Me = { userId: "u7", name: "Carlos Paredes", role: "DRIVER", plan: "FLEET", accountStatus: "ACTIVE", canShareLinks: true };
+const driver: Me = { userId: "u7", accountId: "a1", name: "Carlos Paredes", role: "DRIVER", plan: "FLEET", accountStatus: "ACTIVE", canShareLinks: true };
 const title = () => screen.getByRole("heading", { level: 1 }).textContent;
 const press = (name: string) => act(async () => { fireEvent.click(screen.getByRole("button", { name })); });
 const pass = (millis: number) => act(() => vi.advanceTimersByTimeAsync(millis));

@@ -95,6 +95,7 @@ class UserController implements AccountApi {
                 .orElseThrow(UserNotFoundException::new);
         return ResponseEntity.ok(new Me(
                 profile.userId(),
+                profile.accountId(),
                 profile.name(),
                 Role.fromValue(profile.role()),
                 PlanCode.fromValue(profile.plan().name()),

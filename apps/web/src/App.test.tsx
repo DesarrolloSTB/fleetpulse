@@ -22,7 +22,7 @@ const session: Session = {
 };
 let current = session;
 const signedIn: Session = { ...session, status: "signedIn", userName: "Ana", accessToken: "t" };
-const admin: Me = { userId: "u1", name: "Ana", role: "ACCOUNT_ADMIN", plan: "FLEET", accountStatus: "ACTIVE", canShareLinks: true };
+const admin: Me = { userId: "u1", accountId: "a1", name: "Ana", role: "ACCOUNT_ADMIN", plan: "FLEET", accountStatus: "ACTIVE", canShareLinks: true };
 
 vi.mock("./auth/useSession", () => ({ useSession: () => current }));
 // /v1/me (FTW-180) is mocked: each test says who is signed in.

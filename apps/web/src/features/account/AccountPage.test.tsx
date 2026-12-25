@@ -21,7 +21,7 @@ const session: Session = {
   changePassword: vi.fn(),
   signOut: vi.fn(),
 };
-const personal: Me = { userId: "u1", name: "Ana Torres", role: "ACCOUNT_ADMIN", plan: "PERSONAL", accountStatus: "ACTIVE", canShareLinks: true };
+const personal: Me = { userId: "u1", accountId: "a1", name: "Ana Torres", role: "ACCOUNT_ADMIN", plan: "PERSONAL", accountStatus: "ACTIVE", canShareLinks: true };
 const contact = { name: "Luis", phone: "0990000000", email: "luis@example.com" };
 
 function renderPage(me: Me = personal) {

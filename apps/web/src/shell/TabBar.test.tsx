@@ -5,7 +5,7 @@ import { AppShell } from "./AppShell";
 import { menuFor } from "./menu";
 import { TabBar } from "./TabBar";
 
-const admin: Me = { userId: "u1", name: "Ana", role: "ACCOUNT_ADMIN", plan: "FLEET", accountStatus: "ACTIVE", canShareLinks: true };
+const admin: Me = { userId: "u1", accountId: "a1", name: "Ana", role: "ACCOUNT_ADMIN", plan: "FLEET", accountStatus: "ACTIVE", canShareLinks: true };
 const labels = (parent: HTMLElement) => within(parent).getAllByRole("button", { hidden: true }).map((button) => button.textContent);
 const bar = () => screen.getByRole("navigation", { name: "Main" });
 
