@@ -102,6 +102,7 @@ export function CustomersPage({ accessToken }: { accessToken: string }) {
           title="Delete customer"
           message={`Delete ${deleting.name ?? "this customer"}?`}
           confirmLabel="Delete"
+          danger
           busy={remove.isPending}
           error={remove.error ? deleteError(remove.error) : null}
           onCancel={() => setDeleting(null)}

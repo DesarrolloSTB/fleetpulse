@@ -100,6 +100,7 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
           title="Delete route"
           message={`Delete ${routeName(deleting)}?`}
           confirmLabel="Delete"
+          danger
           busy={remove.isPending}
           error={remove.error && deleteError(remove.error)}
           onCancel={() => setDeleting(null)}
