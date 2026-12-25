@@ -68,7 +68,7 @@ describe("DriverTripCard", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Confirm" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
-    await waitFor(() => expect(arriveMock).toHaveBeenCalledWith("t", "t2"));
+    await waitFor(() => expect(arriveMock).toHaveBeenCalledWith("t", "t2", "leg1"));
     expect(await screen.findByText("No trip planned.")).toBeTruthy();
   });
 
@@ -81,7 +81,7 @@ describe("DriverTripCard", () => {
     expect(screen.getByText("The vehicle is about 1.1 km from the destination")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
-    await waitFor(() => expect(arriveMock).toHaveBeenCalledWith("t", "t2"));
+    await waitFor(() => expect(arriveMock).toHaveBeenCalledWith("t", "t2", "leg1"));
   });
 
   it("starts the next route between stops", async () => {
@@ -92,6 +92,16 @@ describe("DriverTripCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start route" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(startMock).toHaveBeenCalledWith("t", "t2"));
+  });
+
+  it("loads the trip again when the vehicle was already on another route", async () => {
+    arriveMock.mockRejectedValue(new ApiError(409, "INVALID_TRIP_STATUS"));
+    renderCard([{ ...active, routes: [route, second].map((leg, index) => ({ ...leg, status: index ? "PLANNED" : "ACTIVE" })) }]);
+    fireEvent.click(await screen.findByRole("button", { name: "I have arrived" }));
+    vi.mocked(fetchTrips).mockResolvedValue([{ ...active, routes: [{ ...route, status: "ARRIVED" }, { ...second, status: "ACTIVE" }] }]);
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByText("Route 2 of 2")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "I have arrived" })).toBeTruthy();
   });
 
   it("shows no trip for an already arrived trip", async () => {

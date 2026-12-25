@@ -97,7 +97,7 @@ describe("TripsPage", () => {
 
     fireEvent.click(within(rowOf("PBB-5678")).getByRole("button", { name: "Mark as arrived" }));
     fireEvent.click(dialogButton("Mark as arrived"));
-    await vi.waitFor(() => expect(arriveTrip).toHaveBeenCalledWith("t", "t2"));
+    await vi.waitFor(() => expect(arriveTrip).toHaveBeenCalledWith("t", "t2", active.routes.find((leg) => leg.status === "ACTIVE")!.id));
 
     fireEvent.click(within(rowOf("PBA-1234")).getByText("More"));
     fireEvent.click(within(rowOf("PBA-1234")).getByRole("button", { name: "Cancel trip" }));
@@ -144,7 +144,7 @@ describe("TripsPage", () => {
     expect(screen.getByText("Cancel the route Quito → Guayaquil for PBB-5678?")).toBeTruthy();
     expect(cancelTripRoute).not.toHaveBeenCalled();
     fireEvent.click(dialogButton("Cancel route"));
-    await vi.waitFor(() => expect(cancelTripRoute).toHaveBeenCalledWith("t", active.id));
+    await vi.waitFor(() => expect(cancelTripRoute).toHaveBeenCalledWith("t", active.id, active.routes.find((leg) => leg.status === "ACTIVE")!.id));
   });
 
   it("opens the form of another trip with its own routes, and a planned trip keeps one", async () => {

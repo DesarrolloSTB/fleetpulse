@@ -1,20 +1,14 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.VehiclesApi;
-import com.fleetpulse.coreapi.adapters.in.web.api.model.Alert;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.LinkVehiclePhone201Response;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Position;
-import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLink;
-import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLinkInput;
-import com.fleetpulse.coreapi.adapters.in.web.api.model.SosAttendInput;
-import com.fleetpulse.coreapi.adapters.in.web.api.model.SosInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleDailyStats;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleState;
 import com.fleetpulse.coreapi.application.usecase.ArchiveVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.ArchiveVehicleUseCase.VehicleHasTripsException;
-import com.fleetpulse.coreapi.application.usecase.AttendSosUseCase;
 import com.fleetpulse.coreapi.application.usecase.GetVehicleHistoryUseCase;
 import com.fleetpulse.coreapi.application.usecase.GetVehicleHistoryUseCase.HistoryRejected;
 import com.fleetpulse.coreapi.application.usecase.GetVehicleStatsUseCase;
@@ -22,18 +16,12 @@ import com.fleetpulse.coreapi.application.usecase.GetVehicleStatsUseCase.StatsRe
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleUpdateInput;
 import com.fleetpulse.coreapi.application.usecase.LinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.ListVisibleVehiclesUseCase;
-import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase;
-import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase.ShareLinkRejected;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
-import com.fleetpulse.coreapi.application.usecase.SendSosUseCase;
-import com.fleetpulse.coreapi.application.usecase.SosRejectedException;
 import com.fleetpulse.coreapi.application.usecase.UnlinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.UpdateVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected;
-import com.fleetpulse.coreapi.domain.tracking.VehicleShareLink;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleWithLiveState;
 import java.math.BigDecimal;
-import java.net.URI;
 import java.security.Principal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -63,38 +51,29 @@ class VehiclesController implements VehiclesApi {
     private final RegisterVehicleUseCase registerVehicle;
     private final UpdateVehicleUseCase updateVehicle;
     private final ArchiveVehicleUseCase archiveVehicle;
-    private final ManageVehicleShareLinksUseCase shareLinks;
 
     private final LinkVehiclePhoneUseCase phones;
     private final UnlinkVehiclePhoneUseCase phoneUnlinks;
     private final GetVehicleHistoryUseCase history;
     private final GetVehicleStatsUseCase stats;
-    private final SendSosUseCase sendSos;
-    private final AttendSosUseCase attendSos;
 
     VehiclesController(
             ListVisibleVehiclesUseCase listVisibleVehicles,
             RegisterVehicleUseCase registerVehicle,
             UpdateVehicleUseCase updateVehicle,
             ArchiveVehicleUseCase archiveVehicle,
-            ManageVehicleShareLinksUseCase shareLinks,
             LinkVehiclePhoneUseCase phones,
             UnlinkVehiclePhoneUseCase phoneUnlinks,
             GetVehicleHistoryUseCase history,
-            GetVehicleStatsUseCase stats,
-            SendSosUseCase sendSos,
-            AttendSosUseCase attendSos) {
+            GetVehicleStatsUseCase stats) {
         this.listVisibleVehicles = listVisibleVehicles;
         this.registerVehicle = registerVehicle;
         this.updateVehicle = updateVehicle;
         this.archiveVehicle = archiveVehicle;
-        this.shareLinks = shareLinks;
         this.phones = phones;
         this.phoneUnlinks = phoneUnlinks;
         this.history = history;
         this.stats = stats;
-        this.sendSos = sendSos;
-        this.attendSos = attendSos;
     }
 
     @Override
@@ -267,84 +246,6 @@ class VehiclesController implements VehiclesApi {
         }
         log.info("Phone unlinked user={} vehicle={}", subject, vehicleId);
         return ResponseEntity.noContent().build();
-    }
-
-    @Override
-    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
-    public ResponseEntity<List<ShareLink>> listVehicleShareLinks(UUID vehicleId) {
-        List<ShareLink> links = shareLinks.list(CurrentUser.subject(), vehicleId).stream()
-                .map(VehiclesController::toShareLink)
-                .toList();
-        return ResponseEntity.ok(links);
-    }
-
-    @Override
-    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
-    public ResponseEntity<ShareLink> createVehicleShareLink(UUID vehicleId, ShareLinkInput shareLinkInput) {
-        String subject = CurrentUser.subject();
-        VehicleShareLink created = shareLinks.create(subject, vehicleId, shareLinkInput.getExpiresAt().toInstant());
-        log.info("Share link created user={} vehicle={} link={}", subject, vehicleId, created.id());
-        return ResponseEntity.status(HttpStatus.CREATED).body(toShareLink(created));
-    }
-
-    @Override
-    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
-    public ResponseEntity<Void> revokeVehicleShareLink(UUID vehicleId, UUID linkId) {
-        String subject = CurrentUser.subject();
-        shareLinks.revoke(subject, vehicleId, linkId);
-        log.info("Share link revoked user={} vehicle={} link={}", subject, vehicleId, linkId);
-        return ResponseEntity.noContent().build();
-    }
-
-    @ExceptionHandler(ShareLinkRejected.class)
-    ResponseEntity<ErrorResponse> shareLinkRejected(ShareLinkRejected rejection) {
-        String code = rejection.reason().name();
-        return switch (rejection.reason()) {
-            case NO_ACCOUNT, SHARE_LINKS_NOT_ALLOWED, ACCOUNT_READ_ONLY ->
-                ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body(new ErrorResponse(code, "You are not allowed to manage share links"));
-            case VEHICLE_NOT_FOUND, LINK_NOT_FOUND ->
-                ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body(new ErrorResponse(code, "Resource not found"));
-            case INVALID_EXPIRY ->
-                ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body(new ErrorResponse(code, "expiresAt must be in the future"));
-        };
-    }
-
-    private static ShareLink toShareLink(VehicleShareLink link) {
-        return new ShareLink()
-                .id(link.id())
-                .token(link.token())
-                .kind(ShareLink.KindEnum.fromValue(link.kind()))
-                .url(URI.create("/track/" + link.token()))
-                .expiresAt(link.expiresAt().atOffset(ZoneOffset.UTC))
-                .revoked(link.revoked());
-    }
-
-    @Override
-    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
-    public ResponseEntity<Alert> sendSos(UUID vehicleId, SosInput sosInput) {
-        String subject = CurrentUser.subject();
-        var result = sendSos.send(subject, vehicleId, SosMapper.toCommand(sosInput));
-        log.info("SOS {} user={} vehicle={} alert={}",
-                result.created() ? "opened" : "replayed", subject, vehicleId, result.alert().id());
-        HttpStatus status = result.created() ? HttpStatus.CREATED : HttpStatus.OK;
-        return ResponseEntity.status(status).body(SosMapper.toAlert(result.alert()));
-    }
-
-    @Override
-    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
-    public ResponseEntity<Alert> attendSos(UUID alertId, SosAttendInput sosAttendInput) {
-        String subject = CurrentUser.subject();
-        var attended = attendSos.attend(subject, alertId, sosAttendInput.getNote());
-        log.info("SOS attended admin={} alert={}", subject, alertId);
-        return ResponseEntity.ok(SosMapper.toAlert(attended));
-    }
-
-    @ExceptionHandler(SosRejectedException.class)
-    ResponseEntity<ErrorResponse> sosRejected(SosRejectedException rejection) {
-        return SosMapper.toErrorResponse(rejection);
     }
 
     @ExceptionHandler(VehicleNotFoundException.class)

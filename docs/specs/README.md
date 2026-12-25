@@ -77,10 +77,12 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-248.md`](FTW-248.md) | Vehicle list and side menu that can be closed |
 | [`FTW-249.md`](FTW-249.md) | Each trip as a line of stops, also between two routes |
 | [`FTW-251.md`](FTW-251.md) | Off-route alert only after the vehicle was on the road |
+| [`FTW-252.md`](FTW-252.md) | Split two of the three longest classes of core-api (move code only) |
 | [`FTW-257.md`](FTW-257.md) | Emails of the SOS and the alerts for the admins and the vehicle owner |
 | [`FTW-259.md`](FTW-259.md) | The phone GPS plugin compiles for the Windows app |
 | [`FTW-263.md`](FTW-263.md) | Liquid glass and the drop of the bar on the iPhone |
 | [`FTW-203.md`](FTW-203.md) | Archive a vehicle instead of deleting it |
+| [`FTW-234.md`](FTW-234.md) | Keep the vehicle limit when a downgrade and a new vehicle happen at the same time |
 
 ## How to use it
 

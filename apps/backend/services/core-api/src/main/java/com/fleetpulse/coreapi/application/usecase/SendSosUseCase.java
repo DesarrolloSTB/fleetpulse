@@ -9,6 +9,7 @@ import com.fleetpulse.coreapi.application.port.out.EmergencyContactPort;
 import com.fleetpulse.coreapi.application.port.out.EmergencyEmailPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
+import com.fleetpulse.coreapi.application.port.out.SosNoticePort;
 import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort;
 import com.fleetpulse.coreapi.domain.account.Plan;
 import com.fleetpulse.coreapi.domain.sos.SavedSos;
@@ -31,6 +32,7 @@ public class SendSosUseCase {
     private static final Duration MAX_CLOCK_SKEW = Duration.ofMinutes(5);
 
     private final SosRepositoryPort sosRepo;
+    private final SosNoticePort sosNotices;
     private final LiveStatePort liveState;
     private final AlertPublisherPort alertPublisher;
     private final EmergencyContactPort emergencyContacts;
@@ -38,10 +40,11 @@ public class SendSosUseCase {
     private final EmergencyEmailPort emergencyEmail;
     private final Clock clock;
 
-    public SendSosUseCase(SosRepositoryPort sosRepo, LiveStatePort liveState,
+    public SendSosUseCase(SosRepositoryPort sosRepo, SosNoticePort sosNotices, LiveStatePort liveState,
                           AlertPublisherPort alertPublisher, EmergencyContactPort emergencyContacts,
                           ShareLinkPort shareLinks, EmergencyEmailPort emergencyEmail, Clock clock) {
         this.sosRepo = sosRepo;
+        this.sosNotices = sosNotices;
         this.liveState = liveState;
         this.alertPublisher = alertPublisher;
         this.emergencyContacts = emergencyContacts;
@@ -102,7 +105,7 @@ public class SendSosUseCase {
 
     public int publishPendingAlerts(int limit) {
         int delivered = 0;
-        for (SosAlert alert : sosRepo.findUndeliveredOpenAppSos(limit)) {
+        for (SosAlert alert : sosNotices.findUndeliveredOpenAppSos(limit)) {
             if (publishAlert(alert, clock.instant())) {
                 delivered++;
             }
@@ -123,7 +126,7 @@ public class SendSosUseCase {
         try {
             // Two replicas may publish the same alert: acceptable because the alert id is the same.
             alertPublisher.publishSos(alert);
-            sosRepo.markPublished(alert.id(), at);
+            sosNotices.markPublished(alert.id(), at);
             return true;
         } catch (RuntimeException ex) {
             LOG.log(System.Logger.Level.WARNING,
@@ -139,7 +142,7 @@ public class SendSosUseCase {
                 VehicleShareLink link = shareLinks.save(
                         context.vehicleId(), token, receivedAt.plus(EMERGENCY_LINK_TTL), context.callerUserId());
                 emergencyEmail.sendSosAlert(contact, context.plate(), "/track/" + link.token(), alert.sentAt());
-                sosRepo.markContactNotified(alert.id(), receivedAt);
+                sosNotices.markContactNotified(alert.id(), receivedAt);
             } catch (RuntimeException ex) {
                 // Never log contact email, tracking link, or exception message that may contain them.
                 LOG.log(System.Logger.Level.WARNING,

@@ -4,7 +4,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort;
+import com.fleetpulse.coreapi.application.port.out.SosNoticePort;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -14,11 +14,11 @@ class SosEscalationJobTest {
     @ParameterizedTest
     @ValueSource(ints = {0, 2})
     void escalatesOneBatch(int escalated) {
-        SosRepositoryPort sosRepo = mock(SosRepositoryPort.class);
-        when(sosRepo.escalateUnattended(50)).thenReturn(escalated);
+        SosNoticePort sosNotices = mock(SosNoticePort.class);
+        when(sosNotices.escalateUnattended(50)).thenReturn(escalated);
 
-        new SosEscalationJob(sosRepo).escalateUnattended();
+        new SosEscalationJob(sosNotices).escalateUnattended();
 
-        verify(sosRepo).escalateUnattended(50);
+        verify(sosNotices).escalateUnattended(50);
     }
 }

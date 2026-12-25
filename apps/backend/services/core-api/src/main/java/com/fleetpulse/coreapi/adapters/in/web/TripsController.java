@@ -55,8 +55,8 @@ public class TripsController implements TripsApi {
 
     @Override
     @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
-    public ResponseEntity<Trip> cancelTripRoute(UUID tripId) {
-        return ResponseEntity.ok(map(trips.cancelRoute(CurrentUser.subject(), tripId)));
+    public ResponseEntity<Trip> cancelTripRoute(UUID tripId, @Nullable UUID tripRouteId) {
+        return ResponseEntity.ok(map(trips.cancelRoute(CurrentUser.subject(), tripId, tripRouteId)));
     }
 
     @Override
@@ -67,8 +67,8 @@ public class TripsController implements TripsApi {
 
     @Override
     @PreAuthorize(OPERATE)
-    public ResponseEntity<Trip> arriveTrip(UUID tripId) {
-        return ResponseEntity.ok(map(trips.arrive(CurrentUser.subject(), tripId)));
+    public ResponseEntity<Trip> arriveTrip(UUID tripId, @Nullable UUID tripRouteId) {
+        return ResponseEntity.ok(map(trips.arrive(CurrentUser.subject(), tripId, tripRouteId)));
     }
 
     @Override

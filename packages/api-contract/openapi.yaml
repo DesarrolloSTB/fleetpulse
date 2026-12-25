@@ -22,7 +22,11 @@ tags:
   - name: Devices
     description: Position ingestion from trackers
   - name: Vehicles
-    description: Vehicles, live state, history, share links and SOS
+    description: Vehicles, live state and history
+  - name: ShareLinks
+    description: Links that share the position of a vehicle
+  - name: Sos
+    description: SOS of a vehicle and its attention
   - name: Alerts
     description: No signal, speed and engine alerts of the vehicles
   - name: Audit

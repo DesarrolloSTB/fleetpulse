@@ -208,7 +208,7 @@ stats:
 shareLinks:
   parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
   get:
-    tags: [Vehicles]
+    tags: [ShareLinks]
     operationId: listVehicleShareLinks
     summary: Share links of a vehicle
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
@@ -222,7 +222,7 @@ shareLinks:
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
   post:
-    tags: [Vehicles]
+    tags: [ShareLinks]
     operationId: createVehicleShareLink
     summary: Create a vehicle link with expiry
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
@@ -243,7 +243,7 @@ shareLink:
     - { $ref: '../components.yaml#/parameters/VehicleId' }
     - { $ref: '../components.yaml#/parameters/LinkId' }
   delete:
-    tags: [Vehicles]
+    tags: [ShareLinks]
     operationId: revokeVehicleShareLink
     summary: Revoke a link
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
@@ -256,7 +256,7 @@ shareLink:
 sos:
   parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
   post:
-    tags: [Vehicles]
+    tags: [Sos]
     operationId: sendSos
     summary: Send an SOS from a vehicle
     description: Driver (own vehicle), vehicle owner (own vehicles), or account admin in Personal plan.
@@ -279,7 +279,7 @@ sos:
 sosAttend:
   parameters: [{ $ref: '../components.yaml#/parameters/AlertId' }]
   post:
-    tags: [Vehicles]
+    tags: [Sos]
     operationId: attendSos
     summary: Attend (close) an SOS with a note
     x-roles: [ACCOUNT_ADMIN]

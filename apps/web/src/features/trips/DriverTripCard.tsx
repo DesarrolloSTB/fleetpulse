@@ -31,8 +31,8 @@ export function DriverTripCard({ accessToken, vehicleId, plate, position, canSha
     refetchInterval: 15_000,
   });
   const action = useMutation({
-    mutationFn: ({ kind, trip }: { kind: "start" | "arrive"; trip: Trip }) =>
-      kind === "start" ? startTrip(accessToken, trip.id) : arriveTrip(accessToken, trip.id),
+    mutationFn: ({ kind, trip, routeId }: { kind: "start" | "arrive"; trip: Trip; routeId: string }) =>
+      kind === "start" ? startTrip(accessToken, trip.id) : arriveTrip(accessToken, trip.id, routeId),
     onSuccess: (updated) => {
       queryClient.setQueryData<Trip[]>(["trips", "driver", vehicleId], (current) =>
         current?.map((trip) => (trip.id === updated.id ? updated : trip)),
@@ -40,6 +40,7 @@ export function DriverTripCard({ accessToken, vehicleId, plate, position, canSha
       void queryClient.invalidateQueries({ queryKey: ["trips"], refetchType: "inactive" });
       setConfirming(null);
     },
+    onError: () => void trips.refetch(),
   });
 
   const trip = tripFor(trips.data ?? [], vehicleId);
@@ -91,7 +92,7 @@ export function DriverTripCard({ accessToken, vehicleId, plate, position, canSha
             <p>
               {step.action === "start" ? `Start the route to ${placeLabel(step.route.destination)}?` : "Mark this route as arrived?"}
             </p>
-            <Button type="button" autoFocus disabled={busy} onClick={() => action.mutate({ kind: step.action, trip })}>
+            <Button type="button" autoFocus disabled={busy} onClick={() => action.mutate({ kind: step.action, trip, routeId: step.route.id })}>
               Confirm
             </Button>
             <Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirming(null)}>

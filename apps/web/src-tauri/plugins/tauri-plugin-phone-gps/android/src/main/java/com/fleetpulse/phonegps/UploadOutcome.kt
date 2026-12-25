@@ -3,7 +3,7 @@ package com.fleetpulse.phonegps
 // What the uploader does with the rows it just sent, based on the server answer.
 enum class UploadOutcome {
     REMOVE,
-    HOLD,
+    REFUSED,
     REVOKED,
     RETRY;
 
@@ -14,7 +14,7 @@ enum class UploadOutcome {
             return when {
                 status == 202 && kind == RowKind.POINT -> REMOVE
                 status == 204 && kind == RowKind.STOP -> REMOVE
-                status == 400 -> HOLD
+                status == 400 -> REFUSED
                 status == 401 -> REVOKED
                 else -> RETRY
             }

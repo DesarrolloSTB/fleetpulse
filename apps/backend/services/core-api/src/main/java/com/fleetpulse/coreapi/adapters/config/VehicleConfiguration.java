@@ -12,6 +12,7 @@ import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.port.out.PhoneLinkPort;
 import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
 import com.fleetpulse.coreapi.application.port.out.SignupPort;
+import com.fleetpulse.coreapi.application.port.out.SosNoticePort;
 import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort;
 import com.fleetpulse.coreapi.application.port.out.SubscriptionPort;
 import com.fleetpulse.coreapi.application.port.out.UserDirectoryPort;
@@ -166,10 +167,10 @@ class VehicleConfiguration {
     }
 
     @Bean
-    SendSosUseCase sendSosUseCase(SosRepositoryPort sosRepo, LiveStatePort liveState,
+    SendSosUseCase sendSosUseCase(SosRepositoryPort sosRepo, SosNoticePort sosNotices, LiveStatePort liveState,
                                   AlertPublisherPort alertPublisher, EmergencyContactPort emergencyContacts,
                                   ShareLinkPort shareLinks, EmergencyEmailPort emergencyEmail) {
-        return new SendSosUseCase(sosRepo, liveState, alertPublisher, emergencyContacts,
+        return new SendSosUseCase(sosRepo, sosNotices, liveState, alertPublisher, emergencyContacts,
                 shareLinks, emergencyEmail, Clock.systemUTC());
     }
 
