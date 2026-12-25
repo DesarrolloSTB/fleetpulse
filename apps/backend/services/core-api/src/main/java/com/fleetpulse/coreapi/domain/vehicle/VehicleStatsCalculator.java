@@ -16,10 +16,14 @@ public final class VehicleStatsCalculator {
     public static final ZoneId ZONE = ZoneId.of("America/Guayaquil");
     public static final double MOVING_SPEED_THRESHOLD_KMH = 5.0;
     public static final Duration MAX_MOVING_GAP = Duration.ofMinutes(5);
+    /** A still GPS gives a slightly different position each time: a shorter step is not distance (FTW-276). */
+    private static final double MIN_STEP_KM = 0.02;
     private static final double EARTH_RADIUS_KM = 6371.0088;
 
     private final Map<LocalDate, DayAccumulator> days = new TreeMap<>();
     private @Nullable HistoryPoint previous;
+    /** The last point that added distance, so the small steps of a slow vehicle add up. */
+    private @Nullable HistoryPoint counted;
     private @Nullable LocalDate previousDay;
 
     public void accept(HistoryPoint point) {
@@ -29,9 +33,13 @@ public final class VehicleStatsCalculator {
             acc.recordSpeed(point.speed().doubleValue());
         }
         if (previous != null && day.equals(previousDay)) {
-            acc.distanceKm += haversineKm(
-                    previous.lat().doubleValue(), previous.lon().doubleValue(),
+            double stepKm = haversineKm(
+                    counted.lat().doubleValue(), counted.lon().doubleValue(),
                     point.lat().doubleValue(), point.lon().doubleValue());
+            if (stepKm >= MIN_STEP_KM) {
+                acc.distanceKm += stepKm;
+                counted = point;
+            }
             Duration gap = Duration.between(previous.recordedAt(), point.recordedAt());
             if (previous.speed() != null
                     && previous.speed().doubleValue() > MOVING_SPEED_THRESHOLD_KMH
@@ -39,6 +47,8 @@ public final class VehicleStatsCalculator {
                     && gap.compareTo(MAX_MOVING_GAP) <= 0) {
                 acc.movingMillis += gap.toMillis();
             }
+        } else {
+            counted = point;
         }
         previous = point;
         previousDay = day;

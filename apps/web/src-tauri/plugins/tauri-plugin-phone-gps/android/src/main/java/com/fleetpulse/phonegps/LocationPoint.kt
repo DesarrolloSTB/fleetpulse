@@ -4,6 +4,11 @@ import java.time.Instant
 
 // Turns a location fix into the point sent to the server, without Android dependencies.
 object LocationPoint {
+    // A fix from the mobile network can be hundreds of meters away from the phone.
+    private const val MAX_ERROR_METERS = 100f
+
+    fun isAccurate(errorMeters: Float?) = errorMeters != null && errorMeters <= MAX_ERROR_METERS
+
     fun toPoint(
         lat: Double,
         lon: Double,

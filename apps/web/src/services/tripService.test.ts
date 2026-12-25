@@ -32,8 +32,8 @@ describe("tripService", () => {
 
   it("reports arrival with PUT and no body", async () => {
     const fetchMock = mockFetch(trip);
-    await arriveTrip("t", "t1");
-    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/trips/t1/arrive", { method: "PUT", headers: auth });
+    await arriveTrip("t", "t1", "leg1");
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/trips/t1/arrive?tripRouteId=leg1", { method: "PUT", headers: auth });
   });
 
   it("plans ordered routes and replaces pending routes, including with an empty list", async () => {
@@ -48,8 +48,8 @@ describe("tripService", () => {
 
   it("cancels the current route", async () => {
     const fetchMock = mockFetch(trip);
-    await cancelTripRoute("t", "t1");
-    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/trips/t1/cancel-route", { method: "PUT", headers: auth });
+    await cancelTripRoute("t", "t1", "leg1");
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/trips/t1/cancel-route?tripRouteId=leg1", { method: "PUT", headers: auth });
   });
 
   it("gives the customer link with its full address", async () => {

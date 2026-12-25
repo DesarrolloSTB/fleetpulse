@@ -11,9 +11,9 @@ class UploadOutcomeTest {
     }
 
     @Test
-    fun badDataHoldsRows() {
-        assertEquals(UploadOutcome.HOLD, UploadOutcome.decide(RowKind.POINT, 400))
-        assertEquals(UploadOutcome.HOLD, UploadOutcome.decide(RowKind.STOP, 400))
+    fun badDataIsRefused() {
+        assertEquals(UploadOutcome.REFUSED, UploadOutcome.decide(RowKind.POINT, 400))
+        assertEquals(UploadOutcome.REFUSED, UploadOutcome.decide(RowKind.STOP, 400))
     }
 
     @Test

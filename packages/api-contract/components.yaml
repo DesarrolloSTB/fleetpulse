@@ -7,6 +7,11 @@ parameters:
   AlertId: { name: alertId, in: path, required: true, schema: { type: string, format: uuid } }
   UserId: { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
   TripId: { name: tripId, in: path, required: true, schema: { type: string, format: uuid } }
+  TripRouteId:
+    name: tripRouteId
+    in: query
+    description: The route that the person saw. If the vehicle is on another route now, the answer is 409.
+    schema: { type: string, format: uuid }
   RouteId: { name: routeId, in: path, required: true, schema: { type: string, format: uuid } }
   CustomerId: { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
   Token: { name: token, in: path, required: true, schema: { type: string } }

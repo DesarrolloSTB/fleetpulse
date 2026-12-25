@@ -68,6 +68,7 @@ tripArrive:
     operationId: arriveTrip
     summary: "Mark the current route as arrived"
     x-roles: [ACCOUNT_ADMIN, DRIVER]
+    parameters: [{ $ref: '../components.yaml#/parameters/TripRouteId' }]
     responses:
       '200':
         description: The trip. It is ARRIVED after its last route
@@ -102,6 +103,7 @@ tripCancelRoute:
     operationId: cancelTripRoute
     summary: "Cancel the current route; the trip goes on with the next one"
     x-roles: [ACCOUNT_ADMIN]
+    parameters: [{ $ref: '../components.yaml#/parameters/TripRouteId' }]
     responses:
       '200':
         description: The trip

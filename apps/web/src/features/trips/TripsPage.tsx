@@ -31,7 +31,12 @@ function confirmation(trip: Trip, action: TripAction, position: [number, number]
   return { title: "End trip", message: `End the trip for ${plate}?` };
 }
 
-const RUN = { start: startTrip, arrive: arriveTrip, cancelRoute: cancelTripRoute, end: endTrip };
+/** Arriving and canceling name the route of the question: the vehicle can already be on the next one. */
+function run(accessToken: string, trip: Trip, action: TripAction) {
+  if (action === "start") return startTrip(accessToken, trip.id);
+  if (action === "end") return endTrip(accessToken, trip.id);
+  return (action === "arrive" ? arriveTrip : cancelTripRoute)(accessToken, trip.id, currentRoute(trip)!.id);
+}
 
 // Admin screen: trips of all account vehicles, refreshed every 15 seconds (FTW-199).
 export function TripsPage({ accessToken }: { accessToken: string }) {
@@ -49,11 +54,12 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
     refetchInterval: 15_000,
   });
   const transition = useMutation({
-    mutationFn: ({ action, id }: { action: TripAction; id: string }) => RUN[action](accessToken, id),
+    mutationFn: ({ trip, action }: { trip: Trip; action: TripAction }) => run(accessToken, trip, action),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["trips"] });
       setConfirming(null);
     },
+    onError: () => void trips.refetch(),
   });
 
   /** Each opening has its own key, so the rows of another trip never stay in the form. */
@@ -147,7 +153,7 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
           busy={transition.isPending}
           error={transition.error ? transitionError(transition.error) : null}
           onCancel={() => setConfirming(null)}
-          onConfirm={() => transition.mutate({ action: confirming.action, id: confirming.trip.id })}
+          onConfirm={() => transition.mutate(confirming)}
         />
       )}
       {sharing && <TripSharePanel accessToken={accessToken} trip={sharing} onClose={() => setSharing(null)} />}
