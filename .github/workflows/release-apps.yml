@@ -1,9 +1,9 @@
-# Release Tauri Apps (Windows & Android) - FTW-91
+# Release Tauri Apps (Windows, Linux, macOS, iOS & Android) - FTW-91
 #
-# Builds installable Windows (.exe, .msi) and signed Android (.apk) variants of
-# apps/web and publishes them to a GitHub Release:
-#   - push to `test` -> QA pre-release (`fleet-qa-v<MAJOR>.<MINOR>.<run_number>`)
-#   - push to `main` -> PROD release (`fleet-v<VERSION>`)
+# Builds Windows (.exe, .msi), Linux (.deb, .rpm, .AppImage), macOS (.dmg),
+# unsigned iOS (.ipa) and signed Android (.apk) variants of apps/web:
+#   - push to `test` -> QA build, kept as workflow artifacts (no GitHub Release)
+#   - push to `main` -> PROD GitHub Release (`fleet-v<VERSION>`)
 #
 # All actions are pinned to a full commit SHA matching ci.yml / deploy.yml.
 
@@ -13,6 +13,7 @@ on:
   push:
     branches: [test, main]
     paths:
+      - 'VERSION'
       - 'apps/web/**'
       - 'packages/**'
       - 'pnpm-lock.yaml'
@@ -41,7 +42,6 @@ jobs:
       version: ${{ steps.meta.outputs.version }}
       tag: ${{ steps.meta.outputs.tag }}
       product_name: ${{ steps.meta.outputs.product_name }}
-      prerelease: ${{ steps.meta.outputs.prerelease }}
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -64,7 +64,6 @@ jobs:
             version="$base_version"
             tag="fleet-v${version}"
             product_name="FleetPulse Fleet"
-            prerelease="false"
           else
             env_name="qa"
             origin="${VAR_ORIGIN_QA:-https://grupo1qa.programacionwebuce.net}"
@@ -73,7 +72,6 @@ jobs:
             version="${major_minor}.${GITHUB_RUN_NUMBER}"
             tag="fleet-qa-v${version}"
             product_name="FleetPulse Fleet QA"
-            prerelease="true"
           fi
 
           echo "Environment: $env_name"
@@ -87,17 +85,16 @@ jobs:
             echo "version=$version"
             echo "tag=$tag"
             echo "product_name=$product_name"
-            echo "prerelease=$prerelease"
           } >> "$GITHUB_OUTPUT"
 
       - name: Create or reuse draft release
+        if: steps.meta.outputs.env == 'prod'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.meta.outputs.tag }}
           PRODUCT_NAME: ${{ steps.meta.outputs.product_name }}
           VERSION: ${{ steps.meta.outputs.version }}
           ENV_NAME: ${{ steps.meta.outputs.env }}
-          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
         run: |
           existing=$(gh release view "$TAG" --json isDraft -q .isDraft 2>/dev/null || true)
           if [ "$existing" = "false" ]; then
@@ -112,17 +109,36 @@ jobs:
               --title "$PRODUCT_NAME $VERSION"
               --notes "Automated $ENV_NAME build from commit ${GITHUB_SHA:0:7}."
             )
-            if [ "$PRERELEASE" = "true" ]; then
-              flags+=(--prerelease)
-            fi
             gh release create "$TAG" "${flags[@]}"
             echo "Created draft release $TAG."
           fi
 
-  windows:
-    name: Build Windows installers
+  installers:
+    name: Build ${{ matrix.name }} installers
     needs: prepare
-    runs-on: windows-latest
+    # iOS cannot be installed without an Apple signature yet: it must not block the others.
+    continue-on-error: ${{ matrix.name == 'iOS' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            args: --bundles nsis,msi
+            files: x64-setup.exe x64.msi
+          # The oldest Ubuntu with WebKitGTK 4.1: a package needs the glibc of its build or newer.
+          - name: Linux
+            os: ubuntu-22.04
+            args: --bundles deb,rpm,appimage
+            files: amd64.deb x86_64.rpm amd64.AppImage
+          - name: macOS
+            os: macos-latest
+            args: --bundles dmg --target universal-apple-darwin
+            files: universal.dmg
+          - name: iOS
+            os: macos-latest
+            files: unsigned.ipa
+    runs-on: ${{ matrix.os }}
     permissions:
       contents: write
     steps:
@@ -138,6 +154,17 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
+      - name: Install Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - name: Add Apple Rust targets
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios
+
       - name: Cache Rust dependencies and target
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -145,9 +172,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             apps/web/src-tauri/target
-          key: ${{ runner.os }}-windows-${{ hashFiles('apps/web/src-tauri/Cargo.toml') }}
+          key: ${{ matrix.name }}-installers-${{ hashFiles('apps/web/src-tauri/Cargo.toml') }}
           restore-keys: |
-            ${{ runner.os }}-windows-
+            ${{ matrix.name }}-installers-
 
       - name: Install dependencies
         shell: bash
@@ -202,30 +229,62 @@ jobs:
             fs.writeFileSync(path, JSON.stringify(conf, null, 2) + "\n");
           '
 
-      - name: Build Windows installers
+      - name: Build installers
+        if: matrix.name != 'iOS'
         shell: bash
-        run: pnpm --filter @fleetpulse/web exec tauri build --bundles nsis,msi
+        run: |
+          # The cached target folder can hold installers of an older version.
+          rm -rf apps/web/src-tauri/target/release/bundle apps/web/src-tauri/target/*/release/bundle
+          pnpm --filter @fleetpulse/web exec tauri build ${{ matrix.args }}
 
-      - name: Upload Windows installers to release
+      - name: Build unsigned iOS app
+        if: matrix.name == 'iOS'
+        working-directory: apps/web
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          rm -rf src-tauri/target/release/bundle
+          pnpm tauri ios init --ci
+          # Writes the FleetPulse icon into the Xcode project made by the line above.
+          pnpm tauri icon src-tauri/icons/icon.png
+          pnpm tauri ios build --ci --no-sign --target aarch64
+          mkdir -p src-tauri/target/release/bundle/ios
+          cp src-tauri/gen/apple/build/arm64/*.ipa "src-tauri/target/release/bundle/ios/fleetpulse_${VERSION}.ipa"
+
+      - name: Collect installers
+        shell: bash
+        env:
+          ENV_NAME: ${{ needs.prepare.outputs.env }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          FILES: ${{ matrix.files }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/installers"
+          for file in $FILES; do
+            # The version leaves out the .AppImage build tools that Tauri keeps next to the app.
+            src=$(find apps/web/src-tauri/target -type f -path '*/release/bundle/*' -name "*${VERSION}*.${file##*.}" | head -n1)
+            if [ -z "$src" ]; then
+              echo "::error::The .${file##*.} installer was not produced."
+              exit 1
+            fi
+            cp "$src" "$RUNNER_TEMP/installers/fleetpulse-fleet-${ENV_NAME}-${VERSION}-${file}"
+          done
+          ls -lh "$RUNNER_TEMP/installers"
+
+      - name: Upload installers artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.name }}-installers
+          path: ${{ runner.temp }}/installers/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload installers to release
+        if: needs.prepare.outputs.env == 'prod'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.prepare.outputs.tag }}
-          ENV_NAME: ${{ needs.prepare.outputs.env }}
-          VERSION: ${{ needs.prepare.outputs.version }}
-        run: |
-          nsis_src=$(find apps/web/src-tauri/target/release/bundle/nsis -maxdepth 1 -name '*-setup.exe' | head -n1)
-          msi_src=$(find apps/web/src-tauri/target/release/bundle/msi -maxdepth 1 -name '*.msi' | head -n1)
-          if [ -z "$nsis_src" ] || [ -z "$msi_src" ]; then
-            echo "::error::Expected NSIS and MSI installers were not produced."
-            exit 1
-          fi
-          nsis_dst="$RUNNER_TEMP/fleetpulse-fleet-${ENV_NAME}-${VERSION}-x64-setup.exe"
-          msi_dst="$RUNNER_TEMP/fleetpulse-fleet-${ENV_NAME}-${VERSION}-x64.msi"
-          cp "$nsis_src" "$nsis_dst"
-          cp "$msi_src" "$msi_dst"
-          ls -lh "$nsis_dst" "$msi_dst"
-          gh release upload "$TAG" "$nsis_dst" "$msi_dst" --clobber
+        run: gh release upload "$TAG" "$RUNNER_TEMP"/installers/* --clobber
 
   android:
     name: Build signed Android APK
@@ -380,6 +439,7 @@ jobs:
           ls -lh "$signed_apk"
 
       - name: Upload signed APK to release
+        if: needs.prepare.outputs.env == 'prod'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.prepare.outputs.tag }}
@@ -393,15 +453,15 @@ jobs:
         with:
           name: android-apk
           path: ${{ runner.temp }}/fleetpulse-fleet-${{ needs.prepare.outputs.env }}-${{ needs.prepare.outputs.version }}.apk
-          retention-days: 1
+          retention-days: 14
 
       - name: Clean up keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
 
   publish:
-    name: Publish release
-    needs: [prepare, windows, android]
+    name: Publish release (PROD) or distribute (QA)
+    needs: [prepare, installers, android]
     runs-on: ubuntu-latest
     environment: ${{ needs.prepare.outputs.env }}
     permissions:
@@ -424,6 +484,7 @@ jobs:
           done
 
       - name: Publish GitHub Release
+        if: needs.prepare.outputs.env == 'prod'
         env:
           TAG: ${{ needs.prepare.outputs.tag }}
           ENV_NAME: ${{ needs.prepare.outputs.env }}

@@ -10,17 +10,19 @@ object TrackerUploader {
     private val lock = Any()
 
     fun drain(context: Context): DrainResult =
-        synchronized(lock) { drainLocked(context.applicationContext) }
+        synchronized(lock) {
+            try {
+                drainLocked(context.applicationContext)
+            } catch (_: IOException) {
+                DrainResult.RETRY // the link could not be read now: the positions stay in the queue
+            }
+        }
 
     private fun drainLocked(context: Context): DrainResult {
         val store = LinkStore(context)
         val queue = TrackingQueue(context)
         while (true) {
-            val link = try {
-                store.load()
-            } catch (_: IOException) {
-                null
-            }
+            val link = store.load()
             if (link == null) {
                 queue.clear()
                 return DrainResult.DONE
@@ -40,7 +42,9 @@ object TrackerUploader {
             when (UploadOutcome.decide(head.kind, status)) {
                 UploadOutcome.REMOVE -> queue.remove(batch.map { it.seq })
                 UploadOutcome.HOLD -> return DrainResult.STOPPED
-                UploadOutcome.REVOKED -> {
+                // The answer can be about an old link: the user may have linked the phone again meanwhile.
+                UploadOutcome.REVOKED -> if (store.load() == link) {
+                    LocationTrackingService.endRevoked(context)
                     queue.clear()
                     store.clear()
                     return DrainResult.STOPPED

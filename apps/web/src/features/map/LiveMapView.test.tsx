@@ -15,6 +15,7 @@ const map = vi.hoisted(() => ({
   latLngToContainerPoint: () => ({ x: 400, y: 300 }),
   getContainer: () => ({ scrollIntoView: vi.fn(), getBoundingClientRect: () => ({ top: 0, left: 0, right: 800, bottom: 600 }) }),
   once: vi.fn(),
+  fire: vi.fn(),
   off: vi.fn(),
 }));
 const renders = vi.hoisted(() => new Map<string, number>());
@@ -141,7 +142,7 @@ describe("LiveMapView", () => {
     expect(screen.queryByText("PBA-1234")).toBeNull();
   });
 
-  it("opens the card on a phone only with a long press, until the next touch of the map (FTW-243)", () => {
+  it("opens the card on a phone only with a long press, until the next touch of the map or another card (FTW-243, FTW-266)", () => {
     device(false);
     const onSelect = vi.fn();
     render(<LiveMapView connected rows={[online]} onSelect={onSelect} />);
@@ -155,7 +156,9 @@ describe("LiveMapView", () => {
     expect(onSelect).not.toHaveBeenCalled();
 
     const [events, close] = map.once.mock.calls.at(-1)!;
-    expect(events).toBe("click dragstart");
+    // Another vehicle that opens its card closes this one.
+    expect(events).toBe("click dragstart cardopen");
+    expect(map.fire).toHaveBeenCalledWith("cardopen");
     act(() => close());
     expect(screen.queryByText("PBA-1234")).toBeNull();
   });

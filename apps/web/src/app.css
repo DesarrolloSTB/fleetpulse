@@ -21,6 +21,12 @@
   color: var(--color-text-muted);
 }
 
+/* Windows always shows the scroll bars: thin and with the colors of the theme (FTW-265). */
+* {
+  scrollbar-color: var(--color-border-strong) transparent;
+  scrollbar-width: thin;
+}
+
 /* Layout of the fleet app from the Figma operator app, screens 4 and 11 (FTW-135). Only tokens. */
 body {
   margin: 0;
@@ -278,10 +284,6 @@ body {
 
 .fp-alerts__filters {
   margin-bottom: 16px;
-}
-
-.fp-phone-title + .fp-alerts__filters {
-  margin-top: 14px;
 }
 
 .fp-alerts__list {
@@ -1254,7 +1256,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
+  min-height: 100dvh;
   box-sizing: border-box;
   padding: 24px;
   background: var(--color-brand-primary-soft);
@@ -1279,7 +1281,8 @@ body {
   flex-direction: column;
   width: 100%;
   max-width: 400px;
-  height: min(820px, calc(100vh - 48px));
+  height: min(820px, calc(100dvh - 48px));
+  box-sizing: border-box;
   overflow: hidden;
   border: 1px solid var(--color-border-strong);
   border-radius: 24px;
@@ -1287,6 +1290,7 @@ body {
 }
 
 .fp-phone__main {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -1294,7 +1298,7 @@ body {
   overflow: auto;
   /* The page scrolls above the floating bar, also when a button takes the focus. */
   padding-bottom: calc(88px + env(safe-area-inset-bottom));
-  scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  scroll-padding: calc(64px + env(safe-area-inset-top)) 0 calc(96px + env(safe-area-inset-bottom));
 }
 
 .fp-myvehicle {
@@ -1304,8 +1308,8 @@ body {
 }
 
 .fp-myvehicle .fp-map {
-  flex: none;
-  height: 300px;
+  /* Takes the free height. With the phone on its side the SOS button stays above the bottom bar. */
+  flex: 1 0 min(300px, calc(100dvh - 120px));
 }
 
 /* The SOS button is over the map, and the map control leaves its corner free (FTW-247). */
@@ -1317,7 +1321,6 @@ body {
 .fp-myvehicle__side {
   position: relative;
   display: flex;
-  flex: 1;
   flex-direction: column;
 }
 
@@ -1497,12 +1500,38 @@ body {
   padding: 16px 20px 24px;
 }
 
-/* The logo of the driver app, over every screen. */
-.fp-phone > .fp-logo {
-  position: absolute;
-  top: calc(16px + env(safe-area-inset-top));
-  left: 16px;
+/* Top bar of the driver app: the page scrolls below it (FTW-264). */
+.fp-phone__bar {
+  position: sticky;
   z-index: 1000;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(16px + env(safe-area-inset-top)) 16px 8px;
+  background: var(--color-bg-page);
+}
+
+.fp-phone__bar h1 {
+  flex: 1;
+  margin: 0;
+  font: 700 1.25rem/1.75rem var(--font-display);
+}
+
+/* On the page of the vehicle it is over the map, and it moves with it. */
+.fp-phone__bar:has(+ .fp-myvehicle) {
+  position: absolute;
+  inset: 0 0 auto;
+  background: none;
+  pointer-events: none;
+}
+
+.fp-phone__bar .fp-round {
+  pointer-events: auto;
+}
+
+.fp-phone__bar .fp-logo {
   width: 36px;
   height: 36px;
   border-radius: 9px;
@@ -1511,24 +1540,6 @@ body {
 
 .fp-phone .leaflet-top {
   top: calc(54px + env(safe-area-inset-top));
-}
-
-/* In line with the logo. */
-.fp-phone .fp-phone-title {
-  padding-left: 48px;
-  line-height: 36px;
-}
-
-.fp-phone__theme {
-  position: absolute;
-  top: calc(16px + env(safe-area-inset-top));
-  right: 16px;
-  z-index: 1000;
-}
-
-.fp-phone-title {
-  margin: 0;
-  font: 700 1.25rem/1.75rem var(--font-display);
 }
 
 .fp-novehicle__body {
@@ -1716,8 +1727,8 @@ body {
   }
 }
 
-/* On a phone the app fills the screen. */
-@media (max-width: 480px) {
+/* On a phone the app fills the screen, also on its side. */
+@media (max-width: 480px), (max-height: 480px) {
   .fp-phone-page {
     padding: 0;
   }

@@ -59,6 +59,8 @@ it("puts a filter with the size of the element and removes it at the end", async
 it("keeps the frosted glass of the style sheet in other browsers", async () => {
   const { element } = await glassOn({ brand: "Safari" });
   expect(element.style.getPropertyValue("--fp-lens")).toBe("");
+  // The reflection of the edge does not need the lens (FTW-263).
+  expect(element.style.getPropertyValue("--fp-lens-light")).toBe("url(data:,)");
 });
 
 it("waits while the element is hidden", async () => {

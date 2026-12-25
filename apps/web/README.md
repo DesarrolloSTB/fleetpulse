@@ -7,6 +7,8 @@ React code runs in three places:
 | --- | --- | --- |
 | Web | `pnpm build` (Vite, base `/app/`) | Docker image `fleet-app` behind Caddy at `https://<host>/app/` (FTW-47) |
 | Windows desktop | `pnpm desktop:qa` / `pnpm desktop:prod` (Tauri 2) | `.exe` and `.msi` installers |
+| Linux and macOS desktop | Release pipeline ([docs/devops/tauri.md](../../docs/devops/tauri.md)) | `.deb`, `.rpm`, `.AppImage` and `.dmg` |
+| iPhone and iPad | Release pipeline, unsigned | `.ipa` (cannot be installed until it is signed) |
 | Android | `pnpm android:qa` / `pnpm android:prod` (Tauri 2) | debug `.apk` |
 
 Spec: [docs/specs/FTW-89.md](../../docs/specs/FTW-89.md) · Full guide: [docs/devops/tauri.md](../../docs/devops/tauri.md)
@@ -232,4 +234,4 @@ After the first build you can see the crate versions with
 Put the real URLs in `.env.qa.local` and `.env.prod.local` and run `pnpm desktop:qa|prod` and
 `pnpm android:qa|prod`. This needs HTTPS in QA and PROD (FTW-52), the Tauri origins in the
 server CORS and the `fleetpulse-app` URIs in Keycloak (see [docs/devops/tauri.md](../../docs/devops/tauri.md),
-section 7). The installers and APKs go to a GitHub Release. No signing key is stored in the repository.
+section 7). The installers and APKs go to a GitHub Release only from `main`; from `test` they are workflow artifacts. No signing key is stored in the repository.

@@ -34,6 +34,22 @@ import org.springframework.transaction.annotation.Transactional;
 /** Alerts in PostgreSQL (FTW-197). Only the replica whose statement changed the row announces it. */
 @Repository
 public class JdbcAlertAdapter implements AlertPort {
+    /** The email goes to the people of the account, or to the FleetPulse team when there are no recipients. */
+    private static final String EVENT = """
+            , event_written AS (
+                INSERT INTO outbox_event (type, account_id, data)
+                SELECT :event, v.account_id,
+                       jsonb_build_object('alertId', a.id, 'vehicleId', v.id, 'plate', v.plate,
+                                          'type', a.type, 'value', a.value, 'startedAt', a.started_at,
+                                          'closedAt', a.closed_at, 'recipients',
+                                          CASE WHEN a.type IN ('OFF_ROUTE', 'LOW_BATTERY') THEN
+            """ + AlertRecipients.SQL + """
+                                          END)
+                FROM changed a JOIN vehicle v ON v.id = a.vehicle_id
+            )
+            SELECT * FROM changed
+            """;
+
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher events;
 
@@ -52,6 +68,7 @@ public class JdbcAlertAdapter implements AlertPort {
                 FROM vehicle v
                 LEFT JOIN trip t ON t.vehicle_id = v.id AND t.status = 'ACTIVE'
                 LEFT JOIN trip_route r ON r.trip_id = t.id AND r.status = 'ACTIVE'
+                WHERE v.state = 'ACTIVE'
                 """).query((rs, row) -> toMonitored(rs)).list();
     }
 
@@ -131,16 +148,8 @@ public class JdbcAlertAdapter implements AlertPort {
                     VALUES (:vehicleId, :type, :value, :startedAt)
                     ON CONFLICT DO NOTHING
                     RETURNING *
-                ), event_written AS (
-                    INSERT INTO outbox_event (type, account_id, data)
-                    SELECT 'AlertOpened', v.account_id,
-                           jsonb_build_object('alertId', a.id, 'vehicleId', v.id, 'plate', v.plate,
-                                              'type', a.type, 'value', a.value, 'startedAt', a.started_at,
-                                              'closedAt', a.closed_at)
-                    FROM changed a JOIN vehicle v ON v.id = a.vehicle_id
-                )
-                SELECT * FROM changed
-                """).param("vehicleId", vehicleId).param("type", type.name()).param("value", change.value())
+                )""" + EVENT).param("event", "AlertOpened")
+                .param("vehicleId", vehicleId).param("type", type.name()).param("value", change.value())
                 .param("startedAt", change.startedAt() == null ? null : change.startedAt().atOffset(ZoneOffset.UTC))
                 .query((rs, row) -> toAlert(rs)).optional();
     }
@@ -151,16 +160,8 @@ public class JdbcAlertAdapter implements AlertPort {
                     UPDATE alert SET closed_at = NOW()
                     WHERE vehicle_id = :vehicleId AND type = :type AND closed_at IS NULL
                     RETURNING *
-                ), event_written AS (
-                    INSERT INTO outbox_event (type, account_id, data)
-                    SELECT 'AlertClosed', v.account_id,
-                           jsonb_build_object('alertId', a.id, 'vehicleId', v.id, 'plate', v.plate,
-                                              'type', a.type, 'value', a.value, 'startedAt', a.started_at,
-                                              'closedAt', a.closed_at)
-                    FROM changed a JOIN vehicle v ON v.id = a.vehicle_id
-                )
-                SELECT * FROM changed
-                """).param("vehicleId", vehicleId).param("type", type.name())
+                )""" + EVENT).param("event", "AlertClosed")
+                .param("vehicleId", vehicleId).param("type", type.name())
                 .query((rs, row) -> toAlert(rs)).optional();
     }
 

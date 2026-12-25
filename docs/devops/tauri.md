@@ -69,6 +69,27 @@ pnpm desktop:prod     # installer of PROD
 The installers are in `apps/web/src-tauri/target/release/bundle/msi/` and `.../nsis/`.
 The first build compiles about 400 Rust crates and takes several minutes.
 
+The `-setup.exe` shows these pages: welcome, terms (`src-tauri/TERMS.txt`), install location,
+Start menu folder, progress, and finish (open the app, desktop shortcut). It installs for the
+current user, so it does not ask for administrator rights. The `.msi` shows the same terms.
+`TERMS.txt` is a copy of the CMS legal pages: change both together.
+
+### Linux, macOS and iOS
+
+A build only runs on its own system, so these installers come from the pipeline (section 5).
+
+- **Linux:** install the `.deb` or `.rpm`, or run the `.AppImage` (`chmod +x` first). They are built
+  on Ubuntu 22.04 and need its glibc (2.35) or newer. Linux packages show no terms page. The QA and
+  PROD packages share the command `fleetpulse-fleet`, so install only one of them, or use the `.AppImage`.
+- **macOS 11 or newer:** one `.dmg` for Intel and Apple Silicon. It shows the terms when it opens.
+  The app has only an ad-hoc signature (no Apple Developer certificate), so macOS blocks it the first
+  time: open it once, then **System Settings > Privacy & Security > Open Anyway**. Before macOS 15,
+  right-click > **Open** also works.
+- **iPhone and iPad (iOS 15 or newer):** the `.ipa` has no signature and iOS does not install it as it is.
+  It must be signed first with an Apple account. TestFlight and the App Store need the paid Apple
+  Developer Program. The pipeline does not sign it yet, and a failed iOS build does not stop the release.
+  The phone cannot be used as GPS on iOS: the plugin of FTW-194 is only for Android.
+
 ## 4. Android
 
 The Android project `apps/web/src-tauri/gen/android/` is **not** committed (it is in
@@ -96,11 +117,13 @@ Run `pnpm tauri android init` again after switching between QA and PROD locally 
 
 ## 5. Automated release pipeline and signing (FTW-91)
 
-[`.github/workflows/release-apps.yml`](../../.github/workflows/release-apps.yml) builds the Windows installers (`-setup.exe`, `.msi`) and a signed Android APK on pushes to `test` (QA pre-release `fleet-qa-v<MAJOR>.<MINOR>.<run_number>`) and `main` (PROD release `fleet-v<VERSION>`).
+[`.github/workflows/release-apps.yml`](../../.github/workflows/release-apps.yml) builds the installers of Windows (`-setup.exe`, `.msi`), Linux (`.deb`, `.rpm`, `.AppImage`), macOS (universal `.dmg`) and iOS (unsigned `.ipa`) and a signed Android APK on pushes to `test` and `main`. **Only `main` creates a GitHub Release** (`fleet-v<VERSION>`). On `test` the files are workflow artifacts (`Windows-installers`, `Linux-installers`, `macOS-installers`, `iOS-installers` and `android-apk`, kept 14 days): open the run in **Actions** and download them.
 
-1. `prepare` computes the target environment, version, and tag from `VERSION`, and creates (or reuses on re-run) a **draft** GitHub Release.
-2. `windows` and `android` build in parallel, patch `tauri.conf.json` (version and, on `main`, `tauri.prod.conf.json`), and upload the installers and signed APK to the draft release.
-3. `publish` smoke-checks `<origin>/app/` and the Keycloak OIDC discovery endpoint, publishes the release (`--draft=false`), and on QA distributes the APK to Firebase App Distribution (`qa-testers`) if the Firebase secrets are configured.
+Every release needs a new `VERSION`: `prepare` stops if `fleet-v<VERSION>` is already published.
+
+1. `prepare` computes the target environment, version, and tag from `VERSION`. On `main` it also creates (or reuses on re-run) a **draft** GitHub Release.
+2. `installers` (one run per system) and `android` build in parallel, patch `tauri.conf.json` (version and, on `main`, `tauri.prod.conf.json`), and upload the installers and signed APK as artifacts and, on `main`, to the draft release.
+3. `publish` smoke-checks `<origin>/app/` and the Keycloak OIDC discovery endpoint, publishes the release on `main` (`--draft=false`), and on QA distributes the APK to Firebase App Distribution (`qa-testers`) if the Firebase secrets are configured.
 
 ### Secrets and variables
 
@@ -137,7 +160,9 @@ If either `FIREBASE_SERVICE_ACCOUNT` or `FIREBASE_ANDROID_APP_ID_QA` is unset, `
 ## 7. Server configuration (once per environment)
 
 The app runs in a web view whose origin is `http://tauri.localhost` (Windows and Android) or
-`tauri://localhost` (Linux and macOS). Both QA and PROD need:
+`tauri://localhost` (Linux, macOS and iOS). WebKit refuses a redirect from Keycloak to `tauri://`, so
+on those systems the login also returns to `http://tauri.localhost/callback`, and
+`src-tauri/src/lib.rs` opens it in the app. Both QA and PROD need:
 
 1. `CORS_ALLOWED_ORIGINS` of core-api and the API gateway with these origins. They are already
    in `infra/compose.qa.yaml` and `infra/compose.prod.yaml`: pull the new compose file and run

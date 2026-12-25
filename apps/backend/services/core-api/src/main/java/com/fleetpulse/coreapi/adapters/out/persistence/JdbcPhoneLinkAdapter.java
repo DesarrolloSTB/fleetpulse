@@ -60,7 +60,7 @@ public class JdbcPhoneLinkAdapter implements PhoneLinkPort {
     private Optional<UUID> lockVisibleUser(String subject, UUID vehicleId) {
         return jdbc.sql("""
                 SELECT p.id FROM vehicle v JOIN user_profile p ON p.account_id = v.account_id
-                WHERE v.id = :vehicle AND p.keycloak_id = :subject
+                WHERE v.id = :vehicle AND v.state = 'ACTIVE' AND p.keycloak_id = :subject
                   AND (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'DRIVER' AND v.driver_id = p.id)
                        OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id))
                 FOR UPDATE OF v

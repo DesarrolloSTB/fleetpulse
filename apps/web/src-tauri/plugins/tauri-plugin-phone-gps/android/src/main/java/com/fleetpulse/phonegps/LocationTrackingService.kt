@@ -2,6 +2,7 @@ package com.fleetpulse.phonegps
 
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -9,6 +10,7 @@ import android.os.ResultReceiver
 import androidx.core.content.IntentCompat
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
+import androidx.work.ExistingWorkPolicy
 import java.io.IOException
 import java.time.Instant
 import java.util.UUID
@@ -93,7 +95,8 @@ class LocationTrackingService : Service() {
             val stoppedAt = Instant.now().toString()
             TrackingUpdates.executor.execute {
                 queue.addStop(id, stoppedAt)
-                UploadWorker.schedule(this)
+                // The stop time must not wait for the retry time of an earlier failure.
+                UploadWorker.schedule(this, ExistingWorkPolicy.REPLACE)
             }
         }
         state.clear()
@@ -112,5 +115,14 @@ class LocationTrackingService : Service() {
         const val ACTION_STOP = "com.fleetpulse.phonegps.action.STOP"
         const val EXTRA_REPLY = "reply"
         const val EXTRA_PLATE = "plate"
+
+        /** The server refused the link: the phone stops using the location, and the driver knows it. */
+        fun endRevoked(context: Context) {
+            val state = TrackingState(context)
+            val plate = state.load()?.plate ?: return
+            state.clear()
+            context.stopService(Intent(context, LocationTrackingService::class.java))
+            TrackingNotification.showEnded(context, plate)
+        }
     }
 }

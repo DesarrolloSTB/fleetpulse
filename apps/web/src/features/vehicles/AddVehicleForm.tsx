@@ -3,7 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, liquidGlass } from "@fleetpulse/ui";
 import type { Vehicle, VehicleInput, VehicleUpdateInput } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
-import { createVehicle, updateVehicle } from "../../services/vehicleService";
+import { archiveVehicle, createVehicle, updateVehicle } from "../../services/vehicleService";
+import { ConfirmDialog } from "../shared/ConfirmDialog";
 
 export interface AddVehicleFormProps {
   accessToken: string;
@@ -45,14 +46,29 @@ function errorMessage(error: unknown): string {
   }
 }
 
+function archiveErrorMessage(error: unknown): string {
+  const code = error instanceof ApiError ? error.code : undefined;
+  if (code === "VEHICLE_HAS_TRIPS") return "This vehicle has active or planned trips. End them before archiving.";
+  if (code === "ACCOUNT_READ_ONLY") return "Your account is read-only until the payment is made.";
+  return "Could not archive the vehicle. Try again.";
+}
+
 // View: side panel of Figma screen 11b, to add or edit (FTW-193). On success it refreshes the list and closes.
 export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleFormProps) {
   const queryClient = useQueryClient();
   const [type, setType] = useState(vehicle?.device.type ?? "GT06");
   const [watch, setWatch] = useState(vehicle?.watch ?? false);
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const mutation = useMutation({
     mutationFn: (input: VehicleUpdateInput) =>
       vehicle?.id ? updateVehicle(accessToken, vehicle.id, input) : createVehicle(accessToken, input),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["vehicles"] });
+      onClose();
+    },
+  });
+  const archiveMutation = useMutation({
+    mutationFn: () => archiveVehicle(accessToken, vehicle!.id!),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["vehicles"] });
       onClose();
@@ -85,6 +101,22 @@ export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleForm
   }
 
   const title = vehicle ? "Edit vehicle" : "Add vehicle";
+  if (confirmArchive && vehicle) {
+    return (
+      <ConfirmDialog
+        title="Archive vehicle"
+        message={`Archive ${vehicle.plate}? Its history, alerts and past trips stay, and its GPS is freed. This frees a vehicle slot in your plan; if you want to lower your paid count, change it in Subscription.`}
+        confirmLabel="Archive"
+        busy={archiveMutation.isPending}
+        error={archiveMutation.isError ? archiveErrorMessage(archiveMutation.error) : null}
+        onConfirm={() => archiveMutation.mutate()}
+        onCancel={() => {
+          archiveMutation.reset();
+          setConfirmArchive(false);
+        }}
+      />
+    );
+  }
   return (
     <form className="fp-panel fp-glass" ref={liquidGlass} aria-label={title} onSubmit={submit}>
       <h2 className="fp-panel__title">{title}</h2>
@@ -151,6 +183,11 @@ export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleForm
         <Button type="button" variant="secondary" onClick={onClose}>
           Cancel
         </Button>
+        {vehicle?.id && (
+          <Button type="button" variant="secondary" onClick={() => setConfirmArchive(true)}>
+            Archive vehicle
+          </Button>
+        )}
         <Button type="submit" disabled={mutation.isPending}>
           {vehicle ? "Save" : "Add vehicle"}
         </Button>

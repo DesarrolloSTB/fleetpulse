@@ -87,6 +87,8 @@ paths:
     $ref: paths/vehicles.yaml#/vehicles
   /v1/vehicles/{vehicleId}:
     $ref: paths/vehicles.yaml#/vehicle
+  /v1/vehicles/{vehicleId}/restore:
+    $ref: paths/vehicles.yaml#/vehicleRestore
   /v1/vehicles/{vehicleId}/phone:
     $ref: paths/vehicles.yaml#/phone
   /v1/vehicles/{vehicleId}/live:

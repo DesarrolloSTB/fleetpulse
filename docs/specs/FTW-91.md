@@ -8,7 +8,7 @@
 | Spec status | Draft |
 | Course requirement | #3 Multiplatform, #8 CI/CD |
 | Product requirement | none |
-| Branch | `feature/FTW-91-tauri-release-pipeline` |
+| Branch | `feature/FTW-91-tauri-release-pipeline`, `fix/FTW-91-installer-terms`, `feature/FTW-91-linux-macos` |
 
 ## 1. Context
 
@@ -31,17 +31,21 @@ Nothing on the server has to change for this task. Depends on ADR-023 (Tauri pac
   Android builds that point to QA, with no manual step.
 - **In scope:**
   - A GitHub Actions workflow `.github/workflows/release-apps.yml` that builds the Windows
-    installers (`-setup.exe`, `.msi`) and a signed Android APK, and publishes them in a
-    GitHub Release.
+    installers (`-setup.exe`, `.msi`) and a signed Android APK. Only `main` publishes them in
+    a GitHub Release; on `test` they are workflow artifacts, kept 14 days.
+  - The Windows installer shows the terms (`src-tauri/TERMS.txt`), the install location and the
+    Start menu folder.
   - Push to `test` builds the QA variant. Push to `main` builds the PROD variant.
   - The APK of QA is also sent to Firebase App Distribution (group `qa-testers`) when the
     Firebase secrets exist.
+  - Installers for Linux (`.deb`, `.rpm`, `.AppImage`, built on Ubuntu 22.04) and macOS (one
+    `.dmg` for Intel and Apple Silicon, ad-hoc signature), and an unsigned `.ipa` for iOS.
   - Different app identifiers for QA and PROD, so both can be installed on one phone.
   - Real domains in `.env.qa.example` and `.env.prod.example`.
 - **Out of scope:**
   - The default Keycloak role for self-registered users (new task: decide the role, then
     change `realm-fleetpulse.json` and the QA realm with `kcadm.sh`).
-  - Auto-update (Tauri updater plugin), code signing for Windows, macOS, Linux and iOS.
+  - Auto-update (Tauri updater plugin), code signing with a paid certificate (Windows, Apple notarization, iOS), TestFlight, and the phone as GPS on iOS.
   - Committing `Cargo.lock` (no Rust toolchain on the dev laptop yet; `Cargo.toml` already
     pins `tauri` and `tauri-build` with `=`).
   - Deleting the old `fleet-v0.1.0-local` pre-release (the owner does it by hand once the
@@ -56,6 +60,7 @@ on:
   push:
     branches: [test, main]
     paths:
+      - 'VERSION'
       - 'apps/web/**'
       - 'packages/**'
       - 'packages/api-contract/**'
@@ -67,7 +72,7 @@ on:
 ```
 
 `concurrency: release-apps-${{ github.ref }}`, `cancel-in-progress: false`.
-Top-level `permissions: contents: read`; only `prepare`, `windows`, `android` and `publish`
+Top-level `permissions: contents: read`; only `prepare`, `installers`, `android` and `publish`
 get `contents: write` (needed by `gh release`). `prepare` has
 `if: github.ref == 'refs/heads/test' || github.ref == 'refs/heads/main'`, so a manual run from
 any other branch does nothing (it never publishes unmerged code as QA). Jobs that call `gh`
@@ -79,7 +84,7 @@ action: releases use the `gh` CLI, Firebase uses `npx firebase-tools@15.39.0`.
 
 | Branch | Environment | Origin | Identifier | Product name | Version | Release tag | Release type |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `test` | `qa` | `https://grupo1qa.programacionwebuce.net` | `com.fleetpulse.fleet.qa` | FleetPulse Fleet QA | `<MAJOR>.<MINOR>.<run_number>` from `VERSION` | `fleet-qa-v<version>` | pre-release |
+| `test` | `qa` | `https://grupo1qa.programacionwebuce.net` | `com.fleetpulse.fleet.qa` | FleetPulse Fleet QA | `<MAJOR>.<MINOR>.<run_number>` from `VERSION` | `fleet-qa-v<version>` (label only) | none: workflow artifacts |
 | `main` | `prod` | `https://grupo1prod.programacionwebuce.net` | `com.fleetpulse.fleet` | FleetPulse Fleet | `VERSION` | `fleet-v<version>` | release (job fails if the tag already exists) |
 
 The origins can be overridden with the repository variables `FLEET_ORIGIN_QA` and
@@ -90,16 +95,17 @@ The origins can be overridden with the repository variables `FLEET_ORIGIN_QA` an
 ### Jobs
 
 1. **`prepare`** (ubuntu): reads `VERSION`, computes environment, origin, version, tag and
-   product name (outputs). Then `gh release view "$TAG"`: a published release with that tag
+   product name (outputs). On `main` only, `gh release view "$TAG"`: a published release with that tag
    fails the job (never overwrite a release); an existing draft is reused (a re-run keeps the
    same `run_number`, and GitHub allows several drafts with one tag name); otherwise it creates
    the **draft**:
-   `gh release create "$TAG" --draft [--prerelease] --target "$GITHUB_SHA" --title ... --notes ...`.
-2. **`windows`** (windows-latest, needs prepare): checkout, pnpm, Node from `.node-version`,
+   `gh release create "$TAG" --draft --target "$GITHUB_SHA" --title ... --notes ...`.
+2. **`installers`** (matrix: windows-latest, ubuntu-22.04, and macos-latest for macOS and iOS; needs prepare): checkout, pnpm, Node from `.node-version`,
    `pnpm install --frozen-lockfile`, `pnpm turbo run build --filter=@fleetpulse/fleet^...`
    (builds `@fleetpulse/ui` and the contracts), writes `apps/web/.env.<mode>.local`,
-   patches the Tauri config (below), runs `pnpm --filter @fleetpulse/fleet exec tauri build --bundles nsis,msi`,
-   renames the files and uploads them with `gh release upload "$TAG" --clobber`.
+   patches the Tauri config (below), runs `pnpm --filter @fleetpulse/fleet exec tauri build` with the bundles of each system,
+   renames the files and uploads them as the artifact `<system>-installers` and, on `main`, with
+   `gh release upload "$TAG" --clobber`. The old `bundle` folder of the Rust cache is deleted before the build.
 3. **`android`** (ubuntu-latest, `environment: <env>`, needs prepare): same JS setup, JDK 21
    (`actions/setup-java`), `NDK_HOME=$ANDROID_NDK_LATEST_HOME`,
    `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`,
@@ -108,16 +114,16 @@ The origins can be overridden with the repository variables `FLEET_ORIGIN_QA` an
    `pnpm tauri android build --apk --ci --target aarch64 armv7 x86_64` (release, unsigned,
    output `src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk`),
    then `zipalign -p 4` and `apksigner sign --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD`
-   with the newest `$ANDROID_HOME/build-tools/*`, `apksigner verify`, upload to the release and
-   also as a workflow artifact (`actions/upload-artifact`, already pinned) for `publish`.
+   with the newest `$ANDROID_HOME/build-tools/*`, `apksigner verify`, upload to the release on `main` and
+   always as a workflow artifact (`actions/upload-artifact`, already pinned) for `publish`.
    The keystore is decoded to `$RUNNER_TEMP` and deleted in a final `if: always()` step.
 5. **Rust cache** in both build jobs: `actions/cache` (already pinned) on `~/.cargo/registry`,
    `~/.cargo/git` and `apps/web/src-tauri/target`, key
    `<os>-<job>-${{ hashFiles('apps/web/src-tauri/Cargo.toml') }}`.
-4. **`publish`** (ubuntu, `environment: <env>`, needs windows and android): smoke check of
+4. **`publish`** (ubuntu, `environment: <env>`, needs installers and android): smoke check of
    the target environment (`<origin>/app/` answers 200 and
    `<origin>/auth/realms/fleetpulse/.well-known/openid-configuration` answers 200), then
-   `gh release edit "$TAG" --draft=false`. For QA, if `FIREBASE_SERVICE_ACCOUNT` and
+   `gh release edit "$TAG" --draft=false` on `main`. For QA, if `FIREBASE_SERVICE_ACCOUNT` and
    `FIREBASE_ANDROID_APP_ID_QA` are set: download the APK artifact (`actions/download-artifact`) and
    `npx firebase-tools@15.39.0 appdistribution:distribute <apk> --app "$APP_ID" --groups qa-testers --release-notes "<tag> <sha>"`
    with `GOOGLE_APPLICATION_CREDENTIALS` pointing to the secret written to `$RUNNER_TEMP`.
@@ -126,7 +132,7 @@ The origins can be overridden with the repository variables `FLEET_ORIGIN_QA` an
    tested in the shell (`[ -n "$FIREBASE_SERVICE_ACCOUNT" ]`). The service account file is
    deleted in an `if: always()` step.
 
-If `windows` or `android` fails, the release stays a draft and is never published.
+If an `installers` run (except iOS) or `android` fails on `main`, the release stays a draft and is never published.
 
 ### Config patch (both build jobs)
 
@@ -176,15 +182,18 @@ secrets are absent. No keystore, password or JSON key is ever written inside the
 
 | # | Given | When | Then |
 | --- | --- | --- | --- |
-| 1 | The keystore secrets exist in environment `qa` | A PR from `dev` that changes `apps/web` is merged into `test` | A pre-release `fleet-qa-v0.1.<n>` appears with `-setup.exe`, `.msi` and a signed `.apk` |
-| 2 | The QA pre-release is installed on Windows and on Android | The user opens the app and taps *Sign in* | The Keycloak page of `qa.fleetpulse.systems` opens, *Register* creates an account and the app returns signed in |
+| 1 | The keystore secrets exist in environment `qa` | A PR from `dev` that changes `apps/web` is merged into `test` | The run has the artifacts `Windows-installers` (`-setup.exe`, `.msi`), `Linux-installers` (`.deb`, `.rpm`, `.AppImage`), `macOS-installers` (`.dmg`), `iOS-installers` (unsigned `.ipa`) and `android-apk` (signed `.apk`), and no GitHub Release is created |
+| 1b | `VERSION` is new | `test` is merged into `main` | The release `fleet-v<VERSION>` appears with the installers of the three systems and the signed `.apk` |
+| 1c | The `-setup.exe` | The user opens it | It shows welcome, terms, install location, Start menu folder, progress and finish |
+| 1d | The app on Linux or macOS | The user signs in | Keycloak returns to `http://tauri.localhost/callback`, the app opens it as `tauri://localhost/callback` and is signed in |
+| 2 | The QA build is installed on Windows and on Android | The user opens the app and taps *Sign in* | The Keycloak page of `qa.fleetpulse.systems` opens, *Register* creates an account and the app returns signed in |
 | 3 | An older QA APK is installed | The newer APK is installed | Android updates it in place (same signature, higher `versionCode`) |
 | 4 | Both QA and PROD builds | Both are installed on one phone or one Windows PC | They live side by side (different identifiers and WiX upgrade codes) |
 | 4b | A manual run (`workflow_dispatch`) from a branch other than `test` or `main` | The workflow runs | Nothing is built or published |
 | 4c | A failed run is re-run | `prepare` runs again | It reuses the same draft; no second draft appears |
 | 5 | One of the build jobs fails | The workflow ends | The release is still a draft; nothing is published |
 | 6 | QA is down | The publish job runs | The smoke check fails and the release stays a draft |
-| 7 | Firebase secrets exist | The QA release is published | The testers of `qa-testers` get an e-mail with the new build |
+| 7 | Firebase secrets exist | The QA build ends | The testers of `qa-testers` get an e-mail with the new build |
 | 8 | Any run | Someone checks the repository | No keystore, password, `.env.*.local` or service account JSON is committed |
 
 ## 5. Test plan
@@ -207,7 +216,7 @@ step (criterion 5) keeps a broken run from publishing anything.
 
 ## 7. QA and production impact
 
-- **Validation in QA:** after the merge to `test`, download the pre-release, install it on
+- **Validation in QA:** after the merge to `test`, download the artifacts of the run, install them on
   Windows (SmartScreen: *More info → Run anyway*, the installer is not signed) and on Android,
   and run criteria 2 to 4.
 - **Promotion to production:** in the weekly `test` → `main` PR. It needs `VERSION` bumped

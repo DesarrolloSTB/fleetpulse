@@ -36,7 +36,7 @@ pub struct PhoneGps<R: Runtime> {
     #[cfg(target_os = "android")]
     handle: PluginHandle<R>,
     #[cfg(not(target_os = "android"))]
-    _runtime: PhantomData<R>,
+    _runtime: PhantomData<fn() -> R>, // PhantomData<R> is not Send or Sync
 }
 
 impl<R: Runtime> PhoneGps<R> {
@@ -144,7 +144,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
                     .register_android_plugin("com.fleetpulse.phonegps", "PhoneGpsPlugin")?,
             };
             #[cfg(not(target_os = "android"))]
-            let phone_gps = PhoneGps {
+            let phone_gps = PhoneGps::<R> {
                 _runtime: PhantomData,
             };
 

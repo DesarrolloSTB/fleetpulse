@@ -5,6 +5,9 @@ import type { Session } from "./auth/useSession";
 import type { Me } from "./model/user";
 import { fetchAlerts } from "./services/alertService";
 import { fetchMe } from "./services/userService";
+import { ApiError } from "./services/apiClient";
+import { restoreVehicle } from "./services/vehicleService";
+import type { VehicleRow } from "./features/vehicles/vehicleRow";
 import { App } from "./App";
 
 const session: Session = {
@@ -31,7 +34,9 @@ vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), 
 // jsdom cannot draw Leaflet: the map is tested in LiveMapView.test.tsx.
 vi.mock("./features/map/LiveMapView", () => ({ LiveMapView: () => null }));
 vi.mock("./features/alerts/AlertsPage", () => ({ AlertsPage: () => <p>Alert list</p> }));
-vi.mock("./features/map/useLivePositions", () => ({ useLivePositions: () => false }));
+const live = vi.hoisted(() => vi.fn((_token: string, _ids: string[]) => false));
+vi.mock("./features/map/useLivePositions", () => ({ useLivePositions: live }));
+vi.mock("./services/vehicleService", () => ({ restoreVehicle: vi.fn() }));
 vi.mock("./features/vehicles/AddVehicleForm", () => ({ AddVehicleForm: () => <form aria-label="Add vehicle" /> }));
 vi.mock("./features/users/UsersPage", () => ({ UsersPage: () => <h1>Users</h1> }));
 vi.mock("./features/trips/TripsPage", () => ({ TripsPage: () => <h1>Trips</h1> }));
@@ -39,8 +44,15 @@ vi.mock("./features/routes/RoutesPage", () => ({ RoutesPage: () => <h1>Saved rou
 vi.mock("./features/customers/CustomersPage", () => ({ CustomersPage: () => <h1>Customers</h1> }));
 vi.mock("./features/subscription/SubscriptionPage", () => ({ SubscriptionPage: () => <h1>Subscription</h1> }));
 vi.mock("./features/vehicles/useVehicleList", () => ({
-  useVehicleList: () => ({ state: "empty", rows: [], retry: vi.fn() }),
+  useVehicleList: (_token: string, state: string) => state === "ARCHIVED"
+    ? { state: "ready", data: [], rows: [archivedRow], retry: vi.fn() }
+    : { state: "empty", data: [], rows: [], retry: vi.fn() },
 }));
+
+const archivedRow: VehicleRow = {
+  id: "v9", plate: "PBA-0009", model: "Hino", type: "TRUCK", deviceType: "WanWay GS10G", status: "offline", speed: "—",
+  lastPosition: "—", position: null, ignition: null, battery: "—",
+};
 
 function renderApp(me: Me | Error = admin) {
   window.history.replaceState(null, "");
@@ -129,7 +141,7 @@ describe("App", () => {
     renderApp();
     await home();
     fireEvent.click(screen.getByRole("button", { name: "Vehicles" }));
-    expect(await home()).toBe("Vehicles");
+    expect(await screen.findByRole("heading", { level: 1, name: "Vehicles" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Vehicles" }).getAttribute("aria-current")).toBe("page");
   });
 
@@ -138,15 +150,29 @@ describe("App", () => {
     renderApp({ ...admin, role: "VEHICLE_OWNER" });
     await home();
     fireEvent.click(screen.getByRole("button", { name: "My vehicles" }));
-    expect(await home()).toBe("My vehicles");
+    expect(await screen.findByRole("heading", { level: 1, name: "My vehicles" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Add vehicle" })).toBeNull();
     cleanup();
 
     renderApp();
     await home();
     fireEvent.click(screen.getByRole("button", { name: "Vehicles" }));
-    fireEvent.click(screen.getByRole("button", { name: "Add vehicle" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add vehicle" }));
     expect(screen.getByRole("form", { name: "Add vehicle" })).toBeTruthy();
+  });
+
+  it("restores from the Archived filter, explains a full GPS plan and opens no live channel (FTW-203)", async () => {
+    current = signedIn;
+    vi.mocked(restoreVehicle).mockRejectedValueOnce(new ApiError(402, "PLAN_LIMIT_REACHED", { maxGpsVehicles: 1 }));
+    renderApp();
+    await home();
+    fireEvent.click(screen.getByRole("button", { name: "Vehicles" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Archived" }));
+    expect(screen.getByRole("button", { name: "Archived" }).getAttribute("aria-pressed")).toBe("true");
+    expect(live).toHaveBeenLastCalledWith("t", []);
+    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("You paid for 1 GPS vehicles");
+    expect(restoreVehicle).toHaveBeenCalledWith("t", "v9");
   });
 
   it("opens each page of the account from the admin menu", async () => {
@@ -155,7 +181,7 @@ describe("App", () => {
     await home();
     for (const name of ["Trips", "Saved routes", "Customers", "Users", "Subscription"]) {
       fireEvent.click(screen.getByRole("button", { name }));
-      expect(await home()).toBe(name);
+      expect(await screen.findByRole("heading", { level: 1, name })).toBeTruthy();
     }
   });
 

@@ -85,6 +85,29 @@ describe("VehicleListView", () => {
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
   });
 
+  it("says that there are no archived vehicles", () => {
+    render(<VehicleListView variant="table" state="empty" rows={[]} onRetry={vi.fn()} onSignIn={vi.fn()} onRestore={vi.fn()} />);
+    expect(screen.getByRole("status").textContent).toBe("No archived vehicles.");
+  });
+
+  it("shows Restore and restoreError when viewing archived vehicles", () => {
+    const onRestore = vi.fn();
+    render(
+      <VehicleListView
+        variant="table"
+        state="ready"
+        rows={[row]}
+        onRetry={vi.fn()}
+        onSignIn={vi.fn()}
+        onRestore={onRestore}
+        restoreError="Your plan allows 2 vehicles."
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toBe("Your plan allows 2 vehicles.");
+    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+    expect(onRestore).toHaveBeenCalledWith("1");
+  });
+
   it("shows one card per vehicle for the live map panel", () => {
     renderView("ready", [row], "cards");
     expect(screen.queryByRole("table")).toBeNull();

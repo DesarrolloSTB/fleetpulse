@@ -1,5 +1,15 @@
 /* Base styles of the @fleetpulse/ui components (FTW-54). Only tokens, no fixed values. */
 
+/* Each control shows its own answer to a tap: without the blue square of Android, and a long press
+   does not select the words of a button (FTW-262). */
+:root {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  user-select: none;
+}
+
 .fp-button {
   font-family: var(--font-body);
   font-weight: 600;

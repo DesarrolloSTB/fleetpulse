@@ -7,4 +7,8 @@ import java.util.UUID;
 
 public interface LiveStatePort {
     Optional<LiveState> findLiveState(UUID vehicleId, Instant now);
+
+    default void deleteLiveState(UUID vehicleId) {
+        throw new UnsupportedOperationException();
+    }
 }

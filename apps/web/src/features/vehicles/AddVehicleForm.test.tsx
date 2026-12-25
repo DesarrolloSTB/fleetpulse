@@ -3,10 +3,15 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "../../services/apiClient";
 import type { Vehicle } from "../../model/vehicle";
-import { createVehicle, updateVehicle } from "../../services/vehicleService";
+import { archiveVehicle, createVehicle, updateVehicle } from "../../services/vehicleService";
 import { AddVehicleForm } from "./AddVehicleForm";
 
-vi.mock("../../services/vehicleService", () => ({ createVehicle: vi.fn(), updateVehicle: vi.fn() }));
+vi.mock("../../services/vehicleService", () => ({
+  archiveVehicle: vi.fn(),
+  createVehicle: vi.fn(),
+  updateVehicle: vi.fn(),
+}));
+const archiveMock = vi.mocked(archiveVehicle);
 const createMock = vi.mocked(createVehicle);
 const updateMock = vi.mocked(updateVehicle);
 
@@ -153,5 +158,32 @@ describe("AddVehicleForm", () => {
     await waitFor(() => expect(updateMock).toHaveBeenCalledOnce());
     expect(updateMock.mock.calls[0]?.[2]).toMatchObject({ watch: false });
     expect(updateMock.mock.calls[0]?.[2]).not.toHaveProperty("speedLimit");
+  });
+
+  it("confirms and archives an existing vehicle and shows trip conflict errors", async () => {
+    const existing: Vehicle = {
+      id: "v-1",
+      plate: "PBA-5678",
+      type: "TRUCK",
+      model: "Hino 500",
+      device: { imei: "864512043218876", type: "GT06" },
+    };
+    archiveMock.mockRejectedValueOnce(new ApiError(409, "VEHICLE_HAS_TRIPS"));
+    const { onClose, invalidate } = renderForm(existing);
+
+    fireEvent.click(screen.getByRole("button", { name: "Archive vehicle" }));
+    expect(screen.getByRole("dialog", { name: "Archive vehicle" }).textContent).toContain("Subscription");
+    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "This vehicle has active or planned trips. End them before archiving.",
+    );
+    expect(onClose).not.toHaveBeenCalled();
+
+    archiveMock.mockResolvedValueOnce(undefined);
+    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(archiveMock).toHaveBeenCalledWith("t", "v-1");
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["vehicles"] });
   });
 });

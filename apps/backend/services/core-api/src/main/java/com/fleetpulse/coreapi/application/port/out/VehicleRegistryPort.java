@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.application.port.out;
 
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
@@ -23,9 +24,21 @@ public interface VehicleRegistryPort {
 
     boolean existsInAccount(UUID vehicleId, UUID accountId);
 
+    default boolean hasBlockingTrips(UUID vehicleId) {
+        throw new UnsupportedOperationException();
+    }
+
     <T> T withLockedAccount(UUID accountId, Supplier<T> work);
 
     VehicleSummary save(UUID accountId, NewVehicle vehicle);
 
     VehicleSummary update(UUID accountId, UUID vehicleId, NewVehicle vehicle);
+
+    default boolean archive(UUID accountId, UUID vehicleId) {
+        throw new UnsupportedOperationException();
+    }
+
+    default Optional<VehicleSummary> restore(UUID accountId, UUID vehicleId) {
+        throw new UnsupportedOperationException();
+    }
 }

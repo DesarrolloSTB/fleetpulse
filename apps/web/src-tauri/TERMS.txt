@@ -1,0 +1,9 @@
+FLEETPULSE FLEET - TERMS OF USE AND PRIVACY
+
+DRAFT. The final text must be reviewed by the Product Owner before going live.
+
+1. Terms of use
+By using FleetPulse you agree to pay your plan every month and to use the tracking only on vehicles you own or manage.
+
+2. Privacy
+FleetPulse stores the location of your vehicles, your account data and your payments only to give you the service.

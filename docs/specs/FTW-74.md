@@ -1,4 +1,4 @@
-# FTW-74: Route history API and GPS order
+# FTW-74: Route history API, GPS order and link of the customer
 
 | Field | Value |
 | --- | --- |
@@ -16,6 +16,8 @@ Return all visible, unexpired points in the requested interval, oldest first.
 
 GPS order: when a checkout with GPS devices is paid, FleetPulse and the main admin of the account get one
 email each, to agree on the installation.
+
+Link of the customer: when the route of a customer starts, that customer gets one email with the link of the trip.
 
 ## 3. Contract
 
@@ -43,6 +45,14 @@ core-api writes both events in the transaction of the payment, and n8n sends the
 
 The first payment orders every GPS of the plan. A later one orders only the added devices.
 
+### Event of the customer
+
+core-api writes `CustomerRouteStarted` in the transaction that starts the route, with the button or when the vehicle
+leaves the first place (FTW-242). The email goes to the customer of that route and has the company, the places and
+the link `/track/<token>` of FTW-242. Without a customer, without an email, or with a revoked or expired link, there is
+no event. A customer with two routes gets one email for each start, with the same link.
+Out of scope: the QR, because the link opens with a tap on the phone that reads the email, and an estimated arrival time.
+
 ## 4. Acceptance criteria
 
 | # | Given | When | Then |
@@ -54,6 +64,8 @@ The first payment orders every GPS of the plan. A later one orders only the adde
 | 5 | A new account with 8 GPS | The checkout is paid | Both events are saved once, with 8 devices, also when Stripe repeats the event. |
 | 6 | An account with 8 GPS | It pays for 10 | The order has 2 devices. |
 | 7 | An account with phones only | The checkout is paid | There is no order. |
+| 8 | Two routes with different customers | Each route starts | Only the customer of that route gets the link |
+| 9 | A customer without an email, or with a revoked link | The route starts | There is no event |
 
 ## 5. Test plan
 
@@ -65,6 +77,8 @@ The first payment orders every GPS of the plan. A later one orders only the adde
 | Storage | Isolation, ordering, expiry, index scan and overflow read | MongoDB and explain | Testcontainers |
 | GPS order | Number of devices, recipients and repeated events | PostgreSQL and JUnit | Testcontainers |
 | GPS order | Subjects and recipients of both emails | `infra/automation/n8n/test-flow.sh` with Mailpit | Local compose |
+| Link of the customer | Criteria 8 and 9, with a start by hand and a start alone | PostgreSQL and JUnit | Testcontainers |
+| Link of the customer | Subject, recipient and link of the email | `infra/automation/n8n/test-flow.sh` with Mailpit | Local compose |
 
 ## 6. Observability (ODD)
 
@@ -73,6 +87,9 @@ The overflow error tells clients when to request a shorter interval.
 ## 7. QA and production impact
 
 Use the existing positions collection and account, vehicle and time index.
+
+The link uses `PUBLIC_BASE_URL`, which core-api already has. After the deploy, n8n restarts to load the new flow. Real
+emails need the SMTP values of FTW-66.
 
 ## 8. Risks
 

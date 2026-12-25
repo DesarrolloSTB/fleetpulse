@@ -40,7 +40,7 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
     private static final String USERS = """
             SELECT p.id, p.keycloak_id, p.name, p.email, p.role, p.phone, p.is_main_admin,
                    p.can_stop_engine, p.can_share_links,
-                   ARRAY(SELECT v.id FROM vehicle v WHERE v.account_id = p.account_id
+                   ARRAY(SELECT v.id FROM vehicle v WHERE v.account_id = p.account_id AND v.state = 'ACTIVE'
                          AND ((p.role = 'DRIVER' AND v.driver_id = p.id)
                            OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id))
                          ORDER BY v.id) AS vehicles
@@ -102,7 +102,7 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
                     isMainAdmin, user.canStopEngine(), user.canShareLinks(), List.of());
         }
         String column = assignmentColumn(user.role());
-        String unassign = "UPDATE vehicle SET " + column + " = NULL WHERE account_id = :account AND " + column + " = :id";
+        String unassign = "UPDATE vehicle SET " + column + " = NULL WHERE account_id = :account AND state = 'ACTIVE' AND " + column + " = :id";
         // Clearing a retained assignment would revoke its phone credential.
         var removed = user.vehicleIds().isEmpty() ? jdbc.sql(unassign)
                 : jdbc.sql(unassign + " AND id NOT IN (:retained)").param("retained", user.vehicleIds());
@@ -140,7 +140,7 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
         if (vehicleIds.isEmpty()) {
             return true;
         }
-        int found = jdbc.sql("SELECT COUNT(*) FROM vehicle WHERE account_id = :accountId AND id IN (:ids)")
+        int found = jdbc.sql("SELECT COUNT(*) FROM vehicle WHERE account_id = :accountId AND state = 'ACTIVE' AND id IN (:ids)")
                 .param("accountId", accountId).param("ids", vehicleIds).query(Integer.class).single();
         return found == new HashSet<>(vehicleIds).size();
     }
@@ -178,7 +178,7 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
             return;
         }
         String column = assignmentColumn(role);
-        int assigned = jdbc.sql("UPDATE vehicle SET " + column + " = :userId WHERE account_id = :accountId AND id IN (:ids)")
+        int assigned = jdbc.sql("UPDATE vehicle SET " + column + " = :userId WHERE account_id = :accountId AND state = 'ACTIVE' AND id IN (:ids)")
                 .param("userId", userId).param("accountId", accountId).param("ids", vehicleIds)
                 .update();
         if (assigned != new HashSet<>(vehicleIds).size()) {

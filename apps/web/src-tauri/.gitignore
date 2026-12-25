@@ -3,5 +3,7 @@
 /gen/schemas
 # Android Studio project made by `pnpm tauri android init`. Each developer generates it.
 /gen/android/
+# Xcode project made by `pnpm tauri ios init` in the pipeline.
+/gen/apple/
 # Rust lock file. Not committed in FTW-89 to keep the PR small (see apps/web/README.md).
 /Cargo.lock

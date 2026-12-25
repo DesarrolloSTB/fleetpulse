@@ -3,8 +3,16 @@ vehicles:
     tags: [Vehicles]
     operationId: listVehicles
     summary: Vehicles with their GPS device and live state
-    description: ACCOUNT_ADMIN sees the whole account; VEHICLE_OWNER and DRIVER see only their own.
+    description: ACCOUNT_ADMIN sees the whole account (and can filter ARCHIVED); VEHICLE_OWNER and DRIVER see only their own ACTIVE vehicles.
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    parameters:
+      - name: state
+        in: query
+        required: false
+        description: Filter by vehicle state. ARCHIVED is restricted to ACCOUNT_ADMIN.
+        schema:
+          $ref: '../components.yaml#/schemas/VehicleState'
+          default: ACTIVE
     responses:
       '200':
         description: Vehicles
@@ -12,6 +20,7 @@ vehicles:
           application/json:
             schema: { type: array, items: { $ref: '../components.yaml#/schemas/Vehicle' } }
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
   post:
     tags: [Vehicles]
     operationId: createVehicle
@@ -62,13 +71,36 @@ vehicle:
       '409': { $ref: '../components.yaml#/responses/Conflict' }
   delete:
     tags: [Vehicles]
-    operationId: deleteVehicle
-    summary: "Not implemented yet: Delete a vehicle"
+    operationId: archiveVehicle
+    summary: Archive a vehicle
+    description: >
+      Transitions an ACTIVE vehicle without PLANNED or ACTIVE trips to ARCHIVED, keeping its
+      history, alerts and past trips while freeing its IMEI and plan slot.
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
+vehicleRestore:
+  parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
+  post:
+    tags: [Vehicles]
+    operationId: restoreVehicle
+    summary: Restore an archived vehicle
+    description: Restores an ARCHIVED vehicle to ACTIVE without driver, owner or IMEI when the account has capacity.
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: Restored
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Vehicle' } } }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '402': { $ref: '../components.yaml#/responses/PaymentRequired' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
 
 phone:
   parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
