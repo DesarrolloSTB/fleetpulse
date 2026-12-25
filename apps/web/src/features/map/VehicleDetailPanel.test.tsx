@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "../../model/user";
 import { fetchShareLinks } from "../../services/shareLinkService";
+import { fetchStats } from "../../services/statsService";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
 
@@ -11,6 +12,8 @@ vi.mock("../../services/shareLinkService", () => ({
   createShareLink: vi.fn(),
   revokeShareLink: vi.fn(),
 }));
+
+vi.mock("../../services/statsService", () => ({ fetchStats: vi.fn() }));
 
 vi.mock("../vehicles/PhoneGpsControls", () => ({ PhoneGpsControls: ({ plate }: { plate: string }) => <p>{`phone GPS of ${plate}`}</p> }));
 
@@ -98,12 +101,12 @@ describe("VehicleDetailPanel", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("enables Share for a user who may share links and keeps the others as placeholders", () => {
+  it("enables Share for a user who may share links, and the other actions", () => {
     const { onNavigate } = renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "History" }));
     expect(onNavigate).toHaveBeenCalledWith("history", "1");
     expect(screen.getByRole("button", { name: "Share" }).hasAttribute("disabled")).toBe(false);
-    expect(screen.getByRole("button", { name: "Statistics" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Statistics" }).hasAttribute("disabled")).toBe(false);
     expect(screen.getByRole("button", { name: "Alerts" }).hasAttribute("disabled")).toBe(false);
   });
 
@@ -120,6 +123,15 @@ describe("VehicleDetailPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
 
     expect(await screen.findByRole("dialog", { name: "Share PBA-1234" })).toBeTruthy();
+  });
+
+  it("opens and closes the statistics of the vehicle", async () => {
+    vi.mocked(fetchStats).mockResolvedValue([]);
+    renderPanel({}, "VEHICLE_OWNER");
+    fireEvent.click(screen.getByRole("button", { name: "Statistics" }));
+    const dialog = await screen.findByRole("dialog", { name: "Statistics PBA-1234" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("hides History and Statistics from a driver but keeps its Share", () => {

@@ -5,6 +5,7 @@ import type { Navigate } from "../../shell/menu";
 import { PhoneGpsControls } from "../vehicles/PhoneGpsControls";
 import { engineText, type VehicleRow } from "../vehicles/vehicleRow";
 import { ShareDialog } from "./ShareDialog";
+import { StatsDialog } from "./StatsDialog";
 
 export interface VehicleDetailPanelProps {
   row: VehicleRow;
@@ -21,23 +22,10 @@ export interface VehicleDetailPanelProps {
   onClose: () => void;
 }
 
-interface PanelAction {
-  label: string;
-  /** Hidden for a driver: those screens list the whole account. */
-  hiddenForDriver?: boolean;
-}
-
-// Placeholders of the Figma summary menu; each one arrives with its own task.
-const ACTIONS: readonly PanelAction[] = [
-  { label: "Alerts" },
-  { label: "Statistics", hiddenForDriver: true },
-];
-
 // View: summary of the selected vehicle (Figma "Web · 5 Vehicle detail – Summary"). Read only,
 // except Share, which opens the share dialog when the user may share links (FTW-181).
 export function VehicleDetailPanel({ row, role, canShareLinks, canUsePhoneGps, floating, accessToken, onNavigate, onClose }: VehicleDetailPanelProps) {
-  const [sharing, setSharing] = useState(false);
-  const actions = ACTIONS.filter((action) => !(action.hiddenForDriver && role === "DRIVER"));
+  const [open, setOpen] = useState<"share" | "stats" | null>(null);
   return (
     <>
       <aside className={`fp-vehicle-panel${floating ? " fp-glass" : ""}`} ref={floating ? liquidGlass : undefined} aria-label={`Vehicle ${row.plate}`}>
@@ -80,7 +68,7 @@ export function VehicleDetailPanel({ row, role, canShareLinks, canUsePhoneGps, f
           {/* Only with "Can share links" (GET /v1/me); the API checks it again. */}
           {canShareLinks && (
             <li>
-              <button type="button" className="fp-vehicle-panel__action" onClick={() => setSharing(true)}>
+              <button type="button" className="fp-vehicle-panel__action" onClick={() => setOpen("share")}>
                 Share
               </button>
             </li>
@@ -92,29 +80,26 @@ export function VehicleDetailPanel({ row, role, canShareLinks, canUsePhoneGps, f
               </button>
             </li>
           )}
-          {actions.map((action) => (
-            <li key={action.label}>
-              <button
-                type="button"
-                className="fp-vehicle-panel__action"
-                disabled={action.label !== "Alerts"}
-                onClick={() => action.label === "Alerts" && onNavigate("alerts")}
-              >
-                {action.label}
+          <li>
+            <button type="button" className="fp-vehicle-panel__action" onClick={() => onNavigate("alerts")}>
+              Alerts
+            </button>
+          </li>
+          {(role === "VEHICLE_OWNER" || role === "ACCOUNT_ADMIN") && (
+            <li>
+              <button type="button" className="fp-vehicle-panel__action" onClick={() => setOpen("stats")}>
+                Statistics
               </button>
-              {action.label !== "Alerts" && <span className="fp-vehicle-panel__soon">Coming soon</span>}
             </li>
-          ))}
+          )}
         </ul>
       </aside>
-      {/* Outside the panel: glass would keep the dialog inside it. */}
-      {sharing && (
-        <ShareDialog
-          vehicleId={row.id}
-          plate={row.plate}
-          accessToken={accessToken}
-          onClose={() => setSharing(false)}
-        />
+      {/* Outside the panel: glass would keep the dialogs inside it. */}
+      {open === "share" && (
+        <ShareDialog vehicleId={row.id} plate={row.plate} accessToken={accessToken} onClose={() => setOpen(null)} />
+      )}
+      {open === "stats" && (
+        <StatsDialog vehicleId={row.id} plate={row.plate} accessToken={accessToken} onClose={() => setOpen(null)} />
       )}
     </>
   );
