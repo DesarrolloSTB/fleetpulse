@@ -27,6 +27,9 @@ export function PhoneGpsControls({ vehicleId, plate }: Props) {
     <div role="group" aria-label="Phone GPS">
       {status?.linked && !linkedHere && <p>This phone is linked to {status.plate}</p>}
       {collecting && <p>Tracking {plate} on this phone</p>}
+      {linkedHere && status.needsAutostart && (
+        <p>To keep tracking, turn on Autostart for FleetPulse in the settings of this phone.</p>
+      )}
       {error && <p role="alert">{error.replace(/^[A-Z_]+:\s*/, "")}</p>}
       {status && (confirmation === action ? (
         <>
