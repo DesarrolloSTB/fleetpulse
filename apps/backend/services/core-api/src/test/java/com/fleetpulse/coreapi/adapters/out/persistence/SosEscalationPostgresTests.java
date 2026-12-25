@@ -23,7 +23,7 @@ class SosEscalationPostgresTests {
 
     private JdbcClient jdbc;
     private VehicleFixtures fixtures;
-    private JdbcSosAdapter adapter;
+    private JdbcSosNoticeAdapter adapter;
 
     @BeforeEach
     void setUp() {
@@ -31,7 +31,7 @@ class SosEscalationPostgresTests {
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
         fixtures = VehicleFixtures.seed(jdbc);
         jdbc.sql("TRUNCATE outbox_event").update();
-        adapter = new JdbcSosAdapter(jdbc);
+        adapter = new JdbcSosNoticeAdapter(jdbc);
     }
 
     @Test
