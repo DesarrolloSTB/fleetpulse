@@ -703,6 +703,8 @@ path.fp-place {
 .fp-history__map .leaflet-tooltip.fp-place {
   background: var(--place);
   color: #fff;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 /* The controls float over the map, above the credits of OpenStreetMap. */
