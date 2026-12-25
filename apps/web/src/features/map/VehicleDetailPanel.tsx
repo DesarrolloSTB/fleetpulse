@@ -1,5 +1,9 @@
 import { useState } from "react";
 import { StatusBadge, liquidGlass } from "@fleetpulse/ui";
+import bellIcon from "../../assets/bell.svg";
+import chartIcon from "../../assets/chart.svg";
+import historyIcon from "../../assets/history.svg";
+import shareIcon from "../../assets/share.svg";
 import type { Role } from "../../model/user";
 import type { Navigate } from "../../shell/menu";
 import { PhoneGpsControls } from "../vehicles/PhoneGpsControls";
@@ -69,6 +73,7 @@ export function VehicleDetailPanel({ row, role, canShareLinks, canUsePhoneGps, f
           {canShareLinks && (
             <li>
               <button type="button" className="fp-vehicle-panel__action" onClick={() => setOpen("share")}>
+                <span className="fp-icon" style={{ maskImage: `url("${shareIcon}")` }} aria-hidden="true" />
                 Share
               </button>
             </li>
@@ -76,18 +81,21 @@ export function VehicleDetailPanel({ row, role, canShareLinks, canUsePhoneGps, f
           {(role === "VEHICLE_OWNER" || role === "ACCOUNT_ADMIN") && (
             <li>
               <button type="button" className="fp-vehicle-panel__action" onClick={() => onNavigate("history", row.id)}>
+                <span className="fp-icon" style={{ maskImage: `url("${historyIcon}")` }} aria-hidden="true" />
                 History
               </button>
             </li>
           )}
           <li>
             <button type="button" className="fp-vehicle-panel__action" onClick={() => onNavigate("alerts")}>
+              <span className="fp-icon" style={{ maskImage: `url("${bellIcon}")` }} aria-hidden="true" />
               Alerts
             </button>
           </li>
           {(role === "VEHICLE_OWNER" || role === "ACCOUNT_ADMIN") && (
             <li>
               <button type="button" className="fp-vehicle-panel__action" onClick={() => setOpen("stats")}>
+                <span className="fp-icon" style={{ maskImage: `url("${chartIcon}")` }} aria-hidden="true" />
                 Statistics
               </button>
             </li>
