@@ -80,6 +80,9 @@ class PhoneGpsPlugin(activity: Activity) : Plugin(activity) {
     }
 
     @Command
+    fun askBattery(invoke: Invoke) = run(invoke) { settings.askForBattery() }
+
+    @Command
     fun openAutostart(invoke: Invoke) = run(invoke) { settings.openAutostart() }
 
     @Command

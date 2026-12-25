@@ -1,9 +1,11 @@
-import { checkPermissions, invoke, isTauri, requestPermissions, type PermissionState } from "@tauri-apps/api/core";
+import { checkPermissions, invoke, isTauri, type PermissionState } from "@tauri-apps/api/core";
 
 export interface PhoneGpsStatus {
   state: "idle" | "collecting";
   linked: boolean;
   plate: string | null;
+  /** Android delays the points of an app with battery limits. */
+  needsBattery?: boolean;
   /** The maker of the phone closes apps: the user must allow FleetPulse in its own setting. */
   needsAutostart?: boolean;
 }
@@ -34,8 +36,11 @@ export const phoneGpsService = {
   unlink: (jwt: string) => command("unlink", { jwt }),
   start: () => command("start"),
   stop: () => command("stop"),
+  askBattery: () => command("ask_battery"),
   openAutostart: () => command("open_autostart"),
   clearSession: () => command("clear_session"),
   checkPermissions: () => onAndroid(() => checkPermissions<PhoneGpsPermissions>("phone-gps")),
-  requestPermissions: () => onAndroid(() => requestPermissions<PhoneGpsPermissions>("phone-gps")),
+  /** Without a list it asks for all of them. */
+  requestPermissions: (permissions?: (keyof PhoneGpsPermissions)[]) =>
+    onAndroid(() => invoke<PhoneGpsPermissions>("plugin:phone-gps|request_permissions", { permissions })),
 };
