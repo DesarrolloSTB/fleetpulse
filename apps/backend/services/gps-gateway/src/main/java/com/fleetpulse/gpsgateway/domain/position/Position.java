@@ -18,6 +18,7 @@ public record Position(
         Boolean ignition) {
 
     private static final double KNOTS_TO_KMH = 1.852;
+    private static final int EARTH_RADIUS_METRES = 6_371_000;
     private static final Duration MAX_FUTURE_SKEW = Duration.ofMinutes(5);
     /** 1e11 seconds is the year 5138: anything above is a timestamp in milliseconds. */
     private static final long MAX_UNIX_SECONDS = 100_000_000_000L;
@@ -61,6 +62,15 @@ public record Position(
         Instant recordedAt = Instant.ofEpochSecond(unixTimestamp);
         Double speedKmh = speedKnots == null ? null : speedKnots * KNOTS_TO_KMH;
         return new Position(imei, lat, lon, recordedAt, speedKmh, bearing, null).notAfter(now);
+    }
+
+    /** Distance in a straight line, with the haversine formula. */
+    public double metresTo(double otherLat, double otherLon) {
+        double halfLat = Math.toRadians(otherLat - lat) / 2;
+        double halfLon = Math.toRadians(otherLon - lon) / 2;
+        double a = Math.pow(Math.sin(halfLat), 2)
+                + Math.cos(Math.toRadians(lat)) * Math.cos(Math.toRadians(otherLat)) * Math.pow(Math.sin(halfLon), 2);
+        return 2 * EARTH_RADIUS_METRES * Math.asin(Math.sqrt(a));
     }
 
     /** Rejects a date in the future; it allows a small difference between the clocks. */
