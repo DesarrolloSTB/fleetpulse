@@ -147,9 +147,9 @@ class RedisLiveStatePublisherTests {
 
     /** last_data keeps a parked vehicle with signal, and a phone says nothing about the engine. */
     @Test
-    void aPhoneReplacesTheBatteryOfTheGpsAndForgetsItsPower() {
+    void aPhoneReplacesTheBatteryOfTheGpsAndForgetsItsPowerAndEngine() {
         publisher.publish(device, position(NOW, 0.0, null));
-        publisher.publishStatus(device, new DeviceStatus(null, 60, false));
+        publisher.publishStatus(device, new DeviceStatus(false, 60, false));
 
         publisher.publishStatus(device, new DeviceStatus(null, 14, null));
 
