@@ -102,3 +102,15 @@ variable "atlas_mongodb_uri" {
   default     = ""
   sensitive   = true
 }
+
+variable "api_jwt_issuer" {
+  description = "Keycloak OIDC issuer URL validated by the API Gateway JWT authorizer (FTW-206)."
+  type        = string
+  default     = "https://grupo1qa.programacionwebuce.net/auth/realms/fleetpulse"
+}
+
+variable "api_jwt_audiences" {
+  description = "Keycloak client IDs accepted as JWT audiences by API Gateway (FTW-206)."
+  type        = list(string)
+  default     = ["fleetpulse-web", "fleetpulse-app", "fleetpulse-scheduler"]
+}

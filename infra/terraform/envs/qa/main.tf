@@ -46,7 +46,8 @@ data "terraform_remote_state" "shared" {
 }
 
 locals {
-  shared = data.terraform_remote_state.shared.outputs
+  shared                = data.terraform_remote_state.shared.outputs
+  internal_listener_arn = try(local.shared.internal_listener_arn, null)
 }
 
 module "environment" {
@@ -85,4 +86,20 @@ module "environment" {
 
   mongo_mode        = var.mongo_mode
   atlas_mongodb_uri = var.atlas_mongodb_uri
+}
+
+# Created once FTW-209 publishes internal_listener_arn from envs/shared.
+module "api" {
+  count  = local.internal_listener_arn != null ? 1 : 0
+  source = "../../modules/api"
+
+  env                        = "qa"
+  vpc_id                     = local.shared.vpc_id
+  subnet_ids                 = local.shared.data_subnet_ids
+  alb_security_group_id      = local.shared.alb_security_group_id
+  alb_internal_listener_arn  = local.internal_listener_arn
+  alb_internal_listener_port = try(local.shared.internal_listener_port, 8080)
+
+  jwt_issuer    = var.api_jwt_issuer
+  jwt_audiences = var.api_jwt_audiences
 }
