@@ -33,7 +33,7 @@ abstract class TripPostgresFixture {
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
         jdbc = JdbcClient.create(source);
         f = VehicleFixtures.seed(jdbc);
-        trips = new JdbcTripAdapter(jdbc);
+        trips = new JdbcTripAdapter(jdbc, "https://fleet.test");
         UUID customerId = jdbc.sql("INSERT INTO customer (account_id, name) VALUES (?, 'Client') RETURNING id")
                 .param(f.accountA).query(UUID.class).single();
         UUID routeId = jdbc.sql("""
