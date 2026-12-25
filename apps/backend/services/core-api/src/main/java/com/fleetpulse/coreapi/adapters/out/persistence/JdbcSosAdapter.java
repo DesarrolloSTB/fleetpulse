@@ -10,34 +10,15 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 @Repository
 public class JdbcSosAdapter implements SosRepositoryPort {
-    private static final JsonMapper JSON = new JsonMapper();
-
-    private static final String ALERT_SELECT = """
-            SELECT a.id, v.account_id, a.vehicle_id, v.owner_id, a.started_at,
-                   COALESCE(s.sent_at, a.started_at) AS sent_at,
-                   COALESCE(s.received_at, s.raised_at, a.started_at) AS received_at,
-                   a.closed_at,
-                   CAST(s.position AS TEXT) AS position_json,
-                   s.attend_note, s.attended_by,
-                   (s.published_at IS NOT NULL) AS published,
-                   (s.contact_notified_at IS NOT NULL) AS contact_notified
-            FROM alert a
-            JOIN vehicle v ON v.id = a.vehicle_id
-            LEFT JOIN sos_event s ON s.alert_id = a.id
-            """;
-
     private final JdbcClient jdbc;
 
     public JdbcSosAdapter(JdbcClient jdbc) {
@@ -70,7 +51,7 @@ public class JdbcSosAdapter implements SosRepositoryPort {
 
     @Override
     public Optional<SavedSos> findByClientId(UUID vehicleId, UUID clientId) {
-        return jdbc.sql(ALERT_SELECT + " WHERE s.vehicle_id = :vehicleId AND s.client_id = :clientId")
+        return jdbc.sql(SosRows.ALERT_SELECT + " WHERE s.vehicle_id = :vehicleId AND s.client_id = :clientId")
                 .param("vehicleId", vehicleId)
                 .param("clientId", clientId)
                 .query(this::mapSavedSos)
@@ -141,81 +122,6 @@ public class JdbcSosAdapter implements SosRepositoryPort {
     }
 
     @Override
-    public void markPublished(UUID alertId, Instant publishedAt) {
-        jdbc.sql("UPDATE sos_event SET published_at = :at WHERE alert_id = :alertId AND published_at IS NULL")
-                .param("at", Timestamp.from(publishedAt))
-                .param("alertId", alertId)
-                .update();
-    }
-
-    @Override
-    public List<SosAlert> findUndeliveredOpenAppSos(int limit) {
-        return jdbc.sql(ALERT_SELECT + """
-                WHERE s.source = 'APP'
-                  AND s.alert_id IS NOT NULL
-                  AND s.published_at IS NULL
-                  AND a.type = 'SOS'
-                  AND a.closed_at IS NULL
-                ORDER BY s.received_at ASC
-                LIMIT :limit
-                """)
-                .param("limit", limit)
-                .query(this::mapAlert)
-                .list();
-    }
-
-    @Override
-    public int escalateUnattended(int limit) {
-        return jdbc.sql("""
-                WITH due AS (
-                    SELECT s.id, s.alert_id, s.vehicle_id, s.raised_at, s.position,
-                           v.account_id, v.owner_id, v.plate
-                    FROM sos_event s
-                    JOIN vehicle v ON v.id = s.vehicle_id
-                    JOIN account a ON a.id = v.account_id
-                    WHERE s.escalated = FALSE
-                      AND s.attended_at IS NULL
-                      AND s.received_at BETWEEN NOW() - INTERVAL '24 hours' AND NOW() - INTERVAL '5 minutes'
-                      AND a.plan IN ('FLEET', 'BUSINESS')
-                    ORDER BY s.received_at, s.id
-                    LIMIT :limit
-                    FOR UPDATE OF s SKIP LOCKED
-                ), escalated AS (
-                    UPDATE sos_event s
-                    SET escalated = TRUE
-                    FROM due d
-                    WHERE s.id = d.id
-                    RETURNING s.id
-                ), event_written AS (
-                    INSERT INTO outbox_event (type, account_id, data)
-                    SELECT 'SosEscalated', v.account_id,
-                           jsonb_build_object(
-                               'alertId', v.alert_id,
-                               'vehicleId', v.vehicle_id,
-                               'plate', v.plate,
-                               'raisedAt', v.raised_at,
-                               'position', v.position,
-                               'recipients',
-                """ + AlertRecipients.SQL + """
-                           )
-                    FROM due v
-                    JOIN escalated e ON e.id = v.id
-                )
-                SELECT COUNT(*) FROM escalated
-                """)
-                .param("limit", limit)
-                .query(Long.class).single().intValue();
-    }
-
-    @Override
-    public void markContactNotified(UUID alertId, Instant notifiedAt) {
-        jdbc.sql("UPDATE sos_event SET contact_notified_at = :at WHERE alert_id = :alertId AND contact_notified_at IS NULL")
-                .param("at", Timestamp.from(notifiedAt))
-                .param("alertId", alertId)
-                .update();
-    }
-
-    @Override
     public Optional<UUID> findAdminUserId(String subject, UUID accountId) {
         return jdbc.sql("""
                 SELECT id FROM user_profile
@@ -229,10 +135,10 @@ public class JdbcSosAdapter implements SosRepositoryPort {
 
     @Override
     public Optional<SosAlert> findAlertInAccount(UUID accountId, UUID alertId) {
-        return jdbc.sql(ALERT_SELECT + " WHERE a.id = :alertId AND v.account_id = :accountId AND a.type = 'SOS'")
+        return jdbc.sql(SosRows.ALERT_SELECT + " WHERE a.id = :alertId AND v.account_id = :accountId AND a.type = 'SOS'")
                 .param("alertId", alertId)
                 .param("accountId", accountId)
-                .query(this::mapAlert)
+                .query(SosRows::mapAlert)
                 .optional();
     }
 
@@ -268,37 +174,7 @@ public class JdbcSosAdapter implements SosRepositoryPort {
     }
 
     private SavedSos mapSavedSos(ResultSet row, int index) throws SQLException {
-        return new SavedSos(mapAlert(row, index), false,
+        return new SavedSos(SosRows.mapAlert(row, index), false,
                 row.getBoolean("published"), row.getBoolean("contact_notified"));
-    }
-
-    private SosAlert mapAlert(ResultSet row, int index) throws SQLException {
-        Double lat = null;
-        Double lon = null;
-        Instant positionAt = null;
-        String posJson = row.getString("position_json");
-        if (posJson != null && !posJson.isBlank()) {
-            JsonNode tree = JSON.readTree(posJson);
-            if (tree.hasNonNull("lat") && tree.hasNonNull("lon")) {
-                lat = tree.get("lat").asDouble();
-                lon = tree.get("lon").asDouble();
-                positionAt = tree.hasNonNull("at") ? Instant.parse(tree.get("at").asString()) : null;
-            }
-        }
-        Timestamp closed = row.getTimestamp("closed_at");
-        return new SosAlert(
-                row.getObject("id", UUID.class),
-                row.getObject("account_id", UUID.class),
-                row.getObject("vehicle_id", UUID.class),
-                row.getObject("owner_id", UUID.class),
-                row.getTimestamp("started_at").toInstant(),
-                row.getTimestamp("sent_at").toInstant(),
-                row.getTimestamp("received_at").toInstant(),
-                closed == null ? null : closed.toInstant(),
-                lat,
-                lon,
-                positionAt,
-                row.getString("attend_note"),
-                row.getObject("attended_by", UUID.class));
     }
 }

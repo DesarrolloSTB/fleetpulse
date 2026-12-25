@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
+import java.sql.Timestamp;
 import java.sql.Types;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +25,7 @@ class SosEscalationPostgresTests {
 
     private JdbcClient jdbc;
     private VehicleFixtures fixtures;
-    private JdbcSosAdapter adapter;
+    private JdbcSosNoticeAdapter adapter;
 
     @BeforeEach
     void setUp() {
@@ -31,7 +33,7 @@ class SosEscalationPostgresTests {
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
         fixtures = VehicleFixtures.seed(jdbc);
         jdbc.sql("TRUNCATE outbox_event").update();
-        adapter = new JdbcSosAdapter(jdbc);
+        adapter = new JdbcSosNoticeAdapter(jdbc);
     }
 
     @Test
@@ -86,6 +88,18 @@ class SosEscalationPostgresTests {
                 SELECT COUNT(*) FROM outbox_event
                 WHERE account_id = ? AND data->>'position' IS NULL
                 """).param(fixtures.accountB).query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void keepsTheFirstTimeTheContactWasNotified() {
+        UUID alertId = insertSos(fixtures.vehicleA1, "1 minute", null, false);
+        Instant first = Instant.parse("2026-12-21T18:00:00Z");
+
+        adapter.markContactNotified(alertId, first);
+        adapter.markContactNotified(alertId, first.plusSeconds(60));
+
+        assertThat(jdbc.sql("SELECT contact_notified_at FROM sos_event WHERE alert_id = ?")
+                .param(alertId).query(Timestamp.class).single().toInstant()).isEqualTo(first);
     }
 
     private void addAdmin(UUID accountId, String subject) {

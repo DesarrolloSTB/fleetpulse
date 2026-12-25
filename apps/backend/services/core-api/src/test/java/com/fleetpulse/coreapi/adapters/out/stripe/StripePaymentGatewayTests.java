@@ -108,6 +108,48 @@ class StripePaymentGatewayTests {
     }
 
     @Test
+    void readsTheSubscriptionUnderParentTheExpandedCustomerAndTheDefaults() {
+        StripePaymentGateway gateway = new StripePaymentGateway(properties("test", "", WEBHOOK_SECRET));
+        String payload = """
+                {"id":"evt_parent","object":"event","created":1766000000,"type":"invoice.paid",
+                 "data":{"object":{"id":"in_1","object":"invoice","customer":{"id":"cus_7","object":"customer"},
+                   "parent":{"subscription_details":{"subscription":"sub_7"}},
+                   "amount_paid":0,"amount_due":4500}}}
+                """;
+
+        PaymentNotification event = gateway.verifyWebhook(payload, sign(payload, WEBHOOK_SECRET)).orElseThrow();
+
+        assertThat(event.stripeCustomerId()).isEqualTo("cus_7");
+        assertThat(event.stripeSubscriptionId()).isEqualTo("sub_7");
+        assertThat(event.amount()).isEqualByComparingTo("45");
+        assertThat(event.currency()).isEqualTo("USD");
+    }
+
+    @Test
+    void aCheckoutWithoutMetadataUsesTheClientReferenceAsTheAccount() {
+        StripePaymentGateway gateway = new StripePaymentGateway(properties("test", "", WEBHOOK_SECRET));
+        UUID accountId = UUID.randomUUID();
+        String payload = checkoutWithReference(accountId.toString());
+
+        PaymentNotification event = gateway.verifyWebhook(payload, sign(payload, WEBHOOK_SECRET)).orElseThrow();
+
+        assertThat(event.accountId()).isEqualTo(accountId);
+        assertThat(event.plan()).isNull();
+        assertThat(event.phoneVehicles()).isNull();
+        assertThat(event.gpsVehicles()).isNull();
+    }
+
+    @Test
+    void aSignedEventWithAnUnreadableAccountIsAnInvalidEvent() {
+        StripePaymentGateway gateway = new StripePaymentGateway(properties("test", "", WEBHOOK_SECRET));
+        String payload = checkoutWithReference("not-a-uuid");
+
+        assertThatThrownBy(() -> gateway.verifyWebhook(payload, sign(payload, WEBHOOK_SECRET)))
+                .isInstanceOfSatisfying(PaymentWebhookRejected.class, rejected -> assertThat(rejected.reason())
+                        .isEqualTo(PaymentWebhookRejected.Reason.INVALID_EVENT));
+    }
+
+    @Test
     void anUnpaidCheckoutIsIgnoredSoTheAccountIsNotActivated() {
         // Review 7: only payment_status "paid" activates the account; an unpaid or incomplete
         // checkout.session.completed changes nothing.
@@ -204,6 +246,14 @@ class StripePaymentGatewayTests {
                    "metadata":{"accountId":"%s","plan":"FLEET",
                      "phoneVehicles":"2","gpsVehicles":"8"}}}}
                 """.formatted(sessionId, amountCents, paymentStatus, accountId);
+    }
+
+    private static String checkoutWithReference(String reference) {
+        return """
+                {"id":"evt_ref","object":"event","created":1766000000,"type":"checkout.session.completed",
+                 "data":{"object":{"id":"cs_1","object":"checkout.session","payment_status":"paid",
+                   "amount_total":800,"currency":"usd","client_reference_id":"%s"}}}
+                """.formatted(reference);
     }
 
     static String invoicePayload(String eventId, String type, String customerId,
