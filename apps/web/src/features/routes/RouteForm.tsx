@@ -125,20 +125,6 @@ export function RouteForm({ accessToken, onClose }: RouteFormProps) {
         line={calculated ? toLatLngs(calculated.result.geometry) : []}
         onPick={pick}
       />
-      <div className="fp-route-places">
-        <p>
-          Origin: <span>{placeLabel(origin)}</span>
-        </p>
-        <Button type="button" variant="secondary" disabled={!origin} onClick={() => { setOrigin(null); setDestination(null); setCalculated(null); }}>
-          Clear origin
-        </Button>
-        <p>
-          Destination: <span>{placeLabel(destination)}</span>
-        </p>
-        <Button type="button" variant="secondary" disabled={!destination} onClick={() => { setDestination(null); setCalculated(null); }}>
-          Clear destination
-        </Button>
-      </div>
       {calculated && (
         <div role="status">
           <p>
@@ -156,6 +142,20 @@ export function RouteForm({ accessToken, onClose }: RouteFormProps) {
           {error === calculate.error ? calculationError(error) : "Could not save the route. Try again."}
         </p>
       )}
+      <div className="fp-route-places">
+        <p>
+          Origin: <span>{placeLabel(origin)}</span>
+        </p>
+        <Button type="button" variant="secondary" disabled={!origin} onClick={() => { setOrigin(null); setDestination(null); setCalculated(null); }}>
+          Clear origin
+        </Button>
+        <p>
+          Destination: <span>{placeLabel(destination)}</span>
+        </p>
+        <Button type="button" variant="secondary" disabled={!destination} onClick={() => { setDestination(null); setCalculated(null); }}>
+          Clear destination
+        </Button>
+      </div>
     </Dialog>
   );
 }
