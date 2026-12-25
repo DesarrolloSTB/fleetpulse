@@ -66,41 +66,43 @@ export function DriverTripCard({ accessToken, vehicleId, position, canShareLinks
     );
 
   return (
-    <section className="fp-mycard__trip fp-driver-trip" aria-label="Trip">
-      <div className="fp-driver-trip__row">
-        <span className="fp-icon" style={{ maskImage: `url("${routeIcon}")` }} aria-hidden="true" />
-        {info}
-        {step && confirmationId && !showConfirmation && (
-          <Button type="button" disabled={busy} onClick={() => setConfirming(confirmationId)}>
-            {step.action === "arrive" ? "I have arrived" : trip?.status === "PLANNED" ? "Start trip" : "Start route"}
-          </Button>
-        )}
-        {canShareLinks && (
-          <Button type="button" variant="secondary" disabled title="Coming soon">
-            Share
-          </Button>
-        )}
-      </div>
-      {/* The focus brings the question into view on a small phone. */}
-      {showConfirmation && step && trip && (
-        <div className="fp-driver-trip__confirm">
-          {farText && <p>{farText}</p>}
-          <p>
-            {step.action === "start" ? `Start the route to ${placeLabel(step.route.destination)}?` : "Mark this route as arrived?"}
-          </p>
-          <Button type="button" autoFocus disabled={busy} onClick={() => action.mutate({ kind: step.action, trip })}>
-            Confirm
-          </Button>
-          <Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirming(null)}>
-            Cancel
-          </Button>
+    <>
+      <section className="fp-mycard__trip fp-driver-trip" aria-label="Trip">
+        <div className="fp-driver-trip__row">
+          <span className="fp-icon" style={{ maskImage: `url("${routeIcon}")` }} aria-hidden="true" />
+          {info}
+          {step && confirmationId && !showConfirmation && (
+            <Button type="button" disabled={busy} onClick={() => setConfirming(confirmationId)}>
+              {step.action === "arrive" ? "I have arrived" : trip?.status === "PLANNED" ? "Start trip" : "Start route"}
+            </Button>
+          )}
+          {canShareLinks && (
+            <Button type="button" variant="secondary" disabled title="Coming soon">
+              Share
+            </Button>
+          )}
         </div>
-      )}
-      {action.isError && (
-        <div role="alert" className="fp-panel__error fp-driver-trip__error">
-          {errorMessage(action.error)}
-        </div>
-      )}
-    </section>
+        {/* The focus brings the question into view on a small phone. */}
+        {showConfirmation && step && trip && (
+          <div className="fp-driver-trip__confirm">
+            {farText && <p>{farText}</p>}
+            <p>
+              {step.action === "start" ? `Start the route to ${placeLabel(step.route.destination)}?` : "Mark this route as arrived?"}
+            </p>
+            <Button type="button" autoFocus disabled={busy} onClick={() => action.mutate({ kind: step.action, trip })}>
+              Confirm
+            </Button>
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirming(null)}>
+              Cancel
+            </Button>
+          </div>
+        )}
+        {action.isError && (
+          <div role="alert" className="fp-panel__error fp-driver-trip__error">
+            {errorMessage(action.error)}
+          </div>
+        )}
+      </section>
+    </>
   );
 }
