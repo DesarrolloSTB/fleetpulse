@@ -16,6 +16,7 @@ pub struct Status {
     state: String,
     linked: bool,
     plate: Option<String>,
+    needs_autostart: bool,
 }
 
 #[derive(Serialize)]
@@ -71,6 +72,7 @@ async fn status<R: Runtime>(app: AppHandle<R>) -> Result<Status, String> {
             state: "unsupported".into(),
             linked: false,
             plate: None,
+            needs_autostart: false,
         })
     }
 }
