@@ -1,0 +1,262 @@
+/* Welcome of the phone app (FTW-294): the city moves on a canvas, and the text and the buttons are over it. */
+@property --land {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1f2b3d;
+}
+
+.fp-welcome {
+  --land: #e3ebf7;
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  overflow: hidden;
+  outline: 0;
+  background: var(--land);
+  color: var(--color-text-primary);
+  -webkit-user-select: none;
+  user-select: none;
+  transition: --land 0.9s;
+}
+
+:root[data-theme="dark"] .fp-welcome,
+.fp-welcome[data-night] {
+  --land: #1f2b3d;
+  --color-text-primary: #f3f5f8;
+  --color-text-secondary: #b9c5d8;
+}
+
+:root .fp-welcome[data-night] {
+  --land: #080c15;
+}
+
+.fp-welcome__map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.fp-welcome__logo,
+.fp-welcome__next {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+}
+
+.fp-welcome__logo {
+  pointer-events: none;
+}
+
+.fp-welcome__logo .fp-wordmark {
+  height: 32px;
+  overflow: visible;
+}
+
+.fp-welcome:not([data-phase="logo"]) .fp-welcome__logo {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+/* The canvas draws the square from here on. */
+.fp-welcome[data-phase="flight"] .fp-welcome__logo .fp-wordmark__dot {
+  visibility: hidden;
+}
+
+.fp-welcome__top {
+  position: absolute;
+  z-index: 2;
+  top: calc(env(safe-area-inset-top) + 14px);
+  left: 22px;
+  right: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  height: 44px;
+}
+
+.fp-welcome__copy {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 22px calc(env(safe-area-inset-bottom) + 18px);
+}
+
+/* The map ends softly under the text and the buttons. */
+.fp-welcome__top::before,
+.fp-welcome__copy::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+}
+
+.fp-welcome__top::before {
+  inset: calc(-14px - env(safe-area-inset-top)) -22px -26px;
+  background: linear-gradient(color-mix(in srgb, var(--land) 88%, transparent) 45%, transparent);
+}
+
+.fp-welcome__copy::before {
+  inset: -74px -100vw 0;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--land) 82%, transparent) 82px, var(--land) 132px);
+}
+
+.fp-welcome__top,
+.fp-welcome__copy,
+.fp-welcome__sky {
+  transition:
+    transform 0.7s cubic-bezier(0.2, 0.9, 0.2, 1),
+    opacity 0.45s;
+}
+
+.fp-welcome:is([data-phase="logo"], [data-phase="flight"], [data-phase="leaving"]) :is(.fp-welcome__top, .fp-welcome__copy) {
+  transform: translateY(28px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Into the app: the text goes down and the camera dives into the live map. */
+.fp-welcome[data-phase="entering"] {
+  background: none;
+  pointer-events: none;
+}
+
+.fp-welcome[data-phase="entering"] .fp-welcome__copy {
+  transform: translateY(100%);
+  opacity: 0;
+}
+
+.fp-welcome[data-phase="entering"] :is(.fp-welcome__top, .fp-welcome__sky) {
+  opacity: 0;
+}
+
+.fp-welcome[data-phase="entering"] .fp-welcome__map {
+  transform: scale(1.5);
+  opacity: 0;
+  transition:
+    transform 0.8s cubic-bezier(0.5, 0, 0.8, 0.6),
+    opacity 0.5s 0.25s;
+}
+
+.fp-welcome__words {
+  min-height: 118px;
+  padding-bottom: 20px;
+}
+
+.fp-welcome__words h1 {
+  margin: 0 0 10px;
+  font: 700 clamp(26px, 8.6vw, 34px) / 1.12 var(--font-display);
+  text-wrap: balance;
+  animation: fp-lane 0.6s cubic-bezier(0.5, 0, 0.1, 1) both;
+}
+
+.fp-welcome__words p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  animation: fp-rise 0.45s 0.14s both;
+}
+
+/* The title opens with the slanted edge of the logo. */
+@keyframes fp-lane {
+  from {
+    clip-path: polygon(0 -10%, 0 -10%, -12% 110%, -12% 110%);
+    transform: translateX(24px);
+  }
+  to {
+    clip-path: polygon(0 -10%, 125% -10%, 112% 110%, -12% 110%);
+  }
+}
+
+.fp-welcome__copy > .fp-button {
+  width: 100%;
+  height: 54px;
+  border: 0;
+  background: #2f66e0;
+  color: #fff;
+  font-size: 1.0625rem;
+  transition: scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.fp-welcome__copy > .fp-button:active {
+  scale: 1.03;
+}
+
+.fp-welcome__skip {
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font: 600 0.9375rem var(--font-body);
+}
+
+/* Its place stays, so the main button never moves. */
+.fp-welcome__copy > .fp-welcome__skip {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.fp-welcome__copy > .fp-welcome__skip[hidden] {
+  visibility: hidden;
+}
+
+.fp-welcome__credit {
+  position: absolute;
+  right: 22px;
+  bottom: calc(100% + 8px);
+  color: var(--color-text-secondary);
+  font-size: 0.625rem;
+}
+
+.fp-welcome__lanes {
+  display: flex;
+  flex: 1;
+  gap: 5px;
+}
+
+.fp-welcome__copy > .fp-welcome__lanes {
+  width: 120px;
+  margin-bottom: 16px;
+}
+
+.fp-welcome__lanes i {
+  flex: 1;
+  height: 6px;
+  transform: skewX(-12deg);
+  background: linear-gradient(90deg, #3aa6a3 50%, color-mix(in srgb, var(--color-text-primary) 22%, transparent) 50%) 100% / 202% 100%;
+  transition: background-position 0.6s cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+.fp-welcome__lanes i[data-on] {
+  background-position: 0;
+}
+
+.fp-welcome__languages {
+  display: flex;
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.fp-welcome__languages button {
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--color-text-secondary);
+  font: 700 0.8125rem var(--font-body);
+}
+
+.fp-welcome__languages [aria-pressed="true"] {
+  background: #2f66e0;
+  color: #fff;
+}
