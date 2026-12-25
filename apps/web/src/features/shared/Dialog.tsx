@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { liquidGlass } from "@fleetpulse/ui";
 
 export interface DialogProps {
@@ -8,10 +8,12 @@ export interface DialogProps {
   /** Buttons that stay in place while the content scrolls. */
   actions: ReactNode;
   children: ReactNode;
+  /** Makes the window a form. */
+  onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
 }
 
 /** The shared window (FTW-285). The browser closes it with Escape, keeps the focus inside and gives it back. */
-export function Dialog({ title, onClose, actions, children }: DialogProps) {
+export function Dialog({ title, onClose, actions, children, onSubmit }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useLayoutEffect(() => {
@@ -26,6 +28,14 @@ export function Dialog({ title, onClose, actions, children }: DialogProps) {
     onClose();
   }
 
+  const content = (
+    <>
+      <h2 className="fp-panel__title">{title}</h2>
+      <div className="fp-dialog__content">{children}</div>
+      <div className="fp-panel__actions">{actions}</div>
+    </>
+  );
+
   return (
     <dialog
       ref={ref}
@@ -35,11 +45,15 @@ export function Dialog({ title, onClose, actions, children }: DialogProps) {
       // Only the backdrop is the <dialog> itself: the panel covers the rest.
       onClick={(event) => event.target === ref.current && ref.current.close()}
     >
-      <div className="fp-panel fp-glass" ref={liquidGlass}>
-        <h2 className="fp-panel__title">{title}</h2>
-        <div className="fp-dialog__content">{children}</div>
-        <div className="fp-panel__actions">{actions}</div>
-      </div>
+      {onSubmit ? (
+        <form className="fp-panel fp-glass" ref={liquidGlass} onSubmit={onSubmit}>
+          {content}
+        </form>
+      ) : (
+        <div className="fp-panel fp-glass" ref={liquidGlass}>
+          {content}
+        </div>
+      )}
     </dialog>
   );
 }
