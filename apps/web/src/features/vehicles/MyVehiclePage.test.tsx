@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchShareLinks } from "../../services/shareLinkService";
+import type { ShareLink } from "../../model/vehicle";
+import { createShareLink, fetchShareLinks } from "../../services/shareLinkService";
 import type { VehicleRow } from "./vehicleRow";
 import { MyVehiclePage, type MyVehiclePageProps } from "./MyVehiclePage";
 
@@ -93,13 +94,25 @@ describe("MyVehiclePage", () => {
     expect(screen.getByText("87%")).toBeTruthy();
   });
 
-  it("opens the share dialog outside the trip card", () => {
-    vi.mocked(fetchShareLinks).mockResolvedValue([]);
+  it("lets the driver create a link and see its QR code", async () => {
+    const link: ShareLink = {
+      id: "l1",
+      token: "tok",
+      kind: "VEHICLE",
+      url: "https://fleetpulse.app/t/tok",
+      expiresAt: "2026-12-26T10:00:00.000Z",
+      revoked: false,
+    };
+    vi.mocked(fetchShareLinks).mockResolvedValueOnce([]).mockResolvedValue([link]);
+    vi.mocked(createShareLink).mockResolvedValue(link);
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
 
     const dialog = screen.getByRole("dialog", { name: "Share PBA-1234" });
     expect(dialog.closest(".fp-driver-trip")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Create link" }));
+    expect(await screen.findByRole("img", { name: "QR code of the link to PBA-1234" })).toBeTruthy();
+    expect(createShareLink).toHaveBeenCalledWith("t", "v1", expect.anything());
   });
 
   it("has no Share button when the driver cannot share links", () => {
