@@ -7,7 +7,7 @@ import type { Vehicle, VehicleState } from "./model/vehicle";
 import { ApiError } from "./services/apiClient";
 import { restoreVehicle } from "./services/vehicleService";
 import { fetchMe } from "./services/userService";
-import { fetchAlerts } from "./services/alertService";
+import { fetchFleetSummary } from "./services/fleetSummaryService";
 import bellIcon from "./assets/bell.svg";
 import { AppShell } from "./shell/AppShell";
 import { TopBar } from "./shell/TopBar";
@@ -70,21 +70,26 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigate }: Ve
   const restoreMutation = useMutation({
     mutationFn: (id: string) => restoreVehicle(accessToken, id),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["vehicles"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["vehicles"] }),
+        queryClient.invalidateQueries({ queryKey: ["fleetSummary"] }),
+      ]);
     },
   });
   // The server refuses the live channel of an archived vehicle and closes the socket.
   const connected = useLivePositions(accessToken, activeFilter === "ACTIVE" ? vehicles.rows.map((row) => row.id) : []);
   // Fleet counters only for the account admin of Fleet or Business (FTW-182).
   const withCounters = isAdmin && me.plan !== "PERSONAL";
-  const activeAlerts = useQuery({
-    queryKey: ["alerts", true],
-    queryFn: () => fetchAlerts(accessToken, true),
+  // The four counters come from the GraphQL endpoint (FTW-44), refreshed about every 15 s
+  // (the gateway allows 60 requests per minute). A failed refresh keeps the last numbers:
+  // TanStack Query keeps the data of the query when the refetch fails.
+  const summary = useQuery({
+    queryKey: ["fleetSummary"],
+    queryFn: () => fetchFleetSummary(accessToken),
     refetchInterval: 15_000,
     enabled: withCounters,
   });
   const total = vehicles.rows.length;
-  const online = vehicles.rows.filter((row) => row.status === "online").length;
   const list = (
     <VehicleListView
       variant="table"
@@ -175,16 +180,16 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigate }: Ve
         {withCounters && (
           <>
             <span className="fp-counter">
-              <strong>{total}</strong> vehicles
+              <strong>{summary.data?.vehicles ?? "—"}</strong> vehicles
             </span>
             <span className="fp-counter fp-counter--online">
-              <strong>{online}</strong> online
+              <strong>{summary.data?.online ?? "—"}</strong> online
             </span>
             <span className="fp-counter fp-counter--trip">
-              <strong>0</strong> on trip
+              <strong>{summary.data?.onTrip ?? "—"}</strong> on trip
             </span>
             <span className="fp-counter fp-counter--alert">
-              <strong>{activeAlerts.data?.length ?? "—"}</strong> alerts
+              <strong>{summary.data?.activeAlerts ?? "—"}</strong> alerts
             </span>
             <button type="button" className="fp-bell" aria-label="Notifications" onClick={() => onNavigate("alerts")}>
               <span className="fp-icon" style={{ maskImage: `url("${bellIcon}")` }} aria-hidden="true" />

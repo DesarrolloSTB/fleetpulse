@@ -17,6 +17,14 @@ spring:
     redis:
       timeout: 2s
       connect-timeout: 2s
+  # FTW-44: the ticket fixes the path; the gateway already sends /api/** to core-api.
+  # The property name is spring.graphql.http.path in Spring Boot 4.2 (not the Boot 3
+  # spring.graphql.servlet.path). GraphiQL is not part of the product.
+  graphql:
+    http:
+      path: /api/v1/graphql
+    graphiql:
+      enabled: false
   security:
     oauth2:
       resourceserver:
@@ -91,3 +99,14 @@ fleetpulse:
   keycloak:
     admin-url: ${KEYCLOAK_ADMIN_URL:http://keycloak:8080/auth}
     client-secret: ${KEYCLOAK_BACKEND_SECRET}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  # FTW-44: the schema lives in the repository, not on the wire. QA keeps it on to debug.
+  graphql:
+    schema:
+      introspection:
+        enabled: false
