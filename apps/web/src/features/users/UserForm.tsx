@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, liquidGlass } from "@fleetpulse/ui";
+import { Button } from "@fleetpulse/ui";
 import type { User, UserInput } from "../../model/user";
 import { ApiError } from "../../services/apiClient";
 import { createUser, resetUserPassword, updateUser } from "../../services/userService";
+import { Dialog } from "../shared/Dialog";
 
 type Role = UserInput["role"];
 
@@ -32,9 +33,8 @@ function errorMessage(error: unknown): string {
   }
 }
 
-// View: side panel of Figma screens 15 (edit) and 15b (add). After a create or a password reset it
-// shows the temporary password once (screen 15c). "Can share links" comes with FTW-179, and the
-// engine stop is a future proposal, so canStopEngine is never sent.
+// View: window of Figma screens 15 (edit) and 15b (add). After a create or a password reset it shows the
+// temporary password once (screen 15c). The engine stop is a future proposal, so canStopEngine is never sent.
 export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps) {
   const queryClient = useQueryClient();
   const [role, setRole] = useState<Role>(user?.role ?? "DRIVER");
@@ -57,20 +57,26 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
 
   if (password !== null) {
     return (
-      <section className="fp-panel fp-glass" ref={liquidGlass} aria-label="Temporary password">
-        <h2 className="fp-panel__title">Temporary password</h2>
+      <Dialog
+        // Another window, not the form with new content: it must not ask about the text of the form.
+        key="password"
+        title="Temporary password"
+        onClose={onClose}
+        actions={
+          <>
+            <Button type="button" variant="secondary" onClick={() => void navigator.clipboard.writeText(password)}>
+              Copy
+            </Button>
+            <Button type="button" onClick={onClose}>
+              Done
+            </Button>
+          </>
+        }
+      >
         <p>Give it to the user. Keycloak asks for a new password at the first login.</p>
         <code className="fp-password">{password}</code>
         <p className="fp-panel__error">This password is shown only once.</p>
-        <div className="fp-panel__actions">
-          <Button type="button" variant="secondary" onClick={() => void navigator.clipboard.writeText(password)}>
-            Copy
-          </Button>
-          <Button type="button" onClick={onClose}>
-            Done
-          </Button>
-        </div>
-      </section>
+      </Dialog>
     );
   }
 
@@ -91,8 +97,21 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
   const title = user ? "Edit user" : "Add user";
   const error = save.error ?? reset.error;
   return (
-    <form className="fp-panel fp-glass" ref={liquidGlass} aria-label={title} onSubmit={submit}>
-      <h2 className="fp-panel__title">{title}</h2>
+    <Dialog
+      title={title}
+      onClose={onClose}
+      onSubmit={submit}
+      actions={
+        <>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={save.isPending}>
+            {user ? "Save" : "Create user"}
+          </Button>
+        </>
+      }
+    >
       <label>
         Full name
         <input name="name" required maxLength={150} defaultValue={user?.name} />
@@ -142,14 +161,6 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
           {errorMessage(error)}
         </p>
       )}
-      <div className="fp-panel__actions">
-        <Button type="button" variant="secondary" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={save.isPending}>
-          {user ? "Save" : "Create user"}
-        </Button>
-      </div>
-    </form>
+    </Dialog>
   );
 }

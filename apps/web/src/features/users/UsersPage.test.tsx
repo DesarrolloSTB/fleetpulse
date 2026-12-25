@@ -87,7 +87,7 @@ describe("UsersPage", () => {
     expect((screen.getByLabelText(/^Role/) as HTMLSelectElement).disabled).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "Edit user" })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit user" })).toBeNull());
     expect(updateUser).toHaveBeenCalledWith("t", "u1", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", phone: "+593991112222", canShareLinks: false, vehicleIds: ["v1"] });
 
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
@@ -125,7 +125,7 @@ describe("UsersPage", () => {
     fireEvent.click(editOwner!);
     expect((screen.getByLabelText("Phone") as HTMLInputElement).value).toBe("+593998887777");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "Edit user" })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit user" })).toBeNull());
     expect(updateUser).toHaveBeenCalledWith("t", "u2", {
       name: "Andrés Paz",
       email: "andres@gmail.com",
@@ -140,7 +140,7 @@ describe("UsersPage", () => {
     expect((screen.getByLabelText(/^Role/) as HTMLSelectElement).value).toBe("ACCOUNT_ADMIN");
     expect(screen.queryByLabelText("Vehicles")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "Edit user" })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit user" })).toBeNull());
     expect(updateUser).toHaveBeenCalledWith("t", "u3", {
       name: "Maria Admin",
       email: "maria@fleet.ec",
