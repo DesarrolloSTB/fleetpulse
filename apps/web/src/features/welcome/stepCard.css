@@ -33,6 +33,14 @@
   animation: fp-card 0.6s 0.3s cubic-bezier(0.2, 1.2, 0.3, 1) both;
 }
 
+/* The two buttons of the notification need the room in a small phone. */
+@media (max-width: 359px) {
+  .fp-step-card {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+}
+
 .fp-welcome__sky .fp-step-card {
   animation-name: fp-drop;
 }

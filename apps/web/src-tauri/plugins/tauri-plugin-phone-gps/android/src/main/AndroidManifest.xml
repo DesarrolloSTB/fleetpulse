@@ -17,6 +17,9 @@
             android:foregroundServiceType="location"
             android:stopWithTask="false" />
         <receiver
+            android:name=".SosReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".BootReceiver"
             android:exported="false">
             <intent-filter>

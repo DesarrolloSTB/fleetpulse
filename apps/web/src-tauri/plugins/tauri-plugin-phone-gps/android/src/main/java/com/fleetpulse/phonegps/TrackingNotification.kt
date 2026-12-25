@@ -20,7 +20,10 @@ object TrackingNotification {
                 .setAction(LocationTrackingService.ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        return builder(context, "Tracking $plate")
+        return builder(context)
+            .withButton(
+                context, "Tracking $plate", null, "SOS", SosReceiver.button(context, SosReceiver.ACTION_SOS),
+            )
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .addAction(0, "Stop", stop)
@@ -37,15 +40,15 @@ object TrackingNotification {
     }
 
     private fun notice(context: Context, title: String, text: String) {
-        val notice = builder(context, title).setContentText(text).setAutoCancel(true).build()
+        val notice = builder(context).setContentTitle(title).setContentText(text).setAutoCancel(true).build()
         manager(context).notify(NOTICE_ID, notice)
     }
 
-    private fun builder(context: Context, title: String): NotificationCompat.Builder {
+    private fun builder(context: Context): NotificationCompat.Builder {
         createChannel(context)
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_tracking)
-            .setContentTitle(title)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
         if (launch != null) {
             builder.setContentIntent(
@@ -56,18 +59,18 @@ object TrackingNotification {
     }
 
     private fun createChannel(context: Context) {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Tracking",
-            NotificationManager.IMPORTANCE_LOW,
-        )
+        // Not a "silent" channel: a phone can hide those on the lock screen, and the SOS button is here (FTW-287).
+        val channel = NotificationChannel(CHANNEL_ID, "Tracking", NotificationManager.IMPORTANCE_DEFAULT)
+        channel.setSound(null, null)
         manager(context).createNotificationChannel(channel)
+        // Android does not let an app raise the importance of a channel that exists.
+        manager(context).deleteNotificationChannel("phone-gps-tracking")
     }
 
     private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
 
     private const val NOTICE_ID = 195
-    private const val CHANNEL_ID = "phone-gps-tracking"
+    private const val CHANNEL_ID = "phone-gps"
     private const val STOP_REQUEST = 1
     private const val OPEN_REQUEST = 2
 }

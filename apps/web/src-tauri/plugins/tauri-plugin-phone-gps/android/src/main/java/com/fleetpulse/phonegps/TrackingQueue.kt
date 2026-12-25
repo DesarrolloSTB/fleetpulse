@@ -10,9 +10,10 @@ import java.io.File
 private const val TABLE = "queue"
 private const val FILE_NAME = "tracking-queue.db"
 private const val VERSION = 1
+private const val SOS_SESSION = "sos" // it does not belong to a session: a new one keeps it
 
 // Offline queue of positions and stop times, kept in capture order until accepted.
-class TrackingQueue(context: Context) {
+class TrackingQueue(private val context: Context) {
     private val helper = QueueOpenHelper(context.applicationContext)
 
     @Synchronized
@@ -42,9 +43,15 @@ class TrackingQueue(context: Context) {
     }
 
     @Synchronized
+    fun addSos(body: String, sentAt: String) {
+        write { db -> insert(db, SOS_SESSION, RowKind.SOS, body, sentAt) }
+    }
+
+    // An SOS goes before the positions that wait (FTW-287).
+    @Synchronized
     fun next(): List<QueueRow> {
         val rows = helper.readableDatabase.rawQuery(
-            "SELECT seq, session, kind, body, captured_at FROM $TABLE ORDER BY seq LIMIT ?",
+            "SELECT seq, session, kind, body, captured_at FROM $TABLE ORDER BY kind = 'SOS' DESC, seq LIMIT ?",
             arrayOf((QueueBatch.MAX_BATCH_SIZE + 1).toString()),
         ).use { cursor ->
             val result = ArrayList<QueueRow>()
@@ -73,8 +80,11 @@ class TrackingQueue(context: Context) {
         }
     }
 
+    /** For a phone without a link. An SOS that waited is lost, and the driver has to know it (FTW-287). */
     @Synchronized
     fun clear() {
+        next().firstOrNull { it.kind == RowKind.SOS }
+            ?.let { SosNotification.showNotSent(context, sosPlace(null, it.body)) }
         write { db -> db.delete(TABLE, null, null) }
     }
 

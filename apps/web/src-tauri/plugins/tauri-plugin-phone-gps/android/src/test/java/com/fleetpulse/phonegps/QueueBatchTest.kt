@@ -44,6 +44,12 @@ class QueueBatchTest {
     }
 
     @Test
+    fun sendsAnSosAloneWhenAtHead() {
+        val sos = stop.copy(seq = 505, kind = RowKind.SOS)
+        assertEquals(listOf(sos), QueueBatch.select(listOf(sos, pointRow(503), pointRow(504))))
+    }
+
+    @Test
     fun pointJsonOmitsMissingSpeedAndHeading() {
         val point = Point(lat = 4.6, lon = -74.07, recordedAt = "2026-12-20T10:15:30Z")
         val json = JSONObject(point.toJson())

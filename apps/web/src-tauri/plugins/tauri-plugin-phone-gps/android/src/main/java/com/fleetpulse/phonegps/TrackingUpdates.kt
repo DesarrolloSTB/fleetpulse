@@ -20,6 +20,7 @@ internal class TrackingUpdates(
     private var active = true
 
     fun start(onFailure: () -> Unit) {
+        lastPoint = null
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 10_000L).build()
         client.requestLocationUpdates(request, executor, this)
             .addOnFailureListener { if (active) onFailure() }
@@ -36,17 +37,16 @@ internal class TrackingUpdates(
         for (location in result.locations) {
             if (!active) return
             if (!LocationPoint.isAccurate(location.accuracy.takeIf { location.hasAccuracy() })) continue
-            queue.addPoint(
-                session,
-                LocationPoint.toPoint(
-                    lat = location.latitude,
-                    lon = location.longitude,
-                    timeMillis = location.time,
-                    speedMps = location.speed.takeIf { location.hasSpeed() },
-                    bearing = location.bearing.takeIf { location.hasBearing() },
-                    battery = battery,
-                ),
+            val point = LocationPoint.toPoint(
+                lat = location.latitude,
+                lon = location.longitude,
+                timeMillis = location.time,
+                speedMps = location.speed.takeIf { location.hasSpeed() },
+                bearing = location.bearing.takeIf { location.hasBearing() },
+                battery = battery,
             )
+            lastPoint = point
+            queue.addPoint(session, point)
         }
         LiveUpload.start(context)
     }
@@ -54,5 +54,10 @@ internal class TrackingUpdates(
     companion object {
         // Keep writes ordered across service restarts in this process.
         val executor = Executors.newSingleThreadExecutor()
+
+        /** The position of an SOS (FTW-287). */
+        @Volatile
+        var lastPoint: Point? = null
+            private set
     }
 }
