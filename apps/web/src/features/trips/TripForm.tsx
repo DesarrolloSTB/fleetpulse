@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, liquidGlass } from "@fleetpulse/ui";
+import { Button } from "@fleetpulse/ui";
 import type { Customer, SavedRoute, Trip, TripRouteInput } from "../../model/trips";
 import type { Vehicle } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
 import { changeTripRoutes, planTrip } from "../../services/tripService";
+import { Dialog } from "../shared/Dialog";
 import { RoutePicker, toRow } from "./RoutePicker";
 
 function errorMessage(error: unknown): string {
@@ -34,7 +35,7 @@ export interface TripFormProps {
   onClose: () => void;
 }
 
-// View: side panel to plan, change, repeat or return a trip (FTW-242).
+// View: window to plan, change, repeat or return a trip (FTW-242).
 export function TripForm({ accessToken, vehicles, customers, routes, start, onClose }: TripFormProps) {
   const queryClient = useQueryClient();
   const [rows, setRows] = useState(() => start.routes.map(toRow));
@@ -60,8 +61,21 @@ export function TripForm({ accessToken, vehicles, customers, routes, start, onCl
   // Only a trip on the road can lose all its pending routes. A planned one is canceled instead.
   const ready = start.trip?.status === "ACTIVE" || (rows.length > 0 && (!!start.trip || vehicles.length > 0));
   return (
-    <form className="fp-panel fp-glass" ref={liquidGlass} aria-label={start.title} onSubmit={submit}>
-      <h2 className="fp-panel__title">{start.title}</h2>
+    <Dialog
+      title={start.title}
+      onClose={onClose}
+      onSubmit={submit}
+      actions={
+        <>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={!ready || save.isPending}>
+            {start.trip ? "Save changes" : "Plan trip"}
+          </Button>
+        </>
+      }
+    >
       {start.trip ? (
         <p>The routes that already started stay the same.</p>
       ) : (
@@ -84,14 +98,6 @@ export function TripForm({ accessToken, vehicles, customers, routes, start, onCl
           {errorMessage(save.error)}
         </p>
       )}
-      <div className="fp-panel__actions">
-        <Button type="button" variant="secondary" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={!ready || save.isPending}>
-          {start.trip ? "Save changes" : "Plan trip"}
-        </Button>
-      </div>
-    </form>
+    </Dialog>
   );
 }
