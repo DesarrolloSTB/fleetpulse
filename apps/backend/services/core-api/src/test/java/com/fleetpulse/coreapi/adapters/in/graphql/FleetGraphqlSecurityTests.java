@@ -17,6 +17,7 @@ import com.fleetpulse.coreapi.domain.account.AccountStatus;
 import com.fleetpulse.coreapi.domain.account.Plan;
 import com.fleetpulse.coreapi.domain.user.UserProfile;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleState;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.util.List;
@@ -94,8 +95,8 @@ class FleetGraphqlSecurityTests {
     @Test
     void theThreeRolesListVehicles() throws Exception {
         UUID vehicle = UUID.randomUUID();
-        when(catalog.findVisibleTo("owner-a")).thenReturn(List.of(summary(vehicle)));
-        when(catalog.findVisibleTo("driver-a")).thenReturn(List.of(summary(vehicle)));
+        when(catalog.findVisibleTo("owner-a", VehicleState.ACTIVE)).thenReturn(List.of(summary(vehicle)));
+        when(catalog.findVisibleTo("driver-a", VehicleState.ACTIVE)).thenReturn(List.of(summary(vehicle)));
 
         // ACCOUNT_ADMIN lists vehicles in FleetGraphqlTests; owner and driver are checked here.
         for (String role : List.of("VEHICLE_OWNER", "DRIVER")) {

@@ -70,7 +70,10 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigate }: Ve
   const restoreMutation = useMutation({
     mutationFn: (id: string) => restoreVehicle(accessToken, id),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["vehicles"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["vehicles"] }),
+        queryClient.invalidateQueries({ queryKey: ["fleetSummary"] }),
+      ]);
     },
   });
   // The server refuses the live channel of an archived vehicle and closes the socket.

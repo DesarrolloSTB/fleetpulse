@@ -28,6 +28,7 @@ import com.fleetpulse.coreapi.domain.user.UserProfile;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.HistoryPoint;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleState;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
@@ -89,7 +90,7 @@ class FleetGraphqlTests {
     @Test
     void vehiclesQueryReturnsVisibleVehiclesWithOnlineStateAndAlerts() throws Exception {
         admin();
-        when(catalog.findVisibleTo(SUBJECT)).thenReturn(List.of(vehicle(v1, "A-001"), vehicle(v2, "A-002"), vehicle(v3, "A-003")));
+        when(catalog.findVisibleTo(SUBJECT, VehicleState.ACTIVE)).thenReturn(List.of(vehicle(v1, "A-001"), vehicle(v2, "A-002"), vehicle(v3, "A-003")));
         when(live.findLiveState(eq(v1), any())).thenReturn(Optional.of(live(VehicleStatus.ONLINE)));
         when(live.findLiveState(eq(v2), any())).thenReturn(Optional.of(live(VehicleStatus.PARKED)));
         when(live.findLiveState(eq(v3), any())).thenReturn(Optional.empty());
@@ -183,7 +184,7 @@ class FleetGraphqlTests {
     @Test
     void fleetSummaryReturnsTheSameNumbersAsRestForTheSameData() throws Exception {
         admin();
-        when(catalog.findVisibleTo(SUBJECT)).thenReturn(List.of(vehicle(v1, "A-001"), vehicle(v2, "A-002"), vehicle(v3, "A-003")));
+        when(catalog.findVisibleTo(SUBJECT, VehicleState.ACTIVE)).thenReturn(List.of(vehicle(v1, "A-001"), vehicle(v2, "A-002"), vehicle(v3, "A-003")));
         when(live.findLiveState(eq(v1), any())).thenReturn(Optional.of(live(VehicleStatus.ONLINE)));
         when(live.findLiveState(eq(v2), any())).thenReturn(Optional.of(live(VehicleStatus.PARKED)));
         when(live.findLiveState(eq(v3), any())).thenReturn(Optional.empty());
