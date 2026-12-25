@@ -20,14 +20,18 @@
   overflow: hidden;
 }
 
-/* Only the content scrolls. The padding leaves space for the focus ring of the fields. */
+/* Only the content scrolls. The padding leaves space for the shadow of the glass and for the focus ring. */
 .fp-dialog__content {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin: -4px;
-  padding: 4px;
+  margin: -14px -24px;
+  padding: 14px 24px;
   overflow-y: auto;
+}
+
+.fp-dialog .fp-picker {
+  width: 100%;
 }
 
 /* On a phone it is a sheet at the bottom, near the thumb. */

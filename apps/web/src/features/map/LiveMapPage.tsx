@@ -55,11 +55,11 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, canUs
   const [collapsed, toggle] = useCollapsed("vehicles");
   const showList = phone || !collapsed;
 
-  // Escape closes the panel wherever the focus is.
+  // Escape closes the panel wherever the focus is, but first the window that is over it.
   useEffect(() => {
     if (selectedId === null) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedId(null);
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) setSelectedId(null);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
