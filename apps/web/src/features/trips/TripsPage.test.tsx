@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Me } from "../../model/user";
 import type { Customer } from "../../model/trips";
@@ -158,6 +158,9 @@ describe("TripsPage", () => {
     expect(screen.getByLabelText<HTMLSelectElement>("Saved route").value).toBe("r1");
     fireEvent.click(screen.getByRole("button", { name: "Remove route 1" }));
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save changes" }).disabled).toBe(true);
+
+    act(() => screen.getByRole<HTMLDialogElement>("dialog").close());
+    expect(await screen.findByRole("dialog", { name: "Discard changes?" })).toBeTruthy();
   });
 
   it("closes the question when the vehicle already changed its route", async () => {
