@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Wordmark } from "@fleetpulse/ui";
-import { useSession } from "./auth/useSession";
+import { Button } from "@fleetpulse/ui";
+import { useSession, type Session } from "./auth/useSession";
 import type { Me } from "./model/user";
 import type { Vehicle, VehicleState } from "./model/vehicle";
 import { ApiError } from "./services/apiClient";
@@ -29,6 +29,14 @@ import { useVehicleList } from "./features/vehicles/useVehicleList";
 import { CustomersPage } from "./features/customers/CustomersPage";
 import { RoutesPage } from "./features/routes/RoutesPage";
 import { TripsPage } from "./features/trips/TripsPage";
+import { isPhoneApp, remember, wasSeen } from "./features/welcome/memory";
+import { Opening } from "./features/welcome/Opening";
+import { RoleWelcome } from "./features/welcome/RoleWelcome";
+import { useLeaving } from "./features/welcome/useLeaving";
+
+/** The logo of the opening is complete. A computer does not wait for it. */
+const LOGO_MILLIS = 1000;
+const OPENING_LEAVES_MILLIS = 450;
 
 interface VehiclesPageProps {
   page: Page;
@@ -217,7 +225,7 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigate }: Ve
 
 export function App() {
   const session = useSession();
-  const [page, setPage, vehicleId] = usePage();
+  const [welcomed, setWelcomed] = useState(false);
   // Role, plan and account status are read once after login (FTW-182).
   const me = useQuery({
     queryKey: ["me"],
@@ -228,6 +236,10 @@ export function App() {
     // An unpaid account opens by itself when the payment is confirmed (FTW-83).
     refetchInterval: (query) => (query.state.data?.accountStatus === "PENDING_PAYMENT" ? 5_000 : false),
   });
+
+  // The login page is Keycloak's (FTW-136); the app only waits for the redirect and for /v1/me.
+  const user = session.status === "signedIn" ? me.data : undefined;
+  const opening = useLeaving(user === undefined, isPhoneApp() ? LOGO_MILLIS : 0, OPENING_LEAVES_MILLIS);
 
   if (session.status === "error") {
     return (
@@ -257,21 +269,44 @@ export function App() {
       </main>
     );
   }
-  // The login page is Keycloak's (FTW-136); the app only waits for the redirect and for /v1/me.
-  if (session.status !== "signedIn" || session.accessToken === null || !me.data) {
-    return (
-      <p className="fp-splash" role="status">
-        <Wordmark />
-        Signing in…
-      </p>
-    );
-  }
+  // The first time of each user on a phone (FTW-294).
+  const welcome = user !== undefined && !welcomed && user.accountStatus !== "PENDING_PAYMENT" && isPhoneApp() && !wasSeen(user.userId);
+  return (
+    <>
+      {user && (
+        <div className="fp-app" inert={welcome}>
+          <Account session={session} accessToken={session.accessToken ?? ""} me={user} />
+        </div>
+      )}
+      {welcome && (
+        <RoleWelcome
+          me={user}
+          onDone={() => {
+            remember(user.userId);
+            setWelcomed(true);
+          }}
+        />
+      )}
+      {opening !== "gone" && <Opening leaving={opening === "leaving"} />}
+    </>
+  );
+}
+
+interface AccountProps {
+  session: Session;
+  accessToken: string;
+  me: Me;
+}
+
+/** The app of a signed-in user, with the menu of the role and the plan. */
+function Account({ session, accessToken, me }: AccountProps) {
+  const [page, setPage, vehicleId] = usePage();
 
   // Unpaid account (FTW-184): no menu and no map, only the payment screen (FTW-185).
-  if (me.data.accountStatus === "PENDING_PAYMENT") {
+  if (me.accountStatus === "PENDING_PAYMENT") {
     return (
       <SignupLayout step={3}>
-        <PaymentPending accessToken={session.accessToken}>
+        <PaymentPending accessToken={accessToken}>
           <Button type="button" variant="secondary" onClick={session.signOut}>
             Logout
           </Button>
@@ -280,43 +315,43 @@ export function App() {
     );
   }
 
-  const menu = menuFor(me.data);
+  const menu = menuFor(me);
   // A page that is not in the menu of the user cannot be opened: it falls back to the home page.
   const current = menu.find((item) => item.id === page) ?? menu[0];
   const currentPage = current.id;
 
-  const detail = `${ROLES[me.data.role]} · ${PLANS[me.data.plan]}`;
+  const detail = `${ROLES[me.role]} · ${PLANS[me.plan]}`;
 
   const content =
     currentPage === "alerts" ? (
-      <AlertsPage accessToken={session.accessToken} phone={me.data.role === "DRIVER"} onSignIn={session.signIn} />
+      <AlertsPage accessToken={accessToken} phone={me.role === "DRIVER"} onSignIn={session.signIn} />
     ) : currentPage === "history" ? (
-      <HistoryPage token={session.accessToken} plan={me.data.plan} initial={vehicleId} />
+      <HistoryPage token={accessToken} plan={me.plan} initial={vehicleId} />
     ) : currentPage === "account" ? (
-      <AccountPage session={session} me={me.data} detail={detail} />
+      <AccountPage session={session} me={me} detail={detail} />
     ) : currentPage === "users" ? (
-      <UsersPage accessToken={session.accessToken} />
+      <UsersPage accessToken={accessToken} />
     ) : currentPage === "trips" ? (
-      <TripsPage accessToken={session.accessToken} />
+      <TripsPage accessToken={accessToken} />
     ) : currentPage === "routes" ? (
-      <RoutesPage accessToken={session.accessToken} />
+      <RoutesPage accessToken={accessToken} />
     ) : currentPage === "customers" ? (
-      <CustomersPage accessToken={session.accessToken} />
+      <CustomersPage accessToken={accessToken} />
     ) : currentPage === "subscription" ? (
-      <SubscriptionPage accessToken={session.accessToken} />
+      <SubscriptionPage accessToken={accessToken} />
     ) : (
       <VehiclesPage
         page={currentPage}
         title={current.label}
-        accessToken={session.accessToken}
-        me={me.data}
+        accessToken={accessToken}
+        me={me}
         onSignIn={session.signIn}
         onNavigate={setPage}
       />
     );
 
   // The driver app keeps the phone layout of the Figma owner-driver file on every screen size (FTW-183).
-  if (me.data.role === "DRIVER") {
+  if (me.role === "DRIVER") {
     return (
       <PhoneShell title={current.label} menu={menu} page={currentPage} onNavigate={setPage}>
         {content}

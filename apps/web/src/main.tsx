@@ -15,7 +15,11 @@ import "./features/trips/trips.css";
 import "./features/trips/stops.css";
 import "./features/map/mapGlass.css";
 import "./features/map/vehicleCard.css";
+import "./features/welcome/opening.css";
+import "./features/welcome/welcome.css";
+import "./features/welcome/stepCard.css";
 import { App } from "./App";
+import { Entrance } from "./features/welcome/Entrance";
 import { PLANS_URL, SignupPage, planFrom } from "./features/signup/SignupPage";
 import { oidcConfig } from "./auth/oidcConfig";
 import { loadConfig } from "./config/runtimeConfig";
@@ -51,7 +55,9 @@ async function start() {
             <SignupPage plan={plan} />
           ) : (
             <AuthProvider {...oidcConfig(config, window.location.origin, import.meta.env.BASE_URL)}>
-              <App />
+              <Entrance>
+                <App />
+              </Entrance>
             </AuthProvider>
           )}
         </QueryClientProvider>

@@ -1,0 +1,94 @@
+/* The city behind the opening, the sign-up and the sign-in page of Keycloak: the same picture in the same place (FTW-294). */
+:root {
+  --fp-city: radial-gradient(circle 75vmax, rgba(227, 235, 247, 0.62), rgba(227, 235, 247, 0.93)),
+    url("../../assets/city-light.webp") center / cover #e3ebf7;
+}
+
+:root[data-theme="dark"] {
+  --fp-city: radial-gradient(circle 75vmax, rgba(16, 24, 38, 0.62), rgba(16, 24, 38, 0.93)),
+    url("../../assets/city-dark.webp") center / cover #1f2b3d;
+}
+
+/* Only a box for "inert" while the welcome is open. */
+.fp-app {
+  display: contents;
+}
+
+.fp-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: var(--fp-city);
+  color: var(--color-text-primary);
+}
+
+.fp-opening span {
+  position: absolute;
+  top: calc(50% + 44px);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  animation: fp-rise 0.5s 0.7s both;
+}
+
+.fp-opening .fp-wordmark {
+  height: 32px;
+  overflow: visible;
+}
+
+.fp-opening[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s;
+}
+
+/* The logo builds itself: the lanes arrive fast, like vehicles, and the letters open with the slant of the logo. */
+:is(.fp-opening, .fp-welcome__logo) .fp-wordmark > g > * {
+  animation: fp-arrive 0.6s cubic-bezier(0.1, 0.9, 0.2, 1) both;
+}
+
+:is(.fp-opening, .fp-welcome__logo) .fp-wordmark > g > .fp-wordmark__dot {
+  animation-delay: 0.12s;
+}
+
+:is(.fp-opening, .fp-welcome__logo) .fp-wordmark > g > :last-child {
+  animation: fp-letters 0.6s 0.35s cubic-bezier(0.5, 0, 0.1, 1) both;
+}
+
+@keyframes fp-arrive {
+  from {
+    transform: translateX(-1500px) scaleX(3);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+@keyframes fp-letters {
+  from {
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-160px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes fp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.fp-opening, .fp-welcome) *,
+  .fp-opening[data-leaving] {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01s !important;
+  }
+}
