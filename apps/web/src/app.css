@@ -1134,6 +1134,23 @@ body {
   border-radius: var(--radius-button);
 }
 
+.fp-panel fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fp-panel legend {
+  margin-bottom: 10px;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
 .fp-panel__error {
   margin: 0;
   color: var(--color-status-danger);
