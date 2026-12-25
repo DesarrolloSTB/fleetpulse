@@ -32,8 +32,12 @@ const gpsDevicePrice = Number(gpsOptions.find((o) => o.billing === "once")?.pric
                 {p.badge && <span class="plan__badge">{p.badge}</span>}
               </div>
               <p class="plan__price">
-                <strong>{formatMoney(p.pricePerVehicle, p.currency)}</strong>
-                <span>/ vehicle / month</span>
+                {Number(p.pricePerVehicle) > 0 && (
+                  <>
+                    <strong>{formatMoney(p.pricePerVehicle, p.currency)}</strong>
+                    <span>/ vehicle / month</span>
+                  </>
+                )}
               </p>
               <ul class="check-list">
                 {planItems(p).map((text) => (
