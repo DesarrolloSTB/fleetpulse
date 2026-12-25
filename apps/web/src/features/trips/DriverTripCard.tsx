@@ -4,6 +4,7 @@ import { Button } from "@fleetpulse/ui";
 import routeIcon from "../../assets/route.svg";
 import type { Trip } from "../../model/trips";
 import { arriveTrip, fetchTrips, startTrip } from "../../services/tripService";
+import { ShareDialog } from "../map/ShareDialog";
 import { placeLabel } from "../shared/format";
 import { driverStep, errorMessage, farWarning, tripFor } from "./tripCard";
 
@@ -19,9 +20,10 @@ export interface DriverTripCardProps {
 }
 
 // View: the trip card of the driver "My vehicle" screen (FTW-200). Reads the trip again every 15 s.
-export function DriverTripCard({ accessToken, vehicleId, position, canShareLinks = false }: DriverTripCardProps) {
+export function DriverTripCard({ accessToken, vehicleId, plate, position, canShareLinks = false }: DriverTripCardProps) {
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
   const trips = useQuery({
     queryKey: ["trips", "driver", vehicleId],
     queryFn: () => fetchTrips(accessToken),
@@ -77,7 +79,7 @@ export function DriverTripCard({ accessToken, vehicleId, position, canShareLinks
             </Button>
           )}
           {canShareLinks && (
-            <Button type="button" variant="secondary" disabled title="Coming soon">
+            <Button type="button" variant="secondary" onClick={() => setSharing(true)}>
               Share
             </Button>
           )}
@@ -103,6 +105,10 @@ export function DriverTripCard({ accessToken, vehicleId, position, canShareLinks
           </div>
         )}
       </section>
+      {/* Outside the card, as in VehicleDetailPanel. */}
+      {sharing && (
+        <ShareDialog vehicleId={vehicleId} plate={plate} accessToken={accessToken} onClose={() => setSharing(false)} />
+      )}
     </>
   );
 }
