@@ -1,0 +1,39 @@
+/* The shared window (FTW-285): as high as its content, in the center. */
+.fp-dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+
+.fp-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.fp-dialog .fp-panel {
+  position: static;
+  width: auto;
+  max-height: calc(100dvh - 96px);
+  overflow: hidden;
+}
+
+/* Only the content scrolls. The padding leaves space for the focus ring of the fields. */
+.fp-dialog__content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
+}
+
+/* On a phone it is a sheet at the bottom, near the thumb. */
+@media (max-width: 600px) {
+  .fp-dialog {
+    width: auto;
+    margin: auto 8px calc(8px + env(safe-area-inset-bottom));
+  }
+}
