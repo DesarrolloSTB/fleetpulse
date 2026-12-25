@@ -17,6 +17,7 @@ import com.fleetpulse.coreapi.domain.account.Plan;
 import com.fleetpulse.coreapi.domain.account.Subscription;
 import java.math.BigDecimal;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Reads and changes the subscription of the account of the admin (FTW-77, US-18). A higher plan or
@@ -94,20 +95,7 @@ public class ManageSubscriptionUseCase {
         }
         // Review 3: the paid counts must also cover the REGISTERED vehicles, or the account keeps
         // vehicles nobody pays for.
-        int registered = registry.countByAccount(current.accountId());
-        if (total < registered) {
-            throw new SubscriptionRejected(PLAN_LIMIT_REACHED, Map.of(
-                    "registered", registered,
-                    "vehicles", total,
-                    "removeFirst", registered - total));
-        }
-        int registeredGps = registry.countGpsByAccount(current.accountId(), null);
-        if (newGps < registeredGps) {
-            throw new SubscriptionRejected(PLAN_LIMIT_REACHED, Map.of(
-                    "registeredGps", registeredGps,
-                    "gpsVehicles", newGps,
-                    "removeFirst", registeredGps - newGps));
-        }
+        requireRegisteredVehiclesFit(current.accountId(), total, newGps);
         // The plan would hide the user screens, so these users would keep an access nobody can remove.
         int otherUsers = newPlan.allowsUserManagement() ? 0 : users.list(current.accountId()).size() - 1;
         if (otherUsers > 0) {
@@ -137,11 +125,31 @@ public class ManageSubscriptionUseCase {
             if (!latest.equals(current)) {
                 throw new SubscriptionRejected(PAYMENT_IN_PROGRESS);
             }
+            // Registering a vehicle does not change the account row, so latest.equals(current)
+            // misses a vehicle added before this lock was acquired (FTW-234).
+            requireRegisteredVehiclesFit(current.accountId(), total, newGps);
             if (current.stripeSubscriptionId() != null) {
                 gateway.updateSubscriptionItems(current.stripeSubscriptionId(), newPlan, newPhone, newGps);
             }
             return updated;
         });
         return new Result(updated, null);
+    }
+
+    private void requireRegisteredVehiclesFit(UUID accountId, int total, int gpsVehicles) {
+        int registered = registry.countByAccount(accountId);
+        if (total < registered) {
+            throw new SubscriptionRejected(PLAN_LIMIT_REACHED, Map.of(
+                    "registered", registered,
+                    "vehicles", total,
+                    "removeFirst", registered - total));
+        }
+        int registeredGps = registry.countGpsByAccount(accountId, null);
+        if (gpsVehicles < registeredGps) {
+            throw new SubscriptionRejected(PLAN_LIMIT_REACHED, Map.of(
+                    "registeredGps", registeredGps,
+                    "gpsVehicles", gpsVehicles,
+                    "removeFirst", registeredGps - gpsVehicles));
+        }
     }
 }
