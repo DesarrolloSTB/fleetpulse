@@ -14,6 +14,14 @@
   width: min(640px, calc(100vw - 32px));
 }
 
+/* The name goes first, also on a phone, where the pages put their map on top. */
+.fp-dialog .fp-map.fp-history__map {
+  flex: none;
+  order: 0;
+  height: min(34dvh, 340px);
+  min-height: 0;
+}
+
 .fp-dialog::backdrop {
   background: rgba(15, 23, 42, 0.45);
 }
