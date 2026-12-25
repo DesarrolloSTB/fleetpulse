@@ -100,7 +100,7 @@ describe("RoutesPage", () => {
 
     fireEvent.change(screen.getByLabelText("Route name"), { target: { value: "Port to warehouse" } });
     fireEvent.click(screen.getByRole("button", { name: "Save route" }));
-    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "New route" })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "New route" })).toBeNull());
     expect(createRoute).toHaveBeenCalledWith("t", {
       name: "Port to warehouse",
       origin: { lat: -0.2, lon: -78.5 },

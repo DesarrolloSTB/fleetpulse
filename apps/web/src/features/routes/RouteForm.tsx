@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, liquidGlass } from "@fleetpulse/ui";
+import { Button } from "@fleetpulse/ui";
 import type { CalculationType, LineString, Place, RouteCalculation, RouteRequest, SavedRouteInput } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
 import { calculateRoute, createRoute } from "../../services/routeService";
 import { placeLabel } from "../shared/format";
+import { Dialog } from "../shared/Dialog";
 import { CALCULATION_LABELS as TYPES } from "./calculationLabels";
 import { RoutePickerMap } from "./RoutePickerMap";
 
@@ -75,8 +76,21 @@ export function RouteForm({ accessToken, onClose }: RouteFormProps) {
   const error = calculate.error ?? save.error;
   const fallback = calculated && calculated.result.calculationType !== calculated.requested;
   return (
-    <form className="fp-panel fp-glass" ref={liquidGlass} aria-label="New route" onSubmit={submit}>
-      <h2 className="fp-panel__title">New route</h2>
+    <Dialog
+      title="New route"
+      onClose={onClose}
+      onSubmit={submit}
+      actions={
+        <>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={!calculated || save.isPending}>
+            Save route
+          </Button>
+        </>
+      }
+    >
       <label>
         Route name
         <input name="name" required maxLength={120} />
@@ -137,14 +151,6 @@ export function RouteForm({ accessToken, onClose }: RouteFormProps) {
           {error === calculate.error ? calculationError(error) : "Could not save the route. Try again."}
         </p>
       )}
-      <div className="fp-panel__actions">
-        <Button type="button" variant="secondary" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={!calculated || save.isPending}>
-          Save route
-        </Button>
-      </div>
-    </form>
+    </Dialog>
   );
 }
