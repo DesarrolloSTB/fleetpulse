@@ -31,7 +31,7 @@ object TrackerUploader {
             val batch = queue.next().take(limit)
             if (batch.isEmpty()) return DrainResult.DONE
             val head = batch.first()
-            val status = try {
+            val answer = try {
                 if (head.kind == RowKind.POINT) {
                     TrackerClient.postPositions(link, positionsBody(batch))
                 } else {
@@ -40,7 +40,8 @@ object TrackerUploader {
             } catch (_: IOException) {
                 null
             }
-            when (UploadOutcome.decide(head.kind, status)) {
+            if (answer != null && head.kind == RowKind.POINT) LiveUpload.pace.standby = answer.standby
+            when (UploadOutcome.decide(head.kind, answer?.status)) {
                 UploadOutcome.REMOVE -> queue.remove(batch.map { it.seq })
                 // One bad point makes the server refuse the whole batch: smaller batches find it (FTW-274).
                 UploadOutcome.REFUSED -> if (batch.size > 1) {

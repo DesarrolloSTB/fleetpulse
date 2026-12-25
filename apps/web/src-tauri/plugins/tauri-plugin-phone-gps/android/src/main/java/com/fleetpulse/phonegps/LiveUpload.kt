@@ -2,6 +2,7 @@ package com.fleetpulse.phonegps
 
 import android.content.Context
 import android.os.PowerManager
+import android.os.SystemClock
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -12,7 +13,10 @@ internal object LiveUpload {
     private val executor = Executors.newSingleThreadExecutor()
     private val waiting = AtomicBoolean(false)
 
+    val pace = UploadPace()
+
     fun start(context: Context) {
+        if (!pace.isTime(SystemClock.elapsedRealtime())) return
         if (!waiting.compareAndSet(false, true)) return
         val awake = context.getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fleetpulse:upload")
