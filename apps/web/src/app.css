@@ -1192,65 +1192,6 @@ body {
   padding: 6px 0;
 }
 
-/* Vehicle share dialog (Figma "Web · Vehicle detail – Share", FTW-181). */
-.fp-share__form {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-.fp-share__expiry legend {
-  padding: 0 0 8px;
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
-}
-
-.fp-share__links .fp-share__url {
-  font-size: 0.875rem;
-}
-
-.fp-share__links .fp-button {
-  align-self: flex-end;
-  padding: 6px 14px;
-}
-
-.fp-share__expiry {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.fp-share__expiry label {
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-}
-
-.fp-share__latest {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 16px;
-  border-radius: var(--radius-card);
-  background: var(--color-bg-subtle);
-  text-align: center;
-}
-
-/* Always on white, also in the dark theme: a camera needs the contrast. */
-.fp-share__latest svg {
-  border-radius: var(--radius-button);
-}
-
-.fp-share__url {
-  word-break: break-all;
-}
-
 /* Users panel (Figma screens 15 and 15c, FTW-177). */
 .fp-panel p {
   margin: 0;
