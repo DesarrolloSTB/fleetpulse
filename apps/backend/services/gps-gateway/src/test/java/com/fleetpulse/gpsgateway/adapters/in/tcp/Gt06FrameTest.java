@@ -64,10 +64,10 @@ class Gt06FrameTest {
 
     @Test
     void theStatusAndTheAlarmTellTheEngineTheBatteryAndThePower() throws IOException {
-        assertThat(read(ENGINE_ON).orElseThrow().status()).isEqualTo(new DeviceStatus(true, 100, true));
-        assertThat(read(ENGINE_OFF).orElseThrow().status()).isEqualTo(new DeviceStatus(false, 100, true));
-        assertThat(read(ALARM).orElseThrow().status()).isEqualTo(new DeviceStatus(true, 100, true));
-        assertThatThrownBy(read(LOGIN_ACK).orElseThrow()::status).isInstanceOf(ProtocolException.class);
+        assertThat(read(ENGINE_ON).orElseThrow().deviceStatus()).isEqualTo(new DeviceStatus(true, 100, true));
+        assertThat(read(ENGINE_OFF).orElseThrow().deviceStatus()).isEqualTo(new DeviceStatus(false, 100, true));
+        assertThat(read(ALARM).orElseThrow().deviceStatus()).isEqualTo(new DeviceStatus(true, 100, true));
+        assertThatThrownBy(read(LOGIN_ACK).orElseThrow()::deviceStatus).isInstanceOf(ProtocolException.class);
     }
 
     @Test
@@ -78,6 +78,6 @@ class Gt06FrameTest {
     }
 
     private static DeviceStatus status(int flags, int level) throws IOException {
-        return new Gt06Frame(Gt06Frame.STATUS, ByteBuffer.wrap(new byte[] {(byte) flags, (byte) level}), 1).status();
+        return new Gt06Frame(Gt06Frame.STATUS, ByteBuffer.wrap(new byte[] {(byte) flags, (byte) level}), 1).deviceStatus();
     }
 }

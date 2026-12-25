@@ -77,7 +77,7 @@ record Gt06Frame(int type, ByteBuffer content, int serial) {
     }
 
     /** Engine, battery and power. In an alarm they come after the location and the cell. */
-    DeviceStatus status() throws ProtocolException {
+    DeviceStatus deviceStatus() throws ProtocolException {
         int at = type == ALARM ? STATUS_AT : 0;
         if (content.capacity() < at + 2) {
             throw new ProtocolException("GT06 packet without status");
@@ -90,7 +90,7 @@ record Gt06Frame(int type, ByteBuffer content, int serial) {
     }
 
     /** Flags and code of an alarm, only for the log: the GS10G has no published list of codes (FTW-278). */
-    String alarm() {
+    String alarmCode() {
         return content.capacity() <= ALARM_CODE_AT ? "without code"
                 : "0x%02X, flags 0x%02X".formatted(content.get(ALARM_CODE_AT), content.get(STATUS_AT));
     }

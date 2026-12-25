@@ -40,7 +40,7 @@ class Gt06Session {
                 case Gt06Frame.STATUS -> updateStatus(frame);
                 case Gt06Frame.LOCATION -> publishPosition(frame);
                 case Gt06Frame.ALARM -> {
-                    log.info("GPS alarm {}, IMEI ending in {}", frame.alarm(), lastDigits);
+                    log.info("GPS alarm {}, IMEI ending in {}", frame.alarmCode(), lastDigits);
                     updateStatus(frame);
                     publishPosition(frame);
                 }
@@ -54,7 +54,7 @@ class Gt06Session {
     }
 
     private void updateStatus(Gt06Frame frame) throws ProtocolException {
-        DeviceStatus status = frame.status();
+        DeviceStatus status = frame.deviceStatus();
         ignition = status.ignition();
         ingest.status(imei, status);
     }

@@ -48,7 +48,7 @@ class Gt06SessionTest {
     void anAlarmWithoutCodeDoesNotFail() {
         var shortAlarm = new Gt06Frame(Gt06Frame.ALARM, ByteBuffer.allocate(29), 1);
 
-        assertThat(shortAlarm.alarm()).isEqualTo("without code");
+        assertThat(shortAlarm.alarmCode()).isEqualTo("without code");
     }
 
     @Test
