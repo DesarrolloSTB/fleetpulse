@@ -685,6 +685,33 @@ body {
   stroke: var(--color-brand-primary);
 }
 
+/* New route: the point and its label have one color, the same in light and dark mode. White text passes WCAG AA. */
+.fp-place--origin {
+  --place: #15803d;
+}
+
+.fp-place--destination {
+  --place: #dc2626;
+}
+
+path.fp-place {
+  fill: var(--place);
+  fill-opacity: 1;
+  stroke: #fff;
+}
+
+.fp-history__map .leaflet-tooltip.fp-place {
+  background: var(--place);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* The blue of the map colors: it is lighter in dark mode. */
+.fp-route-line {
+  stroke: var(--color-map-engine-on);
+}
+
 /* The controls float over the map, above the credits of OpenStreetMap. */
 .fp-history__route {
   position: relative;
@@ -1134,7 +1161,8 @@ body {
   border-radius: var(--radius-button);
 }
 
-.fp-panel fieldset {
+/* The routes of a trip have their own card, so they are not here. */
+.fp-panel fieldset:not([class]) {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -1144,7 +1172,7 @@ body {
   border: 0;
 }
 
-.fp-panel legend {
+.fp-panel fieldset:not([class]) legend {
   margin-bottom: 10px;
   padding: 0;
   color: var(--color-text-muted);
