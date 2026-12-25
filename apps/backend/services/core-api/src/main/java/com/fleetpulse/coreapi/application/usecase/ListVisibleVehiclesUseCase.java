@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.application.usecase;
 
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleState;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleWithLiveState;
 import java.time.Clock;
 import java.time.Instant;
@@ -24,11 +25,17 @@ public class ListVisibleVehiclesUseCase {
     }
 
     public List<VehicleWithLiveState> execute(String subject) {
+        return execute(subject, VehicleState.ACTIVE);
+    }
+
+    public List<VehicleWithLiveState> execute(String subject, VehicleState state) {
         Instant now = Instant.now(clock);
-        return vehicleCatalog.findVisibleTo(subject).stream()
+        return vehicleCatalog.findVisibleTo(subject, state).stream()
                 .map(vehicle -> new VehicleWithLiveState(
                         vehicle,
-                        liveStatePort.findLiveState(vehicle.id(), now).orElse(null)))
+                        state == VehicleState.ACTIVE
+                                ? liveStatePort.findLiveState(vehicle.id(), now).orElse(null)
+                                : null))
                 .toList();
     }
 

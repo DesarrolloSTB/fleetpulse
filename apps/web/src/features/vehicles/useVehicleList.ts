@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "../../services/apiClient";
-import type { Vehicle } from "../../model/vehicle";
+import type { Vehicle, VehicleState } from "../../model/vehicle";
 import { fetchVehicles } from "../../services/vehicleService";
 import { toVehicleRow, type VehicleRow } from "./vehicleRow";
 
@@ -30,10 +30,10 @@ function cachedRow(vehicle: Vehicle): VehicleRow {
 }
 
 // View model of the vehicle list: TanStack Query does the fetching and caching.
-export function useVehicleList(accessToken: string | null): VehicleList {
+export function useVehicleList(accessToken: string | null, stateFilter: VehicleState = "ACTIVE"): VehicleList {
   const query = useQuery({
-    queryKey: ["vehicles"],
-    queryFn: () => fetchVehicles(accessToken ?? ""),
+    queryKey: stateFilter === "ACTIVE" ? ["vehicles"] : ["vehicles", stateFilter],
+    queryFn: () => fetchVehicles(accessToken ?? "", stateFilter),
     enabled: accessToken !== null,
     // A 401 will not fix itself: do not retry it.
     retry: (failures, error) => !isUnauthorized(error) && failures < 2,

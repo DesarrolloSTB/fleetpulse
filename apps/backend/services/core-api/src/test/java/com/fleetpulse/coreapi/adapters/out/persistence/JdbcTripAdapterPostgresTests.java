@@ -10,6 +10,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -73,6 +74,22 @@ class JdbcTripAdapterPostgresTests extends TripPostgresFixture {
                 return failure.getMessage();
             }
         };
+    }
+
+    @Test
+    void planningWaitsForAnArchiveInProgress() throws Exception {
+        var registry = new JdbcVehicleRegistryAdapter(jdbc, new JdbcShareLinkAdapter(jdbc));
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            var planned = new TransactionTemplate(new DataSourceTransactionManager(source)).execute(status ->
+                    registry.withLockedAccount(f.accountA, () -> {
+                        var attempt = pool.submit(() -> trips.plan(f.accountA, f.vehicleA2, List.of(leg())));
+                        assertThatThrownBy(() -> attempt.get(1, TimeUnit.SECONDS)).isInstanceOf(TimeoutException.class);
+                        assertThat(registry.archive(f.accountA, f.vehicleA2)).isTrue();
+                        return attempt;
+                    }));
+            assertThatThrownBy(() -> planned.get(10, TimeUnit.SECONDS)).hasRootCauseMessage("VEHICLE_NOT_FOUND");
+        }
+        assertThat(registry.hasBlockingTrips(f.vehicleA2)).isFalse();
     }
 
     @Test

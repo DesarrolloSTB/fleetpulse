@@ -25,17 +25,12 @@ export function AccountPage({ session, me, detail }: AccountPageProps) {
     .join("")
     .slice(0, 2)
     .toUpperCase();
-  // The driver app has its own title: the phone shell already has the heading of the page.
+  // The driver app has its own title: the phone shell shows it.
   const driver = me.role === "DRIVER";
   return (
     <>
       {!driver && <TopBar title="Account" />}
       <div className="fp-content fp-account">
-        {driver && (
-          <p className="fp-phone-title" aria-hidden="true">
-            Account
-          </p>
-        )}
         <div className="fp-account__who">
           <span className="fp-account__avatar" aria-hidden="true">
             {initials}

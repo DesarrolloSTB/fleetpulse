@@ -36,9 +36,6 @@ export function MyVehiclePage({ state, rows, connected, driverName, canShareLink
   if (state === "empty") {
     return (
       <div className="fp-novehicle">
-        <p className="fp-phone-title" aria-hidden="true">
-          My vehicle
-        </p>
         <div className="fp-novehicle__body">
           <span className="fp-novehicle__icon">
             <Icon src={carIcon} />

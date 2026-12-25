@@ -52,7 +52,7 @@ public class JdbcSosAdapter implements SosRepositoryPort {
                 FROM user_profile p
                 JOIN account a ON a.id = p.account_id
                 JOIN vehicle v ON v.account_id = p.account_id
-                WHERE p.keycloak_id = :subject AND v.id = :vehicleId
+                WHERE p.keycloak_id = :subject AND v.id = :vehicleId AND v.state = 'ACTIVE'
                 """)
                 .param("subject", subject)
                 .param("vehicleId", vehicleId)

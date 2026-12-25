@@ -23,7 +23,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Reads and writes the rows of a trip and its routes. The planned line stays in the database: it can be long. */
-record TripRows(JdbcClient jdbc) {
+record TripRows(JdbcClient jdbc, TripNotices notices) {
     /** Reads the trips of a query with their routes, in only one more query. */
     List<Trip> read(JdbcClient.StatementSpec query) {
         List<TripRow> trips = query.query(TripRow.class).list();
@@ -45,9 +45,11 @@ record TripRows(JdbcClient jdbc) {
                 """).param("id", after.id()).param("status", after.status().name()).param("started", after.startedAt())
                 .param("arrived", after.arrivedAt()).param("ended", after.endedAt()).update();
         saveRoutes(after.id(), before.routes(), after.routes());
-        before.first(RouteStatus.ACTIVE).flatMap(active -> after.routes().stream()
-                        .filter(route -> route.id().equals(active.id()) && route.progress().arrivedFar()).findFirst())
-                .ifPresent(route -> notifyFarArrival(after, route));
+        var active = before.first(RouteStatus.ACTIVE);
+        if (active.isEmpty()) after.first(RouteStatus.ACTIVE).ifPresent(notices::routeStarted);
+        active.flatMap(current -> after.routes().stream()
+                        .filter(route -> route.id().equals(current.id()) && route.progress().arrivedFar()).findFirst())
+                .ifPresent(route -> notices.arrivedFar(after, route));
     }
 
     void saveRoutes(UUID trip, List<TripRoute> before, List<TripRoute> after) {
@@ -96,18 +98,6 @@ record TripRows(JdbcClient jdbc) {
                 .param("nearDestination", progress.nearDestinationSince()).param("arrived", progress.arrivedAt())
                 .param("arrivedPosition", arrived == null ? null : RouteJson.writePlace(arrived), Types.VARCHAR)
                 .param("far", progress.arrivedFar()).update();
-    }
-
-    private void notifyFarArrival(Trip trip, TripRoute route) {
-        jdbc.sql("""
-                INSERT INTO outbox_event (type, account_id, data)
-                SELECT 'TripArrivedFar', v.account_id, jsonb_build_object(
-                    'tripId', CAST(:trip AS uuid), 'plate', v.plate, 'customer', CAST(:customer AS text), 'recipients',
-                    ARRAY(SELECT email FROM user_profile WHERE account_id = v.account_id
-                          AND role = 'ACCOUNT_ADMIN' AND email IS NOT NULL ORDER BY email))
-                FROM vehicle v WHERE v.id = :vehicle
-                """).param("trip", trip.id()).param("customer", route.customerName())
-                .param("vehicle", trip.vehicleId()).update();
     }
 
     record TripRow(UUID id, UUID vehicleId, String vehiclePlate, TripStatus status, OffsetDateTime createdAt,

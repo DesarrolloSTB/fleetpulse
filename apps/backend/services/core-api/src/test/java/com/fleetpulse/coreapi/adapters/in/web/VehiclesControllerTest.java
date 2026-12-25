@@ -30,7 +30,7 @@ class VehiclesControllerTest {
                     UUID.randomUUID(), "Carlos", "+593991112222", null,
                     new GpsDeviceInfo("111", "PHONE", "INSTALLED"))),
             (id, now) -> Optional.empty(),
-            Clock.systemUTC()), null, null, null, null, null, null, null, null, null);
+            Clock.systemUTC()), null, null, null, null, null, null, null, null, null, null);
 
     @AfterEach
     void clearSecurityContext() {
@@ -53,7 +53,7 @@ class VehiclesControllerTest {
     void vehicleWithoutLiveStateIsReturnedWithoutLive() {
         signIn("admin-a");
 
-        assertThat(controller.listVehicles().getBody()).singleElement().satisfies(vehicle -> {
+        assertThat(controller.listVehicles(null).getBody()).singleElement().satisfies(vehicle -> {
             assertThat(vehicle.getPlate()).isEqualTo("A-001");
             assertThat(vehicle.getDriverName()).isEqualTo("Carlos");
             assertThat(vehicle.getDriverPhone()).isEqualTo("+593991112222");
@@ -63,7 +63,7 @@ class VehiclesControllerTest {
     }
 
     private void assertUnauthorized() {
-        assertThatThrownBy(controller::listVehicles)
+        assertThatThrownBy(() -> controller.listVehicles(null))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
     }

@@ -27,7 +27,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : Worker(context,
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME).result.get()
         }
 
-        fun schedule(context: Context) {
+        fun schedule(context: Context, policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP) {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
@@ -36,7 +36,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : Worker(context,
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_SECONDS, TimeUnit.SECONDS)
                 .build()
             WorkManager.getInstance(context.applicationContext)
-                .enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.KEEP, request)
+                .enqueueUniqueWork(WORK_NAME, policy, request)
         }
     }
 }

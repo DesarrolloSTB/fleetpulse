@@ -40,10 +40,11 @@ export const VehicleMarker = memo(function VehicleMarker({ row, state, selected,
       },
       mouseover: () => setOpen(hasMouse()),
       mouseout: close,
-      // The long press. The card stays until the next touch of the map.
+      // The long press. The card stays until the next touch of the map or the card of another vehicle.
       contextmenu: () => {
+        map.fire("cardopen");
         setOpen(true);
-        map.once("click dragstart", close);
+        map.once("click dragstart cardopen", close);
       },
     };
   }, [map, onSelect, row.id]);

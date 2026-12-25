@@ -33,7 +33,8 @@ class JdbcUserDirectoryCanShareLinksTests {
                                            is_main_admin BOOLEAN, can_stop_engine BOOLEAN, can_share_links BOOLEAN)
                 """).update();
         jdbc.sql("""
-                CREATE TABLE vehicle (id UUID, account_id UUID, driver_id UUID, owner_id UUID)
+                CREATE TABLE vehicle (id UUID, account_id UUID, driver_id UUID, owner_id UUID,
+                                      state VARCHAR DEFAULT 'ACTIVE')
                 """).update();
         jdbc.sql("""
                 CREATE TABLE share_link (id UUID, token VARCHAR, kind VARCHAR, trip_id UUID, vehicle_id UUID,

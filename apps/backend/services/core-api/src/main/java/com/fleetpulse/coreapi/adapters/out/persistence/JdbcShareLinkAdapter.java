@@ -81,6 +81,7 @@ public class JdbcShareLinkAdapter implements ShareLinkPort {
                 FROM vehicle v
                 JOIN user_profile u ON u.id = :createdBy
                 WHERE v.id = :vehicleId
+                  AND v.state = 'ACTIVE'
                   AND v.account_id = u.account_id
                   AND (
                       u.role = 'ACCOUNT_ADMIN'
