@@ -47,7 +47,12 @@ export function StepCard({ id, words }: { id: CardId; words: Words }) {
       </Row>
     ),
     idle: () => <Row icon={truckIcon} color="plain" title="Truck 01" text={words.idle}><b className="fp-step-card__pill" data-color="brand">{words.start}</b></Row>,
-    notification: () => <Row icon={mapIcon} color="brand" title="FleetPulse" text={words.tracking}><b className="fp-step-card__pill">{words.stop}</b></Row>,
+    notification: () => (
+      <Row icon={mapIcon} color="brand" title="FleetPulse" text={words.tracking}>
+        <b className="fp-step-card__pill">SOS</b>
+        <b className="fp-step-card__pill">{words.stop}</b>
+      </Row>
+    ),
     clock: () => <p className="fp-step-clock">14:32</p>,
     maker: () => <Row icon={mapIcon} color="brand" title="FleetPulse" text={words.allowed}><i className="fp-step-switch" /></Row>,
     speed: () => (
