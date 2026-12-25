@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Session } from "./auth/useSession";
 import type { Me } from "./model/user";
@@ -37,6 +37,7 @@ let queryClient: QueryClient;
 vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 // jsdom cannot draw Leaflet: the map is tested in LiveMapView.test.tsx.
 vi.mock("./features/map/LiveMapView", () => ({ LiveMapView: () => null }));
+vi.mock("./features/welcome/CityMap", () => ({ CityMap: () => null }));
 vi.mock("./features/alerts/AlertsPage", () => ({ AlertsPage: () => <p>Alert list</p> }));
 const live = vi.hoisted(() => vi.fn((_token: string, _ids: string[]) => false));
 vi.mock("./features/map/useLivePositions", () => ({ useLivePositions: live }));
@@ -80,6 +81,26 @@ describe("App", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+  });
+
+  it("shows the welcome of the user over the app only the first time on a phone (FTW-294)", async () => {
+    vi.stubGlobal("isTauri", true);
+    const { matchMedia } = window;
+    window.matchMedia = (() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })) as never;
+    current = signedIn;
+    renderApp();
+    const welcome = await screen.findByRole("dialog", { name: "Welcome" });
+    expect(document.querySelector(".fp-app")?.hasAttribute("inert")).toBe(true);
+    fireEvent.click(within(welcome).getByRole("button", { name: "Skip" }));
+    fireEvent.click(within(welcome).getByRole("button", { name: "Open the live map" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: 2_000 });
+    expect(document.querySelector(".fp-app")?.hasAttribute("inert")).toBe(false);
+    cleanup();
+    renderApp();
+    await waitFor(() => expect(document.querySelector(".fp-app")).not.toBeNull());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    window.matchMedia = matchMedia;
+    vi.stubGlobal("isTauri", undefined);
   });
 
   it.each(["loading", "signedOut"] as const)("shows only Signing in… when %s, no login card", (status) => {

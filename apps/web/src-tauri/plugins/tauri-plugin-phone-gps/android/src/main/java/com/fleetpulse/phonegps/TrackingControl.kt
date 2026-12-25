@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.ResultReceiver
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -29,6 +30,8 @@ internal class TrackingControl(private val context: Context) {
             put("state", if (collecting) "collecting" else "idle")
             put("linked", link != null)
             put("plate", link?.plate ?: JSONObject.NULL)
+            val power = context.getSystemService(PowerManager::class.java)
+            put("needsBattery", !power.isIgnoringBatteryOptimizations(context.packageName))
             // The maker has its own list of apps that work in the background.
             put("needsAutostart", makerScreens(Build.MANUFACTURER).isNotEmpty())
         }

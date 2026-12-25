@@ -39,14 +39,41 @@ html.pf-v5-theme-dark {
 }
 
 .login-pf body {
-  /* Lanes of the logo behind the card, like the sign-up page (FTW-243). */
+  /* The city of the app, in the same place, so the change from the app is not seen (FTW-294). */
   background:
-    radial-gradient(45rem 32rem at 18% 20%, rgba(47, 102, 224, 0.55), transparent),
-    radial-gradient(40rem 30rem at 84% 82%, rgba(58, 166, 163, 0.45), transparent),
-    repeating-linear-gradient(118deg, transparent 0 110px, rgba(156, 192, 255, 0.1) 110px 150px),
-    #1a1f26;
+    radial-gradient(circle 75vmax, rgba(227, 235, 247, 0.62), rgba(227, 235, 247, 0.93)),
+    url("../img/city-light.webp") center / cover #e3ebf7;
   background-attachment: fixed;
   font-family: "Inter", system-ui, sans-serif;
+}
+
+.login-pf body::after {
+  content: "© OpenStreetMap";
+  position: fixed;
+  right: 12px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  color: var(--fp-text-2);
+  font-size: 10px;
+}
+
+html.pf-v5-theme-dark body {
+  background-color: #1f2b3d;
+  background-image:
+    radial-gradient(circle 75vmax, rgba(16, 24, 38, 0.62), rgba(16, 24, 38, 0.93)),
+    url("../img/city-dark.webp");
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pf-v5-c-login__container {
+    animation: fp-card 0.5s cubic-bezier(0.2, 0.9, 0.2, 1);
+  }
+}
+
+@keyframes fp-card {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
 }
 
 /* The whole container is the card: logo (header) + form (main). */
@@ -258,7 +285,7 @@ html.pf-v5-theme-dark #kc-header-wrapper {
   padding: 0;
   border: 0;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #f3f5f8;
+  background: color-mix(in srgb, var(--fp-card) 60%, transparent);
+  color: var(--fp-text);
   cursor: pointer;
 }

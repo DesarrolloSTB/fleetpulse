@@ -16,6 +16,7 @@ pub struct Status {
     state: String,
     linked: bool,
     plate: Option<String>,
+    needs_battery: bool,
     needs_autostart: bool,
 }
 
@@ -72,6 +73,7 @@ async fn status<R: Runtime>(app: AppHandle<R>) -> Result<Status, String> {
             state: "unsupported".into(),
             linked: false,
             plate: None,
+            needs_battery: false,
             needs_autostart: false,
         })
     }
@@ -110,6 +112,11 @@ async fn stop<R: Runtime>(app: AppHandle<R>) -> Result<Status, String> {
 }
 
 #[tauri::command]
+async fn ask_battery<R: Runtime>(app: AppHandle<R>) -> Result<Status, String> {
+    app.state::<PhoneGps<R>>().call("askBattery", ()).await
+}
+
+#[tauri::command]
 async fn open_autostart<R: Runtime>(app: AppHandle<R>) -> Result<Status, String> {
     app.state::<PhoneGps<R>>().call("openAutostart", ()).await
 }
@@ -142,8 +149,8 @@ async fn request_permissions<R: Runtime>(
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("phone-gps")
         .invoke_handler(tauri::generate_handler![
-            status, link, unlink, start, stop, open_autostart, clear_session, check_permissions,
-            request_permissions
+            status, link, unlink, start, stop, ask_battery, open_autostart, clear_session,
+            check_permissions, request_permissions
         ])
         .setup(|app, _api| {
             #[cfg(target_os = "android")]
