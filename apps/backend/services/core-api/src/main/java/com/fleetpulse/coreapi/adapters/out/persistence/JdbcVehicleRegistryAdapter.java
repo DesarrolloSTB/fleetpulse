@@ -138,13 +138,7 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
                 .param("plate", vehicle.plate()).param("type", vehicle.type().name())
                 .param("model", vehicle.model())
                 .update();
-        jdbc.sql("""
-                INSERT INTO gps_device (vehicle_id, imei, type, installation_status)
-                VALUES (:vehicleId, :imei, :type, :status)
-                """)
-                .param("vehicleId", id).param("imei", vehicle.imei()).param("type", vehicle.deviceType())
-                .param("status", vehicle.installationStatus())
-                .update();
+        saveDevice(id, vehicle);
         return toSummary(id, vehicle);
     }
 
@@ -170,28 +164,32 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
                 .param("watch", vehicle.watch()).param("speedLimit", vehicle.speedLimit())
                 .param("vehicleId", vehicleId).param("accountId", accountId)
                 .query(VehicleSettings.class).single();
-        int updatedDevice = jdbc.sql("""
-                UPDATE gps_device
-                SET imei = :imei, type = :type, installation_status = :status
-                WHERE vehicle_id = :vehicleId
-                """)
-                .param("imei", vehicle.imei()).param("type", vehicle.deviceType())
-                .param("status", vehicle.installationStatus()).param("vehicleId", vehicleId)
-                .update();
-        if (updatedDevice == 0) {
-            jdbc.sql("""
-                    INSERT INTO gps_device (vehicle_id, imei, type, installation_status)
-                    VALUES (:vehicleId, :imei, :type, :status)
-                    """)
-                    .param("vehicleId", vehicleId).param("imei", vehicle.imei()).param("type", vehicle.deviceType())
-                    .param("status", vehicle.installationStatus())
-                    .update();
-        }
+        saveDevice(vehicleId, vehicle);
         shareLinks.revokeIneligibleVehicleLinks(accountId);
         return new VehicleSummary(vehicleId, vehicle.plate(), vehicle.type(), vehicle.model(),
                 vehicle.driverId(), vehicle.ownerId(),
                 new GpsDeviceInfo(vehicle.imei(), vehicle.deviceType(), vehicle.installationStatus()), settings.watch(),
                 settings.speedLimit() != null ? settings.speedLimit() : vehicle.type().defaultSpeedLimit());
+    }
+
+    /** A new GPS keeps the phone as its backup. Without a GPS, the phone is the only device (FTW-289). */
+    private void saveDevice(UUID vehicleId, NewVehicle vehicle) {
+        if (!vehicle.isGps()) {
+            jdbc.sql("DELETE FROM gps_device WHERE vehicle_id = ? AND type <> 'PHONE'").param(vehicleId).update();
+        }
+        String sameKind = vehicle.isGps() ? "type <> 'PHONE'" : "type = 'PHONE'";
+        // The form does not send the ID of a backup phone: the linked phone stays as it is.
+        String change = !vehicle.isGps() && !vehicle.hasImei() ? "NOTHING" : """
+                UPDATE SET imei = EXCLUDED.imei, type = EXCLUDED.type, installation_status = EXCLUDED.installation_status
+                """;
+        jdbc.sql("""
+                INSERT INTO gps_device (vehicle_id, imei, type, installation_status)
+                VALUES (:vehicleId, :imei, :type, :status)
+                ON CONFLICT (vehicle_id) WHERE %s DO %s
+                """.formatted(sameKind, change))
+                .param("vehicleId", vehicleId).param("imei", vehicle.imei()).param("type", vehicle.deviceType())
+                .param("status", vehicle.installationStatus())
+                .update();
     }
 
     @Override
@@ -243,7 +241,7 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
                 SELECT v.id, v.plate, v.type AS vehicle_type, v.model, v.watch, v.speed_limit,
                        d.imei, d.type, d.installation_status
                 FROM vehicle v
-                JOIN gps_device d ON d.vehicle_id = v.id
+                """ + MainDevice.JOIN + """
                 WHERE v.id = :vehicleId AND v.account_id = :accountId
                 """)
                 .param("vehicleId", vehicleId).param("accountId", accountId)
