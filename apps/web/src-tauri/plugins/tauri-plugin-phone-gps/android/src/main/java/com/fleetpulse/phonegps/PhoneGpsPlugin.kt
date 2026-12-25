@@ -38,6 +38,7 @@ class PermissionArgs {
 class PhoneGpsPlugin(activity: Activity) : Plugin(activity) {
     private val context = activity.applicationContext
     private val tracking = TrackingControl(context)
+    private val settings = PhoneSettings(activity)
     private val executor = Executors.newSingleThreadExecutor()
 
     /** Continues the tracking that a restart of the phone interrupted, on any screen of the app (FTW-272). */
@@ -73,7 +74,13 @@ class PhoneGpsPlugin(activity: Activity) : Plugin(activity) {
     fun status(invoke: Invoke) = run(invoke) {}
 
     @Command
-    fun start(invoke: Invoke) = run(invoke) { tracking.start() }
+    fun start(invoke: Invoke) = run(invoke) {
+        tracking.start()
+        settings.askForBattery()
+    }
+
+    @Command
+    fun openAutostart(invoke: Invoke) = run(invoke) { settings.openAutostart() }
 
     @Command
     fun stop(invoke: Invoke) = run(invoke) { tracking.stop() }

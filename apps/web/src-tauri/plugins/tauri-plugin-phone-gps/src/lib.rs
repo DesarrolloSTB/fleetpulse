@@ -108,6 +108,11 @@ async fn stop<R: Runtime>(app: AppHandle<R>) -> Result<Status, String> {
 }
 
 #[tauri::command]
+async fn open_autostart<R: Runtime>(app: AppHandle<R>) -> Result<Status, String> {
+    app.state::<PhoneGps<R>>().call("openAutostart", ()).await
+}
+
+#[tauri::command]
 async fn clear_session<R: Runtime>(app: AppHandle<R>) -> Result<Status, String> {
     app.state::<PhoneGps<R>>().call("clearSession", ()).await
 }
@@ -135,7 +140,8 @@ async fn request_permissions<R: Runtime>(
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("phone-gps")
         .invoke_handler(tauri::generate_handler![
-            status, link, unlink, start, stop, clear_session, check_permissions, request_permissions
+            status, link, unlink, start, stop, open_autostart, clear_session, check_permissions,
+            request_permissions
         ])
         .setup(|app, _api| {
             #[cfg(target_os = "android")]

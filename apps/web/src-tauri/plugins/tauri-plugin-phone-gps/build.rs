@@ -4,6 +4,7 @@ const COMMANDS: &[&str] = &[
     "unlink",
     "start",
     "stop",
+    "open_autostart",
     "clear_session",
     "check_permissions",
     "request_permissions",
