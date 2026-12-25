@@ -29,6 +29,13 @@ button {
   color: var(--color-text-brand);
 }
 
+/* The SOS red has the contrast of WCAG AA with the card color, in light and dark mode. */
+.fp-button--danger {
+  background: var(--color-map-sos);
+  color: var(--color-surface-card);
+  border-color: var(--color-map-sos);
+}
+
 .fp-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
