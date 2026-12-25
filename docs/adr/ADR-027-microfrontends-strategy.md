@@ -1,19 +1,19 @@
 # ADR-027: Microfrontends — React-only independent builds vs Module Federation + Vue 3
 
-- **Status:** Proposed
-- **Date:** 2026-12-01
+- **Status:** Accepted
+- **Date:** 2026-12-25 (proposed on 2026-12-01)
 - **Jira:** FTW-67, FTW-90
 
 ## Context
-`ADR-014` defines three independently built and deployed frontends (Astro landing page, React fleet app, React customer page), whereas `FTW-67` introduces Module Federation and `FTW-90` introduces Vue 3 for an admin panel.
+The course asks for microfrontends (requirement #4) and names React for the frontend (requirement #2). `ADR-014` defines three independent web apps. `FTW-90` planned a fourth one for the Users screen, with Module Federation and Vue 3. Neither of the two is a requirement of the course.
 
 ## Options
-1. Keep `ADR-014` independent React/Astro apps (`apps/landing`, `apps/fleet`, `apps/customer`).
-2. Adopt Module Federation and Vue 3 for the admin panel.
+1. Keep the three independent apps of `ADR-014`: `apps/landing` (Astro), `apps/web` (React) and `apps/customer` (React).
+2. Add Module Federation and a Vue 3 remote for the Users screen.
 
 ## Decision
-Option 1 (Proposed): keep independent builds (`apps/landing`, `apps/fleet`, `apps/customer`) as defined in `ADR-014`, and update `FTW-67` / `FTW-90` if course requirement #4 does not mandate Module Federation.
+Option 1. Each app has its own build, its own image and its own container, so one can be published without the others. The Users screen stays in React and `FTW-90` is not done.
 
 ## Consequences
-- **Good:** Avoids multi-framework overhead and keeps a single React design system (`packages/ui`).
-- **Bad:** Still Proposed (pending team approval); requires confirming with the course requirements whether Module Federation is needed.
+- **Good:** One framework to learn, test and explain, and one design system (`packages/ui`).
+- **Bad:** The apps are joined by links and not inside one screen. If the course asks for a section loaded inside the app, it is a new task, in React.
