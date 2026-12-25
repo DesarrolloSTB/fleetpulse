@@ -87,10 +87,12 @@ describe("MyVehiclePage", () => {
     expect(screen.getByText("87%")).toBeTruthy();
   });
 
-  it("shows Share only when the driver can share links", () => {
+  it("shows Share when the driver can share links", () => {
     renderPage();
     expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
-    cleanup();
+  });
+
+  it("has no Share button when the driver cannot share links", () => {
     renderPage({ canShareLinks: false });
     expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
   });
