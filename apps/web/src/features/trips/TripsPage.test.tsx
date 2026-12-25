@@ -111,8 +111,7 @@ describe("TripsPage", () => {
 
     fireEvent.click(within(rowOf("PBA-1234")).getByText("More"));
     fireEvent.click(within(rowOf("PBA-1234")).getByRole("button", { name: "Share link" }));
-    expect(await screen.findByText("https://fleet.ec/track/t1")).toBeTruthy();
-    expect(screen.getByLabelText("QR code of the link to Ana Torres")).toBeTruthy();
+    expect(await screen.findByLabelText("QR code of the link to Ana Torres")).toBeTruthy();
     expect(within(screen.getByRole("dialog")).getByText("Ana Torres")).toBeTruthy();
     expect(within(screen.getByRole("dialog")).getByText("Luis")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Copy" })[0]!);

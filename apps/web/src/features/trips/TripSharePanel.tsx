@@ -1,9 +1,9 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button, liquidGlass } from "@fleetpulse/ui";
-import { QRCodeSVG } from "qrcode.react";
-import type { ShareLink, Trip } from "../../model/trips";
+import { Button } from "@fleetpulse/ui";
+import type { Trip } from "../../model/trips";
 import { fetchTripShareLinks } from "../../services/tripService";
+import { Dialog } from "../shared/Dialog";
+import { LinkQr } from "../shared/LinkQr";
 
 export interface TripSharePanelProps {
   accessToken: string;
@@ -11,16 +11,22 @@ export interface TripSharePanelProps {
   onClose: () => void;
 }
 
-// View: the links of GET /v1/trips/{id}/share, one per customer, drawn with the same QR as ShareDialog.
-// ShareDialog itself is for vehicle links (create/revoke with expiry), so it cannot be reused here.
+// View: the links of GET /v1/trips/{id}/share, one per customer. They end with the trip, so there is no expiry to pick.
 export function TripSharePanel({ accessToken, trip, onClose }: TripSharePanelProps) {
   const links = useQuery({
     queryKey: ["trip-share", trip.id],
     queryFn: () => fetchTripShareLinks(accessToken, trip.id),
   });
   return (
-    <section className="fp-panel fp-share fp-glass" ref={liquidGlass} role="dialog" aria-label={`Share trip ${trip.vehiclePlate}`}>
-      <h2 className="fp-panel__title">Share trip</h2>
+    <Dialog
+      title={`Share trip ${trip.vehiclePlate}`}
+      onClose={onClose}
+      actions={
+        <Button type="button" variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+      }
+    >
       {links.isPending && <p role="status">Loading link…</p>}
       {links.isError && !links.data && (
         <>
@@ -32,35 +38,9 @@ export function TripSharePanel({ accessToken, trip, onClose }: TripSharePanelPro
           </Button>
         </>
       )}
-      {links.data?.map((item) => <TripLink key={item.id} {...item} />)}
-      <div className="fp-panel__actions">
-        <Button type="button" variant="secondary" onClick={onClose}>
-          Close
-        </Button>
-      </div>
-    </section>
-  );
-}
-
-function TripLink({ url, customerName }: ShareLink) {
-  const [copied, setCopied] = useState(false);
-  async function copy(text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
-
-  return (
-    <div className="fp-share__latest">
-      <strong>{customerName}</strong>
-      <p className="fp-share__url">{url}</p>
-      <QRCodeSVG value={url} size={168} marginSize={3} role="img" aria-label={`QR code of the link to ${customerName}`} />
-      <Button type="button" variant="secondary" onClick={() => void copy(url)}>
-        {copied ? "Copied" : "Copy"}
-      </Button>
-    </div>
+      {links.data?.map(({ id, url, customerName }) => (
+        <LinkQr key={id} url={url} to={customerName ?? "the trip"} caption={customerName ?? "Trip link"} />
+      ))}
+    </Dialog>
   );
 }
