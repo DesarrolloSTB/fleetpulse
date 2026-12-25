@@ -71,10 +71,28 @@ other apps have their own guides: [landing](apps/landing/README.md), [cms](apps/
 | 4321 | Landing (Astro) |
 | 1337 | CMS (Strapi) |
 | 8000 | API gateway: the only entry to the backend (`/api/**`, `/ws/**`, `/api/osmand`) |
+| 8001 | DynamoDB Local (`127.0.0.1` only) |
 | 8080 | Keycloak |
+| 4566 | Floci local Amazon API Gateway HTTP API, optional (`127.0.0.1` only) |
 | 5432, 27017, 6379 | PostgreSQL, MongoDB, Redis |
 
 core-api (8081), gps-gateway (8082) and assistant run only inside the Compose network.
+
+### Local Amazon API Gateway (Floci)
+
+To test the HTTP API Gateway routing and JWT authorizer locally with Floci (`FTW-299`):
+
+```bash
+docker compose -f infra/compose.yaml -f infra/compose.floci.yaml up -d --build
+bash infra/floci/check-api.sh
+```
+
+`check-api.sh` reads `KEYCLOAK_ADMIN_PASSWORD` and `KEYCLOAK_SCHEDULER_SECRET` from your shell or
+`infra/.env` and verifies routing, JWT validation, Authorization Code + PKCE login, CORS preflights,
+and that `/ws` stays on the Spring gateway on port `8000` (HTTP APIs do not carry WebSocket).
+
+What Floci does **not** prove: private network and VPC Link isolation, IAM permissions and
+resource policies, API Gateway throttling and quotas, and custom domains, TLS or Cloudflare routing.
 
 ## Tests
 
