@@ -119,60 +119,66 @@ export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleForm
           </>
         }
       >
-        <label>
-          Plate
-          <input name="plate" required maxLength={20} defaultValue={vehicle?.plate} />
-        </label>
-        <label>
-          Type
-          <select name="vehicleType" defaultValue={vehicle?.type}>
-            {VEHICLE_TYPES.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Model
-          <input name="model" required maxLength={100} defaultValue={vehicle?.model} />
-        </label>
-        {vehicle && (
+        <fieldset>
+          <legend>Vehicle</legend>
           <label>
-            Speed limit (km/h)
-            <input name="speedLimit" type="number" min={1} max={200} defaultValue={vehicle.speedLimit} />
+            Plate
+            <input name="plate" required maxLength={20} defaultValue={vehicle?.plate} />
           </label>
-        )}
-        <label>
-          GPS device
-          <select value={type} onChange={(event) => setType(event.target.value as typeof type)}>
-            {DEVICE_TYPES.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {type === "PHONE" ? (
-          <small>Log in to the Android app on that phone and press Use this phone as GPS.</small>
-        ) : (
           <label>
-            IMEI of the GPS device (optional)
-            <input
-              name="imei"
-              maxLength={20}
-              inputMode="numeric"
-              defaultValue={vehicle?.device.type === "GT06" ? (vehicle.device.imei ?? "") : ""}
-            />
+            Type
+            <select name="vehicleType" defaultValue={vehicle?.type}>
+              {VEHICLE_TYPES.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
           </label>
-        )}
-        {type !== "PHONE" && <small>Leave it empty until the technician installs the GPS.</small>}
-        {vehicle && type === "GT06" && (
-          <label className="fp-panel__check">
-            <input type="checkbox" checked={watch} onChange={(event) => setWatch(event.target.checked)} />
-            Tell me if the engine is turned on
+          <label>
+            Model
+            <input name="model" required maxLength={100} defaultValue={vehicle?.model} />
           </label>
-        )}
+          {vehicle && (
+            <label>
+              Speed limit (km/h)
+              <input name="speedLimit" type="number" min={1} max={200} defaultValue={vehicle.speedLimit} />
+            </label>
+          )}
+        </fieldset>
+        <fieldset>
+          <legend>GPS</legend>
+          <label>
+            GPS device
+            <select value={type} onChange={(event) => setType(event.target.value as typeof type)}>
+              {DEVICE_TYPES.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {type === "PHONE" ? (
+            <small>Log in to the Android app on that phone and press Use this phone as GPS.</small>
+          ) : (
+            <label>
+              IMEI of the GPS device (optional)
+              <input
+                name="imei"
+                maxLength={20}
+                inputMode="numeric"
+                defaultValue={vehicle?.device.type === "GT06" ? (vehicle.device.imei ?? "") : ""}
+              />
+            </label>
+          )}
+          {type !== "PHONE" && <small>Leave it empty until the technician installs the GPS.</small>}
+          {vehicle && type === "GT06" && (
+            <label className="fp-panel__check">
+              <input type="checkbox" checked={watch} onChange={(event) => setWatch(event.target.checked)} />
+              Tell me if the engine is turned on
+            </label>
+          )}
+        </fieldset>
         {vehicle?.id && (
           <Button type="button" variant="secondary" onClick={() => setConfirmArchive(true)}>
             Archive vehicle
