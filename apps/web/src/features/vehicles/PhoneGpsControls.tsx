@@ -33,7 +33,10 @@ export function PhoneGpsControls({ vehicleId, plate, hasGps }: Props) {
       {status?.linked && !linkedHere && <p>This phone is linked to {status.plate}</p>}
       {collecting && <p>Tracking {plate} on this phone</p>}
       {linkedHere && status.needsAutostart && (
-        <p>To keep tracking, turn on Autostart for FleetPulse in the settings of this phone.</p>
+        <>
+          <p>To keep tracking, turn on Autostart for FleetPulse in the settings of this phone.</p>
+          <Button type="button" variant="secondary" disabled={busy} onClick={gps.openAutostart}>Open Autostart</Button>
+        </>
       )}
       {error && <p role="alert">{error.replace(/^[A-Z_]+:\s*/, "")}</p>}
       {status && (confirmation === action ? (

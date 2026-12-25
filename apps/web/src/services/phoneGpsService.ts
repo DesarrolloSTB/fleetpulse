@@ -34,6 +34,7 @@ export const phoneGpsService = {
   unlink: (jwt: string) => command("unlink", { jwt }),
   start: () => command("start"),
   stop: () => command("stop"),
+  openAutostart: () => command("open_autostart"),
   clearSession: () => command("clear_session"),
   checkPermissions: () => onAndroid(() => checkPermissions<PhoneGpsPermissions>("phone-gps")),
   requestPermissions: () => onAndroid(() => requestPermissions<PhoneGpsPermissions>("phone-gps")),

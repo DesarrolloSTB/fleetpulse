@@ -72,5 +72,6 @@ export function usePhoneGps() {
       return gps.start();
     }),
     stop: () => run(gps.stop),
+    openAutostart: () => run(gps.openAutostart),
   };
 }
