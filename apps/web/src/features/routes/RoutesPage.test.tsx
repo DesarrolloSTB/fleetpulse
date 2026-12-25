@@ -109,6 +109,17 @@ describe("RoutesPage", () => {
     });
   });
 
+  it("asks before it loses a place of the map", async () => {
+    vi.mocked(fetchRoutes).mockResolvedValue([route]);
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "New route" }));
+    tap(-0.2, -78.5);
+
+    act(() => screen.getByRole<HTMLDialogElement>("dialog").close());
+
+    expect(await screen.findByRole("dialog", { name: "Discard changes?" })).toBeTruthy();
+  });
+
   it("deletes a route with one confirmation", async () => {
     vi.mocked(fetchRoutes).mockResolvedValue([route]);
     vi.mocked(deleteRoute).mockResolvedValue(undefined);
