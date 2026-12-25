@@ -1035,6 +1035,11 @@ body {
     border-radius: 20px;
     background: var(--color-surface-card);
   }
+
+  /* The buttons go before the facts, so the bottom bar does not hide them (FTW-280). */
+  :is(.fp-vehicle-panel__head, .fp-vehicle-panel__menu) {
+    order: -1;
+  }
 }
 
 /* A plate or a speed is never cut in two lines. */
