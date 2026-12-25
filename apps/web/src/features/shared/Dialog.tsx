@@ -3,7 +3,7 @@ import { liquidGlass } from "@fleetpulse/ui";
 
 export interface DialogProps {
   title: string;
-  /** Escape. */
+  /** Escape or a tap outside. */
   onClose: () => void;
   /** Buttons that stay in place while the content scrolls. */
   actions: ReactNode;
@@ -32,6 +32,8 @@ export function Dialog({ title, onClose, actions, children }: DialogProps) {
       className="fp-dialog"
       aria-label={title}
       onClose={closed}
+      // Only the backdrop is the <dialog> itself: the panel covers the rest.
+      onClick={(event) => event.target === ref.current && ref.current.close()}
     >
       <div className="fp-panel fp-glass" ref={liquidGlass}>
         <h2 className="fp-panel__title">{title}</h2>
