@@ -12,7 +12,7 @@ const NO_TRIP = "No trip planned.";
 export interface DriverTripCardProps {
   accessToken: string;
   vehicleId: string;
-  plate?: string;
+  plate: string;
   /** Live [lat, lon] of the vehicle from the vehicle list. */
   position: [number, number] | null;
   canShareLinks?: boolean;
