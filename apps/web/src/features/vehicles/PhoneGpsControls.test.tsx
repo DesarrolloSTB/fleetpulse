@@ -65,12 +65,12 @@ it("shows the error in plain words and disables the action while busy", () => {
   expect(screen.getByRole("button", { name: "Use this phone as GPS" }).hasAttribute("disabled")).toBe(true);
 });
 
-it("asks for Autostart only on the phones that need it", () => {
+it("asks for the setting of the maker only on the phones that need it", () => {
   const { gps } = show({ status: { linked: true, plate: "ABC-123", state: "idle", needsAutostart: true } });
-  expect(screen.getByText(/turn on Autostart/)).toBeTruthy();
-  click("Open Autostart");
+  expect(screen.getByText(/closes apps to save battery/)).toBeTruthy();
+  click("Open the setting");
   expect(gps.openAutostart).toHaveBeenCalledOnce();
   cleanup();
   show({ status: { linked: true, plate: "ABC-123", state: "idle", needsAutostart: false } });
-  expect(screen.queryByText(/turn on Autostart/)).toBeNull();
+  expect(screen.queryByText(/closes apps to save battery/)).toBeNull();
 });

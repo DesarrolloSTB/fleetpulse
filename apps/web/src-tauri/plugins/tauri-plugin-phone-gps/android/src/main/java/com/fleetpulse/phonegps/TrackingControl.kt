@@ -29,8 +29,8 @@ internal class TrackingControl(private val context: Context) {
             put("state", if (collecting) "collecting" else "idle")
             put("linked", link != null)
             put("plate", link?.plate ?: JSONObject.NULL)
-            // Also Redmi and Poco: without Autostart they do not start again an app that Android ended.
-            put("needsAutostart", Build.MANUFACTURER == "Xiaomi")
+            // The maker has its own list of apps that work in the background.
+            put("needsAutostart", makerScreens(Build.MANUFACTURER).isNotEmpty())
         }
     }
 
