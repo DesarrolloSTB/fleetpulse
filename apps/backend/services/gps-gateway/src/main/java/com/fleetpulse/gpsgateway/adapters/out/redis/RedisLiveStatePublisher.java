@@ -94,9 +94,13 @@ class RedisLiveStatePublisher implements PublishPositionPort, PublishStatusPort,
         putIfReported(reported, "powered", status.powered());
         Map<String, String> updated = new HashMap<>(state);
         updated.putAll(reported);
-        // A phone that takes the place of a GPS must not keep the power of that GPS.
-        if (status.powered() == null && updated.remove("powered") != null) {
-            hashes.delete(key, "powered");
+        // A phone does not report the engine or the power: it must not keep those of the GPS that it replaces.
+        if (status.ignition() == null && status.powered() == null) {
+            for (String field : List.of("ignition", "last_data", "powered")) {
+                if (updated.remove(field) != null) {
+                    hashes.delete(key, field);
+                }
+            }
         }
         // Also without a change: an engine packet proves that a parked vehicle still has signal (FTW-195).
         if (status.ignition() != null) {
