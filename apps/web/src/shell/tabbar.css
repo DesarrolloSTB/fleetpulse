@@ -69,8 +69,8 @@
   position: absolute;
 }
 
-/* A form or a question covers the page: the bar would be over its buttons. */
-:root:has(.fp-panel) .fp-tabbar {
+/* A form or a question covers the page: the bars would be over its title and its buttons. */
+:root:has(.fp-panel) :is(.fp-tabbar, .fp-phone__bar) {
   display: none;
 }
 

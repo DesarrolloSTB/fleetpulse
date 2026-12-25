@@ -93,6 +93,7 @@ export function MyVehiclePage({ state, rows, connected, driverName, canShareLink
           <DriverTripCard
             accessToken={accessToken}
             vehicleId={row.id}
+            plate={row.plate}
             position={row.position}
             canShareLinks={canShareLinks}
           />

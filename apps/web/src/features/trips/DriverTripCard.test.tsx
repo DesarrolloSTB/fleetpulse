@@ -22,7 +22,7 @@ function renderCard(trips: Trip[], position: [number, number] = [-0.18, -78.47])
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <DriverTripCard accessToken="t" vehicleId="v1" position={position} />
+      <DriverTripCard accessToken="t" vehicleId="v1" plate="PBA-1234" position={position} />
     </QueryClientProvider>,
   );
 }

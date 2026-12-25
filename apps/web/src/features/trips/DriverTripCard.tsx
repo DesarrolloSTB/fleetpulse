@@ -4,6 +4,7 @@ import { Button } from "@fleetpulse/ui";
 import routeIcon from "../../assets/route.svg";
 import type { Trip } from "../../model/trips";
 import { arriveTrip, fetchTrips, startTrip } from "../../services/tripService";
+import { ShareDialog } from "../map/ShareDialog";
 import { placeLabel } from "../shared/format";
 import { driverStep, errorMessage, farWarning, tripFor } from "./tripCard";
 
@@ -12,15 +13,17 @@ const NO_TRIP = "No trip planned.";
 export interface DriverTripCardProps {
   accessToken: string;
   vehicleId: string;
+  plate: string;
   /** Live [lat, lon] of the vehicle from the vehicle list. */
   position: [number, number] | null;
   canShareLinks?: boolean;
 }
 
 // View: the trip card of the driver "My vehicle" screen (FTW-200). Reads the trip again every 15 s.
-export function DriverTripCard({ accessToken, vehicleId, position, canShareLinks = false }: DriverTripCardProps) {
+export function DriverTripCard({ accessToken, vehicleId, plate, position, canShareLinks = false }: DriverTripCardProps) {
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
   const trips = useQuery({
     queryKey: ["trips", "driver", vehicleId],
     queryFn: () => fetchTrips(accessToken),
@@ -66,41 +69,47 @@ export function DriverTripCard({ accessToken, vehicleId, position, canShareLinks
     );
 
   return (
-    <section className="fp-mycard__trip fp-driver-trip" aria-label="Trip">
-      <div className="fp-driver-trip__row">
-        <span className="fp-icon" style={{ maskImage: `url("${routeIcon}")` }} aria-hidden="true" />
-        {info}
-        {step && confirmationId && !showConfirmation && (
-          <Button type="button" disabled={busy} onClick={() => setConfirming(confirmationId)}>
-            {step.action === "arrive" ? "I have arrived" : trip?.status === "PLANNED" ? "Start trip" : "Start route"}
-          </Button>
-        )}
-        {canShareLinks && (
-          <Button type="button" variant="secondary" disabled title="Coming soon">
-            Share
-          </Button>
-        )}
-      </div>
-      {/* The focus brings the question into view on a small phone. */}
-      {showConfirmation && step && trip && (
-        <div className="fp-driver-trip__confirm">
-          {farText && <p>{farText}</p>}
-          <p>
-            {step.action === "start" ? `Start the route to ${placeLabel(step.route.destination)}?` : "Mark this route as arrived?"}
-          </p>
-          <Button type="button" autoFocus disabled={busy} onClick={() => action.mutate({ kind: step.action, trip, routeId: step.route.id })}>
-            Confirm
-          </Button>
-          <Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirming(null)}>
-            Cancel
-          </Button>
+    <>
+      <section className="fp-mycard__trip fp-driver-trip" aria-label="Trip">
+        <div className="fp-driver-trip__row">
+          <span className="fp-icon" style={{ maskImage: `url("${routeIcon}")` }} aria-hidden="true" />
+          {info}
+          {step && confirmationId && !showConfirmation && (
+            <Button type="button" disabled={busy} onClick={() => setConfirming(confirmationId)}>
+              {step.action === "arrive" ? "I have arrived" : trip?.status === "PLANNED" ? "Start trip" : "Start route"}
+            </Button>
+          )}
+          {canShareLinks && (
+            <Button type="button" variant="secondary" onClick={() => setSharing(true)}>
+              Share
+            </Button>
+          )}
         </div>
+        {/* The focus brings the question into view on a small phone. */}
+        {showConfirmation && step && trip && (
+          <div className="fp-driver-trip__confirm">
+            {farText && <p>{farText}</p>}
+            <p>
+              {step.action === "start" ? `Start the route to ${placeLabel(step.route.destination)}?` : "Mark this route as arrived?"}
+            </p>
+            <Button type="button" autoFocus disabled={busy} onClick={() => action.mutate({ kind: step.action, trip, routeId: step.route.id })}>
+              Confirm
+            </Button>
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirming(null)}>
+              Cancel
+            </Button>
+          </div>
+        )}
+        {action.isError && (
+          <div role="alert" className="fp-panel__error fp-driver-trip__error">
+            {errorMessage(action.error)}
+          </div>
+        )}
+      </section>
+      {/* Outside the card, as in VehicleDetailPanel. */}
+      {sharing && (
+        <ShareDialog vehicleId={vehicleId} plate={plate} accessToken={accessToken} onClose={() => setSharing(false)} />
       )}
-      {action.isError && (
-        <div role="alert" className="fp-panel__error fp-driver-trip__error">
-          {errorMessage(action.error)}
-        </div>
-      )}
-    </section>
+    </>
   );
 }
