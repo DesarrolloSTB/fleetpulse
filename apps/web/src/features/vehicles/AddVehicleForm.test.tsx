@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "../../services/apiClient";
 import type { Vehicle } from "../../model/vehicle";
@@ -171,6 +171,7 @@ describe("AddVehicleForm", () => {
     archiveMock.mockRejectedValueOnce(new ApiError(409, "VEHICLE_HAS_TRIPS"));
     const { onClose, invalidate } = renderForm(existing);
 
+    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Hino 700" } });
     fireEvent.click(screen.getByRole("button", { name: "Archive vehicle" }));
     expect(screen.getByRole("dialog", { name: "Archive vehicle" }).textContent).toContain("Subscription");
     fireEvent.click(screen.getByRole("button", { name: "Archive" }));
@@ -180,6 +181,10 @@ describe("AddVehicleForm", () => {
     );
     expect(onClose).not.toHaveBeenCalled();
 
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Archive vehicle" })).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByLabelText<HTMLInputElement>("Model").value).toBe("Hino 700");
+
+    fireEvent.click(screen.getByRole("button", { name: "Archive vehicle" }));
     archiveMock.mockResolvedValueOnce(undefined);
     fireEvent.click(screen.getByRole("button", { name: "Archive" }));
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());

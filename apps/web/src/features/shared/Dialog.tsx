@@ -27,8 +27,8 @@ export function Dialog({ title, onClose, actions, children, onSubmit }: DialogPr
   }, [asking]);
 
   function closed() {
-    // StrictMode closes and opens the window again before this event arrives.
-    if (ref.current?.open) return;
+    // StrictMode closes and opens the window again before this event arrives, and a removed window has no ref.
+    if (ref.current?.open !== false) return;
     if (written.current) setAsking(true);
     else onClose();
   }

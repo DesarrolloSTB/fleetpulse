@@ -72,7 +72,7 @@ describe("UsersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create user" }));
 
     expect((await screen.findByText("Tq7-mX4p")).tagName).toBe("CODE");
-    expect(createUser).toHaveBeenCalledWith("t", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", phone: "+593991112222", canShareLinks: false, vehicleIds: ["v1"] });
+    expect(createUser).toHaveBeenCalledWith("t", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", phone: "+593991112222", canShareLinks: true, vehicleIds: ["v1"] });
     // Saving the user can move a vehicle to them, so the vehicle list must refresh too (FTW-177 audit).
     await vi.waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["vehicles"] }));
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
@@ -87,12 +87,28 @@ describe("UsersPage", () => {
     expect((screen.getByLabelText(/^Role/) as HTMLSelectElement).disabled).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "Edit user" })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit user" })).toBeNull());
     expect(updateUser).toHaveBeenCalledWith("t", "u1", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", phone: "+593991112222", canShareLinks: false, vehicleIds: ["v1"] });
 
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
     expect(await screen.findByText("Zx9-new")).toBeTruthy();
+  });
+
+  it.each([
+    [true, false],
+    [false, true],
+  ])("shows the saved \"Can share links\" (%s) and changes it", async (saved, changed) => {
+    vi.mocked(updateUser).mockResolvedValue(luis);
+    renderPage(Promise.resolve([{ ...luis, canShareLinks: saved }]));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    const option = screen.getByLabelText<HTMLInputElement>("Can share links");
+    expect(option.checked).toBe(saved);
+
+    fireEvent.click(option);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await vi.waitFor(() => expect(updateUser).toHaveBeenCalledWith("t", "u1", expect.objectContaining({ canShareLinks: changed })));
   });
 
   // FTW-193: a vehicle has one driver, so the admin sees who drives it before choosing it.
@@ -113,7 +129,7 @@ describe("UsersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create user" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe("This email is already used.");
-    expect(createUser).toHaveBeenCalledWith("t", { name: "Ana", email: "ana@fleet.ec", role: "VEHICLE_OWNER", phone: null, canShareLinks: false, vehicleIds: [] });
+    expect(createUser).toHaveBeenCalledWith("t", { name: "Ana", email: "ana@fleet.ec", role: "VEHICLE_OWNER", phone: null, canShareLinks: true, vehicleIds: [] });
   });
 
   it("keeps owner phone on edit, edits an existing admin, and shows PHONE_REQUIRED error", async () => {
@@ -125,7 +141,7 @@ describe("UsersPage", () => {
     fireEvent.click(editOwner!);
     expect((screen.getByLabelText("Phone") as HTMLInputElement).value).toBe("+593998887777");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "Edit user" })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit user" })).toBeNull());
     expect(updateUser).toHaveBeenCalledWith("t", "u2", {
       name: "Andrés Paz",
       email: "andres@gmail.com",
@@ -139,8 +155,9 @@ describe("UsersPage", () => {
     fireEvent.click(editAdmin!);
     expect((screen.getByLabelText(/^Role/) as HTMLSelectElement).value).toBe("ACCOUNT_ADMIN");
     expect(screen.queryByLabelText("Vehicles")).toBeNull();
+    expect(screen.queryByLabelText("Can share links")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "Edit user" })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit user" })).toBeNull());
     expect(updateUser).toHaveBeenCalledWith("t", "u3", {
       name: "Maria Admin",
       email: "maria@fleet.ec",
