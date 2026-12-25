@@ -21,13 +21,14 @@ object TrackerUploader {
     private fun drainLocked(context: Context): DrainResult {
         val store = LinkStore(context)
         val queue = TrackingQueue(context)
+        var limit = QueueBatch.MAX_BATCH_SIZE
         while (true) {
             val link = store.load()
             if (link == null) {
                 queue.clear()
                 return DrainResult.DONE
             }
-            val batch = queue.next()
+            val batch = queue.next().take(limit)
             if (batch.isEmpty()) return DrainResult.DONE
             val head = batch.first()
             val status = try {
@@ -41,7 +42,13 @@ object TrackerUploader {
             }
             when (UploadOutcome.decide(head.kind, status)) {
                 UploadOutcome.REMOVE -> queue.remove(batch.map { it.seq })
-                UploadOutcome.HOLD -> return DrainResult.STOPPED
+                // One bad point makes the server refuse the whole batch: smaller batches find it (FTW-274).
+                UploadOutcome.REFUSED -> if (batch.size > 1) {
+                    limit = batch.size / 2
+                } else {
+                    queue.remove(listOf(head.seq))
+                    limit = QueueBatch.MAX_BATCH_SIZE
+                }
                 // The answer can be about an old link: the user may have linked the phone again meanwhile.
                 UploadOutcome.REVOKED -> if (store.load() == link) {
                     LocationTrackingService.endRevoked(context)
