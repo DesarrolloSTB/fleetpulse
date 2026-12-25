@@ -87,6 +87,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-263.md`](FTW-263.md) | Liquid glass and the drop of the bar on the iPhone |
 | [`FTW-203.md`](FTW-203.md) | Archive a vehicle instead of deleting it |
 | [`FTW-234.md`](FTW-234.md) | Keep the vehicle limit when a downgrade and a new vehicle happen at the same time |
+| [`FTW-285.md`](FTW-285.md) | One shared window for forms, questions, Share and QR |
 
 ## How to use it
 
