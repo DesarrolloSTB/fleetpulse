@@ -29,3 +29,11 @@
   padding: 4px;
   overflow-y: auto;
 }
+
+/* On a phone it is a sheet at the bottom, near the thumb. */
+@media (max-width: 600px) {
+  .fp-dialog {
+    width: auto;
+    margin: auto 8px calc(8px + env(safe-area-inset-bottom));
+  }
+}
