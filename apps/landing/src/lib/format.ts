@@ -20,12 +20,12 @@ export function formatGpsPrice(option: Pick<GpsOption, "price" | "billing">): st
   return money;
 }
 
-/** Lines of a plan card. */
+/** Lines of a plan card. A line without its data in the CMS is not shown. */
 export function planItems(plan: Pick<Plan, "pricePerVehicle" | "gpsPricePerVehicle" | "maxVehicles" | "features">): string[] {
   const { pricePerVehicle: phone, gpsPricePerVehicle: gps, maxVehicles, features } = plan;
   return [
     ...(maxVehicles ? [`Up to ${maxVehicles} vehicles`] : []),
-    `Phone ${formatMoney(phone)} or GPS ${formatMoney(gps)} per vehicle per month`,
+    ...(phone && gps ? [`Phone ${formatMoney(phone)} or GPS ${formatMoney(gps)} per vehicle per month`] : []),
     ...features.map((f) => f.text),
   ];
 }
