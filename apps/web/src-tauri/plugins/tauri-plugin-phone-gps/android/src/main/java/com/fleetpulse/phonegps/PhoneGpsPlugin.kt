@@ -3,6 +3,7 @@ package com.fleetpulse.phonegps
 import android.Manifest.permission
 import android.app.Activity
 import android.os.Build
+import android.webkit.WebView
 import app.tauri.PermissionState
 import app.tauri.annotation.Permission
 import app.tauri.annotation.Command
@@ -38,6 +39,9 @@ class PhoneGpsPlugin(activity: Activity) : Plugin(activity) {
     private val context = activity.applicationContext
     private val tracking = TrackingControl(context)
     private val executor = Executors.newSingleThreadExecutor()
+
+    /** Continues the tracking that a restart of the phone interrupted, on any screen of the app (FTW-272). */
+    override fun load(webView: WebView) = executor.execute { runCatching { tracking.status() } }
 
     override fun getPermissionStates(): Map<String, PermissionState> {
         val states = super.getPermissionStates()
