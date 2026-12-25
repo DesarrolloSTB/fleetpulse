@@ -25,6 +25,8 @@ class AlertUpgradePostgresTests {
         var vehicle = VehicleFixtures.seed(jdbc).vehicleA1;
         jdbc.sql("DROP INDEX uk_alert_open_watch_type").update();
         jdbc.sql("ALTER TABLE trip_route DROP COLUMN reached_road").update();
+        jdbc.sql("ALTER TABLE alert DROP CONSTRAINT alert_type_check").update();
+        jdbc.sql("ALTER TABLE alert ADD CONSTRAINT alert_type_check CHECK (type <> 'POWER_CUT')").update();
         jdbc.sql("""
                 INSERT INTO alert (vehicle_id, type, value, started_at)
                 SELECT :vehicle, type, value, NOW() - minutes * INTERVAL '1 minute'
@@ -32,7 +34,7 @@ class AlertUpgradePostgresTests {
                              ('SOS', 'one', 2), ('SOS', 'two', 1)) AS repeated (type, value, minutes)
                 """).param("vehicle", vehicle).update();
 
-        for (int version : List.of(197, 251, 197, 251)) {
+        for (int version : List.of(197, 251, 278, 197, 251, 278)) {
             var file = FleetPulseContainers.schemaSql().resolveSibling("upgrade-ftw-" + version + ".sql");
             new ResourceDatabasePopulator(new FileSystemResource(file)).execute(database);
         }
@@ -42,6 +44,7 @@ class AlertUpgradePostgresTests {
         assertThat(jdbc.sql("""
                 INSERT INTO alert (vehicle_id, type) VALUES (?, 'OFF_ROUTE') ON CONFLICT DO NOTHING
                 """).param(vehicle).update()).isZero();
+        assertThat(jdbc.sql("INSERT INTO alert (vehicle_id, type) VALUES (?, 'POWER_CUT')").param(vehicle).update()).isOne();
         assertThat(jdbc.sql("SELECT COUNT(*) FROM trip_route WHERE reached_road").query(Integer.class).single()).isZero();
     }
 }

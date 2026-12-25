@@ -42,7 +42,7 @@ public class JdbcAlertAdapter implements AlertPort {
                        jsonb_build_object('alertId', a.id, 'vehicleId', v.id, 'plate', v.plate,
                                           'type', a.type, 'value', a.value, 'startedAt', a.started_at,
                                           'closedAt', a.closed_at, 'recipients',
-                                          CASE WHEN a.type IN ('OFF_ROUTE', 'LOW_BATTERY') THEN
+                                          CASE WHEN a.type IN ('OFF_ROUTE', 'LOW_BATTERY', 'POWER_CUT') THEN
             """ + AlertRecipients.SQL + """
                                           END)
                 FROM changed a JOIN vehicle v ON v.id = a.vehicle_id

@@ -362,7 +362,7 @@ schemas:
     properties:
       id: { type: string, format: uuid }
       vehicleId: { type: string, format: uuid }
-      type: { type: string, enum: [SOS, OFF_ROUTE, OVER_SPEED, LOW_BATTERY, NO_SIGNAL, ENGINE_ON] }
+      type: { type: string, enum: [SOS, OFF_ROUTE, OVER_SPEED, LOW_BATTERY, POWER_CUT, NO_SIGNAL, ENGINE_ON] }
       value: { type: string, nullable: true }
       startedAt: { type: string, format: date-time }
       sentAt: { type: string, format: date-time, nullable: true }
