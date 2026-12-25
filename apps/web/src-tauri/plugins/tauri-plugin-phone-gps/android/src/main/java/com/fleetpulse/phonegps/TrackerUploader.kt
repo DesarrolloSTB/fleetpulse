@@ -32,21 +32,25 @@ object TrackerUploader {
             if (batch.isEmpty()) return DrainResult.DONE
             val head = batch.first()
             val answer = try {
-                if (head.kind == RowKind.POINT) {
-                    TrackerClient.postPositions(link, positionsBody(batch))
-                } else {
-                    TrackerClient.postStop(link, head.body)
+                when (head.kind) {
+                    RowKind.POINT -> TrackerClient.postPositions(link, positionsBody(batch))
+                    RowKind.STOP -> TrackerClient.postStop(link, head.body)
+                    RowKind.SOS -> TrackerClient.postSos(link, head.body)
                 }
             } catch (_: IOException) {
                 null
             }
             if (answer != null && head.kind == RowKind.POINT) LiveUpload.pace.standby = answer.standby
             when (UploadOutcome.decide(head.kind, answer?.status)) {
-                UploadOutcome.REMOVE -> queue.remove(batch.map { it.seq })
+                UploadOutcome.REMOVE -> {
+                    queue.remove(batch.map { it.seq })
+                    if (head.kind == RowKind.SOS) SosNotification.showSent(context, sosPlace(link.plate, head.body))
+                }
                 // One bad point makes the server refuse the whole batch: smaller batches find it (FTW-274).
                 UploadOutcome.REFUSED -> if (batch.size > 1) {
                     limit = batch.size / 2
                 } else {
+                    if (head.kind == RowKind.SOS) SosNotification.showNotSent(context, sosPlace(link.plate, head.body))
                     queue.remove(listOf(head.seq))
                     limit = QueueBatch.MAX_BATCH_SIZE
                 }

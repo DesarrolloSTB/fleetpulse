@@ -15,6 +15,8 @@ object TrackerClient {
 
     fun postStop(link: StoredLink, body: String): TrackerAnswer = post(link, "stop", body)
 
+    fun postSos(link: StoredLink, body: String): TrackerAnswer = post(link, "sos", body)
+
     private fun post(link: StoredLink, path: String, body: String): TrackerAnswer {
         val baseUrl = link.apiBaseUrl.trim().trimEnd('/')
         if (!PhoneLinkClient.isAllowedBaseUrl(baseUrl)) {
