@@ -37,14 +37,19 @@
   backdrop-filter: blur(var(--fp-glass-blur)) saturate(150%);
 }
 
-/* Sign-up: the glass needs something behind it, so the page has the lanes of the logo (FTW-239). */
+/* Sign-up: the glass needs something behind it, so the page has the city of the sign-in (FTW-294). */
 .fp-signup {
-  background:
-    radial-gradient(45rem 32rem at 12% 24%, rgba(47, 102, 224, 0.42), transparent),
-    radial-gradient(40rem 30rem at 88% 78%, rgba(58, 166, 163, 0.4), transparent),
-    repeating-linear-gradient(118deg, transparent 0 110px, rgba(59, 98, 173, 0.16) 110px 150px),
-    var(--color-bg-subtle);
+  background: var(--fp-city);
   background-attachment: fixed;
+}
+
+.fp-signup::after {
+  content: "© OpenStreetMap";
+  position: fixed;
+  right: 12px;
+  bottom: 8px;
+  color: var(--color-text-muted);
+  font-size: 0.625rem;
 }
 
 .fp-signup__card.fp-glass {
