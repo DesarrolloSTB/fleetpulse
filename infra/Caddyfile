@@ -104,9 +104,12 @@
 		reverse_proxy {$LANDING_UPSTREAM}
 	}
 
+	# CSP of the API answers, the same one of the Spring gateway. "?" keeps the CSP of the service if it has one.
+	@backend path /api/* /ws /ws/*
+	header @backend ?Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' wss: https:"
+
 	# Security headers for every response (FTW-101, OWASP A05). The page CSP is set
-	# only on /app/* and the landing: Keycloak serves its own CSP, and the gateway
-	# already sends one for /api/*.
+	# only on /app/* and the landing: Keycloak and the Spring gateway serve their own CSP.
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
