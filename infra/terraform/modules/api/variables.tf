@@ -40,6 +40,45 @@ variable "jwt_audiences" {
   default     = ["fleetpulse-web", "fleetpulse-app", "fleetpulse-scheduler"]
 }
 
+# CORS (FTW-207). The defaults mirror core-api's CorsConfig so the edge and the
+# backend answer the same policy; only the origins are per environment. Never
+# use "*" with allow_credentials (core-api refuses it at startup too).
+
+variable "cors_allowed_origins" {
+  description = "Browser origins allowed by the API Gateway CORS configuration. Explicit http(s) origins only, never \"*\" with credentials."
+  type        = list(string)
+
+  # API Gateway refuses other schemes when it applies, e.g. tauri://localhost (docs/specs/FTW-207.md 8.6).
+  validation {
+    condition     = alltrue([for origin in var.cors_allowed_origins : can(regex("^https?://[^*/]+$", origin))])
+    error_message = "Each origin must be http(s)://host[:port], without a path or \"*\"."
+  }
+}
+
+variable "cors_allow_methods" {
+  description = "HTTP methods allowed by CORS (what the apps send today, plus OPTIONS)."
+  type        = list(string)
+  default     = ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+}
+
+variable "cors_allow_headers" {
+  description = "Request headers allowed by CORS (what the apps send today: Authorization and Content-Type)."
+  type        = list(string)
+  default     = ["Authorization", "Content-Type"]
+}
+
+variable "cors_allow_credentials" {
+  description = "Whether browsers may send credentials (the Authorization header) to this API."
+  type        = bool
+  default     = true
+}
+
+variable "cors_max_age" {
+  description = "Seconds a browser may cache a preflight result (core-api caches one hour)."
+  type        = number
+  default     = 3600
+}
+
 variable "default_throttling_rate_limit" {
   description = "Stage default steady-state requests per second across all clients combined."
   type        = number

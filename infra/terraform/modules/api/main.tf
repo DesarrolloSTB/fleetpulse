@@ -3,12 +3,15 @@
 # VPC Link integration to the internal ALB listener (FTW-209). Caddy behind the
 # ALB splits traffic to core-api, gps-gateway and assistant.
 #
-# Important constraints documented in docs/specs/FTW-206.md:
+# Important constraints documented in docs/specs/FTW-206.md and FTW-207.md:
 # - AWS Learner Lab denies iam:CreateRole, so no IAM role is created here.
 #   Access logs are not configured: not yet tried in the lab account.
-# - CORS is intentionally omitted (belongs to FTW-207). Because every route uses
-#   ANY, browser OPTIONS preflight requests on private routes will fail with 401
-#   until FTW-207 adds cors_configuration AND OPTIONS routes without authorizer.
+# - CORS (FTW-207): cors_configuration answers the browsers, and API Gateway
+#   replaces the CORS headers of the backend (core-api also answers CORS).
+#   Because every route uses ANY, a route that catches OPTIONS with an authorizer
+#   would refuse the tokenless preflight with 401, so the two private paths also
+#   have an OPTIONS route without the authorizer (a method-specific route wins
+#   over ANY for the same path).
 # - Throttling values are requests per SECOND shared across ALL clients, unlike
 #   Spring Cloud Gateway's requests per MINUTE per client/IMEI.
 # - /ws and /ws/* stay on the ALB directly and are not part of this HTTP API.
@@ -18,17 +21,22 @@ locals {
 
   # Public paths mirror fleetpulse.gateway.security.public-paths in
   # apps/backend/services/api-gateway/src/main/resources/application.yml.
+  # The two OPTIONS routes are the CORS preflight of the private ANY routes
+  # (FTW-207): they carry no authorizer, so a tokenless preflight is not
+  # refused with 401.
   routes = {
-    api              = { route_key = "ANY /api/{proxy+}", auth = true }
-    assistant        = { route_key = "ANY /assistant/{proxy+}", auth = true }
-    plans            = { route_key = "ANY /api/v1/plans", auth = false }
-    signup           = { route_key = "ANY /api/v1/signup", auth = false }
-    payments_webhook = { route_key = "ANY /api/v1/webhooks/payments", auth = false }
-    public           = { route_key = "ANY /api/public/{proxy+}", auth = false }
-    osmand           = { route_key = "ANY /api/osmand", auth = false }
-    osmand_proxy     = { route_key = "ANY /api/osmand/{proxy+}", auth = false }
-    tracker          = { route_key = "ANY /api/v1/tracker/{proxy+}", auth = false }
-    positions        = { route_key = "ANY /api/positions", auth = false }
+    api                 = { route_key = "ANY /api/{proxy+}", auth = true }
+    api_preflight       = { route_key = "OPTIONS /api/{proxy+}", auth = false }
+    assistant           = { route_key = "ANY /assistant/{proxy+}", auth = true }
+    assistant_preflight = { route_key = "OPTIONS /assistant/{proxy+}", auth = false }
+    plans               = { route_key = "ANY /api/v1/plans", auth = false }
+    signup              = { route_key = "ANY /api/v1/signup", auth = false }
+    payments_webhook    = { route_key = "ANY /api/v1/webhooks/payments", auth = false }
+    public              = { route_key = "ANY /api/public/{proxy+}", auth = false }
+    osmand              = { route_key = "ANY /api/osmand", auth = false }
+    osmand_proxy        = { route_key = "ANY /api/osmand/{proxy+}", auth = false }
+    tracker             = { route_key = "ANY /api/v1/tracker/{proxy+}", auth = false }
+    positions           = { route_key = "ANY /api/positions", auth = false }
   }
 }
 
@@ -82,6 +90,17 @@ resource "aws_apigatewayv2_vpc_link" "this" {
 resource "aws_apigatewayv2_api" "this" {
   name          = "${local.name}-api"
   protocol_type = "HTTP"
+
+  # FTW-207: API Gateway answers the browsers. It replaces the CORS headers
+  # that the backend (core-api) also sends, so this block is the single
+  # source of truth for CORS through this API (docs/specs/FTW-207.md 3.4).
+  cors_configuration {
+    allow_credentials = var.cors_allow_credentials
+    allow_headers     = var.cors_allow_headers
+    allow_methods     = var.cors_allow_methods
+    allow_origins     = var.cors_allowed_origins
+    max_age           = var.cors_max_age
+  }
 
   tags = { Name = "${local.name}-api" }
 }

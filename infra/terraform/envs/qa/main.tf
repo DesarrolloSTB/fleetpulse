@@ -102,4 +102,6 @@ module "api" {
 
   jwt_issuer    = var.api_jwt_issuer
   jwt_audiences = var.api_jwt_audiences
+
+  cors_allowed_origins = var.api_cors_allowed_origins
 }
