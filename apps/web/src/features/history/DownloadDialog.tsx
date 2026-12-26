@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button, GlassPicker } from "@fleetpulse/ui";
+import type { Me } from "../../model/user";
 import type { Vehicle } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
 import { saveFile } from "../../services/saveFile";
@@ -10,7 +11,7 @@ import { fetchHistoryFile } from "./fetchHistoryFile";
 export interface DownloadDialogProps {
   token: string;
   vehicles: Vehicle[];
-  hasTrips: boolean;
+  me: Me;
   /** Oldest day of the plan, and today. */
   min: string;
   max: string;
@@ -28,11 +29,12 @@ const DATES: { value: Dates; label: string }[] = [
 const daysBefore = (day: string, days: number) => new Date(Date.parse(day) - days * 86_400_000).toISOString().slice(0, 10);
 
 // View: the vehicle and the dates of the Excel file (FTW-282).
-export function DownloadDialog({ token, vehicles, hasTrips, min, max, onClose }: DownloadDialogProps) {
+export function DownloadDialog({ token, vehicles, me, min, max, onClose }: DownloadDialogProps) {
   const [vehicle, setVehicle] = useState("");
   const [dates, setDates] = useState<Dates>("week");
   const [start, setStart] = useState(daysBefore(max, 6));
   const [end, setEnd] = useState(max);
+  const [streets, setStreets] = useState("");
   const month = daysBefore(max, 29);
   const open = useRef(true);
 
@@ -48,9 +50,13 @@ export function DownloadDialog({ token, vehicles, hasTrips, min, max, onClose }:
       const from = { week: daysBefore(max, 6), month, range: start }[dates];
       const to = dates === "range" ? end : max;
       const chosen = vehicles.filter(({ id }) => !vehicle || id === vehicle);
-      const file = await fetchHistoryFile(token, chosen, hasTrips, from, to);
+      const file = await fetchHistoryFile(token, me, chosen, from, to, (done, total) => {
+        // After Cancel the server gets no more requests.
+        if (!open.current) throw new Error("Canceled");
+        setStreets(`Finding the streets: ${done} of ${total}`);
+      });
       // After Cancel nothing is saved.
-      return open.current && saveFile(file, `fleetpulse-history-${from}-to-${to}.xlsx`);
+      return open.current && saveFile(file, `fleetpulse-${from}-to-${to}.xlsx`);
     },
     onSuccess: (saved) => saved && onClose(),
   });
@@ -101,6 +107,7 @@ export function DownloadDialog({ token, vehicles, hasTrips, min, max, onClose }:
               </label>
             </>
           )}
+          {download.isPending && streets && <p role="status">{streets}</p>}
           {download.isError && (
             <p className="fp-panel__error" role="alert">
               {download.error instanceof ApiError && download.error.code === "HISTORY_OUTSIDE_PLAN"

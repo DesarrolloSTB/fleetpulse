@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
+import type { Me } from "../../model/user";
 import { afterEach, expect, it, vi } from "vitest";
 import { fetchVehicles } from "../../services/vehicleService";
 import { fetchHistory } from "../../services/historyService";
@@ -23,7 +24,7 @@ const points = [
 ];
 function open(plan: "PERSONAL" | "FLEET" | "BUSINESS", initialDay?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><HistoryPage token="t" plan={plan} initial="v" initialDay={initialDay} /></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><HistoryPage token="t" me={{ plan } as Me} initial="v" initialDay={initialDay} /></QueryClientProvider>);
 }
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.clearAllMocks(); });
 

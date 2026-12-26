@@ -45,6 +45,8 @@ class VehicleStatsCalculatorTest {
 
         var day = calc.result().getFirst();
         assertThat(day.movingMinutes()).isCloseTo(5.0, within(0.001));
+        assertThat(day.firstStartAt()).isEqualTo("2026-12-20T15:04:00Z");
+        assertThat(day.lastStopAt()).isEqualTo("2026-12-20T15:09:00Z");
         assertThat(day.maxSpeedKmh()).isEqualTo(60.0);
         assertThat(day.distanceKm()).isCloseTo(
                 VehicleStatsCalculator.haversineKm(-0.20, -78.50, -0.24, -78.50), within(0.01));
@@ -59,6 +61,8 @@ class VehicleStatsCalculatorTest {
         }
 
         assertThat(calc.result().getFirst().distanceKm()).isZero();
+        assertThat(calc.result().getFirst().hasPositions()).isTrue();
+        assertThat(calc.result().getFirst().firstStartAt()).isNull();
     }
 
     @Test
@@ -101,7 +105,7 @@ class VehicleStatsCalculatorTest {
 
         var stats = calc.result();
         assertThat(stats).containsExactly(new VehicleDailyStats(
-                LocalDate.of(2026, 12, 18), 0.0, 0.0, 0.0, 2));
+                LocalDate.of(2026, 12, 18), 0.0, 0.0, 0.0, 2, false, null, null));
     }
 
     private static HistoryPoint point(double lat, double lon, String time, String speed) {
