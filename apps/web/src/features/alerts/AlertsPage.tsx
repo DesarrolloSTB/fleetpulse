@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, GlassPicker } from "@fleetpulse/ui";
 import type { Alert } from "../../model/alert";
 import { TopBar } from "../../shell/TopBar";
+import { timeLabel } from "../shared/format";
 import { useAlerts, type AlertFilter } from "./useAlerts";
 
 const TYPES: Record<Alert["type"], string> = {
@@ -19,13 +20,10 @@ const FILTERS: { value: AlertFilter; label: string }[] = [
   { value: "all", label: "All" },
 ];
 
-const dates = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-const time = (value: string) => dates.format(new Date(value));
-
 /** The position can be older than the SOS, so its time is always shown with it. */
 function location({ lat, lon, positionAt }: Alert) {
   if (lat == null || lon == null) return "Unknown";
-  return `${lat.toFixed(5)}, ${lon.toFixed(5)}${positionAt ? ` (${time(positionAt)})` : ""}`;
+  return `${lat.toFixed(5)}, ${lon.toFixed(5)}${positionAt ? ` (${timeLabel(positionAt)})` : ""}`;
 }
 
 export interface AlertsPageProps {
@@ -72,9 +70,9 @@ export function AlertsPage({ accessToken, phone, onSignIn }: AlertsPageProps) {
                 </div>
                 {alert.value != null && <p className="fp-alerts__value">{alert.value}</p>}
                 <dl>
-                  <div><dt>Started</dt><dd>{time(alert.startedAt)}</dd></div>
+                  <div><dt>Started</dt><dd>{timeLabel(alert.startedAt)}</dd></div>
                   {alert.type === "SOS" && <div><dt>Location</dt><dd>{location(alert)}</dd></div>}
-                  {alert.closedAt && <div><dt>Ended</dt><dd>{time(alert.closedAt)}</dd></div>}
+                  {alert.closedAt && <div><dt>Ended</dt><dd>{timeLabel(alert.closedAt)}</dd></div>}
                 </dl>
               </li>
             ))}
