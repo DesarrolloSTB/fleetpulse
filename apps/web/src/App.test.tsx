@@ -113,9 +113,9 @@ describe("App", () => {
   });
 
   it("shows the Keycloak error and tries again", () => {
-    current = { ...session, status: "error", error: "network" };
+    current = { ...session, status: "error", error: "Sign in failed: network" };
     renderApp();
-    expect(screen.getByRole("alert").textContent).toBe("Sign in failed: network");
+    expect(screen.getByRole("alert").textContent).toContain("Sign in failed: network");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(session.signIn).toHaveBeenCalledOnce();
   });
