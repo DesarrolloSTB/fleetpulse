@@ -82,9 +82,12 @@ test("vehicle list shows the vehicles of the API", async ({ page }) => {
 test("live map shows the vehicle and moves with STOMP updates", async ({ page }) => {
   const map = page.getByRole("region", { name: "Live map" });
   await expect(map.getByText("Live", { exact: true })).toBeVisible();
-  // The plate is in the hover card of the marker (FTW-178).
-  await map.locator(".fp-pin-anchor").hover();
-  await expect(map.getByText("PBA-1234")).toBeVisible();
+  // The plate is in the hover card of the marker (FTW-178). Retry: the map can still move under the mouse.
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await map.locator(".fp-pin-anchor").hover();
+    await expect(map.getByText("PBA-1234")).toBeVisible({ timeout: 500 });
+  }).toPass();
   // Retry: the list reload done on connect can land after the first update.
   await expect(async () => {
     sendPosition();

@@ -58,7 +58,7 @@ tasks.test {
     val upgrade = rootDir.resolve("../../infra/db/postgres/upgrade-sprint-4.sql")
     inputs.file(upgrade).withPropertyName("upgradeSql")
     systemProperty("fleetpulse.upgrade-sql", upgrade.absolutePath)
-    systemProperty("fleetpulse.alerts.enabled", "false")
+    systemProperty("fleetpulse.scheduling.enabled", "false")
     val realm = rootDir.resolve("../../infra/keycloak/realm-fleetpulse.json")
     inputs.file(realm).withPropertyName("keycloakRealm")
     systemProperty("fleetpulse.realm-file", realm.absolutePath)
