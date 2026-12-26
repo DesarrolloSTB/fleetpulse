@@ -43,7 +43,7 @@ export function CustomersPage({ accessToken }: { accessToken: string }) {
         title="No customers yet."
         action={{ label: "Add your first customer", onClick: () => setEditing("new") }}
       >
-        Add the recipients of your deliveries here.
+        Add the people or companies that receive your loads. Then choose one in each trip.
       </EmptyState>
     );
   } else {
