@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { timeAgo, timeLabel } from "@fleetpulse/ui";
+import type { DivIcon } from "leaflet";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, POLL_MS } from "./App";
@@ -19,8 +20,7 @@ vi.mock("react-leaflet", () => {
   );
   return {
     MapContainer: Box,
-    CircleMarker: Box,
-    Tooltip: Box,
+    Marker: ({ icon, alt }: { icon: DivIcon; alt: string }) => <div data-testid="vehicle" title={alt} data-icon={icon.options.html} />,
     TileLayer: () => null,
     Polyline,
     useMap: () => map,
@@ -32,6 +32,8 @@ vi.mock("react-leaflet", () => {
 
 const live = { lat: -0.2, lon: -78.5, speed: 42.4, recordedAt: "2026-12-10T18:00:00Z", status: "ONLINE" };
 const reply = (status: number, body: unknown = {}) => ({ ok: status === 200, status, json: async () => body });
+
+const icon = () => screen.getByTestId("vehicle").dataset.icon;
 
 async function openLink(path: string, ...replies: (object | Error)[]) {
   window.history.pushState({}, "", path);
@@ -80,11 +82,11 @@ describe("App", () => {
 
     await act(async () => vi.advanceTimersByTime(POLL_MS));
     expect(screen.getByRole("status").textContent).toContain("Parked");
-    expect(screen.getByText("PBA-1234").closest(".fp-map-state--parked")).not.toBeNull();
+    expect(icon()).toContain("fp-pin--parked");
 
     await act(async () => vi.advanceTimersByTime(POLL_MS));
     expect(screen.getByRole("status").textContent).toContain("No signal · Last 42 km/h");
-    expect(screen.getByText("PBA-1234").closest(".fp-map-state--no-signal")).not.toBeNull();
+    expect(icon()).toContain("fp-pin--no-signal");
   });
 
   it("shows the stop and last position times until tracking resumes", async () => {
@@ -98,18 +100,18 @@ describe("App", () => {
     await act(async () => vi.advanceTimersByTime(POLL_MS));
     expect(status()).toContain(`Tracking stopped · ${timeLabel(stoppedAt)}`);
     expect(status()).toContain(`Last position · ${timeAgo(live.recordedAt)} (${timeLabel(live.recordedAt)})`);
-    expect(screen.getByText("PBA-1234").closest(".fp-map-state--stopped")).not.toBeNull();
+    expect(icon()).toContain("fp-pin--stopped");
 
     await act(async () => vi.advanceTimersByTime(POLL_MS));
     expect(status()).toContain("Online");
     expect(status()).not.toContain(timeLabel(stoppedAt));
-    expect(screen.getByText("PBA-1234").closest(".fp-map-state--normal")).not.toBeNull();
+    expect(icon()).toContain("fp-pin--normal");
   });
 
   it("shows No signal for an unknown status", async () => {
     await openLink("/track/abc", reply(200, { plate: "PBA-1234", live: { ...live, status: "FUTURE_STATUS" } }));
     expect(screen.getByRole("status").textContent).toContain("No signal");
-    expect(screen.getByText("PBA-1234").closest(".fp-map-state--no-signal")).not.toBeNull();
+    expect(icon()).toContain("fp-pin--no-signal");
   });
 
   it("waits for the first position", async () => {
@@ -134,7 +136,7 @@ describe("App", () => {
   it("shows that a planned trip has not started yet and no map", async () => {
     const fetchMock = await openLink("/track/trip", reply(200, { kind: "TRIP", plate: "PBA-1234", tripStatus: "PLANNED", live }));
     expect(screen.getByText("The trip has not started yet")).toBeTruthy();
-    expect(screen.queryByText("PBA-1234")).toBeNull();
+    expect(screen.queryByTestId("vehicle")).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith("/api/public/track/trip");
   });
@@ -171,7 +173,7 @@ describe("App", () => {
     await openLink("/track/trip", reply(200, { kind: "TRIP", plate: "PBA-1234", tripStatus: "ACTIVE", live }), new Error("route"));
     await act(async () => {});
 
-    expect(screen.getByText("PBA-1234").closest(".fp-map-state--normal")).not.toBeNull();
+    expect(icon()).toContain("fp-pin--normal");
     expect(screen.queryByTestId("route")).toBeNull();
   });
 
@@ -183,7 +185,7 @@ describe("App", () => {
       reply(410),
     );
     expect(screen.getByRole("status").textContent).toBe(`Arrived · ${timeLabel(arrivedAt)}`);
-    expect(screen.queryByText("PBA-1234")).toBeNull();
+    expect(screen.queryByTestId("vehicle")).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     await act(async () => vi.advanceTimersByTime(POLL_MS));
@@ -196,7 +198,7 @@ describe("App", () => {
     const fetchMock = await openLink("/track/car", reply(200, body));
     expect(screen.getByRole("heading").textContent).toBe("Vehicle PBA-1234");
     expect(screen.getByRole("status").textContent).toContain("Online · 42 km/h");
-    expect(screen.getByText("PBA-1234").closest(".fp-map-state--normal")).not.toBeNull();
+    expect(icon()).toContain("fp-pin--normal");
 
     fetchMock.mockResolvedValue(reply(200, body));
     await act(async () => vi.advanceTimersByTime(POLL_MS));

@@ -1,10 +1,10 @@
 import "leaflet/dist/leaflet.css";
-import { DomEvent, type CircleMarker as LeafletCircle } from "leaflet";
-import { useEffect, useRef, useState } from "react";
-import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap, useMapEvent } from "react-leaflet";
-import { GlassPicker, VehicleMapState, stepTime, useMapSlide, useSlide, type MapState } from "@fleetpulse/ui";
+import { divIcon, DomEvent, type Marker as LeafletMarker } from "leaflet";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { MapContainer, Marker, Polyline, TileLayer, useMap, useMapEvent } from "react-leaflet";
+import { GlassPicker, stepTime, useMapSlide, useSlide, vehiclePin, type MapState, type VehicleType } from "@fleetpulse/ui";
 
-const STOPPED_COLOR = "var(--color-map-stopped)";
+const ROUTE_COLOR = "var(--color-brand-primary)";
 const SHORT_MS = 250;
 
 /** [lat, lon] of the planned route; empty when the route could not be read. */
@@ -44,28 +44,26 @@ interface TrackMapProps {
   at: [number, number];
   recordedAt?: string;
   plate: string;
+  type: VehicleType;
   state: MapState;
   route: RouteLine;
 }
 
 // Live map of the customer link: the vehicle and, for an active trip, its planned route.
-export function TrackMap({ at, recordedAt, plate, state, route }: TrackMapProps) {
-  const vehicle = useRef<LeafletCircle>(null);
-  // Only the first place: useSlide moves the circle from there.
+export function TrackMap({ at, recordedAt, plate, type, state, route }: TrackMapProps) {
+  const vehicle = useRef<LeafletMarker>(null);
+  // Only the first place: useSlide moves the marker from there.
   const [start] = useState(at);
   useSlide(vehicle, at, recordedAt);
+  const icon = useMemo(() => divIcon(vehiclePin(type, state)), [type, state]);
   return (
     <MapContainer center={start} zoom={15} zoomControl={false} className="track-map">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      {route.length > 0 && <Polyline positions={route} pathOptions={{ color: "var(--color-brand-primary)" }} />}
-      <CircleMarker ref={vehicle} center={start} radius={10} pathOptions={{ color: state === "stopped" ? STOPPED_COLOR : "#3388ff" }}>
-        <Tooltip permanent>
-          <VehicleMapState state={state} label={plate} />
-        </Tooltip>
-      </CircleMarker>
+      {route.length > 0 && <Polyline positions={route} pathOptions={{ color: ROUTE_COLOR, weight: 5 }} />}
+      <Marker ref={vehicle} position={start} icon={icon} title={plate} alt={plate} />
       <Follow at={at} recordedAt={recordedAt} />
     </MapContainer>
   );

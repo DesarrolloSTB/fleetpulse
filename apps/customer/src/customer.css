@@ -26,18 +26,6 @@ main {
   filter: grayscale(1) invert(1) contrast(0.75) sepia(0.5) hue-rotate(180deg) saturate(1.3) brightness(0.9);
 }
 
-/* The label of the vehicle has its own card. */
-.track-map .leaflet-tooltip {
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-
-.track-map .leaflet-tooltip::before {
-  display: none;
-}
-
 .track-map .leaflet-control-attribution.leaflet-control {
   background: color-mix(in srgb, var(--color-surface-card) 80%, transparent);
   color: var(--color-text-muted);
