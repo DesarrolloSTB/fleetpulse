@@ -301,15 +301,23 @@ alerts:
     tags: [Alerts]
     operationId: listAlerts
     summary: Active and past alerts
-    description: ACCOUNT_ADMIN sees alerts for the whole account; VEHICLE_OWNER and DRIVER see only alerts for their vehicles.
+    description: >
+      ACCOUNT_ADMIN sees alerts for the whole account; VEHICLE_OWNER and DRIVER see only alerts for their vehicles.
+      Without dates, only the newest 200 alerts.
+      With from and to, every alert that started on those days. A DRIVER cannot send dates.
+      Days before the last 7, 30 or 90 of the plan return 403 HISTORY_OUTSIDE_PLAN.
+      Invalid dates return 400 INVALID_HISTORY_RANGE.
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     parameters:
       - { name: active, in: query, description: Only open alerts, schema: { type: boolean } }
+      - { $ref: '../components.yaml#/parameters/FromDay' }
+      - { $ref: '../components.yaml#/parameters/ToDay' }
     responses:
       '200':
-        description: The newest 200 alerts, newest first
+        description: Alerts, newest first
         content:
           application/json:
             schema: { type: array, items: { $ref: '../components.yaml#/schemas/Alert' } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
