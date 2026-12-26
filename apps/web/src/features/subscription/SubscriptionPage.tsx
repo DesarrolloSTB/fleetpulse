@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutationState } from "@tanstack/react-query";
 import { Button, Loader } from "@fleetpulse/ui";
 import { ApiError } from "../../services/apiClient";
@@ -13,6 +14,7 @@ import { useSubscription } from "./useSubscription";
 export function SubscriptionPage({ accessToken }: { accessToken: string }) {
   const subscription = useSubscription(accessToken);
   const vehicles = useVehicleList(accessToken);
+  const [changing, setChanging] = useState(false);
   // Any change after the payment, also a cancellation, takes "Payment received" away.
   const changed = useMutationState({ filters: { status: "success" } }).length > 0;
   const mainAdminOnly = subscription.error instanceof ApiError && subscription.error.code === "MAIN_ADMIN_REQUIRED";
@@ -53,10 +55,17 @@ export function SubscriptionPage({ accessToken }: { accessToken: string }) {
           <p className="fp-subscription__notice" role="status">Payment received. The change shows here in a few seconds.</p>
         )}
         <StatusNotice accessToken={accessToken} subscription={current} />
-        <SubscriptionSummary subscription={current} usedVehicles={vehicles.rows.length} />
+        <SubscriptionSummary subscription={current} usedVehicles={vehicles.rows.length}>
+          {current.status !== "CANCELED" && !changing && (
+            // With a payment pending, the main button is "Pay now".
+            <Button type="button" variant={current.status === "ACTIVE" ? "primary" : "secondary"} onClick={() => setChanging(true)}>
+              Change plan or vehicles
+            </Button>
+          )}
+        </SubscriptionSummary>
         {current.status !== "CANCELED" && (
           <>
-            <ChangeSubscriptionForm accessToken={accessToken} subscription={current} />
+            {changing && <ChangeSubscriptionForm accessToken={accessToken} subscription={current} />}
             <CancelSubscription accessToken={accessToken} />
           </>
         )}
