@@ -1,6 +1,7 @@
 package com.fleetpulse.coreapi.domain.vehicle;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -29,6 +30,7 @@ public final class VehicleStatsCalculator {
     public void accept(HistoryPoint point) {
         LocalDate day = point.recordedAt().atZone(ZONE).toLocalDate();
         DayAccumulator acc = days.computeIfAbsent(day, ignored -> new DayAccumulator());
+        acc.hasPositions = true;
         if (point.speed() != null) {
             acc.recordSpeed(point.speed().doubleValue());
         }
@@ -46,6 +48,10 @@ public final class VehicleStatsCalculator {
                     && !gap.isNegative()
                     && gap.compareTo(MAX_MOVING_GAP) <= 0) {
                 acc.movingMillis += gap.toMillis();
+                if (acc.firstStartAt == null) {
+                    acc.firstStartAt = previous.recordedAt();
+                }
+                acc.lastStopAt = point.recordedAt();
             }
         } else {
             counted = point;
@@ -67,7 +73,10 @@ public final class VehicleStatsCalculator {
                         e.getValue().distanceKm,
                         e.getValue().movingMillis / 60_000.0,
                         e.getValue().maxSpeedKmh,
-                        e.getValue().alertCount))
+                        e.getValue().alertCount,
+                        e.getValue().hasPositions,
+                        e.getValue().firstStartAt,
+                        e.getValue().lastStopAt))
                 .toList();
     }
 
@@ -85,6 +94,9 @@ public final class VehicleStatsCalculator {
         long movingMillis;
         double maxSpeedKmh;
         int alertCount;
+        boolean hasPositions;
+        @Nullable Instant firstStartAt;
+        @Nullable Instant lastStopAt;
 
         void recordSpeed(double speed) {
             if (speed > maxSpeedKmh) {

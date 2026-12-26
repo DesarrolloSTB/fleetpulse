@@ -99,8 +99,8 @@ class GetVehicleStatsUseCaseTest {
 
         List<VehicleDailyStats> result = useCase.execute("adm", VEHICLE, TODAY.minusDays(20), TODAY.plusDays(5));
         assertThat(result).containsExactly(
-                new VehicleDailyStats(oldestAllowed, 0.0, 0.0, 50.0, 0),
-                new VehicleDailyStats(TODAY, 0.0, 0.0, 0.0, 3));
+                new VehicleDailyStats(oldestAllowed, 0.0, 0.0, 50.0, 0, true, null, null),
+                new VehicleDailyStats(TODAY, 0.0, 0.0, 0.0, 3, false, null, null));
     }
 
     private static UserProfile profile(String role, Plan plan) {

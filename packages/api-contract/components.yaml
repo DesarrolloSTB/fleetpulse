@@ -203,6 +203,7 @@ schemas:
       accountStatus: { $ref: '#/schemas/AccountStatus' }
       canShareLinks: { type: boolean }
       canAddTrips: { type: boolean }
+      accountName: { type: string, description: Name of the company }
 
   # Vehicles and positions
   VehicleType:
@@ -274,6 +275,9 @@ schemas:
       movingMinutes: { type: number }
       maxSpeedKmh: { type: number }
       alertCount: { type: integer }
+      hasPositions: { type: boolean, description: False when the day has only alerts. Its other numbers are not real zeros }
+      firstStartAt: { type: string, format: date-time, nullable: true, description: Empty when the vehicle did not move }
+      lastStopAt: { type: string, format: date-time, nullable: true }
   TrackerPosition:
     allOf:
       - $ref: '#/schemas/Position'

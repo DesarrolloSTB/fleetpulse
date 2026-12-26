@@ -66,7 +66,7 @@ export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
         onSignIn={session.signIn}
       />
     ) : currentPage === "history" ? (
-      <HistoryPage token={accessToken} plan={me.plan} initial={vehicleId} initialDay={day} />
+      <HistoryPage token={accessToken} me={me} initial={vehicleId} initialDay={day} />
     ) : currentPage === "account" ? (
       <AccountPage session={session} me={me} detail={detail} />
     ) : currentPage === "users" ? (

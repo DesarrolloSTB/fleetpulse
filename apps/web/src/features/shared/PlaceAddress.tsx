@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchAddress } from "../../services/addressService";
+import { addressLabel } from "./format";
 
 export interface PlaceAddressProps {
   accessToken: string;
@@ -15,6 +16,5 @@ export function PlaceAddress({ accessToken, lat, lon }: PlaceAddressProps) {
     retry: false,
   });
   if (isPending) return <span>Looking for the address…</span>;
-  const parts = [data?.street, data?.nearPlace && `Near ${data.nearPlace}`].filter(Boolean);
-  return <span>{parts.join(" · ") || data?.city || "Address not available"}</span>;
+  return <span>{addressLabel(data) || "Address not available"}</span>;
 }

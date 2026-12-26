@@ -26,13 +26,13 @@ class JdbcUserProfileAdapterTests {
         database = new EmbeddedDatabaseBuilder().generateUniqueName(true)
                 .setType(EmbeddedDatabaseType.H2).build();
         JdbcClient jdbc = JdbcClient.create(database);
-        jdbc.sql("CREATE TABLE account (id UUID, plan VARCHAR, status VARCHAR)").update();
+        jdbc.sql("CREATE TABLE account (id UUID, plan VARCHAR, status VARCHAR, name VARCHAR)").update();
         jdbc.sql("""
                 CREATE TABLE user_profile (id UUID, account_id UUID, keycloak_id VARCHAR,
                                            role VARCHAR, name VARCHAR, can_share_links BOOLEAN,
                                            can_add_trips BOOLEAN)
                 """).update();
-        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE')").param(ACCOUNT_ID).update();
+        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE', 'Transportes Andinos')").param(ACCOUNT_ID).update();
         jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-a', 'DRIVER', 'Ana', FALSE, FALSE)")
                 .param(USER_ID).param(ACCOUNT_ID).update();
         adapter = new JdbcUserProfileAdapter(jdbc);
@@ -47,7 +47,7 @@ class JdbcUserProfileAdapterTests {
     void findsProfileWithAccountPlanStatusAndCanShareLinks() {
         assertThat(adapter.findBySubject("driver-a"))
                 .contains(new UserProfile(USER_ID, ACCOUNT_ID, "Ana", "DRIVER",
-                        Plan.FLEET, AccountStatus.ACTIVE, false));
+                        Plan.FLEET, AccountStatus.ACTIVE, false, false, "Transportes Andinos"));
     }
 
     @Test
