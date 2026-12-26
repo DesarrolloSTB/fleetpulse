@@ -1,0 +1,51 @@
+# Local-only override to test Amazon API Gateway (HTTP API) with Floci (FTW-299).
+# Usage: docker compose -f infra/compose.yaml -f infra/compose.floci.yaml up -d --build
+#
+# Floci only accepts an HTTP JWT issuer with a literal loopback or private IP,
+# so Floci shares Keycloak's network namespace and uses 127.0.0.1:8080 as issuer.
+# core-api and assistant are pointed at the same issuer only in this override.
+# The Spring api-gateway stays on port 8000 for WebSocket (/ws) and local comparison.
+
+services:
+  keycloak:
+    ports:
+      - "127.0.0.1:4566:4566"
+
+  core-api:
+    environment:
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://127.0.0.1:8080/realms/fleetpulse
+
+  assistant:
+    environment:
+      KEYCLOAK_ISSUER_URI: http://127.0.0.1:8080/realms/fleetpulse
+
+  floci:
+    image: floci/floci:2.7.0
+    network_mode: "service:keycloak"
+    environment:
+      FLOCI_SECURITY_ALLOW_PRIVATE_JWT_TARGETS: "true"
+      AWS_DEFAULT_REGION: ${AWS_REGION:-us-east-1}
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
+  floci-init:
+    image: amazon/aws-cli:2.22.35
+    restart: "no"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      floci:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      FLOCI_ENDPOINT: http://keycloak:4566
+      JWT_ISSUER: http://127.0.0.1:8080/realms/fleetpulse
+      CORE_API_URI: http://core-api:8081
+      GPS_GATEWAY_URI: http://gps-gateway:8082
+      ASSISTANT_URI: http://assistant:8080
+    entrypoint: ["bash", "/init/create-api.sh"]
+    volumes:
+      - ./floci:/init:ro

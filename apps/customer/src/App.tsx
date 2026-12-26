@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { components } from "@fleetpulse/api-contract";
-import { liquidGlass, Wordmark } from "@fleetpulse/ui";
+import { liquidGlass, timeAgo, timeLabel, Wordmark } from "@fleetpulse/ui";
 import { TrackMap, type RouteLine } from "./TrackMap";
 
 // The customer link has no login: polling the public endpoint is enough (FTW-62).
@@ -99,14 +99,14 @@ export function App() {
         {planned && <p role="status">The trip has not started yet</p>}
         {arrived && trip && (
           <p role="status">
-            Arrived{trip.arrivedAt && ` · ${new Date(trip.arrivedAt).toLocaleString()}`}
+            Arrived{trip.arrivedAt && ` · ${timeLabel(trip.arrivedAt)}`}
           </p>
         )}
         {waiting && <p>Waiting for the first position…</p>}
         {live && (!trip || activeTrip) && (
           <p role="status">
-            {signal.text}{signal.state === "stopped" && live.stoppedAt && ` · ${new Date(live.stoppedAt).toLocaleString()}`}
-            {" · "}{!reports && "Last "}{Math.round(live.speed ?? 0)} km/h · Last position · {new Date(live.recordedAt).toLocaleString()}
+            {signal.text}{signal.state === "stopped" && live.stoppedAt && ` · ${timeLabel(live.stoppedAt)}`}
+            {" · "}{!reports && "Last "}{Math.round(live.speed ?? 0)} km/h · Last position · {timeAgo(live.recordedAt)} ({timeLabel(live.recordedAt)})
           </p>
         )}
       </section>

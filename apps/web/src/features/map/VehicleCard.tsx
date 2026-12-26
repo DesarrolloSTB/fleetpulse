@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
 import { liquidGlass, VehicleMapState, type MapState } from "@fleetpulse/ui";
-import { engineText, timeAgo, type VehicleRow } from "../vehicles/vehicleRow";
+import { timeAgo } from "../shared/format";
+import { engineText, type VehicleRow } from "../vehicles/vehicleRow";
 import { freeArea, placeCard } from "./placeCard";
 import { SpeedRing } from "./SpeedRing";
 

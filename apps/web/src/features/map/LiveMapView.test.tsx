@@ -107,7 +107,7 @@ describe("LiveMapView", () => {
     render(<LiveMapView connected rows={[{ ...online, kmh: 60, battery: "80%", ignition: true, recordedAt }]} />);
     const card = cardOf(online);
     expect(card?.className).toContain("fp-glass");
-    for (const text of ["Battery 80%", "Engine On", "5 minutes ago"]) expect(card?.textContent).toContain(text);
+    for (const text of ["Battery 80%", "Engine On", "5 min ago"]) expect(card?.textContent).toContain(text);
     expect(card?.querySelector<HTMLElement>(".fp-speed-ring")?.style.getPropertyValue("--part")).toBe("0.5");
   });
 

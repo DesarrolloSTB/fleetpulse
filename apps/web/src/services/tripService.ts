@@ -9,6 +9,11 @@ export function fetchTrips(accessToken: string, status?: TripStatus): Promise<Tr
   return apiGet<Trip[]>(path, accessToken);
 }
 
+/** Every trip that started on those days of Ecuador, both included (FTW-282). */
+export function fetchTripsBetween(accessToken: string, from: string, to: string): Promise<Trip[]> {
+  return apiGet<Trip[]>(`/v1/trips?${new URLSearchParams({ from, to })}`, accessToken);
+}
+
 /** POST /api/v1/trips: creates a PLANNED trip and its share link together. */
 export function planTrip(accessToken: string, input: TripInput): Promise<Trip> {
   return apiPost<Trip>("/v1/trips", accessToken, input);

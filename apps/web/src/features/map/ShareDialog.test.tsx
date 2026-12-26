@@ -123,9 +123,9 @@ describe("ShareDialog", () => {
     fireEvent.change(screen.getByLabelText("Expiry date"), { target: { value: "2026-12-20T18:30" } });
     fireEvent.click(screen.getByRole("button", { name: "Create link" }));
 
-    // The input is local time: the same Date the component builds, on any machine timezone.
+    // The input is in the time of Ecuador, on any machine timezone.
     await waitFor(() =>
-      expect(createShareLink).toHaveBeenCalledWith("t", "v1", { expiresAt: new Date("2026-12-20T18:30").toISOString() }),
+      expect(createShareLink).toHaveBeenCalledWith("t", "v1", { expiresAt: "2026-12-20T23:30:00.000Z" }),
     );
   });
 

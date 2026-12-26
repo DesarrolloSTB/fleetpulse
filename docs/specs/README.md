@@ -59,6 +59,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-183.md`](FTW-183.md) | Driver "My vehicle" screen (web) |
 | [`FTW-185.md`](FTW-185.md) | Sign-up flow: plan, account, GPS, summary and "Complete your payment" (web) |
 | [`FTW-188.md`](FTW-188.md) | Vehicle statistics per day |
+| [`FTW-282.md`](FTW-282.md) | Download the history as an Excel file |
 | [`FTW-189.md`](FTW-189.md) | Statistics in the vehicle panel |
 | [`FTW-190.md`](FTW-190.md) | Spike: GT06 packets of the WanWay GS10G tracker |
 | [`FTW-278.md`](FTW-278.md) | Use the alarms of the GS10G tracker |
@@ -77,21 +78,27 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-242.md`](FTW-242.md) | Trips with several routes, one link for each customer |
 | [`FTW-246.md`](FTW-246.md) | Simulator of the GT06 hardware tracker |
 | [`FTW-247.md`](FTW-247.md) | Trip states with colors, compact cards and old speeds |
+| [`FTW-286.md`](FTW-286.md) | One format for the dates and times on every screen |
 | [`FTW-248.md`](FTW-248.md) | Vehicle list and side menu that can be closed |
 | [`FTW-249.md`](FTW-249.md) | Each trip as a line of stops, also between two routes |
 | [`FTW-225.md`](FTW-225.md) | Windows app with a single window that remembers its size |
 | [`FTW-251.md`](FTW-251.md) | Off-route alert only after the vehicle was on the road |
 | [`FTW-252.md`](FTW-252.md) | Split two of the three longest classes of core-api (move code only) |
 | [`FTW-257.md`](FTW-257.md) | Emails of the SOS and the alerts for the admins and the vehicle owner |
+| [`FTW-284.md`](FTW-284.md) | The price calculator without the data of a plan |
 | [`FTW-259.md`](FTW-259.md) | The phone GPS plugin compiles for the Windows app |
 | [`FTW-263.md`](FTW-263.md) | Liquid glass and the drop of the bar on the iPhone |
 | [`FTW-203.md`](FTW-203.md) | Archive a vehicle instead of deleting it |
+| [`FTW-206.md`](FTW-206.md) | Terraform module for the API Gateway HTTP API (QA) |
+| [`FTW-207.md`](FTW-207.md) | CORS and the address of the API Gateway (QA) |
 | [`FTW-234.md`](FTW-234.md) | Keep the vehicle limit when a downgrade and a new vehicle happen at the same time |
 | [`FTW-285.md`](FTW-285.md) | One shared window for forms, questions, Share and QR |
 | [`FTW-280.md`](FTW-280.md) | Buttons of the vehicle panel, Share and QR windows |
 | [`FTW-287.md`](FTW-287.md) | SOS from the notification of the phone GPS |
 | [`FTW-288.md`](FTW-288.md) | "Can share links" in the user form |
 | [`FTW-208.md`](FTW-208.md) | API Gateway decision record, proposal and QA check (preparation) |
+| [`FTW-299.md`](FTW-299.md) | Local test of API Gateway with Floci and DynamoDB port fix |
+| [`FTW-119.md`](FTW-119.md) | Read-only MCP tools for the Business assistant (part 1) |
 
 ## How to use it
 

@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { Button } from "@fleetpulse/ui";
 import type { Me } from "../../model/user";
 import { TopBar } from "../../shell/TopBar";
 import { ApiError } from "../../services/apiClient";
+import { DownloadDialog } from "./DownloadDialog";
 import { RoutePlayer } from "./RoutePlayer";
 import { useHistory } from "./useHistory";
 
@@ -18,6 +20,7 @@ const errorText = (error: Error) =>
 // View: route of one vehicle in one day (Figma "Web · 10 Route history", US-07).
 export function HistoryPage({ token, plan, initial }: HistoryPageProps) {
   const { vehicles, route, vehicle, setSelected, day, setDay, min, max } = useHistory(token, plan, initial);
+  const [downloading, setDownloading] = useState(false);
   const error = vehicles.error ?? route.error;
 
   let content;
@@ -64,8 +67,23 @@ export function HistoryPage({ token, plan, initial }: HistoryPageProps) {
               }}
             />
           </label>
+          {vehicle && (
+            <Button type="button" variant="secondary" onClick={() => setDownloading(true)}>
+              Download Excel
+            </Button>
+          )}
         </div>
         {content}
+        {downloading && vehicles.data && (
+          <DownloadDialog
+            token={token}
+            vehicles={vehicles.data}
+            hasTrips={plan !== "PERSONAL"}
+            min={min}
+            max={max}
+            onClose={() => setDownloading(false)}
+          />
+        )}
       </div>
     </>
   );

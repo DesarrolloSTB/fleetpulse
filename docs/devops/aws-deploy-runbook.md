@@ -605,6 +605,7 @@ Checklist to close the deployment:
 | `core-api` exits at start | `CORS_ALLOWED_ORIGINS` empty or wrong `PUBLIC_HOSTNAME` | fix `.env`; the app refuses to start without it |
 | GPS data never arrives | 5023 blocked for the device network | add the operator CIDR to `gps_cidr_blocks` and re-apply |
 | `terraform init` cannot reach the bucket | wrong account/profile or missing state bucket | `aws sts get-caller-identity`, recreate the bucket (section 4) |
+| Every private API route answers `401`, even with a valid token | The API Gateway JWT authorizer fetches the Keycloak JWKS from the public issuer (`https://<host>/auth/realms/fleetpulse`); if Keycloak is down, every private route fails closed | Restore Keycloak first, then retry; see `docs/specs/FTW-207.md` 3.6 |
 
 ---
 

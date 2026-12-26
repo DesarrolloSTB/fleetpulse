@@ -3,7 +3,7 @@ import { placeLabel } from "../shared/format";
 import { VehicleIcon } from "../vehicles/VehicleIcon";
 import type { TripStop } from "./tripStops";
 
-const STATES: Record<TripStop["state"], string> = {
+export const STATES: Record<TripStop["state"], string> = {
   arrived: "Arrived",
   active: "On the way",
   planned: "Planned",

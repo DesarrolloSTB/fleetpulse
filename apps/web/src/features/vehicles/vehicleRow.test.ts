@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Vehicle } from "../../model/vehicle";
-import { timeAgo, toVehicleRow } from "./vehicleRow";
+import { timeLabel } from "../shared/format";
+import { toVehicleRow } from "./vehicleRow";
 
 const base: Vehicle = {
   id: "7f1c2b9e-0000-4000-8000-000000000001",
@@ -9,18 +10,6 @@ const base: Vehicle = {
   type: "TRUCK",
   device: { imei: "359710045678901", type: "GT06" },
 };
-
-describe("timeAgo", () => {
-  const now = Date.parse("2026-12-23T12:00:00Z");
-  it.each([
-    ["2026-12-23T11:59:50Z", "now"],
-    ["2026-12-23T11:58:00Z", "2 minutes ago"],
-    ["2026-12-23T09:00:00Z", "3 hours ago"],
-    ["2026-12-22T12:00:00Z", "yesterday"],
-  ])("says how old %s is: %s", (iso, text) => {
-    expect(timeAgo(iso, now)).toBe(text);
-  });
-});
 
 describe("toVehicleRow", () => {
   it("maps an online vehicle with speed and last position", () => {
@@ -51,9 +40,8 @@ describe("toVehicleRow", () => {
   it("keeps the coordinates and formats each stopped vehicle time separately", () => {
     const live = { lat: -2, lon: -78, recordedAt: "2026-12-01T10:00:00Z", stoppedAt: "2026-12-02T15:15:00Z" };
     const row = toVehicleRow({ ...base, live: { ...live, status: "TRACKING_STOPPED" } });
-    const format = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
     expect(row).toMatchObject({ status: "stopped", position: [-2, -78],
-      stoppedAt: format.format(new Date(live.stoppedAt)), lastPosition: format.format(new Date(live.recordedAt)) });
+      stoppedAt: timeLabel(live.stoppedAt), lastPosition: timeLabel(live.recordedAt) });
   });
 
   it("uses the no signal badge for an unknown status", () => {

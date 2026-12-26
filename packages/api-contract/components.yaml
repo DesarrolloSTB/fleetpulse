@@ -4,6 +4,16 @@
 parameters:
   VehicleId: { name: vehicleId, in: path, required: true, schema: { type: string, format: uuid } }
   LinkId: { name: linkId, in: path, required: true, schema: { type: string, format: uuid } }
+  FromDay:
+    name: from
+    in: query
+    description: First day (America/Guayaquil), inclusive. Send it with to.
+    schema: { type: string, format: date }
+  ToDay:
+    name: to
+    in: query
+    description: Last day (America/Guayaquil), inclusive and not after today. Send it with from.
+    schema: { type: string, format: date }
   AlertId: { name: alertId, in: path, required: true, schema: { type: string, format: uuid } }
   UserId: { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
   TripId: { name: tripId, in: path, required: true, schema: { type: string, format: uuid } }
