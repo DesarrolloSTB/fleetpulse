@@ -2,18 +2,11 @@ import mailIcon from "../../assets/mail.svg";
 import moreIcon from "../../assets/more.svg";
 import phoneIcon from "../../assets/phone.svg";
 import type { Customer } from "../../model/trips";
+import { initials } from "../shared/format";
 
 const Icon = ({ src }: { src: string }) => (
   <span className="fp-icon" style={{ maskImage: `url("${src}")` }} aria-hidden="true" />
 );
-
-const initials = (name: string) =>
-  name
-    .split(" ")
-    .map((word) => word.charAt(0))
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 
 export interface CustomerListProps {
   customers: Customer[];
@@ -24,16 +17,16 @@ export interface CustomerListProps {
 // View: the customers like the contacts of a phone (FTW-281). On a small screen the phone and the email are round buttons.
 export function CustomerList({ customers, onEdit, onDelete }: CustomerListProps) {
   return (
-    <ul className="fp-customers" aria-label="Customers">
+    <ul className="fp-people" aria-label="Customers">
       {customers.map((customer) => {
         const { id, name = "", email, phone } = customer;
         const menu = `menu-${id}`;
         return (
           <li key={id} className="fp-customer">
-            <span className="fp-customer__avatar" aria-hidden="true">
+            <span className="fp-people__avatar" aria-hidden="true">
               {initials(name)}
             </span>
-            <span className="fp-customer__name">
+            <span className="fp-people__name fp-customer__name">
               <strong>{name}</strong>
               <small>{phone ?? email ?? "No phone or email"}</small>
             </span>
