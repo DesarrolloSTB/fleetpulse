@@ -51,3 +51,21 @@ resource "aws_lb_listener" "https" {
     }
   }
 }
+
+# Entry of the API Gateway VPC Link (FTW-209). sg-alb does not open this port to the internet:
+# modules/api adds the only ingress rule, from its VPC Link.
+resource "aws_lb_listener" "internal" {
+  load_balancer_arn = aws_lb.this.arn
+  port              = 8080
+  protocol          = "HTTP"
+
+  default_action {
+    type = "fixed-response"
+
+    fixed_response {
+      content_type = "text/plain"
+      message_body = "Not found"
+      status_code  = "404"
+    }
+  }
+}

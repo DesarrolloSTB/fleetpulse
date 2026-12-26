@@ -61,6 +61,7 @@ module "environment" {
   data_subnet_ids       = local.shared.data_subnet_ids
   alb_security_group_id = local.shared.alb_security_group_id
   https_listener_arn    = local.shared.https_listener_arn
+  internal_listener_arn = local.internal_listener_arn
 
   hostnames          = ["grupo1qa.programacionwebuce.net"]
   http_hostnames     = ["grupo1qa.programacionwebuce.net"]

@@ -507,6 +507,8 @@ services:
       SITE_ADDRESS: "${SITE_ADDRESS:?Define SITE_ADDRESS in .env}"
       ACME_EMAIL: "${ACME_EMAIL:?Define ACME_EMAIL in .env}"
       GATEWAY_UPSTREAM: api-gateway:8080
+      CORE_API_UPSTREAM: core-api:8081
+      GPS_GATEWAY_UPSTREAM: gps-gateway:8082
       LANDING_UPSTREAM: landing:4321
       FLEET_APP_UPSTREAM: fleet-app:4173
       CUSTOMER_PAGE_UPSTREAM: "${CUSTOMER_PAGE_UPSTREAM:-customer-page:4174}"
