@@ -99,6 +99,9 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTr
       onClose={() => setSelectedId(null)}
     />
   );
+  const map = (
+    <LiveMapView rows={visible} connected={connected} selectedId={selectedId} onSelect={setSelectedId} covered={phone ? 0 : PANEL_WIDTH} />
+  );
   return (
     <div className={phone ? "fp-livemap fp-under-sheet" : "fp-livemap"}>
       {showList && (
@@ -123,13 +126,15 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTr
           <span className="fp-icon fp-icon--chevron" style={{ maskImage: `url("${chevronIcon}")` }} aria-hidden="true" />
         </button>
       )}
-      <LiveMapView rows={visible} connected={connected} selectedId={selectedId} onSelect={setSelectedId} covered={phone ? 0 : PANEL_WIDTH} />
       {phone ? (
-        <MapSheet label={selected ? "Vehicle" : "Vehicle list"} view={selected?.id ?? "list"}>
+        <MapSheet label={selected ? "Vehicle" : "Vehicle list"} view={selected?.id ?? "list"} map={map}>
           {panel ?? list}
         </MapSheet>
       ) : (
-        panel
+        <>
+          {map}
+          {panel}
+        </>
       )}
     </div>
   );

@@ -113,21 +113,24 @@ export function AlertsPage({ accessToken, role, phone, vehicleId = "", onNavigat
       ))}
     </>
   );
+  const map = <AlertsMap alerts={rows} selectedId={chosen?.id} filterKey={JSON.stringify(filters)} small={small} onSelect={setSelected} />;
   return (
     <>
       {!phone && <TopBar title="Alerts" />}
       <div className={`fp-alerts${small ? " fp-under-sheet fp-alerts--small" : ""}${chosen ? " fp-alerts--chosen" : ""}`} ref={view}>
-        <AlertsMap alerts={rows} selectedId={chosen?.id} filterKey={JSON.stringify(filters)} small={small} onSelect={setSelected} />
         {small ? (
-          <MapSheet label="Alert list" view="list">
+          <MapSheet label="Alert list" view="list" map={map}>
             {list}
           </MapSheet>
         ) : (
-          <div className="fp-alerts__scroll">
-            <section className="fp-alerts__panel" aria-label="Alert list">
-              {list}
-            </section>
-          </div>
+          <>
+            {map}
+            <div className="fp-alerts__scroll">
+              <section className="fp-alerts__panel" aria-label="Alert list">
+                {list}
+              </section>
+            </div>
+          </>
         )}
         {chosen && (
           <AlertDetail

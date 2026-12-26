@@ -9,7 +9,7 @@
   z-index: 2101;
 }
 
-.fp-app[data-arriving] .fp-sheet {
+.fp-app[data-arriving] .fp-sheet__panel {
   z-index: 2101;
 }
 
