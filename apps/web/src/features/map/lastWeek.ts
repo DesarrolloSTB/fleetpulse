@@ -2,7 +2,7 @@ import type { DailyStats } from "../../services/statsService";
 
 const DAY_MS = 86_400_000;
 // The API counts the days in the time of Ecuador. The en-CA format is year-month-day.
-const localDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil", year: "numeric", month: "2-digit", day: "2-digit" });
+export const localDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil", year: "numeric", month: "2-digit", day: "2-digit" });
 
 /** The last seven days, today included and at the end. */
 export function lastWeek(now: number): string[] {
