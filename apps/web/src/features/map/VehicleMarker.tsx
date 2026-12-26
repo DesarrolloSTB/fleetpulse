@@ -3,7 +3,7 @@ import { memo, useMemo, useRef, useState } from "react";
 import { Marker, Tooltip, useMap } from "react-leaflet";
 import { MAP_STATES, VehicleMapState, type MapState, liquidGlass, useSlide } from "@fleetpulse/ui";
 import { vehicleIconClass } from "../vehicles/VehicleIcon";
-import type { VehicleRow } from "../vehicles/vehicleRow";
+import { movementText, type VehicleRow } from "../vehicles/vehicleRow";
 import { VehicleCard } from "./VehicleCard";
 
 export interface VehicleMarkerProps {
@@ -57,7 +57,7 @@ export const VehicleMarker = memo(function VehicleMarker({ row, state, selected,
       {selected && (
         <Tooltip key="state" permanent direction="bottom" offset={[0, 26]} opacity={1} className="fp-marker__label">
           <span className="fp-marker__state fp-glass" ref={liquidGlass}>
-            <VehicleMapState state={state} />
+            <VehicleMapState state={state} label={state === "normal" ? movementText(row) : undefined} />
           </span>
         </Tooltip>
       )}

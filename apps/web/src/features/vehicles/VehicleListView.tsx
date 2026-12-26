@@ -4,7 +4,7 @@ import { timeAgo } from "../shared/format";
 import { useMinute } from "../shared/useMinute";
 import { VehicleIcon } from "./VehicleIcon";
 import type { VehicleListState } from "./useVehicleList";
-import type { VehicleRow } from "./vehicleRow";
+import { movementText, type VehicleRow } from "./vehicleRow";
 
 export interface VehicleListViewProps {
   /** "cards" for the side panel of the live map, "table" for the Vehicles screen (Figma screens 4 and 11). */
@@ -98,7 +98,7 @@ export function VehicleListView({
               <span className="fp-vehicle-card__line">
                 <VehicleIcon type={row.type} />
                 <strong>{row.plate}</strong>
-                {row.sos ? <VehicleMapState state="sos" /> : <StatusBadge status={row.status} />}
+                {row.sos ? <VehicleMapState state="sos" /> : <StatusBadge status={row.status} label={movementText(row)} />}
               </span>
               <span className="fp-vehicle-card__line fp-vehicle-card__meta">
                 <span title={row.model}>
@@ -148,7 +148,7 @@ export function VehicleListView({
                 {row.pending && <span className="fp-tag fp-tag--pending">{row.pending}</span>}
               </td>
               <td data-label="Status">
-                <StatusBadge status={row.status} />
+                <StatusBadge status={row.status} label={movementText(row)} />
               </td>
               <td data-label="Speed">{row.speed}</td>
               <td data-label="Last position">{lastPosition(row)}</td>

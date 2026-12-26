@@ -124,6 +124,9 @@ describe("LiveMapView", () => {
     expect(screen.queryByText("Map legend")).toBeNull();
     expect(screen.getByText("Online").closest(".fp-marker__state")?.className).toContain("fp-glass");
     expect(screen.queryByText("Parked")).toBeNull();
+    cleanup();
+    render(<LiveMapView connected rows={[{ ...online, movement: { moving: true } }]} selectedId={online.id} />);
+    expect(document.querySelector(".fp-marker__state")?.textContent).toContain("Moving");
   });
 
   it("selects the vehicle of the marker that is clicked", () => {

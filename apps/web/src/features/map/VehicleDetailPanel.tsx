@@ -8,7 +8,7 @@ import type { Role } from "../../model/user";
 import type { Navigate } from "../../shell/menu";
 import { SosButton } from "../sos/SosButton";
 import { PhoneGpsControls } from "../vehicles/PhoneGpsControls";
-import type { VehicleRow } from "../vehicles/vehicleRow";
+import { movementText, type VehicleRow } from "../vehicles/vehicleRow";
 import { NowTab } from "./NowTab";
 import { ShareDialog } from "./ShareDialog";
 import { StatsDialog } from "./StatsDialog";
@@ -42,7 +42,7 @@ export function VehicleDetailPanel({ row, role, canShareLinks, hasTrips, aboard,
       <aside className={`fp-vehicle-panel${floating ? " fp-glass" : ""}`} ref={floating ? liquidGlass : undefined} aria-label={`Vehicle ${row.plate}`}>
         <header className="fp-vehicle-panel__head">
           <h2 className="fp-vehicle-panel__title">{row.plate}</h2>
-          <StatusBadge status={row.status} />
+          <StatusBadge status={row.status} label={movementText(row)} />
           <button type="button" className="fp-vehicle-panel__close" aria-label="Close" onClick={onClose}>
             ×
           </button>

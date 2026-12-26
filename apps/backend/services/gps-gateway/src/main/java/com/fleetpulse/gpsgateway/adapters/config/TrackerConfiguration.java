@@ -1,6 +1,7 @@
 package com.fleetpulse.gpsgateway.adapters.config;
 
 import com.fleetpulse.gpsgateway.application.port.out.FindDeviceByImeiPort;
+import com.fleetpulse.gpsgateway.application.port.out.FindMovementPort;
 import com.fleetpulse.gpsgateway.application.port.out.GpsTracePort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishPositionPort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishStatusPort;
@@ -22,11 +23,12 @@ class TrackerConfiguration {
     @Bean
     IngestTrackerDataUseCase ingestTrackerDataUseCase(
             FindDeviceByImeiPort devices,
+            FindMovementPort movements,
             PublishPositionPort positions,
             PublishStatusPort statuses,
             SavePositionPort history,
             GpsTracePort traces) {
-        return new IngestTrackerDataUseCase(devices, positions, statuses, history, traces, Clock.systemUTC());
+        return new IngestTrackerDataUseCase(devices, movements, positions, statuses, history, traces, Clock.systemUTC());
     }
 
     @Bean

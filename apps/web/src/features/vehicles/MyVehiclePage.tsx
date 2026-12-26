@@ -11,7 +11,7 @@ import { DriverTripCard } from "../trips/DriverTripCard";
 import { PhoneGpsControls } from "./PhoneGpsControls";
 import type { VehicleListState } from "./useVehicleList";
 import { VehicleListView } from "./VehicleListView";
-import { engineText, type VehicleRow } from "./vehicleRow";
+import { engineText, movementText, type VehicleRow } from "./vehicleRow";
 
 export interface MyVehiclePageProps {
   state: VehicleListState;
@@ -54,7 +54,8 @@ export function MyVehiclePage({ state, rows, connected, driverName, canShareLink
   }
   const facts = [
     { icon: gaugeIcon, label: "Speed", value: row.speed },
-    { icon: powerIcon, label: "Engine", value: engineText(row.ignition) },
+    // A phone knows nothing about the engine.
+    ...(row.deviceType === "PHONE" ? [] : [{ icon: powerIcon, label: "Engine", value: engineText(row.ignition) }]),
     { icon: batteryIcon, label: "Battery", value: row.battery },
     { icon: historyIcon, label: "Last report", value: row.lastPosition },
   ];
@@ -72,7 +73,7 @@ export function MyVehiclePage({ state, rows, connected, driverName, canShareLink
                 {row.model} · {driverName}
               </p>
             </div>
-            <StatusBadge status={row.status} />
+            <StatusBadge status={row.status} label={movementText(row)} />
           </header>
           <PhoneGpsControls key={row.id} vehicleId={row.id} plate={row.plate} hasGps={row.deviceType !== "PHONE"} />
           <dl className="fp-mycard__facts">

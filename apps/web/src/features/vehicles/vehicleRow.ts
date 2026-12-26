@@ -1,5 +1,5 @@
 import type { Status } from "@fleetpulse/ui";
-import type { Signal, Vehicle } from "../../model/vehicle";
+import type { Movement, Signal, Vehicle } from "../../model/vehicle";
 import { timeLabel } from "../shared/format";
 
 // One table row, already formatted for the view.
@@ -28,6 +28,8 @@ export interface VehicleRow {
   /** Last signals of the device (FTW-304). Not set when the device does not report them. */
   gpsSignal?: Signal;
   mobileSignal?: Signal;
+  /** Only while it reports with the engine on, or with a phone (FTW-314). */
+  movement?: Movement;
   /** Name of its driver, when it has one. */
   driver?: string;
   /** It has an open SOS (FTW-187). */
@@ -48,6 +50,8 @@ export const reportsNow = (row: VehicleRow) => row.status === "online" || row.st
 export function toVehicleRow(vehicle: Vehicle): VehicleRow {
   const live = vehicle.live ?? null;
   const reports = live?.status === "ONLINE" || live?.status === "PARKED";
+  // The engine can stop before the next position: the speed of the last one is not true any more.
+  const kmh = live?.status === "PARKED" ? 0 : live?.speed;
   return {
     id: vehicle.id ?? "",
     plate: vehicle.plate,
@@ -55,8 +59,8 @@ export function toVehicleRow(vehicle: Vehicle): VehicleRow {
     type: vehicle.type,
     deviceType: vehicle.device.type,
     status: live === null ? "no-data" : live.status && Object.hasOwn(BADGES, live.status) ? BADGES[live.status] : "offline",
-    speed: live?.speed == null ? NO_VALUE : `${reports ? "" : "Last "}${Math.round(live.speed)} km/h`,
-    kmh: live?.speed,
+    speed: kmh == null ? NO_VALUE : `${reports ? "" : "Last "}${Math.round(kmh)} km/h`,
+    kmh,
     recordedAt: live?.recordedAt,
     lastPosition: live === null ? "Never reported" : timeLabel(live.recordedAt),
     stoppedAt: live?.status === "TRACKING_STOPPED" && live.stoppedAt ? timeLabel(live.stoppedAt) : undefined,
@@ -65,6 +69,7 @@ export function toVehicleRow(vehicle: Vehicle): VehicleRow {
     battery: live?.powered === false ? "No power" : live?.battery == null ? NO_VALUE : `${live.battery}%`,
     gpsSignal: live?.gpsSignal,
     mobileSignal: live?.mobileSignal,
+    movement: live?.status === "ONLINE" ? live.movement : undefined,
     driver: vehicle.driverName ?? undefined,
     pending:
       vehicle.device.installationStatus === "PENDING"
@@ -78,6 +83,9 @@ export function toVehicleRow(vehicle: Vehicle): VehicleRow {
 const SIGNALS = { NONE: "None", WEAK: "Weak", GOOD: "Good" } as const;
 
 export const signalText = (signal?: Signal) => (signal ? SIGNALS[signal] : NO_VALUE);
+
+/** It takes the place of "Online" in the badge. */
+export const movementText = ({ movement }: VehicleRow) => movement && (movement.moving ? "Moving" : "Stopped");
 
 /** Engine text; the GPS only reports on or off, and says nothing on some devices (FTW-172). */
 export function engineText(ignition: boolean | null): string {
