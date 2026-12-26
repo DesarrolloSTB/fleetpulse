@@ -4,6 +4,7 @@
 #   SITE_ADDRESS       public domain (e.g. fleetpulse.example.com) or ":80" behind ALB
 #   ACME_EMAIL         email for Let's Encrypt (unused when ALB terminates TLS)
 #   GATEWAY_UPSTREAM   api-gateway:8080
+#   GPS_GATEWAY_UPSTREAM gps-gateway:8082 (PROD: api-gateway:8080 until FTW-208)
 #   FLEET_APP_UPSTREAM fleet-app:4173
 #   LANDING_UPSTREAM   landing:4321
 #   KEYCLOAK_UPSTREAM  keycloak:8080
@@ -11,6 +12,7 @@
 # Rules:
 #   /auth/realms/* and /auth/resources/* -> Keycloak (OIDC login)
 #   /auth/*                              -> 404 (/auth/admin console is NOT exposed)
+#   /api/osmand and /api/v1/tracker/*    -> gps-gateway
 #   /api/*, /ws and /ws/*                -> API Gateway (includes SSE/WebSocket)
 #   /api/docs and /assistant/*           -> Spring gateway until FTW-212
 #   /actuator/health                     -> Spring gateway status only (uptime check, FTW-121)
@@ -56,6 +58,11 @@
 	handle @customer {
 		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.sentry.io"
 		reverse_proxy {$CUSTOMER_PAGE_UPSTREAM}
+	}
+
+	@gps path /api/osmand /api/osmand/* /api/v1/tracker/*
+	handle @gps {
+		reverse_proxy {$GPS_GATEWAY_UPSTREAM}
 	}
 
 	# SSE y WebSocket: no almacenar en buffer la respuesta.
