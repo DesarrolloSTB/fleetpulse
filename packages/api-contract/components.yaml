@@ -31,25 +31,25 @@ responses:
   NoContent: { description: Done without body }
   BadRequest:
     description: Invalid data
-    content: { application/json: { schema: { $ref: '#/schemas/Error' } } }
+    content: { application/json: { schema: { $ref: 'components.yaml#/schemas/Error' } } }
   Unauthorized:
     description: Missing or invalid token
-    content: { application/json: { schema: { $ref: '#/schemas/Error' } } }
+    content: { application/json: { schema: { $ref: 'components.yaml#/schemas/Error' } } }
   Forbidden:
     description: Role, plan or read-only account does not allow it
-    content: { application/json: { schema: { $ref: '#/schemas/Error' } } }
+    content: { application/json: { schema: { $ref: 'components.yaml#/schemas/Error' } } }
   PaymentRequired:
     description: Plan limit reached
-    content: { application/json: { schema: { $ref: '#/schemas/Error' } } }
+    content: { application/json: { schema: { $ref: 'components.yaml#/schemas/Error' } } }
   NotFound:
     description: Not found
-    content: { application/json: { schema: { $ref: '#/schemas/Error' } } }
+    content: { application/json: { schema: { $ref: 'components.yaml#/schemas/Error' } } }
   Conflict:
     description: Conflict with the current state
-    content: { application/json: { schema: { $ref: '#/schemas/Error' } } }
+    content: { application/json: { schema: { $ref: 'components.yaml#/schemas/Error' } } }
   Gone:
     description: Link expired, revoked or trip ended
-    content: { application/json: { schema: { $ref: '#/schemas/Error' } } }
+    content: { application/json: { schema: { $ref: 'components.yaml#/schemas/Error' } } }
 
 schemas:
   AuditEvent:
