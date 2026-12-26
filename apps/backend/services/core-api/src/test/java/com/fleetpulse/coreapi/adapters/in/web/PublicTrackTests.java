@@ -70,6 +70,7 @@ class PublicTrackTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.kind").value("VEHICLE"))
                 .andExpect(jsonPath("$.plate").value("T-100"))
+                .andExpect(jsonPath("$.vehicleType").value("TRUCK"))
                 .andExpect(jsonPath("$.expiresAt").value("2026-12-10T18:00:00Z"))
                 .andExpect(jsonPath("$.tripStatus").doesNotExist())
                 .andExpect(jsonPath("$.live.lat").value(-0.22))

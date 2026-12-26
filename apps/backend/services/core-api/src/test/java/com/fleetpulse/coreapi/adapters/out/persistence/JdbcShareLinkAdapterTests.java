@@ -3,6 +3,7 @@ package com.fleetpulse.coreapi.adapters.out.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fleetpulse.coreapi.domain.tracking.ShareLink;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -36,7 +37,7 @@ public class JdbcShareLinkAdapterTests {
      * "trip-link" (revoked, trip ENDED), "ended-trip-link" (trip ENDED) and "expired-link" (expired an hour earlier).
      */
     public static void seedLinks(JdbcClient jdbc) {
-        jdbc.sql("CREATE TABLE IF NOT EXISTS vehicle (id UUID, account_id INT, plate VARCHAR, model VARCHAR,"
+        jdbc.sql("CREATE TABLE IF NOT EXISTS vehicle (id UUID, account_id INT, plate VARCHAR, type VARCHAR, model VARCHAR,"
                 + " driver_id UUID, owner_id UUID)").update();
         jdbc.sql("CREATE TABLE trip (id UUID, vehicle_id UUID, status VARCHAR)").update();
         jdbc.sql("""
@@ -51,7 +52,7 @@ public class JdbcShareLinkAdapterTests {
 
         UUID trip = UUID.randomUUID();
         OffsetDateTime expires = OffsetDateTime.ofInstant(EXPIRES, ZoneOffset.UTC);
-        jdbc.sql("INSERT INTO vehicle (id, account_id, plate) VALUES (?, 1, 'T-100')").param(VEHICLE).update();
+        jdbc.sql("INSERT INTO vehicle (id, account_id, plate, type) VALUES (?, 1, 'T-100', 'TRUCK')").param(VEHICLE).update();
         jdbc.sql("INSERT INTO trip (id, vehicle_id, status) VALUES (?, ?, 'ENDED')").params(trip, VEHICLE).update();
         jdbc.sql("INSERT INTO share_link VALUES (?, 'vehicle-link', 'VEHICLE', NULL, ?, NULL, ?, FALSE, NULL)")
                 .params(UUID.randomUUID(), VEHICLE, expires).update();
@@ -71,13 +72,13 @@ public class JdbcShareLinkAdapterTests {
     @Test
     void vehicleLinkShowsItsOwnVehicle() {
         assertThat(adapter.findByToken("vehicle-link")).contains(
-                new ShareLink("VEHICLE", VEHICLE, "T-100", null, EXPIRES, false));
+                new ShareLink("VEHICLE", VEHICLE, "T-100", VehicleType.TRUCK, null, EXPIRES, false));
     }
 
     @Test
     void tripLinkShowsTheTripVehicleAndStatus() {
         assertThat(adapter.findByToken("trip-link")).contains(
-                new ShareLink("TRIP", VEHICLE, "T-100", "ENDED", EXPIRES, true));
+                new ShareLink("TRIP", VEHICLE, "T-100", VehicleType.TRUCK, "ENDED", EXPIRES, true));
     }
 
     @Test

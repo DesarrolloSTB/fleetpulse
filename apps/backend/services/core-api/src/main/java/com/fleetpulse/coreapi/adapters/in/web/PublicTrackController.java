@@ -8,6 +8,7 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.PlanCode;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.PublicTrack;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.SignupInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.SignupResult;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleType;
 import com.fleetpulse.coreapi.application.usecase.HandlePaymentEventUseCase;
 import com.fleetpulse.coreapi.application.usecase.PaymentWebhookRejected;
 import com.fleetpulse.coreapi.application.usecase.ResolvePublicTrackUseCase;
@@ -105,6 +106,7 @@ class PublicTrackController implements PublicApi {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new PublicTrack()
                 .kind(PublicTrack.KindEnum.fromValue(link.kind()))
                 .plate(link.plate())
+                .vehicleType(VehicleType.fromValue(link.vehicleType().name()))
                 .tripStatus(link.tripStatus() == null ? null : PublicTrack.TripStatusEnum.fromValue(link.tripStatus()))
                 .expiresAt(link.expiresAt().atOffset(ZoneOffset.UTC))
                 .arrivedAt("ARRIVED".equals(link.tripStatus()) && link.arrivedAt() != null ? link.arrivedAt().atOffset(ZoneOffset.UTC) : null)
