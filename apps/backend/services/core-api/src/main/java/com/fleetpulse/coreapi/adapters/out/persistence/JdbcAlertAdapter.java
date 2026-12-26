@@ -115,6 +115,14 @@ public class JdbcAlertAdapter implements AlertPort {
     }
 
     @Override
+    public List<Alert> findVisibleBetween(String subject, boolean onlyActive, Instant from, Instant to) {
+        return jdbc.sql(VISIBLE + " AND a.started_at >= :from AND a.started_at < :to ORDER BY a.started_at DESC")
+                .param("subject", subject).param("onlyActive", onlyActive)
+                .param("from", from.atOffset(ZoneOffset.UTC)).param("to", to.atOffset(ZoneOffset.UTC))
+                .query((rs, row) -> withPosition(toAlert(rs), rs)).list();
+    }
+
+    @Override
     public Map<LocalDate, Integer> countByVehiclePerDay(
             UUID accountId, UUID vehicleId, Instant from, Instant to, ZoneId zone) {
         Map<LocalDate, Integer> counts = new LinkedHashMap<>();
