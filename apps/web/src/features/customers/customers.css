@@ -1,0 +1,137 @@
+/* Customers as a list of contacts (FTW-281). */
+.fp-customers {
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: 16px;
+  background: var(--color-surface-card);
+  list-style: none;
+}
+
+.fp-customer {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 16px;
+}
+
+.fp-customer + .fp-customer {
+  border-top: 1px solid var(--color-border-default);
+}
+
+.fp-customer__avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-brand-primary-soft);
+  color: var(--color-text-brand);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.fp-customer__name {
+  display: grid;
+}
+
+.fp-customer__name strong {
+  overflow-wrap: anywhere;
+  font-size: 1.0625rem;
+  line-height: 1.375rem;
+}
+
+/* A computer has the phone and the email in their own columns. */
+.fp-customer__name small {
+  display: none;
+}
+
+.fp-customer__contact {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 0 16px;
+}
+
+.fp-customer__contact :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font: 500 0.875rem/1.25rem var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.fp-customer__contact a:hover,
+.fp-customer__contact :is(button, .fp-icon) {
+  color: var(--color-text-brand);
+}
+
+.fp-customer__contact a > span:last-child {
+  overflow-wrap: anywhere;
+}
+
+.fp-customer__contact .fp-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.fp-customer__email {
+  grid-column: 2;
+}
+
+.fp-customer__more {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.fp-customer__more:hover {
+  background: var(--color-bg-subtle);
+}
+
+@media (max-width: 1023px) {
+  .fp-customer {
+    grid-template-columns: 44px minmax(0, 1fr) auto auto;
+    gap: 10px;
+    padding: 10px 6px 10px 12px;
+  }
+
+  .fp-customer__name small {
+    display: block;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .fp-customer__contact {
+    display: flex;
+    gap: 6px;
+  }
+
+  .fp-customer__contact a {
+    justify-content: center;
+    width: 40px;
+    border-radius: 50%;
+    background: var(--color-brand-primary-soft);
+  }
+
+  .fp-customer__contact :is(button, a > span:last-child) {
+    display: none;
+  }
+}
