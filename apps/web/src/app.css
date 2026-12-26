@@ -1,37 +1,3 @@
-/* The tiles take the blue greys of the brand and follow the theme (FTW-236). */
-:root {
-  --fp-map-colors: grayscale(1) sepia(0.35) hue-rotate(180deg) saturate(1.1) brightness(1.04) contrast(0.9);
-}
-
-:root[data-theme="dark"] {
-  --fp-map-colors: grayscale(1) invert(1) contrast(0.75) sepia(0.5) hue-rotate(180deg) saturate(1.3) brightness(0.9);
-}
-
-.fp-map .leaflet-tile-pane {
-  filter: var(--fp-map-colors);
-}
-
-/* Its tiles already have the colors: PaintedTiles.ts. */
-@supports (-moz-appearance: none) {
-  .fp-map .leaflet-tile-pane {
-    filter: none;
-  }
-}
-
-/* Behind the tiles, so their joints and the ones that still load have the color of the theme. */
-.fp-map .leaflet-container {
-  background: var(--color-bg-subtle);
-}
-
-.fp-map .leaflet-container .leaflet-control a {
-  color: var(--color-text-brand);
-}
-
-.fp-map .leaflet-container .leaflet-control-attribution {
-  background: color-mix(in srgb, var(--color-surface-card) 80%, transparent);
-  color: var(--color-text-muted);
-}
-
 /* Windows always shows the scroll bars: thin and with the colors of the theme (FTW-265). */
 * {
   scrollbar-color: var(--color-border-strong) transparent;
@@ -78,43 +44,6 @@ body {
   height: 18px;
   margin: 0;
   padding: 0;
-}
-
-.fp-livemap {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
-.fp-livemap__list {
-  width: 360px;
-  flex-shrink: 0;
-  box-sizing: border-box;
-  overflow: auto;
-  padding: 16px;
-  border-right: 1px solid var(--color-border-default);
-  background: var(--color-bg-page);
-}
-
-.fp-livemap__heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.fp-livemap__heading h2 {
-  margin: 0;
-  font: 700 1rem/1.5rem var(--font-display);
-}
-
-/* "All statuses ▾" of Figma screen 4: a plain select styled as a link. */
-.fp-livemap__filter {
-  border: 0;
-  background: transparent;
-  color: var(--color-text-brand);
-  font: 500 0.75rem/1rem var(--font-body);
-  cursor: pointer;
 }
 
 .fp-vehicle-cards {
@@ -437,39 +366,6 @@ path.fp-place {
   flex: 1 1 200px;
 }
 
-/* The map fills the rest of the screen; status and legend float on top of it (z-index above Leaflet panes). */
-.fp-map {
-  position: relative;
-  /* Keeps the high z-index of Leaflet inside the map, so panels open above it (FTW-236). */
-  isolation: isolate;
-  flex: 1;
-}
-
-.fp-map__canvas {
-  height: 100%;
-}
-
-/* Leaflet styles load after this file: the map rules below use one more class to win. */
-
-/* Markers take the color of their state; the label is the VehicleMapState pill, not a Leaflet box. */
-.fp-marker--normal {
-  stroke: var(--color-surface-card);
-  stroke-width: 3;
-  fill: var(--color-map-normal);
-  fill-opacity: 1;
-}
-
-.fp-map .fp-marker__label {
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-
-.fp-map .fp-marker__label::before {
-  display: none;
-}
-
 /* Marker of a vehicle: a disc with the color of its state, its silhouette and its symbol (FTW-236). */
 .fp-pin {
   position: relative;
@@ -547,31 +443,6 @@ path.fp-place {
   background: var(--color-surface-card);
   color: var(--fp-pin-color);
   font: 700 0.625rem/1 var(--font-body);
-}
-
-.fp-vehicle-icon {
-  width: 26px;
-  height: 26px;
-}
-
-.fp-vehicle-icon--car {
-  mask-image: url("./assets/vehicles/car.svg");
-}
-
-.fp-vehicle-icon--pickup {
-  mask-image: url("./assets/vehicles/pickup.svg");
-}
-
-.fp-vehicle-icon--truck {
-  mask-image: url("./assets/vehicles/truck.svg");
-}
-
-.fp-vehicle-icon--bus {
-  mask-image: url("./assets/vehicles/bus.svg");
-}
-
-.fp-vehicle-icon--motorcycle {
-  mask-image: url("./assets/vehicles/motorcycle.svg");
 }
 
 .fp-table {
@@ -688,10 +559,6 @@ path.fp-place {
     padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
   }
 
-  .fp-livemap {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom));
-  }
-
   /* Its panel is just above the list: do not say the same twice. */
   .fp-vehicle-cards li:has([aria-pressed="true"]) {
     display: none;
@@ -703,28 +570,9 @@ path.fp-place {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   }
 
-  .fp-livemap {
-    flex: none;
-    flex-direction: column;
-  }
-
-  /* It starts under the glass of the top bar. */
-  .fp-map {
-    flex: none;
-    order: -1;
-    height: calc(55svh + var(--bar, 0px));
-  }
-
   .fp-map.fp-history__map {
     flex: 1;
     min-height: 440px;
-  }
-
-  .fp-livemap__list {
-    width: auto;
-    overflow: visible;
-    border-right: 0;
-    background: none;
   }
 
   /* Under the map and above the list, so a tap on a vehicle shows it. */
