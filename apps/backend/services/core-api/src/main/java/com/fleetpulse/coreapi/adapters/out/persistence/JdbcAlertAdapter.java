@@ -50,6 +50,20 @@ public class JdbcAlertAdapter implements AlertPort {
             SELECT * FROM changed
             """;
 
+    private static final String VISIBLE = """
+            SELECT a.*, CAST(s.position ->> 'lat' AS DOUBLE PRECISION) AS lat,
+                   CAST(s.position ->> 'lon' AS DOUBLE PRECISION) AS lon,
+                   CAST(s.position ->> 'at' AS TIMESTAMPTZ) AS position_at
+            FROM user_profile p
+            JOIN vehicle v ON v.account_id = p.account_id
+            JOIN alert a ON a.vehicle_id = v.id
+            LEFT JOIN sos_event s ON s.alert_id = a.id
+            WHERE p.keycloak_id = :subject
+              AND (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id)
+                   OR (p.role = 'DRIVER' AND v.driver_id = p.id))
+              AND (NOT :onlyActive OR a.closed_at IS NULL)
+            """;
+
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher events;
 
@@ -95,21 +109,8 @@ public class JdbcAlertAdapter implements AlertPort {
 
     @Override
     public List<Alert> findVisible(String subject, boolean onlyActive) {
-        return jdbc.sql("""
-                SELECT a.*, CAST(s.position ->> 'lat' AS DOUBLE PRECISION) AS lat,
-                       CAST(s.position ->> 'lon' AS DOUBLE PRECISION) AS lon,
-                       CAST(s.position ->> 'at' AS TIMESTAMPTZ) AS position_at
-                FROM user_profile p
-                JOIN vehicle v ON v.account_id = p.account_id
-                JOIN alert a ON a.vehicle_id = v.id
-                LEFT JOIN sos_event s ON s.alert_id = a.id
-                WHERE p.keycloak_id = :subject
-                  AND (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id)
-                       OR (p.role = 'DRIVER' AND v.driver_id = p.id))
-                  AND (NOT :onlyActive OR a.closed_at IS NULL)
-                ORDER BY a.started_at DESC
-                LIMIT 200
-                """).param("subject", subject).param("onlyActive", onlyActive)
+        return jdbc.sql(VISIBLE + " ORDER BY a.started_at DESC LIMIT 200")
+                .param("subject", subject).param("onlyActive", onlyActive)
                 .query((rs, row) -> withPosition(toAlert(rs), rs)).list();
     }
 
