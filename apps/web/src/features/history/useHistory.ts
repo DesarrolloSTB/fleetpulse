@@ -5,8 +5,7 @@ import type { Me } from "../../model/user";
 import { fetchHistory } from "../../services/historyService";
 import { fetchVehicles } from "../../services/vehicleService";
 
-export const zone = "America/Guayaquil";
-const localDay = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
+const localDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil", year: "numeric", month: "2-digit", day: "2-digit" });
 const days = { PERSONAL: 7, FLEET: 30, BUSINESS: 90 };
 
 export function useHistory(token: string, plan: Me["plan"], initial?: string) {
