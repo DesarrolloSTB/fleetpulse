@@ -1,15 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Button, Loader } from "@fleetpulse/ui";
+import { Loader } from "@fleetpulse/ui";
+import bellIcon from "../../assets/bell.svg";
 import type { Alert } from "../../model/alert";
 import type { Role } from "../../model/user";
 import type { Navigate } from "../../shell/menu";
 import { TopBar } from "../../shell/TopBar";
 import { usePhone } from "../../shell/usePhone";
+import { EmptyState, ErrorState } from "../shared/ListStates";
 import { useMinute } from "../shared/useMinute";
 import { AlertDetail } from "./AlertDetail";
 import { AlertFilterBar } from "./AlertFilterBar";
-import { groupAlerts, NO_FILTERS } from "./alertList";
+import { groupAlerts, NO_FILTERS, type AlertFilters } from "./alertList";
 import { AlertRow } from "./AlertRow";
 import { AlertsMap } from "./AlertsMap";
 import { useAlerts } from "./useAlerts";
@@ -23,6 +25,36 @@ export interface AlertsPageProps {
   vehicleId?: string;
   onNavigate: Navigate;
   onSignIn: () => void;
+}
+
+function NoAlerts({ filters, onChange }: { filters: AlertFilters; onChange: (filters: AlertFilters) => void }) {
+  if (filters.vehicleId || filters.type || filters.day) {
+    return (
+      <EmptyState
+        icon={bellIcon}
+        title="No alerts with these filters."
+        action={{ label: "Clear filters", onClick: () => onChange({ ...NO_FILTERS, open: filters.open }) }}
+      >
+        Try another vehicle, type or day.
+      </EmptyState>
+    );
+  }
+  if (filters.open) {
+    return (
+      <EmptyState
+        icon={bellIcon}
+        title="No open alerts."
+        action={{ label: "See all alerts", onClick: () => onChange({ ...NO_FILTERS, open: false }) }}
+      >
+        The closed alerts are in All.
+      </EmptyState>
+    );
+  }
+  return (
+    <EmptyState icon={bellIcon} title="No alerts yet.">
+      A new alert appears here by itself, for example when a vehicle loses its signal.
+    </EmptyState>
+  );
 }
 
 // View: the map fills the screen, and the list floats over it (FTW-279).
@@ -79,16 +111,9 @@ export function AlertsPage({ accessToken, role, phone, vehicleId = "", onNavigat
             />
             {loading && <Loader label="Loading alerts…" />}
             {error && (
-              <div className="fp-state" role="alert">
-                <p>{error.text}</p>
-                <Button type="button" onClick={error.expired ? onSignIn : retry}>
-                  {error.expired ? "Sign in" : "Try again"}
-                </Button>
-              </div>
+              <ErrorState message={error.text} action={error.expired ? "Sign in" : undefined} onRetry={error.expired ? onSignIn : retry} />
             )}
-            {!loading && !error && rows.length === 0 && (
-              <p role="status">{filters.vehicleId || filters.type || filters.day ? "No alerts with these filters." : filters.open ? "No open alerts." : "No alerts yet."}</p>
-            )}
+            {!loading && !error && rows.length === 0 && <NoAlerts filters={filters} onChange={setFilters} />}
             {groupAlerts(rows).map(({ title, alerts }) => (
               <section className={title === "Emergency" ? "fp-alerts__group fp-alerts__group--sos" : "fp-alerts__group"} key={title}>
                 <h2>{title}</h2>

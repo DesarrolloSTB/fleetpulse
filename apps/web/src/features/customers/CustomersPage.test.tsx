@@ -65,13 +65,15 @@ describe("CustomersPage", () => {
     vi.mocked(fetchCustomers).mockResolvedValue([]);
     renderPage();
     expect(await screen.findByText("No customers yet.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add your first customer" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
   it("retries a server error and explains CUSTOMER_NAME_TAKEN and CUSTOMER_HAS_TRIPS", async () => {
     vi.mocked(fetchCustomers).mockRejectedValueOnce(new ApiError(500)).mockResolvedValue([ana, bob]);
     renderPage();
     expect((await screen.findByRole("alert")).textContent).toContain("Could not load the customers.");
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Bob Mena")).toBeTruthy();
 
     vi.mocked(createCustomer).mockRejectedValue(new ApiError(409, "CUSTOMER_NAME_TAKEN"));

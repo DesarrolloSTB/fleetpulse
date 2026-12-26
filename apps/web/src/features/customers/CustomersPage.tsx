@@ -37,7 +37,11 @@ export function CustomersPage({ accessToken }: { accessToken: string }) {
     content = <ErrorState message="Could not load the customers." onRetry={() => void customers.refetch()} />;
   } else if (customers.data?.length === 0) {
     content = (
-      <EmptyState icon={buildingIcon} title="No customers yet.">
+      <EmptyState
+        icon={buildingIcon}
+        title="No customers yet."
+        action={{ label: "Add your first customer", onClick: () => setEditing("new") }}
+      >
         Add the recipients of your deliveries here.
       </EmptyState>
     );

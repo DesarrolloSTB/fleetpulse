@@ -39,7 +39,11 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
     content = <ErrorState message="Could not load the saved routes." onRetry={() => void routes.refetch()} />;
   } else if (routes.data?.length === 0) {
     content = (
-      <EmptyState icon={bookmarkIcon} title="No saved routes yet.">
+      <EmptyState
+        icon={bookmarkIcon}
+        title="No saved routes yet."
+        action={{ label: "Create your first route", onClick: () => setCreating(true) }}
+      >
         Calculate a route on the map and save it to reuse it when planning trips.
       </EmptyState>
     );

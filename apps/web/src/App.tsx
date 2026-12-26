@@ -5,6 +5,7 @@ import { useSession } from "./auth/useSession";
 import { fetchMe } from "./services/userService";
 import { Opening } from "./features/opening/Opening";
 import type { OpeningKind } from "./features/opening/playOpening";
+import { ErrorState } from "./features/shared/ListStates";
 import { isPhoneApp, remember, wasSeen } from "./features/welcome/memory";
 import { RoleWelcome } from "./features/welcome/RoleWelcome";
 import { SignedInApp } from "./SignedInApp";
@@ -36,12 +37,7 @@ export function App() {
   if (session.status === "error") {
     return (
       <main className="fp-splash">
-        <div>
-          <p role="alert">Sign in failed: {session.error}</p>
-          <Button type="button" onClick={session.signIn}>
-            Try again
-          </Button>
-        </div>
+        <ErrorState message={session.error ?? "Sign in failed."} onRetry={session.signIn} />
       </main>
     );
   }

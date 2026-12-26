@@ -67,6 +67,7 @@ export function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigat
       rows={vehicles.rows}
       onRetry={vehicles.retry}
       onSignIn={onSignIn}
+      onAdd={isAdmin && activeFilter === "ACTIVE" ? () => setEditing("new") : undefined}
       onEdit={isAdmin && activeFilter === "ACTIVE" ? (id) => setEditing(vehicles.data.find((vehicle) => vehicle.id === id) ?? null) : undefined}
       onRestore={isAdmin && activeFilter === "ARCHIVED" ? (id) => restoreMutation.mutate(id) : undefined}
       restoringId={restoreMutation.isPending ? restoreMutation.variables : null}

@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, GlassPicker } from "@fleetpulse/ui";
+import { Button, GlassPicker, Loader } from "@fleetpulse/ui";
+import shareIcon from "../../assets/share.svg";
 import type { ShareLink } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
 import { createShareLink, fetchShareLinks, revokeShareLink } from "../../services/shareLinkService";
 import { Dialog } from "../shared/Dialog";
 import { timeLabel } from "../shared/format";
 import { CopyButton, LinkQr } from "../shared/LinkQr";
+import { EmptyState, ErrorState } from "../shared/ListStates";
 
 export interface ShareDialogProps {
   vehicleId: string;
@@ -34,7 +36,7 @@ function expiresAtFor(expiry: Expiry, custom: string): string | null {
 
 const ends = (link: ShareLink) => `Ends ${timeLabel(link.expiresAt)}`;
 
-function errorMessage(error: unknown): string {
+function errorMessage(error: unknown, fallback = "Could not update the share links. Try again."): string {
   const code = error instanceof ApiError ? error.code : undefined;
   switch (code) {
     case "SHARE_LINKS_NOT_ALLOWED":
@@ -42,7 +44,7 @@ function errorMessage(error: unknown): string {
     case "ACCOUNT_READ_ONLY":
       return "Your account is read-only until the payment is made.";
     default:
-      return "Could not update the share links. Try again.";
+      return fallback;
   }
 }
 
@@ -82,7 +84,7 @@ export function ShareDialog({ vehicleId, plate, accessToken, onClose }: ShareDia
   }
 
   const busy = create.isPending || revoke.isPending;
-  const error = create.error ?? revoke.error ?? (links.isError ? links.error : null);
+  const error = create.error ?? revoke.error ?? (links.isRefetchError ? links.error : null);
 
   return (
     <Dialog
@@ -115,28 +117,36 @@ export function ShareDialog({ vehicleId, plate, accessToken, onClose }: ShareDia
       )}
       {shown !== null && <LinkQr key={shown.id} url={shown.url} to={plate} caption={ends(shown)} />}
       <h3 className="fp-share__heading">Active links</h3>
-      {links.data === undefined ? (
-        <p role="status">{links.isLoading ? "Loading links…" : "Links unavailable."}</p>
-      ) : links.data.length === 0 ? (
-        <p>No active links.</p>
-      ) : (
-        <ul className="fp-share__links">
-          {links.data.map((link) => (
-            <li key={link.id}>
-              {ends(link)}
-              <div className="fp-share__buttons">
-                <CopyButton url={link.url} />
-                <Button type="button" variant="secondary" onClick={() => setShown(link)}>
-                  See QR
-                </Button>
-                <Button type="button" variant="secondary" disabled={busy} onClick={() => revoke.mutate(link.id)}>
-                  Revoke
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="fp-share__list">
+        {links.data === undefined ? (
+          links.isLoadingError ? (
+            <ErrorState message={errorMessage(links.error, "Could not load the share links.")} onRetry={() => void links.refetch()} />
+          ) : (
+            <Loader label="Loading links…" />
+          )
+        ) : links.data.length === 0 ? (
+          <EmptyState icon={shareIcon} title="No active links.">
+            Choose when it ends and create one.
+          </EmptyState>
+        ) : (
+          <ul className="fp-share__links">
+            {links.data.map((link) => (
+              <li key={link.id}>
+                {ends(link)}
+                <div className="fp-share__buttons">
+                  <CopyButton url={link.url} />
+                  <Button type="button" variant="secondary" onClick={() => setShown(link)}>
+                    See QR
+                  </Button>
+                  <Button type="button" variant="secondary" disabled={busy} onClick={() => revoke.mutate(link.id)}>
+                    Revoke
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </Dialog>
   );
 }
