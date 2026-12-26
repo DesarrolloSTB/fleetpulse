@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { timeLabel } from "./dateTime";
+import { timeAgo, timeLabel } from "./dateTime";
 
 // Some versions of Intl put a narrow space before AM and PM.
 const plain = (text: string) => text.replace(/\s/g, " ");
@@ -15,5 +15,19 @@ describe("timeLabel", () => {
 
   it("does not break on an invalid date", () => {
     expect(timeLabel("not-a-date")).toBe("—");
+  });
+});
+
+describe("timeAgo", () => {
+  const now = Date.parse("2026-12-23T12:00:00Z");
+  it.each([
+    ["2026-12-23T11:59:50Z", "now"],
+    ["2026-12-23T11:55:00Z", "5 min ago"],
+    ["2026-12-23T09:00:00Z", "3 hr ago"],
+    ["2026-12-22T12:00:00Z", "yesterday"],
+    ["2026-12-18T12:00:00Z", "5 days ago"],
+    ["not-a-date", "—"],
+  ])("says how old %s is: %s", (iso, text) => {
+    expect(timeAgo(iso, now)).toBe(text);
   });
 });
