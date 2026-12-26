@@ -20,6 +20,7 @@ vi.mock("react-leaflet", () => {
   );
   return {
     MapContainer: Box,
+    CircleMarker: ({ center }: { center: [number, number] }) => <div data-testid="destination">{center.join()}</div>,
     Marker: ({ icon, alt }: { icon: DivIcon; alt: string }) => <div data-testid="vehicle" title={alt} data-icon={icon.options.html} />,
     TileLayer: () => null,
     Polyline,
@@ -150,6 +151,7 @@ describe("App", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/public/track/trip/route");
     expect(screen.getByRole("status").textContent).toContain("Online · 42 km/h");
     expect(screen.getByTestId("route").textContent).toBe("-0.2,-78.5 -0.1,-78.4");
+    expect(screen.getByTestId("destination").textContent).toBe("-0.1,-78.4");
 
     fetchMock.mockResolvedValue(reply(200, body));
     await act(async () => vi.advanceTimersByTime(POLL_MS));

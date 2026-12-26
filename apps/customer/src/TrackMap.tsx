@@ -1,7 +1,7 @@
 import "leaflet/dist/leaflet.css";
 import { divIcon, DomEvent, type Marker as LeafletMarker } from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, Marker, Polyline, TileLayer, useMap, useMapEvent } from "react-leaflet";
+import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, useMap, useMapEvent } from "react-leaflet";
 import { GlassPicker, stepTime, useMapSlide, useSlide, vehiclePin, type MapState, type VehicleType } from "@fleetpulse/ui";
 
 const ROUTE_COLOR = "var(--color-brand-primary)";
@@ -49,13 +49,14 @@ interface TrackMapProps {
   route: RouteLine;
 }
 
-// Live map of the customer link: the vehicle and, for an active trip, its planned route.
+// Live map of the customer link: the vehicle and, for an active trip, its planned route and its destination.
 export function TrackMap({ at, recordedAt, plate, type, state, route }: TrackMapProps) {
   const vehicle = useRef<LeafletMarker>(null);
   // Only the first place: useSlide moves the marker from there.
   const [start] = useState(at);
   useSlide(vehicle, at, recordedAt);
   const icon = useMemo(() => divIcon(vehiclePin(type, state)), [type, state]);
+  const destination = route.at(-1);
   return (
     <MapContainer center={start} zoom={15} zoomControl={false} className="track-map">
       <TileLayer
@@ -63,6 +64,9 @@ export function TrackMap({ at, recordedAt, plate, type, state, route }: TrackMap
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       {route.length > 0 && <Polyline positions={route} pathOptions={{ color: ROUTE_COLOR, weight: 5 }} />}
+      {destination && (
+        <CircleMarker center={destination} radius={7} pathOptions={{ color: ROUTE_COLOR, weight: 5, fillColor: "#fff", fillOpacity: 1 }} />
+      )}
       <Marker ref={vehicle} position={start} icon={icon} title={plate} alt={plate} />
       <Follow at={at} recordedAt={recordedAt} />
     </MapContainer>
