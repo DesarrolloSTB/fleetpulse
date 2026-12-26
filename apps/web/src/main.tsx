@@ -18,7 +18,6 @@ import "./features/shared/mapPage.css";
 import "./features/shared/mapCards.css";
 import "./features/map/map.css";
 import "./features/map/liveMap.css";
-import "./features/map/pins.css";
 import "./features/map/vehiclePanel.css";
 import "./features/vehicles/vehicleCards.css";
 import "./features/vehicles/vehicleRows.css";
