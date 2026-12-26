@@ -1,0 +1,24 @@
+.fp-vehicle-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.fp-vehicle-icon--car {
+  mask-image: url("../../assets/vehicles/car.svg");
+}
+
+.fp-vehicle-icon--pickup {
+  mask-image: url("../../assets/vehicles/pickup.svg");
+}
+
+.fp-vehicle-icon--truck {
+  mask-image: url("../../assets/vehicles/truck.svg");
+}
+
+.fp-vehicle-icon--bus {
+  mask-image: url("../../assets/vehicles/bus.svg");
+}
+
+.fp-vehicle-icon--motorcycle {
+  mask-image: url("../../assets/vehicles/motorcycle.svg");
+}

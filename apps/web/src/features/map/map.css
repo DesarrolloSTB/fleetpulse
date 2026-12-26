@@ -1,0 +1,75 @@
+/* The tiles take the blue greys of the brand and follow the theme (FTW-236). */
+:root {
+  --fp-map-colors: grayscale(1) sepia(0.35) hue-rotate(180deg) saturate(1.1) brightness(1.04) contrast(0.9);
+}
+
+:root[data-theme="dark"] {
+  --fp-map-colors: grayscale(1) invert(1) contrast(0.75) sepia(0.5) hue-rotate(180deg) saturate(1.3) brightness(0.9);
+}
+
+.fp-map .leaflet-tile-pane {
+  filter: var(--fp-map-colors);
+}
+
+/* Its tiles already have the colors: PaintedTiles.ts. */
+@supports (-moz-appearance: none) {
+  .fp-map .leaflet-tile-pane {
+    filter: none;
+  }
+}
+
+/* Behind the tiles, so their joints and the ones that still load have the color of the theme. */
+.fp-map .leaflet-container {
+  background: var(--color-bg-subtle);
+}
+
+.fp-map .leaflet-container .leaflet-control a {
+  color: var(--color-text-brand);
+}
+
+.fp-map .leaflet-container .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--color-surface-card) 80%, transparent);
+  color: var(--color-text-muted);
+}
+
+/* The map fills the rest of the screen; status and legend float on top of it (z-index above Leaflet panes). */
+.fp-map {
+  position: relative;
+  /* Keeps the high z-index of Leaflet inside the map, so panels open above it (FTW-236). */
+  isolation: isolate;
+  flex: 1;
+}
+
+.fp-map__canvas {
+  height: 100%;
+}
+
+/* Leaflet styles load after this file: the map rules below use one more class to win. */
+
+/* Markers take the color of their state; the label is the VehicleMapState pill, not a Leaflet box. */
+.fp-marker--normal {
+  stroke: var(--color-surface-card);
+  stroke-width: 3;
+  fill: var(--color-map-normal);
+  fill-opacity: 1;
+}
+
+.fp-map .fp-marker__label {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.fp-map .fp-marker__label::before {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  /* It starts under the glass of the top bar. */
+  .fp-map {
+    flex: none;
+    order: -1;
+    height: calc(55svh + var(--bar, 0px));
+  }
+}

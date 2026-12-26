@@ -1,0 +1,66 @@
+.fp-alerts__filters {
+  margin-bottom: 16px;
+}
+
+.fp-alerts__list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fp-alerts__item {
+  padding: 16px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-card);
+}
+
+.fp-alerts__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.fp-alerts__open {
+  color: var(--color-status-danger);
+}
+
+.fp-alerts__closed,
+.fp-alerts__empty {
+  color: var(--color-text-muted);
+}
+
+.fp-alerts__value {
+  margin: 10px 0;
+}
+
+.fp-alerts__item dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 12px 0 0;
+  font-size: 0.875rem;
+}
+
+.fp-alerts__item dl div {
+  display: flex;
+  gap: 6px;
+}
+
+.fp-alerts__item dt {
+  color: var(--color-text-muted);
+}
+
+.fp-alerts__item dd {
+  margin: 0;
+}
+
+.fp-alerts__message {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}

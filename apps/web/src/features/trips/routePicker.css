@@ -1,0 +1,60 @@
+/* A popover is drawn over the cards and the bar of the phone, next to its button. */
+.fp-menu {
+  position-area: bottom span-left;
+  position-try-fallbacks: flip-block;
+  min-width: 170px;
+  margin: 6px 0;
+  padding: 6px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 16px;
+  background: var(--color-surface-card);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+}
+
+.fp-menu:popover-open {
+  display: grid;
+}
+
+.fp-menu button,
+.fp-route-picker__order button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--color-text-primary);
+  font: 600 0.8125rem/1rem var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fp-menu button:hover,
+.fp-route-picker__order button:hover:enabled {
+  background: var(--color-brand-primary-soft);
+}
+
+.fp-route-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 16px;
+}
+
+.fp-route-picker legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+
+.fp-route-picker__order {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.fp-route-picker__order button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}

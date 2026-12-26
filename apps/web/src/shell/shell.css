@@ -1,0 +1,146 @@
+/* Layout of the fleet app from the Figma operator app, screens 4 and 11 (FTW-135). Only tokens. */
+
+.fp-shell {
+  display: flex;
+  height: 100vh;
+}
+
+.fp-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 240px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 20px 16px;
+  background: var(--color-bg-inverse);
+  color: var(--color-text-on-inverse);
+}
+
+.fp-brand {
+  display: flex;
+  padding: 6px 0 22px 10px;
+}
+
+/* Light mode: blue tile. Dark mode: dark tile with light lanes, like the icons of the phone (FTW-239). */
+.fp-logo {
+  --logo-tile: #2f66e0;
+  --logo-lanes: #fff;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+:root[data-theme="dark"] .fp-logo {
+  --logo-tile: #1c2b4a;
+  --logo-lanes: #9cc0ff;
+}
+
+.fp-logo__tile {
+  fill: var(--logo-tile);
+}
+
+.fp-logo__lanes {
+  fill: var(--logo-lanes);
+}
+
+.fp-logo__dot {
+  fill: #8ff3e6;
+}
+
+.fp-sidebar__nav ul {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fp-sidebar__nav .fp-drag__pill {
+  background: var(--color-brand-primary);
+}
+
+.fp-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--color-text-on-inverse-muted);
+  font: 600 0.875rem/1.25rem var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fp-nav-item[aria-current="page"] {
+  color: var(--color-text-on-brand);
+}
+
+.fp-sidebar__toggle {
+  margin-top: auto;
+}
+
+.fp-sidebar__user {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-inverse);
+}
+
+.fp-sidebar__detail {
+  display: block;
+  color: var(--color-text-on-inverse-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.fp-sidebar__who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.fp-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border-inverse);
+  border-radius: 50%;
+  background: var(--color-bg-inverse-raised);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.fp-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  /* The page scrolls under the glass of the top bar (FTW-243). */
+  overflow: auto;
+}
+
+.fp-nav-item:disabled {
+  cursor: default;
+}
+
+/* Phones (Figma mobile web, Confluence 3. UX/UI): the side menu becomes a bottom bar,
+   the list goes under the map and the table becomes cards. */
+@media (max-width: 1023px) {
+  .fp-shell {
+    height: 100dvh;
+  }
+
+  .fp-main {
+    min-height: 0;
+    /* A selected vehicle scrolls to the map, under the top bar. */
+    scroll-padding-top: 130px;
+  }
+}

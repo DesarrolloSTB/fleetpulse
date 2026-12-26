@@ -1,0 +1,54 @@
+.fp-livemap {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.fp-livemap__list {
+  width: 360px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 16px;
+  border-right: 1px solid var(--color-border-default);
+  background: var(--color-bg-page);
+}
+
+.fp-livemap__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.fp-livemap__heading h2 {
+  margin: 0;
+  font: 700 1rem/1.5rem var(--font-display);
+}
+
+/* "All statuses ▾" of Figma screen 4: a plain select styled as a link. */
+.fp-livemap__filter {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-brand);
+  font: 500 0.75rem/1rem var(--font-body);
+  cursor: pointer;
+}
+
+@media (max-width: 1023px) {
+  .fp-livemap {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .fp-livemap {
+    flex: none;
+    flex-direction: column;
+  }
+
+  .fp-livemap__list {
+    width: auto;
+    overflow: visible;
+    border-right: 0;
+    background: none;
+  }
+}
