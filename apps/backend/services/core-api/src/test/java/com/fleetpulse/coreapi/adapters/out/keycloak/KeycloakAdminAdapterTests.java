@@ -9,16 +9,13 @@ import java.time.Duration;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.web.client.RestClientException;
 
 /** FTW-117: Keycloak admin calls must time out instead of hanging inside a database transaction. */
 class KeycloakAdminAdapterTests {
-    /** FTW-283: without a last name Keycloak asks for it in the first login. */
-    @ParameterizedTest
-    @CsvSource({"Ana María Pérez, Ana María, Pérez", "Ana, Ana, Ana"})
-    void sendsAFirstAndALastName(String name, String firstName, String lastName) throws Exception {
+    /** FTW-303: FleetPulse has one name for each user. An old last name goes away. */
+    @Test
+    void sendsTheWholeNameAsFirstName() throws Exception {
         var body = new AtomicReference<String>();
         var server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.createContext("/", exchange -> {
@@ -37,12 +34,12 @@ class KeycloakAdminAdapterTests {
         try {
             new KeycloakAdminAdapter(new KeycloakAdminProperties(
                     "http://127.0.0.1:" + server.getAddress().getPort(), "fleetpulse", "c", "s"))
-                    .updateUser("x", name, "ana@acme.test");
+                    .updateUser("x", "Ana María Pérez", "ana@acme.test");
         } finally {
             server.stop(0);
         }
-        Assertions.assertTrue(body.get().contains("\"firstName\":\"" + firstName + "\""), body.get());
-        Assertions.assertTrue(body.get().contains("\"lastName\":\"" + lastName + "\""), body.get());
+        Assertions.assertTrue(body.get().contains("\"firstName\":\"Ana María Pérez\""), body.get());
+        Assertions.assertTrue(body.get().contains("\"lastName\":\"\""), body.get());
     }
 
     @Test

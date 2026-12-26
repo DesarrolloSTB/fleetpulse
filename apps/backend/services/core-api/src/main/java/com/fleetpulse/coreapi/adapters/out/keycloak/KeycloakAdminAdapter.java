@@ -53,7 +53,7 @@ class KeycloakAdminAdapter implements IdentityProviderPort {
     private String createKeycloakUser(String name, String email, String roleName, String password, boolean temporary) {
         String token = accessToken();
         Map<String, Object> user = Map.of(
-                "username", email, "email", email, "firstName", firstName(name), "lastName", lastName(name), "enabled", true,
+                "username", email, "email", email, "firstName", name, "enabled", true,
                 "credentials", List.of(Map.of("type", "password", "value", password, "temporary", temporary)));
         URI location = http.post().uri("/admin/realms/{realm}/users", keycloak.realm())
                 .headers(h -> h.setBearerAuth(token))
@@ -80,12 +80,13 @@ class KeycloakAdminAdapter implements IdentityProviderPort {
         return userId;
     }
 
+    /** The empty last name removes the one that FTW-283 saved, or the app would show the name two times (FTW-303). */
     @Override
     public void updateUser(String userId, String name, String email) {
         http.put().uri("/admin/realms/{realm}/users/{id}", keycloak.realm(), userId)
                 .headers(h -> h.setBearerAuth(accessToken()))
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("email", email, "firstName", firstName(name), "lastName", lastName(name)))
+                .body(Map.of("email", email, "firstName", name, "lastName", ""))
                 .retrieve()
                 .onStatus(status -> status.isSameCodeAs(HttpStatus.CONFLICT), (request, response) -> {
                     throw new UserManagementRejected(UserManagementRejected.Reason.EMAIL_TAKEN);
@@ -124,18 +125,6 @@ class KeycloakAdminAdapter implements IdentityProviderPort {
                 .body(List.of(realmRole))
                 .retrieve()
                 .toBodilessEntity();
-    }
-
-    /** Without a last name Keycloak stops the first login to ask for it, before the payment (FTW-283). */
-    private static String lastName(String name) {
-        String full = name.strip();
-        return full.substring(full.lastIndexOf(' ') + 1);
-    }
-
-    private static String firstName(String name) {
-        String full = name.strip();
-        int space = full.lastIndexOf(' ');
-        return space < 0 ? full : full.substring(0, space);
     }
 
     private String accessToken() {
