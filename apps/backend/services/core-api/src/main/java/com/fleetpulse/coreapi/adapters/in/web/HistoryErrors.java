@@ -16,7 +16,8 @@ class HistoryErrors {
             case INVALID_HISTORY_RANGE -> error(HttpStatus.BAD_REQUEST, error, "Invalid history range");
             case HISTORY_RANGE_TOO_LARGE -> error(HttpStatus.BAD_REQUEST, error, "Split the interval");
             case VEHICLE_NOT_FOUND -> error(HttpStatus.NOT_FOUND, error, "Vehicle not found");
-            case NO_ACCOUNT, HISTORY_FORBIDDEN, HISTORY_OUTSIDE_PLAN -> error(HttpStatus.FORBIDDEN, error, "You cannot read this history");
+            case HISTORY_OUTSIDE_PLAN -> error(HttpStatus.FORBIDDEN, error, "Your plan does not include these dates");
+            case NO_ACCOUNT, HISTORY_FORBIDDEN -> error(HttpStatus.FORBIDDEN, error, "You cannot read this history");
         };
     }
 
