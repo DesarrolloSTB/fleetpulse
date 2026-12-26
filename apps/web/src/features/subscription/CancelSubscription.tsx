@@ -12,16 +12,12 @@ export function CancelSubscription({ accessToken }: { accessToken: string }) {
 
   if (!confirming) {
     return (
-      <section className="fp-signup__card" aria-label="Cancel subscription">
-        <h2>Cancel subscription</h2>
-        <p>You can cancel at the end of the paid period.</p>
+      <section className="fp-subscription__cancel" aria-label="Cancel subscription">
         {error}
         {cancel.isSuccess && (
-          <p className="fp-signup__note" role="status">Your subscription will end at the end of the paid period.</p>
+          <p role="status">Your subscription will end at the end of the paid period.</p>
         )}
-        <div className="fp-signup__actions">
-          <Button type="button" variant="secondary" onClick={() => setConfirming(true)}>Cancel subscription</Button>
-        </div>
+        <button type="button" onClick={() => setConfirming(true)}>Cancel subscription</button>
       </section>
     );
   }

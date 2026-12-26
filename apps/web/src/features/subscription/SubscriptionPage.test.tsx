@@ -13,14 +13,12 @@ describe("SubscriptionPage", () => {
     fetchMock.mockResolvedValue(fleet);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("region", { name: "Current subscription" })).toBeTruthy();
-    expect(within(summary()).getByText("Fleet")).toBeTruthy();
-    expect(within(summary()).getByText("Active")).toBeTruthy();
-    expect(within(summary()).getByText("25 vehicles")).toBeTruthy();
-    expect(within(summary()).getByText("2")).toBeTruthy();
-    expect(within(summary()).getByText("8")).toBeTruthy();
-    expect(within(summary()).getByText("3")).toBeTruthy();
-    expect(within(summary()).getByText("30 days")).toBeTruthy();
-    expect(within(summary()).getByText("$112 / month")).toBeTruthy();
+    expect(within(summary()).getByRole("heading").textContent).toBe("Fleet Active");
+    expect(within(summary()).getByText("$112")).toBeTruthy();
+    expect(summary().textContent).toContain("3 of 10 vehicles in use");
+    expect(within(summary()).getByText("8 GPS · 2 phones as GPS")).toBeTruthy();
+    expect(within(summary()).getByText(/Up to 25 vehicles · 30 days of history/)).toBeTruthy();
+    expect(screen.queryByRole("form")).toBeNull();
   });
 
   it("shows only the message to a second admin", async () => {
