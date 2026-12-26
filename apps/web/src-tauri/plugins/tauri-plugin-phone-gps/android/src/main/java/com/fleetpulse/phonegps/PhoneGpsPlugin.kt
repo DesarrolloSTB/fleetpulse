@@ -31,8 +31,8 @@ class UnlinkArgs {
 }
 
 @InvokeArg
-class DialArgs {
-    lateinit var number: String
+class OpenLinkArgs {
+    lateinit var url: String
 }
 
 @InvokeArg
@@ -107,11 +107,11 @@ class PhoneGpsPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun openAutostart(invoke: Invoke) = run(invoke) { settings.openAutostart() }
 
-    /** Opens the dialer with the number and calls nobody, so the app needs no permission (FTW-187). */
+    /** Opens the dialer (FTW-187) or the email app (FTW-281). The person calls or sends, so the app needs no permission. */
     @Command
-    fun dial(invoke: Invoke) = run(invoke) {
-        val number = invoke.parseArgs(DialArgs::class.java).number
-        activity.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
+    fun openLink(invoke: Invoke) = run(invoke) {
+        val link = Uri.parse(invoke.parseArgs(OpenLinkArgs::class.java).url)
+        activity.startActivity(Intent(if (link.scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_SENDTO, link))
     }
 
     @Command
