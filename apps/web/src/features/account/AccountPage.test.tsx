@@ -42,8 +42,9 @@ describe("AccountPage", () => {
     fetchMock.mockResolvedValue(null);
     renderPage();
     expect(screen.getByText("ana@example.com")).toBeTruthy();
-    expect(screen.getByText("Account admin · Personal")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Change password/ }));
+    expect(screen.getByText("Account admin")).toBeTruthy();
+    expect(screen.getByText("Personal plan")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Change password" }));
     expect(session.changePassword).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "Log out" }));
     expect(session.signOut).toHaveBeenCalledOnce();
