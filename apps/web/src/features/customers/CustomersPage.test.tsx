@@ -26,6 +26,8 @@ function renderPage() {
   );
 }
 
+const row = (name: RegExp) => within(screen.getAllByRole("listitem").find((item) => name.test(item.textContent ?? ""))!);
+
 describe("CustomersPage", () => {
   afterEach(() => {
     cleanup();
@@ -40,7 +42,12 @@ describe("CustomersPage", () => {
     renderPage();
     expect(screen.getByRole("status").textContent).toBe("Loading customers…");
     expect(await screen.findByText("ana@shop.ec")).toBeTruthy();
-    expect(within(screen.getByRole("row", { name: /Bob Mena/ })).getAllByRole("cell", { name: "—" })).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Call Ana Pérez: +593991112222" }).getAttribute("href")).toBe("tel:+593991112222");
+    expect(screen.getByRole("link", { name: "Email Ana Pérez: ana@shop.ec" }).getAttribute("href")).toBe("mailto:ana@shop.ec");
+    expect(row(/Bob Mena/).queryByRole("link")).toBeNull();
+    fireEvent.click(row(/Bob Mena/).getByRole("button", { name: "Add phone or email" }));
+    expect(screen.getByRole("dialog", { name: "Edit customer" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     fireEvent.click(screen.getByRole("button", { name: "New customer" }));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: " Carmen " } });
@@ -49,13 +56,13 @@ describe("CustomersPage", () => {
     await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "New customer" })).toBeNull());
     expect(createCustomer).toHaveBeenCalledWith("t", { name: "Carmen", email: null, phone: null });
 
-    fireEvent.click(within(screen.getByRole("row", { name: /Ana Pérez/ })).getByRole("button", { name: "Edit" }));
+    fireEvent.click(row(/Ana Pérez/).getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ana P." } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit customer" })).toBeNull());
     expect(updateCustomer).toHaveBeenCalledWith("t", "c1", { name: "Ana P.", email: "ana@shop.ec", phone: "+593991112222" });
 
-    fireEvent.click(within(screen.getByRole("row", { name: /Ana Pérez/ })).getByRole("button", { name: "Delete" }));
+    fireEvent.click(row(/Ana Pérez/).getByRole("button", { name: "Delete" }));
     expect(deleteCustomer).not.toHaveBeenCalled();
     fireEvent.click(within(screen.getByRole("dialog", { name: "Delete customer" })).getByRole("button", { name: "Delete" }));
     await vi.waitFor(() => expect(deleteCustomer).toHaveBeenCalledWith("t", "c1"));
@@ -84,7 +91,7 @@ describe("CustomersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     vi.mocked(deleteCustomer).mockRejectedValue(new ApiError(409, "CUSTOMER_HAS_TRIPS"));
-    fireEvent.click(within(screen.getByRole("row", { name: /Ana Pérez/ })).getByRole("button", { name: "Delete" }));
+    fireEvent.click(row(/Ana Pérez/).getByRole("button", { name: "Delete" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "Delete customer" })).getByRole("button", { name: "Delete" }));
     expect((await screen.findByRole("alert")).textContent).toBe("This customer has trips and cannot be deleted.");
   });

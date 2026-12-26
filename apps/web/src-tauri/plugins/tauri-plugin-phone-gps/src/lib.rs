@@ -36,8 +36,8 @@ struct UnlinkArgs {
 
 #[cfg(target_os = "android")]
 #[derive(Serialize)]
-struct DialArgs {
-    number: String,
+struct OpenLinkArgs {
+    url: String,
 }
 
 pub struct PhoneGps<R: Runtime> {
@@ -152,11 +152,11 @@ async fn request_permissions<R: Runtime>(
         .await
 }
 
-/// The view of Android cannot open a phone link: the dialer does it, and the person confirms the call (FTW-187).
+/// The view of Android cannot open a phone (FTW-187) or an email link (FTW-281): the dialer or the email app does it.
 #[cfg(target_os = "android")]
-fn open_dialer<R: Runtime>(app: &AppHandle<R>, number: &str) {
-    let (app, args) = (app.clone(), DialArgs { number: number.into() });
-    tauri::async_runtime::spawn(async move { app.state::<PhoneGps<R>>().call::<Status>("dial", args).await });
+fn open_link<R: Runtime>(app: &AppHandle<R>, url: &str) {
+    let (app, args) = (app.clone(), OpenLinkArgs { url: url.into() });
+    tauri::async_runtime::spawn(async move { app.state::<PhoneGps<R>>().call::<Status>("openLink", args).await });
 }
 
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
@@ -166,12 +166,13 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             check_permissions, request_permissions
         ])
         .on_navigation(|_webview, url| {
+            let other_app = matches!(url.scheme(), "tel" | "mailto");
             #[cfg(target_os = "android")]
-            if url.scheme() == "tel" {
-                open_dialer(_webview.app_handle(), url.path());
+            if other_app {
+                open_link(_webview.app_handle(), url.as_str());
             }
-            // Windows asks which app calls. On the others the link does nothing, because it would leave the app.
-            url.scheme() != "tel" || cfg!(windows)
+            // Windows asks which app to use. On the others the link does nothing, because it would leave the app.
+            !other_app || cfg!(windows)
         })
         .setup(|app, _api| {
             #[cfg(target_os = "android")]

@@ -9,6 +9,7 @@ import { TopBar } from "../../shell/TopBar";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { EmptyState, ErrorState } from "../shared/ListStates";
 import { CustomerForm } from "./CustomerForm";
+import { CustomerList } from "./CustomerList";
 
 function deleteError(error: unknown): string {
   return error instanceof ApiError && error.code === "CUSTOMER_HAS_TRIPS"
@@ -46,42 +47,7 @@ export function CustomersPage({ accessToken }: { accessToken: string }) {
       </EmptyState>
     );
   } else {
-    content = (
-      <table className="fp-table">
-        <caption className="fp-sr-only">Customers</caption>
-        <thead>
-          <tr>
-            {["Name", "Email", "Phone"].map((column) => (
-              <th key={column} scope="col">
-                {column}
-              </th>
-            ))}
-            <th scope="col">
-              <span className="fp-sr-only">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {customers.data?.map((customer) => (
-            <tr key={customer.id}>
-              <td data-label="Name">{customer.name}</td>
-              <td data-label="Email">{customer.email ?? "—"}</td>
-              <td data-label="Phone">{customer.phone ?? "—"}</td>
-              <td>
-                <div className="fp-actions">
-                  <Button type="button" variant="secondary" onClick={() => setEditing(customer)}>
-                    Edit
-                  </Button>
-                  <Button type="button" variant="secondary" onClick={() => setDeleting(customer)}>
-                    Delete
-                  </Button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    );
+    content = <CustomerList customers={customers.data ?? []} onEdit={setEditing} onDelete={setDeleting} />;
   }
 
   return (
