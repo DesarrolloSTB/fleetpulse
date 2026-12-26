@@ -1,9 +1,12 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Trip } from "../../model/trips";
 import type { ShareLink } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
 import { createShareLink, fetchShareLinks, revokeShareLink } from "../../services/shareLinkService";
+import { fetchTrips, fetchTripShareLinks } from "../../services/tripService";
+import { active, second } from "../trips/tripFixtures";
 import { ShareDialog } from "./ShareDialog";
 
 vi.mock("../../services/shareLinkService", () => ({
@@ -11,6 +14,7 @@ vi.mock("../../services/shareLinkService", () => ({
   createShareLink: vi.fn(),
   revokeShareLink: vi.fn(),
 }));
+vi.mock("../../services/tripService", () => ({ fetchTrips: vi.fn(), fetchTripShareLinks: vi.fn() }));
 
 const link: ShareLink = {
   id: "l1",
@@ -22,8 +26,9 @@ const link: ShareLink = {
   customerId: null,
 };
 
-function renderDialog(links: () => Promise<ShareLink[]>) {
+function renderDialog(links: () => Promise<ShareLink[]>, trips: Trip[] = []) {
   vi.mocked(fetchShareLinks).mockImplementation(links);
+  vi.mocked(fetchTrips).mockResolvedValue(trips);
   const onClose = vi.fn();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -163,6 +168,29 @@ describe("ShareDialog", () => {
 
     expect((await screen.findByRole("alert")).textContent).toContain("read-only");
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("offers the link of the trip first when the vehicle goes to a customer", async () => {
+    const url = "https://fleetpulse.app/track/trip";
+    vi.mocked(fetchTripShareLinks).mockResolvedValue([{ ...link, kind: "TRIP", url, customerId: "c1", customerName: "Ana Torres" }]);
+    renderDialog(() => Promise.resolve([]), [active]);
+
+    expect(await screen.findByRole("img", { name: "QR code of the link to Ana Torres" })).toBeTruthy();
+    expect(fetchTripShareLinks).toHaveBeenCalledWith("t", "t2");
+    expect(screen.getAllByRole("heading", { level: 3 }).map((title) => title.textContent)).toEqual([
+      "Link for the customer of this trip",
+      "Link of the vehicle",
+      "Active links",
+    ]);
+  });
+
+  it("only has the link of the vehicle, with its warning, when the trip has no customer", async () => {
+    renderDialog(() => Promise.resolve([]), [{ ...active, routes: [{ ...second, status: "ACTIVE" }] }]);
+
+    await waitFor(() => expect(fetchTrips).toHaveBeenCalled());
+    expect(await screen.findByText("No active links.")).toBeTruthy();
+    expect(screen.getByText("Shows all the movement of the vehicle until it expires.")).toBeTruthy();
+    expect(fetchTripShareLinks).not.toHaveBeenCalled();
   });
 
   it("closes with its Close button", async () => {

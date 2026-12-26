@@ -9,6 +9,8 @@ import { Dialog } from "../shared/Dialog";
 import { timeLabel } from "../shared/format";
 import { CopyButton, LinkQr } from "../shared/LinkQr";
 import { EmptyState, ErrorState } from "../shared/ListStates";
+import { TripLink } from "../trips/TripSharePanel";
+import { useOpenTrips } from "../trips/useTrips";
 
 export interface ShareDialogProps {
   vehicleId: string;
@@ -49,11 +51,15 @@ function errorMessage(error: unknown, fallback = "Could not update the share lin
 }
 
 // View: create a link with its expiry, see its QR code, and copy, see or revoke the active links (FTW-181, FTW-280).
+// With a customer on the way, the link of that trip goes first (FTW-311).
 export function ShareDialog({ vehicleId, plate, accessToken, onClose }: ShareDialogProps) {
   const queryClient = useQueryClient();
   const [expiry, setExpiry] = useState<Expiry>("1h");
   const [custom, setCustom] = useState("");
   const [shown, setShown] = useState<ShareLink | null>(null);
+
+  // Without an answer (the Personal plan has no trips) the window is the one of the vehicle.
+  const trip = useOpenTrips(accessToken).data?.find((vehicle) => vehicle.vehicleId === vehicleId)?.now;
 
   const links = useQuery({
     queryKey: ["share-links", vehicleId],
@@ -101,6 +107,14 @@ export function ShareDialog({ vehicleId, plate, accessToken, onClose }: ShareDia
         </>
       }
     >
+      {trip?.trip.customerId && (
+        <>
+          <h3 className="fp-share__heading">Link for the customer of this trip</h3>
+          <TripLink accessToken={accessToken} step={trip} />
+        </>
+      )}
+      <h3 className="fp-share__heading">Link of the vehicle</h3>
+      <p className="fp-share__note">Shows all the movement of the vehicle until it expires.</p>
       <GlassPicker label="Link expiry" options={EXPIRIES} value={expiry} onChange={setExpiry} />
       {expiry === "custom" && (
         <input
