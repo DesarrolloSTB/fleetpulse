@@ -121,6 +121,18 @@ class RedisLiveStatePublisherTests {
         assertThat(nextMessage()).contains("\"ignition\":false", "\"online\":false", "\"lat\":-0.18");
     }
 
+    /** FTW-313: with the engine off, a movement is a tow truck. The last one of the trip is not. */
+    @Test
+    void theTripEndsWhenTheEngineStopsButATowTruckStillMoves() {
+        publish(position(NOW.minusSeconds(5), 36.0, true));
+        publisher.publishStatus(device, engine(false));
+        assertThat(state()).containsEntry("moving", "false");
+
+        redis.opsForHash().put("vehicle:" + device.vehicleId() + ":state", "moving", "true");
+        publisher.publishStatus(device, engine(false));
+        assertThat(state()).containsEntry("moving", "true");
+    }
+
     @Test
     void theSameIgnitionOnlySavesTheTimeOfTheData() throws Exception {
         publish(position(NOW.minusSeconds(600), 0.0, false));
