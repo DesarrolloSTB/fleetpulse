@@ -97,6 +97,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-287.md`](FTW-287.md) | SOS from the notification of the phone GPS |
 | [`FTW-288.md`](FTW-288.md) | "Can share links" in the user form |
 | [`FTW-299.md`](FTW-299.md) | Local test of API Gateway with Floci and DynamoDB port fix |
+| [`FTW-119.md`](FTW-119.md) | Read-only MCP tools for the Business assistant (part 1) |
 
 ## How to use it
 
