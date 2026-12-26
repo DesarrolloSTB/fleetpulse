@@ -134,7 +134,8 @@ fleetpulse:
       osmand: 60
       osmand-sub: 60
       tracker: 60
-      api: 60
+      # One person who goes through every screen makes 50 requests a minute; 120 is for two devices (FTW-317).
+      api: 120
       ws: 60
       assistant: 30
 

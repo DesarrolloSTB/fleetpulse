@@ -37,6 +37,6 @@ export default function ({ token, vehicleId }) {
   const result = http.get(`${history}?${query}`, params);
   check(result, { "GET vehicle history returns 200": (r) => r.status === 200 });
 
-  // Smoke stays under the gateway's 60 requests per fixed 60 s bucket per user.
+  // Smoke stays under the gateway's 120 requests per fixed 60 s bucket per user.
   if (!full) sleep(5);
 }

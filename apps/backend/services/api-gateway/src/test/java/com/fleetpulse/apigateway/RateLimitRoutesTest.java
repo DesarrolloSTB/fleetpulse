@@ -10,23 +10,26 @@ import org.yaml.snakeyaml.Yaml;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * The customer tracking page polls every 5 s, that is 12 requests per minute (FTW-62),
- * so the {@code track} route must allow at least 12 per minute or the page shows a
- * permanent "Could not load the vehicle" (FTW-62 audit fix).
- */
+/** The limits per minute leave room for what the pages really ask. */
 class RateLimitRoutesTest {
 
+    /** The page of the customer polls every 5 s (FTW-62): with less, it shows a permanent error. */
     @Test
-    @SuppressWarnings("unchecked")
     void trackRouteAllowsTheCustomerPagePollingRate() throws Exception {
-        Map<String, Object> root;
+        assertThat(limitOf("track")).isGreaterThanOrEqualTo(12);
+    }
+
+    /** A person who goes through every screen makes 50 requests per minute (FTW-317), here on two devices. */
+    @Test
+    void apiRouteAllowsOnePersonOnTwoDevices() throws Exception {
+        assertThat(limitOf("api")).isGreaterThanOrEqualTo(2 * 50);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static int limitOf(String route) throws Exception {
         try (InputStream in = Files.newInputStream(Path.of("src/main/resources/application.yml"))) {
-            root = (Map<String, Object>) new Yaml().load(in);
+            Map<String, Map<String, Map<String, Map<String, Integer>>>> root = new Yaml().load(in);
+            return root.get("fleetpulse").get("ratelimit").get("routes").get(route);
         }
-        Map<String, Object> fleetpulse = (Map<String, Object>) root.get("fleetpulse");
-        Map<String, Object> ratelimit = (Map<String, Object>) fleetpulse.get("ratelimit");
-        Map<String, Object> routes = (Map<String, Object>) ratelimit.get("routes");
-        assertThat(((Number) routes.get("track")).intValue()).isGreaterThanOrEqualTo(12);
     }
 }
