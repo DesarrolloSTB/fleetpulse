@@ -1,7 +1,8 @@
 import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, Loader } from "@fleetpulse/ui";
 import { fetchEmergencyContact, saveEmergencyContact, type EmergencyContact } from "../../services/emergencyContactService";
+import { ErrorState } from "../shared/ListStates";
 
 const KEY = ["emergency-contact"];
 const FIELDS = [
@@ -26,16 +27,9 @@ export function EmergencyContactForm({ accessToken }: { accessToken: string }) {
     save.mutate({ name: text("name"), phone: text("phone"), email: text("email") });
   }
 
-  if (contact.isPending) return <p role="status">Loading emergency contact…</p>;
+  if (contact.isPending) return <Loader label="Loading emergency contact…" />;
   if (contact.isLoadingError) {
-    return (
-      <div>
-        <p role="alert">Could not load the emergency contact.</p>
-        <Button type="button" onClick={() => void contact.refetch()}>
-          Try again
-        </Button>
-      </div>
-    );
+    return <ErrorState message="Could not load the emergency contact." onRetry={() => void contact.refetch()} />;
   }
   return (
     <form className="fp-account__contact" aria-label="Emergency contact" onSubmit={submit}>
