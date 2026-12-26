@@ -139,6 +139,31 @@ phone:
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
 
+watch:
+  parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
+  put:
+    tags: [Watch]
+    operationId: watchVehicle
+    summary: Watch a parked vehicle
+    description: An alert opens when its engine starts or when it moves. 404 also for a vehicle without a GPS.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER]
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+  delete:
+    tags: [Watch]
+    operationId: unwatchVehicle
+    summary: Stop watching a vehicle
+    description: The open alerts of the watch close.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER]
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
 live:
   parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
   get:

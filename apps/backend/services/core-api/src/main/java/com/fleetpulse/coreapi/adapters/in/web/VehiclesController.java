@@ -212,7 +212,6 @@ class VehiclesController implements VehiclesApi {
                     "No paid slot left for another vehicle; change the plan or increase paid vehicles");
             case PLATE_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The plate is already registered");
             case IMEI_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The IMEI is already registered");
-            case WATCH_NEEDS_GPS -> error(HttpStatus.BAD_REQUEST, rejection, "Watch requires a GT06 device");
         };
     }
 

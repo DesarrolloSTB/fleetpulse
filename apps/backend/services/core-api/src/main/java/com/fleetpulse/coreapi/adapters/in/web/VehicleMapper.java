@@ -33,7 +33,8 @@ final class VehicleMapper {
                 .driverName(vehicle.driverName())
                 .driverPhone(vehicle.driverPhone())
                 .ownerId(vehicle.ownerId())
-                .watch(vehicle.watch())
+                .watch(vehicle.watchSince() != null)
+                .watchSince(vehicle.watchSince() == null ? null : vehicle.watchSince().atOffset(ZoneOffset.UTC))
                 .speedLimit(vehicle.speedLimit())
                 .live(toLiveState(item.live()));
     }
@@ -81,7 +82,6 @@ final class VehicleMapper {
                 input.getOwnerId(),
                 device.getImei(),
                 device.getType().getValue(),
-                input.getWatch(),
                 input.getSpeedLimit());
     }
 

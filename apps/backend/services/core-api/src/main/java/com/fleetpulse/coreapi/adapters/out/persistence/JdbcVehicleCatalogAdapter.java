@@ -19,7 +19,7 @@ public class JdbcVehicleCatalogAdapter implements VehicleCatalogPort {
     private static final String VISIBLE_SELECT = """
             SELECT v.id, v.plate, v.type AS vehicle_type, v.model, v.driver_id,
                    driver.name AS driver_name, driver.phone AS driver_phone,
-                   v.owner_id, v.watch, v.speed_limit, v.state, v.archived_at,
+                   v.owner_id, v.watch_since, v.speed_limit, v.state, v.archived_at,
                    d.imei, d.type, d.installation_status
             FROM user_profile p
             JOIN vehicle v ON v.account_id = p.account_id
@@ -75,7 +75,7 @@ public class JdbcVehicleCatalogAdapter implements VehicleCatalogPort {
                 row.driverPhone(),
                 row.ownerId(),
                 new GpsDeviceInfo(row.imei(), row.type(), row.installationStatus()),
-                row.watch(),
+                row.watchSince() == null ? null : row.watchSince().toInstant(),
                 row.speedLimit() != null ? row.speedLimit() : VehicleType.valueOf(row.vehicleType()).defaultSpeedLimit(),
                 VehicleState.valueOf(row.state()),
                 row.archivedAt() == null ? null : row.archivedAt().toInstant());
@@ -83,7 +83,8 @@ public class JdbcVehicleCatalogAdapter implements VehicleCatalogPort {
 
     record VehicleRow(UUID id, String plate, String vehicleType, String model, UUID driverId,
                       String driverName, String driverPhone, UUID ownerId,
-                      boolean watch, @Nullable Integer speedLimit, String state, @Nullable OffsetDateTime archivedAt,
+                      @Nullable OffsetDateTime watchSince, @Nullable Integer speedLimit, String state,
+                      @Nullable OffsetDateTime archivedAt,
                       String imei, String type, String installationStatus) {
     }
 }

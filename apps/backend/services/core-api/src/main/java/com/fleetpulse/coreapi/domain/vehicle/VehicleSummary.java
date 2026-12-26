@@ -14,7 +14,7 @@ public record VehicleSummary(
         @Nullable String driverPhone,
         @Nullable UUID ownerId,
         GpsDeviceInfo device,
-        boolean watch,
+        @Nullable Instant watchSince,
         int speedLimit,
         VehicleState state,
         @Nullable Instant archivedAt) {
@@ -28,7 +28,7 @@ public record VehicleSummary(
             @Nullable UUID ownerId,
             GpsDeviceInfo device) {
         this(id, plate, type, model, driverId, null, null, ownerId, device,
-                false, type.defaultSpeedLimit(), VehicleState.ACTIVE, null);
+                null, type.defaultSpeedLimit(), VehicleState.ACTIVE, null);
     }
 
     public VehicleSummary(
@@ -42,7 +42,7 @@ public record VehicleSummary(
             @Nullable UUID ownerId,
             GpsDeviceInfo device) {
         this(id, plate, type, model, driverId, driverName, driverPhone, ownerId, device,
-                false, type.defaultSpeedLimit(), VehicleState.ACTIVE, null);
+                null, type.defaultSpeedLimit(), VehicleState.ACTIVE, null);
     }
 
     public VehicleSummary(
@@ -53,10 +53,10 @@ public record VehicleSummary(
             @Nullable UUID driverId,
             @Nullable UUID ownerId,
             GpsDeviceInfo device,
-            boolean watch,
+            @Nullable Instant watchSince,
             int speedLimit) {
         this(id, plate, type, model, driverId, null, null, ownerId, device,
-                watch, speedLimit, VehicleState.ACTIVE, null);
+                watchSince, speedLimit, VehicleState.ACTIVE, null);
     }
 
     public VehicleSummary(
@@ -69,9 +69,9 @@ public record VehicleSummary(
             @Nullable String driverPhone,
             @Nullable UUID ownerId,
             GpsDeviceInfo device,
-            boolean watch,
+            @Nullable Instant watchSince,
             int speedLimit) {
         this(id, plate, type, model, driverId, driverName, driverPhone, ownerId, device,
-                watch, speedLimit, VehicleState.ACTIVE, null);
+                watchSince, speedLimit, VehicleState.ACTIVE, null);
     }
 }

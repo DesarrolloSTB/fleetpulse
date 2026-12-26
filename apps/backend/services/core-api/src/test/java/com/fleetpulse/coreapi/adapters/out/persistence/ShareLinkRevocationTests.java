@@ -70,7 +70,7 @@ class ShareLinkRevocationTests {
                                       owner_id UUID REFERENCES user_profile(id) ON DELETE SET NULL,
                                       plate VARCHAR, type VARCHAR, model VARCHAR,
                                       engine_state VARCHAR, doors_state VARCHAR,
-                                      watch BOOLEAN, watch_armed BOOLEAN, speed_limit SMALLINT,
+                                      watch BOOLEAN, watch_armed BOOLEAN, watch_since TIMESTAMP WITH TIME ZONE, speed_limit SMALLINT,
                                       state VARCHAR DEFAULT 'ACTIVE', archived_at TIMESTAMP WITH TIME ZONE)
                 """).update();
         jdbc.sql("CREATE TABLE gps_device (vehicle_id UUID, imei VARCHAR, type VARCHAR, installation_status VARCHAR)")

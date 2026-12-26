@@ -62,7 +62,7 @@ class VehicleShareLinksTests {
         jdbc.sql("""
                 CREATE TABLE vehicle (id UUID, account_id UUID, plate VARCHAR, type VARCHAR, model VARCHAR,
                                       driver_id UUID, owner_id UUID,
-                                      watch BOOLEAN, speed_limit SMALLINT,
+                                      watch BOOLEAN, watch_since TIMESTAMP WITH TIME ZONE, speed_limit SMALLINT,
                                       state VARCHAR DEFAULT 'ACTIVE', archived_at TIMESTAMP WITH TIME ZONE)
                 """).update();
         jdbc.sql("""
