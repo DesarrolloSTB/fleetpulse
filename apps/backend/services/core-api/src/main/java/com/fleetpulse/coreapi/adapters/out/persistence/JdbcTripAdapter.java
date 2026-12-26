@@ -6,9 +6,11 @@ import static com.fleetpulse.coreapi.application.usecase.TripRejected.Reason.VEH
 
 import com.fleetpulse.coreapi.application.port.out.TripPort;
 import com.fleetpulse.coreapi.application.usecase.TripRejected;
+import com.fleetpulse.coreapi.domain.trip.FinishedRoute;
 import com.fleetpulse.coreapi.domain.trip.Trip;
 import com.fleetpulse.coreapi.domain.trip.TripLink;
 import com.fleetpulse.coreapi.domain.trip.TripRoute;
+import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -115,13 +117,30 @@ public class JdbcTripAdapter implements TripPort {
         } catch (DuplicateKeyException conflict) {
             throw new TripRejected(VEHICLE_HAS_ACTIVE_TRIP);
         }
-        return after;
+        return only(jdbc.sql(SELECT + " WHERE t.id = :id").param("id", id));
     }
 
     @Override
     public void endOldArrivals(OffsetDateTime cutoff) {
         jdbc.sql("UPDATE trip SET status = 'ENDED', ended_at = now() WHERE status = 'ARRIVED' AND arrived_at <= ?")
                 .param(cutoff).update();
+    }
+
+    @Override
+    public List<FinishedRoute> toMeasure(OffsetDateTime arrivedBefore) {
+        return jdbc.sql("""
+                SELECT r.id, v.account_id, t.vehicle_id, r.started_at, r.arrived_at
+                FROM trip_route r JOIN trip t ON t.id = r.trip_id JOIN vehicle v ON v.id = t.vehicle_id
+                WHERE r.status = 'ARRIVED' AND NOT r.measured AND r.arrived_at <= ? ORDER BY r.arrived_at
+                """).param(arrivedBefore).query(FinishedRoute.class).list();
+    }
+
+    @Override
+    public void measured(UUID route, @Nullable Double distanceKm, @Nullable Double movingMinutes) {
+        jdbc.sql("""
+                UPDATE trip_route SET distance_km = :km, moving_minutes = :minutes, measured = TRUE WHERE id = :id
+                """).param("id", route).param("km", distanceKm, Types.DOUBLE).param("minutes", movingMinutes, Types.DOUBLE)
+                .update();
     }
 
     private Trip only(JdbcClient.StatementSpec query) {
