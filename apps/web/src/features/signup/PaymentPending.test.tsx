@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "../../services/apiClient";
 import { openCheckout } from "../../services/checkout";
 import { updateSubscription } from "../../services/subscriptionService";
-import { PaymentPending } from "./SignupPage";
+import { PaymentPending } from "./PaymentPending";
 
 vi.mock("../../services/subscriptionService", () => ({ updateSubscription: vi.fn() }));
 vi.mock("../../services/checkout", async (importOriginal) => {
