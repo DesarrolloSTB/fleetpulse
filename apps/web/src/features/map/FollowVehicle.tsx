@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { DomEvent } from "leaflet";
 import { useMap, useMapEvent } from "react-leaflet";
 import { GlassPicker, stepTime, useMapSlide } from "@fleetpulse/ui";
+import type { Line } from "./lines";
 import { liveMap } from "./liveMap";
 import { barHeight, sheetHeight } from "./placeCard";
 
@@ -10,22 +11,32 @@ const FOLLOW_ZOOM = 16;
 const SHORT_MS = 250;
 /** Pixels at the bottom of the map under the control of this file. */
 const CONTROL_HEIGHT = 76;
+/** Space around the route, in pixels. On a phone the controls are at the top. */
+const EDGE = 48;
+const PHONE_CONTROLS = 130;
+
+type Movement = "free" | "follow" | "route";
 
 export interface FollowVehicleProps {
   position: [number, number];
   recordedAt?: string;
   /** Pixels at the right of the map under a panel: the vehicle goes to the middle of the rest. */
   covered: number;
+  /** Planned line of its trip: with it, the map can also show all the way (FTW-333). */
+  route?: Line;
 }
 
-/** Flies to the selected vehicle and keeps it in the center while it moves. Dragging the map stops it. */
-export function FollowVehicle({ position: [lat, lng], recordedAt, covered }: FollowVehicleProps) {
+/** Shows all the route of the selected vehicle, or keeps the vehicle in the center while it moves. Dragging the map stops it. */
+export function FollowVehicle({ position: [lat, lng], recordedAt, covered, route }: FollowVehicleProps) {
   const map = useMap();
-  const [following, setFollowing] = useState(true);
+  const [chosen, setChosen] = useState<Movement>();
+  // The route can arrive after the vehicle is selected, and its trip can end while the person looks at it.
+  const movement = chosen && (chosen !== "route" || route) ? chosen : route ? "route" : "follow";
+  const following = movement === "follow";
   const arrived = useRef(false);
   const [step] = useState(stepTime);
   const slideTo = useMapSlide(map);
-  useMapEvent("dragstart", () => setFollowing(false));
+  useMapEvent("dragstart", () => setChosen("free"));
 
   useEffect(() => {
     const passed = step([lat, lng], recordedAt);
@@ -55,9 +66,20 @@ export function FollowVehicle({ position: [lat, lng], recordedAt, covered }: Fol
     };
   }, [map, slideTo, following, step, lat, lng, recordedAt, covered]);
 
-  function change(movement: string) {
+  useEffect(() => {
+    if (movement !== "route" || !route) return;
+    const sheet = sheetHeight();
+    map.flyToBounds(route, {
+      paddingTopLeft: [EDGE, barHeight(map) + (sheet ? PHONE_CONTROLS : EDGE)],
+      paddingBottomRight: [covered + EDGE, sheet ? EDGE / 2 + sheet : CONTROL_HEIGHT + EDGE],
+      duration: 1,
+      animate: !liveMap.covered && !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    });
+  }, [map, movement, route, covered]);
+
+  function change(next: Movement) {
     arrived.current = false;
-    setFollowing(movement === "follow");
+    setChosen(next);
   }
 
   return (
@@ -68,8 +90,9 @@ export function FollowVehicle({ position: [lat, lng], recordedAt, covered }: Fol
         options={[
           { value: "free", label: "Free map" },
           { value: "follow", label: "Follow" },
+          ...(route ? [{ value: "route" as const, label: "Route" }] : []),
         ]}
-        value={following ? "follow" : "free"}
+        value={movement}
         onChange={change}
       />
     </div>

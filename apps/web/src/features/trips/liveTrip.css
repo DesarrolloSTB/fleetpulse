@@ -1,0 +1,33 @@
+/* The trip of a vehicle in the live map (FTW-333). */
+.fp-live-trip-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.fp-live-trip-line > span:first-child {
+  overflow: hidden;
+  max-width: 55%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fp-live-trip {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 16px;
+  font-size: 0.875rem;
+}
+
+.fp-live-trip > span:nth-child(2),
+.fp-live-trip > small {
+  color: var(--color-text-secondary);
+}
+
+.fp-live-trip > small {
+  font-size: 0.75rem;
+}

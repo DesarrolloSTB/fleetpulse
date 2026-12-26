@@ -98,8 +98,8 @@ public class TripsController implements TripsApi {
 
     @Override
     @PreAuthorize(READ)
-    public ResponseEntity<List<TripLine>> listTripLines(List<UUID> tripRouteId) {
-        return ResponseEntity.ok(trips.lines(CurrentUser.subject(), tripRouteId).stream()
+    public ResponseEntity<List<TripLine>> listTripLines(List<UUID> tripRouteId, Integer points) {
+        return ResponseEntity.ok(trips.lines(CurrentUser.subject(), tripRouteId, points).stream()
                 .map(line -> new TripLine().tripRouteId(line.tripRouteId()).geometry(RouteMapper.toLineString(line.geometry())))
                 .toList());
     }

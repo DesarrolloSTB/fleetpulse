@@ -93,15 +93,15 @@ public class JdbcTripAdapter implements TripPort {
     }
 
     @Override
-    public List<TripLine> lines(String subject, List<UUID> routes) {
+    public List<TripLine> lines(String subject, List<UUID> routes, int points) {
         return jdbc.sql("""
                 SELECT r.id, jsonb_build_object('type', 'LineString', 'coordinates', (
                     SELECT jsonb_agg(point ORDER BY n)
                     FROM jsonb_array_elements(r.planned_geometry->'coordinates') WITH ORDINALITY AS line (point, n)
-                    WHERE n = 1 OR n = size OR n % (1 + size / 500) = 0)) AS geometry
+                    WHERE n = 1 OR n = size OR n % (1 + size / :points) = 0)) AS geometry
                 FROM trip_route r JOIN trip t ON t.id = r.trip_id JOIN vehicle v ON v.id = t.vehicle_id
                 CROSS JOIN LATERAL jsonb_array_length(r.planned_geometry->'coordinates') AS size
-                """ + VISIBLE + " AND r.id IN (:routes)").param("subject", subject).param("routes", routes)
+                """ + VISIBLE + " AND r.id IN (:routes)").param("subject", subject).param("routes", routes).param("points", points)
                 .query((row, n) -> new TripLine(row.getObject("id", UUID.class), RouteJson.readGeometry(row.getString("geometry"))))
                 .list();
     }

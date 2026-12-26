@@ -39,6 +39,16 @@ class TripRoleTests {
     }
 
     @ParameterizedTest
+    @ValueSource(ints = {1, 5001})
+    void aLineHasFrom2To5000Points(int points) throws Exception {
+        token("ACCOUNT_ADMIN");
+        mvc.perform(get("/api/v1/trip-lines").param("tripRouteId", UUID.randomUUID().toString())
+                        .param("points", String.valueOf(points)).header("Authorization", "Bearer token"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(trips);
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"start", "arrive", "end", "cancel-route"})
     void ownerCannotChangeTripStatus(String action) throws Exception {
         token("VEHICLE_OWNER");

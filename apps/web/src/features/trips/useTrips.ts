@@ -3,20 +3,25 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { arriveTrip, cancelTripRoute, changeTripRoutes, fetchTripLines, fetchTrips, fetchTripsBetween, startTrip } from "../../services/tripService";
 import { lastWeek } from "../map/lastWeek";
 import { toLine } from "../map/lines";
+import type { TripLine } from "../../model/trips";
 import { doneTrips, moved, openTrips, type TripStep } from "./vehicleTrips";
 
 /** What the admin can do with one trip of the list. */
 export type TripAction = "start" | "arrive" | "cancel" | "up" | "down";
 
 const MAX_LINES = 100;
+/** Points of a line to see all the country, and to see one street. */
+const FEW = 500;
+const MANY = 5000;
 
-/** What each vehicle does now and next. It is asked again every 15 seconds. */
-export function useOpenTrips(accessToken: string) {
+/** What each vehicle does now and next. */
+export function useOpenTrips(accessToken: string, { enabled = true, every = 15_000 } = {}) {
   return useQuery({
     queryKey: ["trips", "all"],
     queryFn: () => fetchTrips(accessToken),
     select: openTrips,
-    refetchInterval: 15_000,
+    enabled,
+    refetchInterval: every,
   });
 }
 
@@ -32,17 +37,31 @@ export function useDoneTrips(accessToken: string, enabled: boolean) {
   });
 }
 
+/** Outside the hook: a new function would make the lines again in each render. */
+const byTrip = (lines: TripLine[]) => new Map(lines.map(({ tripRouteId, geometry }) => [tripRouteId, toLine(geometry)]));
+
 /** The planned line of each trip. It never changes, so only a new trip asks again. */
 export function useTripLines(accessToken: string, trips: TripStep[]) {
   const ids = trips.slice(0, MAX_LINES).map(({ trip }) => trip.id);
   return useQuery({
     queryKey: ["trip-lines", ids],
-    queryFn: () => fetchTripLines(accessToken, ids),
-    select: (lines) => new Map(lines.map(({ tripRouteId, geometry }) => [tripRouteId, toLine(geometry)])),
+    queryFn: () => fetchTripLines(accessToken, ids, FEW),
+    select: byTrip,
     enabled: ids.length > 0,
     staleTime: Infinity,
     placeholderData: keepPreviousData,
   }).data;
+}
+
+/** The line of one trip, with enough points to follow the street. */
+export function useDetailedLine(accessToken: string, tripId = "") {
+  return useQuery({
+    queryKey: ["trip-lines", "detail", tripId],
+    queryFn: () => fetchTripLines(accessToken, [tripId], MANY),
+    select: byTrip,
+    enabled: tripId !== "",
+    staleTime: Infinity,
+  }).data?.get(tripId);
 }
 
 /** The trip is always the one that the person saw: the vehicle can already be on the next one (FTW-254). */

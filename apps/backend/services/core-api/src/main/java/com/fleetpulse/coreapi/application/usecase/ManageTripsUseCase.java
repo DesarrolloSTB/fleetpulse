@@ -61,9 +61,9 @@ public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, Cus
         profile(subject);
         return trips.list(subject, status);
     }
-    public List<TripLine> lines(String subject, List<UUID> routes) {
+    public List<TripLine> lines(String subject, List<UUID> routes, int points) {
         profile(subject);
-        return trips.lines(subject, routes);
+        return trips.lines(subject, routes, points);
     }
     public List<TripLink> links(String subject, UUID id) {
         UserProfile user = profile(subject);

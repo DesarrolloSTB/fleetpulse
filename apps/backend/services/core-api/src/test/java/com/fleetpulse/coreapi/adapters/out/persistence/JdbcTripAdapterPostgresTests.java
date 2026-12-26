@@ -160,11 +160,12 @@ class JdbcTripAdapterPostgresTests extends TripPostgresFixture {
                     (SELECT jsonb_agg(jsonb_build_array(n, 0)) FROM generate_series(1, 4000) n))
                 """).update();
         var leg = plan(leg()).routes().getFirst().id();
-        var points = trips.lines("admin-a", List.of(leg)).getFirst().geometry().coordinates();
+        var points = trips.lines("admin-a", List.of(leg), 500).getFirst().geometry().coordinates();
         assertThat(points).hasSizeBetween(400, 502);
         assertThat(points.getFirst().getFirst()).isEqualTo(1);
         assertThat(points.getLast().getFirst()).isEqualTo(4000);
-        assertThat(trips.lines("admin-b", List.of(leg))).isEmpty();
+        assertThat(trips.lines("admin-a", List.of(leg), 5000).getFirst().geometry().coordinates()).hasSize(4000);
+        assertThat(trips.lines("admin-b", List.of(leg), 500)).isEmpty();
     }
 
     @Test

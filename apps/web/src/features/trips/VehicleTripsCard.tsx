@@ -1,11 +1,11 @@
-import { useMemo } from "react";
 import { Button } from "@fleetpulse/ui";
 import { pathLabel } from "../routes/routeDraft";
-import { cutAt, lineKm, type Line } from "../map/lines";
+import type { Line } from "../map/lines";
 import { placeLabel } from "../shared/format";
 import { OpenCard } from "../shared/OpenCard";
 import type { TripAction } from "./useTrips";
 import { TripMenu } from "./TripMenu";
+import { TripProgress } from "./TripProgress";
 import type { TripStep, VehicleTrips } from "./vehicleTrips";
 
 export interface VehicleTripsCardProps {
@@ -25,20 +25,6 @@ export interface VehicleTripsCardProps {
 
 export const customerLabel = ({ trip }: TripStep) => trip.customerName ?? "Without customer";
 
-/** How much of the planned line the vehicle already drove, from 0 to 1. */
-function Progress({ line, position }: { line: Line; position: [number, number] | null }) {
-  const km = useMemo(() => lineKm(line), [line]);
-  const share = useMemo(() => (position && km > 0 ? lineKm(cutAt(line, position).done) / km : 0), [line, km, position]);
-  return (
-    <>
-      <progress value={share} max={1} aria-label="Part of the way" />
-      <small>
-        {Math.round(share * 100)} % of {km.toFixed(0)} km
-      </small>
-    </>
-  );
-}
-
 // View: one vehicle with its trip of now and the next ones, in order (FTW-330).
 export function VehicleTripsCard({ vehicle, color, line, position, planned, open, onToggle, onAction, onShare, onAdd }: VehicleTripsCardProps) {
   const { plate, now, next, between } = vehicle;
@@ -54,7 +40,7 @@ export function VehicleTripsCard({ vehicle, color, line, position, planned, open
           <span>{customerLabel(title)}</span>
         </>
       )}
-      {now && (planned ? <small>Now: {pathLabel(now.trip)}</small> : line && line.length > 1 && <Progress line={line} position={position} />)}
+      {now && (planned ? <small>Now: {pathLabel(now.trip)}</small> : line && line.length > 1 && <TripProgress line={line} position={position} />)}
       {between && first && <span>The next trip starts alone when it leaves {placeLabel(first.trip.origin)}.</span>}
       {later[0] && (
         <small>
