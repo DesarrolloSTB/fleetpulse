@@ -195,7 +195,7 @@ describe("TripsPage", () => {
     vi.mocked(startTrip).mockRejectedValue(new ApiError(409, "VEHICLE_HAS_ACTIVE_TRIP"));
     renderPage();
     expect((await screen.findByRole("alert")).textContent).toContain("Could not load the trips.");
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("PBA-1234")).toBeTruthy();
 
     fireEvent.click(within(rowOf("PBA-1234")).getByRole("button", { name: "Start trip" }));

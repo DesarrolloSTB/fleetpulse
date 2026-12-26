@@ -67,6 +67,12 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
     setPlanning({ ...start, key: crypto.randomUUID() });
   }
 
+  const planTrip = () =>
+    openForm({
+      title: "Plan a trip",
+      routes: (routes.data ?? []).slice(0, 1).map((route) => ({ routeId: route.id, reverse: false })),
+    });
+
   let content;
   if (trips.isPending) {
     content = <Loader label="Loading trips…" />;
@@ -74,7 +80,11 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
     content = <ErrorState message="Could not load the trips." onRetry={() => void trips.refetch()} />;
   } else if (trips.data?.length === 0) {
     content = (
-      <EmptyState icon={routeIcon} title={status ? "No trips with this status." : "No trips yet."}>
+      <EmptyState
+        icon={routeIcon}
+        title={status ? "No trips with this status." : "No trips yet."}
+        action={status ? { label: "See all trips", onClick: () => setStatus("") } : { label: "Plan your first trip", onClick: planTrip }}
+      >
         {status ? "Try another status." : "Plan a trip to start tracking a delivery."}
       </EmptyState>
     );
@@ -102,15 +112,7 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
   return (
     <>
       <TopBar title="Trips">
-        <Button
-          type="button"
-          onClick={() =>
-            openForm({
-              title: "Plan a trip",
-              routes: (routes.data ?? []).slice(0, 1).map((route) => ({ routeId: route.id, reverse: false })),
-            })
-          }
-        >
+        <Button type="button" onClick={planTrip}>
           Plan a trip
         </Button>
       </TopBar>
