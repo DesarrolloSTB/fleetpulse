@@ -123,9 +123,9 @@ it("shows all the route first, and follows the vehicle when the user asks", () =
   expect(map.flyTo).toHaveBeenCalledOnce();
 
   // The trip ends while the map shows it.
-  fireEvent.click(screen.getByRole("button", { name: "Route" }));
+  fireEvent.click(screen.getByRole("button", { name: "Trip" }));
   rerender(<FollowVehicle position={[-0.3, -78.5]} covered={300} />);
-  expect(screen.queryByRole("button", { name: "Route" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Trip" })).toBeNull();
   expect(screen.getByRole("button", { name: "Follow" }).getAttribute("aria-pressed")).toBe("true");
 });
 
@@ -135,7 +135,7 @@ it("shows the route when it arrives after the vehicle was selected, but not if t
   const { rerender } = render(late());
   rerender(late(route));
   expect(map.flyToBounds).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole("button", { name: "Route" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: "Trip" }).getAttribute("aria-pressed")).toBe("true");
   cleanup();
 
   const moved = render(late());
