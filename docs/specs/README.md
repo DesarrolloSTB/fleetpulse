@@ -111,6 +111,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-253.md`](FTW-253.md) | Split App.tsx and the sign-up page into short files |
 | [`FTW-187.md`](FTW-187.md) | Send, see and attend an SOS in the app |
 | [`FTW-279.md`](FTW-279.md) | Alerts with the map always visible, and the bell of today |
+| [`FTW-332.md`](FTW-332.md) | Checks that do not fail by chance (core-api tests, landing page, browser test) |
 
 ## How to use it
 
