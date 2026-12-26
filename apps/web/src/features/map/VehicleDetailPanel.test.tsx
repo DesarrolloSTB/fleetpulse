@@ -74,6 +74,20 @@ describe("VehicleDetailPanel", () => {
     expect(cards()).toEqual(["Engine On", "Battery 80%", "GPS Good", "Mobile Weak"]);
   });
 
+  it("says for how long it moves or is stopped", () => {
+    const since = new Date(Date.now() - 38 * 60_000).toISOString();
+    renderPanel({ recordedAt: new Date().toISOString(), movement: { moving: false, since } });
+    expect(screen.getByText("Stopped").className).toContain("fp-badge--online");
+    expect(screen.getByText("now · Stopped for 38 min")).toBeTruthy();
+    cleanup();
+    renderPanel({ recordedAt: new Date().toISOString(), movement: { moving: true, since } });
+    expect(screen.getByText("now · Moving for 38 min")).toBeTruthy();
+    cleanup();
+    // The clock of this computer is late.
+    renderPanel({ recordedAt: new Date().toISOString(), movement: { moving: true, since: new Date(Date.now() + 60_000).toISOString() } });
+    expect(screen.getByText("now · Moving for 0 min")).toBeTruthy();
+  });
+
   it("says how old the data of a vehicle without signal is", () => {
     renderPanel({ status: "offline", kmh: 43, ignition: true });
     expect(screen.getByText("Last position 10/12/26, 10:05 AM")).toBeTruthy();

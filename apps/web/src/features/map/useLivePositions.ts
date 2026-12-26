@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { Signal, Vehicle } from "../../model/vehicle";
+import type { Movement, Signal, Vehicle } from "../../model/vehicle";
 import { useLiveTopics } from "../shared/useLiveTopics";
 
 /** Message of the vehicle.{id}.position channel (FTW-60, Confluence 4.7). */
@@ -18,6 +18,7 @@ export interface PositionMessage {
   powered?: boolean;
   gpsSignal?: Signal;
   mobileSignal?: Signal;
+  movement?: Movement;
 }
 
 export const POLL_MILLIS = 15_000;
@@ -48,6 +49,7 @@ function applyPosition(vehicles: Vehicle[] | undefined, message: PositionMessage
         powered: message.powered ?? vehicle.live?.powered,
         gpsSignal: message.gpsSignal ?? vehicle.live?.gpsSignal,
         mobileSignal: message.mobileSignal ?? vehicle.live?.mobileSignal,
+        movement: message.movement ?? vehicle.live?.movement,
         ...(!online && stoppedAt && { stoppedAt }),
       },
     };

@@ -89,6 +89,12 @@ describe("MyVehiclePage", () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
+  it("says Moving with a phone, and not the engine, which a phone does not know", () => {
+    renderPage({ rows: [{ ...row, deviceType: "PHONE", ignition: null, movement: { moving: true } }] });
+    expect(screen.getByText("Moving")).toBeTruthy();
+    expect(screen.queryByText("Engine")).toBeNull();
+  });
+
   it("shows the battery of the vehicle", () => {
     renderPage();
     expect(screen.getByText("87%")).toBeTruthy();

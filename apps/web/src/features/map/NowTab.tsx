@@ -5,7 +5,8 @@ import signalIcon from "../../assets/signal.svg";
 import type { Signal } from "../../model/vehicle";
 import { timeAgo } from "../shared/format";
 import { useMinute } from "../shared/useMinute";
-import { engineText, reportsNow, signalText, type VehicleRow } from "../vehicles/vehicleRow";
+import { engineText, movementText, reportsNow, signalText, type VehicleRow } from "../vehicles/vehicleRow";
+import { duration } from "./lastWeek";
 import "./nowTab.css";
 
 type Tone = "good" | "warning" | "danger" | "none";
@@ -22,6 +23,17 @@ function batteryTone(battery: string): Tone {
 
 const signalTone = (signal?: Signal) => (signal ? SIGNAL_TONES[signal] : "none");
 
+/** How old the data is, and for how long the vehicle moves or is stopped (FTW-314). */
+function when(row: VehicleRow): string {
+  if (row.stoppedAt) return `Tracking stopped ${row.stoppedAt}`;
+  if (!reportsNow(row) || !row.recordedAt) return `Last position ${row.lastPosition}`;
+  const age = timeAgo(row.recordedAt);
+  if (!row.movement?.since) return age;
+  // The clock of this device can be behind the server.
+  const minutes = Math.max(0, (Date.now() - Date.parse(row.movement.since)) / 60_000);
+  return `${age} · ${movementText(row)} for ${duration(minutes)}`;
+}
+
 /** What the vehicle does at this moment (FTW-312). A phone reports no engine and no mobile signal, so it has two cards. */
 export function NowTab({ row }: { row: VehicleRow }) {
   useMinute();
@@ -33,17 +45,14 @@ export function NowTab({ row }: { row: VehicleRow }) {
     cards.unshift({ label: "Engine", icon: powerIcon, text: row.ignition === null ? "—" : engineText(row.ignition), tone: row.ignition ? "good" : "none" });
     cards.push({ label: "Mobile", icon: signalIcon, text: signalText(row.mobileSignal), tone: signalTone(row.mobileSignal) });
   }
-  const now = reportsNow(row);
 
   return (
     <>
-      <div className={`fp-now${now ? "" : " fp-now--old"}`}>
+      <div className={`fp-now${reportsNow(row) ? "" : " fp-now--old"}`}>
         <strong>{row.kmh === undefined ? "—" : Math.round(row.kmh)}</strong>
         <p>
           km/h
-          <small>
-            {row.stoppedAt ? `Tracking stopped ${row.stoppedAt}` : now && row.recordedAt ? timeAgo(row.recordedAt) : `Last position ${row.lastPosition}`}
-          </small>
+          <small>{when(row)}</small>
           {row.driver && <small>{row.driver}</small>}
         </p>
       </div>
