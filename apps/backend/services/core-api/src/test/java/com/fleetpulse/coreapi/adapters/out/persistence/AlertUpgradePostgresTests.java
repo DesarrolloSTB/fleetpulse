@@ -1,11 +1,13 @@
 package com.fleetpulse.coreapi.adapters.out.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
 import java.util.List;
 import java.util.UUID;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -39,10 +41,8 @@ class AlertUpgradePostgresTests {
         jdbc.sql("UPDATE vehicle SET watch = TRUE WHERE id = ?").param(vehicle).update();
         jdbc.sql("ALTER TABLE alert DROP COLUMN lat, DROP COLUMN lon, DROP COLUMN position_at, DROP COLUMN answer").update();
 
-        for (var version : List.of("197", "251", "278", "307", "313", "278-answer", "197", "251", "278", "307", "313", "278-answer")) {
-            var file = FleetPulseContainers.schemaSql().resolveSibling("upgrade-ftw-" + version + ".sql");
-            new ResourceDatabasePopulator(new FileSystemResource(file)).execute(database);
-        }
+        upgrade(database);
+        upgrade(database);
 
         assertThat(jdbc.sql("SELECT value FROM alert WHERE closed_at IS NULL ORDER BY value").query(String.class).list())
                 .containsExactly("first", "one", "only", "two");
@@ -55,5 +55,15 @@ class AlertUpgradePostgresTests {
         assertThat(jdbc.sql("SELECT COUNT(*) FROM alert WHERE lat IS NULL AND position_at IS NULL AND answer IS NULL")
                 .query(Integer.class).single()).isEqualTo(7);
         assertThat(jdbc.sql("SELECT COUNT(*) FROM trip_route WHERE reached_road").query(Integer.class).single()).isZero();
+
+        // The server runs every file again when one changes, now with alerts of the new types (FTW-340).
+        assertThatCode(() -> upgrade(database)).doesNotThrowAnyException();
+    }
+
+    private static void upgrade(DataSource database) {
+        for (var version : List.of("197", "251", "307", "313", "278-answer")) {
+            var file = FleetPulseContainers.schemaSql().resolveSibling("upgrade-ftw-" + version + ".sql");
+            new ResourceDatabasePopulator(new FileSystemResource(file)).execute(database);
+        }
     }
 }
