@@ -32,8 +32,12 @@ public final class AlertPolicy {
                 openAlerts.contains(AlertType.OFF_ROUTE), now));
         changes.put(AlertType.LOW_BATTERY, lowBattery(live, openAlerts.contains(AlertType.LOW_BATTERY), now));
         changes.put(AlertType.POWER_CUT, powerCut(live, openAlerts.contains(AlertType.POWER_CUT), now));
-        boolean nextArmed = watch && (armed || (live != null && Boolean.FALSE.equals(live.ignition())));
-        changes.put(AlertType.ENGINE_ON, engine(watch, armed, live, openAlerts.contains(AlertType.ENGINE_ON), now));
+        // A person can turn Watch on during a trip: it starts when the vehicle is parked.
+        boolean nextArmed = watch && (armed || (live != null && Boolean.FALSE.equals(live.ignition()) && !isTowed(live)));
+        changes.put(AlertType.ENGINE_ON, watched(watch, armed && live != null && Boolean.TRUE.equals(live.ignition()),
+                "Engine on while watched", openAlerts.contains(AlertType.ENGINE_ON), now));
+        changes.put(AlertType.MOVED, watched(watch, armed && live != null && isTowed(live),
+                "Moved with the engine off", openAlerts.contains(AlertType.MOVED), now));
         return new Decision(changes, nextArmed, reached);
     }
 
@@ -90,11 +94,15 @@ public final class AlertPolicy {
         return live.status() == VehicleStatus.NO_SIGNAL || live.status() == VehicleStatus.TRACKING_STOPPED;
     }
 
-    private static Change engine(boolean watch, boolean armed, @Nullable LiveState live, boolean open, Instant now) {
+    /** The engine of a phone is not known (null): the driver can walk with it. */
+    private static boolean isTowed(LiveState live) {
+        return Boolean.FALSE.equals(live.ignition()) && live.movement() != null && live.movement().moving();
+    }
+
+    /** Only Watch off closes it: the vehicle can be far away with its engine off again (FTW-313). */
+    private static Change watched(boolean watch, boolean happens, String text, boolean open, Instant now) {
         if (!watch) return open ? Change.close() : Change.keep();
-        if (live == null || live.ignition() == null) return Change.keep();
-        if (!live.ignition()) return open ? Change.close() : Change.keep();
-        return armed && !open ? Change.open("Engine on while watched", now) : Change.keep();
+        return happens && !open ? Change.open(text, now) : Change.keep();
     }
 
     public enum Action { OPEN, CLOSE, KEEP }

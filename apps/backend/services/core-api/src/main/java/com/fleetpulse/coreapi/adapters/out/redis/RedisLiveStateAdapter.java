@@ -41,7 +41,9 @@ public class RedisLiveStateAdapter implements LiveStatePort {
         String lastData = hash.get("last_data");
         Instant engineAt = lastData == null ? recordedAt : Instant.parse(lastData);
         Double speed = optionalNumber(hash.get("speed"));
-        VehicleStatus status = VehicleStatus.of(recordedAt, engineAt, stoppedAt, ignition, speed, now);
+        Movement movement = movement(hash);
+        VehicleStatus status = VehicleStatus.of(recordedAt, engineAt, stoppedAt, ignition, speed,
+                movement != null && movement.moving(), now);
         boolean stopped = status == VehicleStatus.TRACKING_STOPPED;
         String battery = hash.get("battery");
         return Optional.of(new LiveState(
@@ -59,7 +61,7 @@ public class RedisLiveStateAdapter implements LiveStatePort {
                 optionalBoolean(hash.get("powered")),
                 optionalSignal(hash.get("gps_signal")),
                 optionalSignal(hash.get("mobile_signal")),
-                status == VehicleStatus.ONLINE ? movement(hash) : null));
+                status == VehicleStatus.ONLINE ? movement : null));
     }
 
     /** Absent until the first position after FTW-314. */
