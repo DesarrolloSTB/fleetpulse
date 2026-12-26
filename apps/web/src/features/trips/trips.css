@@ -79,7 +79,7 @@
   display: none;
 }
 
-/* On a computer the line is always open, with the names under it. */
+/* On a computer the line is always open, with the names and the customers under it. */
 @container (min-width: 760px) {
   .fp-trip {
     grid-template-columns: 170px 1fr auto;
@@ -97,7 +97,7 @@
     grid-column: 1 / -1;
   }
 
-  .fp-trip:not(.fp-trip--long) :is(.fp-trip__now > .fp-stop__vehicle, .fp-trip__bar, .fp-trip__toggle) {
+  .fp-trip:not(.fp-trip--long) :is(.fp-trip__now > .fp-stop__vehicle, .fp-trip__customer, .fp-trip__bar, .fp-trip__toggle) {
     display: none;
   }
 }

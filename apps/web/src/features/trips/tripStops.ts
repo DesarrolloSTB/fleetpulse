@@ -54,7 +54,7 @@ export function tripSummary(trip: Trip, stops: TripStop[], position: Position) {
     return {
       label: "On the way to",
       place: placeLabel(current.destination),
-      detail: current.customerName,
+      customer: current.customerName,
       count: `Route ${trip.routes.indexOf(current) + 1} of ${total}`,
     };
   }
@@ -71,7 +71,7 @@ export function tripSummary(trip: Trip, stops: TripStop[], position: Position) {
   }
   const [first] = trip.routes;
   if (trip.status === "PLANNED" && first) {
-    return { label: `From ${placeLabel(first.origin)} to`, place: placeLabel(first.destination), detail: first.customerName, count: routes };
+    return { label: `From ${placeLabel(first.origin)} to`, place: placeLabel(first.destination), customer: first.customerName, count: routes };
   }
   const arrived = trip.routes.filter((route) => route.status === "ARRIVED");
   const last = arrived.at(-1);

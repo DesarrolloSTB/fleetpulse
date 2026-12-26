@@ -47,6 +47,7 @@ export function TripItem({ trip, vehicle, children }: TripItemProps) {
         <p>
           <small>{summary.label}</small>
           {summary.place && <strong>{summary.place}</strong>}
+          {summary.customer && <small className="fp-trip__customer">{summary.customer}</small>}
           {summary.detail && <small>{summary.detail}</small>}
         </p>
         <small className="fp-trip__count">{summary.count}</small>
