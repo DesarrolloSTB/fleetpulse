@@ -95,16 +95,17 @@ class RedisLiveStateAdapterRedisTests {
         }
     }
 
-    /** The adapter marks a vehicle online only when its last position is under 30 seconds old. */
-    @ParameterizedTest(name = "last position at {0} -> online = {1}")
+    /** A moving vehicle sends every 10 seconds and a still phone every 60 (FTW-296). */
+    @ParameterizedTest(name = "{0} km/h, last position at {1} -> online = {2}")
     @CsvSource({
-            "2026-12-10T11:59:45Z, true",   // 15 s before NOW
-            "2026-12-10T11:59:30Z, false",  // exactly 30 s: already offline
-            "2026-12-10T11:59:00Z, false",  // 60 s
+            "40, 2026-12-10T11:59:45Z, true",   // 15 s before NOW
+            "40, 2026-12-10T11:59:30Z, false",  // exactly 30 s: already offline
+            "0, 2026-12-10T11:59:00Z, true",    // 60 s
+            "0, 2026-12-10T11:58:30Z, false",   // exactly 90 s
     })
-    void onlineOnlyInsideThe30SecondWindow(String lastSeen, boolean expectedOnline) {
+    void onlineDependsOnTheAgeAndTheSpeedOfTheLastPosition(String speed, String lastSeen, boolean expectedOnline) {
         UUID vehicle = UUID.randomUUID();
-        writeState(vehicle, Map.of("lat", "1", "lng", "2", "last_seen", lastSeen));
+        writeState(vehicle, Map.of("lat", "1", "lng", "2", "speed", speed, "last_seen", lastSeen));
 
         assertThat(adapter.findLiveState(vehicle, NOW).orElseThrow().online()).isEqualTo(expectedOnline);
     }

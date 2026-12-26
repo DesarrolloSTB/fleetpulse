@@ -9,11 +9,15 @@ public enum VehicleStatus {
     ONLINE, PARKED, NO_SIGNAL, TRACKING_STOPPED;
 
     private static final Duration ONLINE_WINDOW = Duration.ofSeconds(30);
+    /** A phone that does not move sends one position per minute, to save its battery (FTW-296). */
+    private static final Duration STILL_WINDOW = Duration.ofSeconds(90);
+    /** The same limit as LocationPace of the phone: 1.5 m/s. */
+    private static final double STILL_KMH = 5.4;
     /** Two reports of a parked tracker, which sends one every 5 minutes. */
     private static final Duration PARKED_WINDOW = Duration.ofMinutes(10);
 
     public static VehicleStatus of(Instant recordedAt, Instant engineAt, @Nullable Instant stoppedAt,
-            @Nullable Boolean ignition, Instant now) {
+            @Nullable Boolean ignition, @Nullable Double speedKmh, Instant now) {
         if (stoppedAt != null && stoppedAt.isAfter(recordedAt)) {
             return TRACKING_STOPPED;
         }
@@ -21,6 +25,11 @@ public enum VehicleStatus {
         if (Boolean.FALSE.equals(ignition) && lastData.isAfter(now.minus(PARKED_WINDOW))) {
             return PARKED;
         }
-        return lastData.isAfter(now.minus(ONLINE_WINDOW)) ? ONLINE : NO_SIGNAL;
+        return isRecent(lastData, speedKmh, now) ? ONLINE : NO_SIGNAL;
+    }
+
+    public static boolean isRecent(Instant data, @Nullable Double speedKmh, Instant now) {
+        boolean moving = speedKmh != null && speedKmh > STILL_KMH;
+        return data.isAfter(now.minus(moving ? ONLINE_WINDOW : STILL_WINDOW));
     }
 }

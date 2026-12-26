@@ -20,6 +20,7 @@ class SosReceiver : BroadcastReceiver() {
     private fun start(context: Context) {
         TrackingState(context).load() ?: return
         if (!count.start { send(context) }) return
+        TrackingUpdates.hurry()
         // The count ends on time also with the screen off.
         context.getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fleetpulse:sos")
@@ -31,7 +32,6 @@ class SosReceiver : BroadcastReceiver() {
         SosNotification.showWaiting(context)
         val sentAt = Instant.now().toString()
         TrackingQueue(context).addSos(sosBody(UUID.randomUUID().toString(), sentAt, TrackingUpdates.lastPoint), sentAt)
-        LiveUpload.pace.standby = false // an SOS does not wait for the minute of a backup phone
         LiveUpload.start(context)
     }
 
