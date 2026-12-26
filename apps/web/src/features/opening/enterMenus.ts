@@ -23,6 +23,7 @@ export function prepareMenus(app: HTMLElement, map: DOMRect) {
   add("bars", ".fp-tabbar", () => ({ translate: "0 140%" }), () => ({ delay: 70 }));
   // Below the map on a phone, at its left on a computer.
   add("panels", PANELS, ({ top }) => ({ translate: top >= map.bottom - 40 ? `0 ${window.innerHeight - map.bottom}px` : `${-map.left}px 0` }));
+  add("panels", ".fp-sheet__panel", () => ({ translate: "0 60%" }));
   add("rest", REST, () => ({ opacity: 0 }));
   add("rest", ".fp-pin", () => ({ scale: "0.35" }), (n) => ({ duration: 460, delay: Math.min(n, 8) * 60, easing: "cubic-bezier(0.3, 1.7, 0.5, 1)" }));
 

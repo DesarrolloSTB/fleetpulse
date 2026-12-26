@@ -4,15 +4,15 @@ import { FollowVehicle } from "./FollowVehicle";
 
 const map = vi.hoisted(() => ({
   zoom: 12,
+  top: 0,
   flyTo: vi.fn(),
   panTo: vi.fn(),
-  scrollIntoView: vi.fn(),
   listeners: new Map<string, () => void>(),
   getZoom: () => map.zoom,
   // One degree is one pixel, so the numbers of the tests are easy to read. The control covers 76 at the bottom: 38 more.
   project: ([lat, lng]: [number, number]) => ({ add: ([x, y]: [number, number]) => [lat + y, lng + x] }),
   unproject: (point: [number, number]) => point,
-  getContainer: () => ({ scrollIntoView: map.scrollIntoView, addEventListener: vi.fn(), removeEventListener: vi.fn() }),
+  getContainer: () => ({ getBoundingClientRect: () => ({ top: map.top }), addEventListener: vi.fn(), removeEventListener: vi.fn() }),
   pane: { animate: vi.fn(), getAnimations: () => [], getBoundingClientRect: () => ({ x: 0, y: 0 }) },
   getPane: () => map.pane,
   once: (event: string, listener: () => void) => map.listeners.set(event, listener),
@@ -38,7 +38,6 @@ afterEach(cleanup);
 
 it("flies to the vehicle with zoom and then moves with it", () => {
   const { rerender } = render(at(-0.2));
-  expect(map.scrollIntoView).toHaveBeenCalledOnce();
   expect(map.flyTo).toHaveBeenCalledWith([37.8, -78.5], 16, { duration: 1.2 });
 
   // It moved during the flight: the flight ends at the new position.
@@ -65,7 +64,28 @@ it("leaves the vehicle in the middle of the map under the top bar", () => {
   vi.spyOn(bar, "getBoundingClientRect").mockReturnValue({ bottom: 76 } as DOMRect);
   render(at(-0.2));
   expect(map.flyTo).toHaveBeenCalledWith([-0.2, -78.5], 16, { duration: 1.2 });
+  cleanup();
+
+  // The band of an SOS moves the map down, and the bar covers the same part of it.
+  map.top = 60;
+  vi.spyOn(bar, "getBoundingClientRect").mockReturnValue({ bottom: 136 } as DOMRect);
+  render(at(-0.2));
+  expect(map.flyTo).toHaveBeenLastCalledWith([-0.2, -78.5], 16, { duration: 1.2 });
+  map.top = 0;
   bar.remove();
+});
+
+it("leaves the vehicle above the card of a phone, also when the card covers all the map", () => {
+  document.body.insertAdjacentHTML("beforeend", '<section class="fp-sheet__panel"></section>');
+  const card = document.querySelector(".fp-sheet__panel")!;
+  const top = vi.spyOn(card, "getBoundingClientRect").mockReturnValue({ top: window.innerHeight - 100 } as DOMRect);
+  render(at(-0.2));
+  expect(map.flyTo).toHaveBeenLastCalledWith([49.8, -78.5], 16, { duration: 1.2 });
+  cleanup();
+  top.mockReturnValue({ top: 0 } as DOMRect);
+  render(at(-0.2));
+  expect(map.flyTo).toHaveBeenLastCalledWith([window.innerHeight / 4 - 0.2, -78.5], 16, { duration: 1.2 });
+  card.remove();
 });
 
 it("keeps a closer zoom", () => {
