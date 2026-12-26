@@ -27,6 +27,7 @@ import "./features/trips/routePicker.css";
 import "./features/history/history.css";
 import "./features/routes/routes.css";
 import "./features/alerts/alerts.css";
+import "./features/alerts/alertRow.css";
 import "./features/account/account.css";
 import "./features/signup/signup.css";
 import "./features/signup/signupCard.css";
