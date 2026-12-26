@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.adapters.in.web;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -10,6 +11,7 @@ import com.fleetpulse.coreapi.application.usecase.ManageTripsUseCase;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -67,6 +69,17 @@ class TripRoleTests {
         mvc.perform(put("/api/v1/trips/{id}/{action}", UUID.randomUUID(), action)
                         .contentType("application/json").content("{\"routes\":[]}")
                         .header("Authorization", "Bearer token"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(trips);
+    }
+
+    @Test
+    void ownerCannotAddTrips() throws Exception {
+        token("VEHICLE_OWNER");
+        when(access.canWrite("user")).thenReturn(true);
+        mvc.perform(post("/api/v1/trips").contentType("application/json").header("Authorization", "Bearer token")
+                        .content("{\"vehicleId\":\"%s\",\"routes\":[{\"routeId\":\"%s\",\"reverse\":false}]}"
+                                .formatted(UUID.randomUUID(), UUID.randomUUID())))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(trips);
     }

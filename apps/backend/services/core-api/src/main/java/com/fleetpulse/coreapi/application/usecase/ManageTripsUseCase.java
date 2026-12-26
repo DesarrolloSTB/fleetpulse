@@ -7,6 +7,7 @@ import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.SavedRoutePort;
 import com.fleetpulse.coreapi.application.port.out.TripPort;
 import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
+import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
 import com.fleetpulse.coreapi.domain.user.UserProfile;
 import com.fleetpulse.coreapi.domain.trip.Place;
 import com.fleetpulse.coreapi.domain.trip.PlannedRoute;
@@ -24,10 +25,17 @@ import org.jspecify.annotations.Nullable;
 
 /** Plans, changes and shows the trips of a Fleet or Business account (FTW-199, FTW-242). */
 public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, CustomerPort customers, TripAccess access,
-                                 UserProfilePort profiles, LiveStatePort positions, Clock clock) {
+                                 UserProfilePort profiles, LiveStatePort positions, VehicleCatalogPort vehicles,
+                                 Clock clock) {
     public Trip plan(String subject, UUID vehicle, List<PlannedRoute> routes) {
-        UUID account = access.requireAdminWrite(subject).accountId();
-        return trips.plan(account, vehicle, routes.stream().map(planned -> copy(account, planned)).toList());
+        UserProfile user = access.requirePlannerWrite(subject);
+        UUID account = user.accountId();
+        var copies = routes.stream().map(planned -> copy(account, planned));
+        if ("ACCOUNT_ADMIN".equals(user.role())) return trips.plan(account, vehicle, copies.toList());
+        // A driver adds only to the vehicle that they drive now, and does not see the customers (FTW-334).
+        if (vehicles.findVisibleById(subject, vehicle).isEmpty()) throw new TripRejected(VEHICLE_NOT_FOUND);
+        if (routes.stream().anyMatch(route -> route.customerId() != null)) throw new TripRejected(ROLE_NOT_ALLOWED);
+        return trips.plan(account, vehicle, copies.map(route -> route.addedBy(user.name())).toList());
     }
     public Trip changeRoutes(String subject, UUID id, List<PlannedRoute> routes) {
         UUID account = access.requireAdminWrite(subject).accountId();

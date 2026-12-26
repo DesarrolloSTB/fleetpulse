@@ -16,6 +16,11 @@ public record TripRoute(UUID id, @Nullable UUID savedRouteId, boolean reversed, 
                 RouteProgress.PLANNED, RouteFacts.NONE);
     }
 
+    public TripRoute addedBy(String driver) {
+        return new TripRoute(id, savedRouteId, reversed, customerId, customerName, origin, destination, progress,
+                new RouteFacts(facts.driverName(), facts.distanceKm(), facts.movingMinutes(), driver));
+    }
+
     public RouteStatus status() {
         return progress.status();
     }

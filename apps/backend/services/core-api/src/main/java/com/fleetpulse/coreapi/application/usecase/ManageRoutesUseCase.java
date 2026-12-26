@@ -24,18 +24,18 @@ public class ManageRoutesUseCase {
     }
 
     public List<SavedRoute> list(String subject) {
-        UserProfile profile = access.requireAdmin(subject);
+        UserProfile profile = access.requirePlanner(subject);
         return routes.findByAccount(profile.accountId());
     }
 
-    /** A route that is not listed is only for one trip (FTW-331). */
+    /** A route that is not listed is only for one trip (FTW-331), like each route that a driver draws (FTW-334). */
     public SavedRoute create(String subject, String name, @Nullable Place origin, @Nullable Place destination,
                              @Nullable CalculationType requested, boolean listed) {
-        UserProfile profile = access.requireAdminWrite(subject);
+        UserProfile profile = access.requirePlannerWrite(subject);
         validate(origin, destination, requested);
         RouteCalculation calculated = calculator.calculate(origin, destination, requested);
-        return routes.create(profile.accountId(), name, origin, destination,
-                calculated.geometry(), calculated.calculationType(), listed);
+        return routes.create(profile.accountId(), name, origin, destination, calculated.geometry(),
+                calculated.calculationType(), listed && "ACCOUNT_ADMIN".equals(profile.role()));
     }
 
     public SavedRoute update(String subject, UUID routeId, String name, @Nullable Place origin,
@@ -62,7 +62,7 @@ public class ManageRoutesUseCase {
 
     public RouteCalculation calculate(String subject, @Nullable Place origin,
                                       @Nullable Place destination, @Nullable CalculationType requested) {
-        access.requireAdmin(subject);
+        access.requirePlanner(subject);
         validate(origin, destination, requested);
         return calculator.calculate(origin, destination, requested);
     }

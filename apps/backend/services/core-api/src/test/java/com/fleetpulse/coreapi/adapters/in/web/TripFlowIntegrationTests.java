@@ -146,6 +146,30 @@ class TripFlowIntegrationTests {
                 .andExpect(jsonPath("$.routes[1].status").value("CANCELED")).andExpect(jsonPath("$.status").value("ACTIVE"));
     }
 
+    @Test
+    void driverAddsATripOnlyWhenTheAdminAllowsIt() throws Exception {
+        UUID route = created("/api/v1/routes", ROUTE.formatted("North"));
+        String plan = "{\"vehicleId\":\"%s\",\"routes\":[{\"routeId\":\"%s\",\"reverse\":false%s}]}";
+        String own = plan.formatted(fixtures.vehicleA1, route, "");
+        driver(post("/api/v1/trips"), own).andExpect(status().isForbidden());
+        driver(get("/api/v1/routes")).andExpect(status().isForbidden());
+        driver(post("/api/v1/routes"), ROUTE.formatted("Mine")).andExpect(status().isForbidden());
+
+        jdbc.sql("UPDATE user_profile SET can_add_trips = TRUE WHERE keycloak_id = 'driver-a'").update();
+        driver(get("/api/v1/routes")).andExpect(jsonPath("$[0].name").value("North"));
+        driver(post("/api/v1/routes"), ROUTE.formatted("Mine")).andExpect(status().isCreated());
+        admin(get("/api/v1/routes"), "").andExpect(jsonPath("$.length()").value(1));
+        driver(post("/api/v1/trips"), own).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.routes[0].addedBy").value("driver-a"));
+        admin(post("/api/v1/trips"), own).andExpect(jsonPath("$.routes[1].addedBy").doesNotExist());
+
+        UUID customer = created("/api/v1/customers", "{\"name\":\"Client\"}");
+        String other = plan.formatted(fixtures.vehicleA2, route, "");
+        driver(post("/api/v1/trips"), other).andExpect(status().isNotFound());
+        driver(post("/api/v1/trips"), plan.formatted(fixtures.vehicleA1, route, ",\"customerId\":\"" + customer + "\""))
+                .andExpect(status().isForbidden());
+    }
+
     private UUID created(String path, String body) throws Exception {
         String json = admin(post(path), body).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return UUID.fromString(JsonPath.read(json, "$.id"));
@@ -157,6 +181,10 @@ class TripFlowIntegrationTests {
 
     private ResultActions driver(MockHttpServletRequestBuilder request) throws Exception {
         return as("driver-a", "DRIVER", request);
+    }
+
+    private ResultActions driver(MockHttpServletRequestBuilder request, String body) throws Exception {
+        return driver(request.contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private ResultActions as(String subject, String role, MockHttpServletRequestBuilder request) throws Exception {

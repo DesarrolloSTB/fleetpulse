@@ -26,7 +26,7 @@ trips:
     operationId: planTrip
     summary: "Plan a trip"
     description: The routes go to the end of the trip that the vehicle has open. Without one, they make a new trip.
-    x-roles: [ACCOUNT_ADMIN]
+    x-roles: [ACCOUNT_ADMIN, DRIVER]
     requestBody:
       required: true
       content: { application/json: { schema: { $ref: '../components.yaml#/schemas/TripInput' } } }
@@ -181,7 +181,7 @@ routes:
     tags: [Routes]
     operationId: listRoutes
     summary: "Saved routes"
-    x-roles: [ACCOUNT_ADMIN]
+    x-roles: [ACCOUNT_ADMIN, DRIVER]
     responses:
       '200':
         description: Routes
@@ -193,7 +193,7 @@ routes:
     tags: [Routes]
     operationId: createRoute
     summary: "Save a route (the server calculates the geometry)"
-    x-roles: [ACCOUNT_ADMIN]
+    x-roles: [ACCOUNT_ADMIN, DRIVER]
     requestBody:
       required: true
       content: { application/json: { schema: { $ref: '../components.yaml#/schemas/NewRouteInput' } } }
@@ -237,7 +237,7 @@ routeCalculate:
     tags: [Routes]
     operationId: calculateRoute
     summary: "Calculate a truck, car or straight line route without saving it"
-    x-roles: [ACCOUNT_ADMIN]
+    x-roles: [ACCOUNT_ADMIN, DRIVER]
     requestBody:
       required: true
       content: { application/json: { schema: { $ref: '../components.yaml#/schemas/RouteRequest' } } }

@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 class RoutesController implements RoutesApi {
+    private static final String PLANNERS = "hasAnyRole('ACCOUNT_ADMIN', 'DRIVER')";
+
     private final ManageRoutesUseCase routes;
 
     RoutesController(ManageRoutesUseCase routes) {
@@ -23,7 +25,7 @@ class RoutesController implements RoutesApi {
     }
 
     @Override
-    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    @PreAuthorize(PLANNERS)
     public ResponseEntity<List<SavedRoute>> listRoutes() {
         return ResponseEntity.ok(routes.list(CurrentUser.subject()).stream()
                 .map(RouteMapper::toSavedRoute)
@@ -31,7 +33,7 @@ class RoutesController implements RoutesApi {
     }
 
     @Override
-    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    @PreAuthorize(PLANNERS)
     public ResponseEntity<SavedRoute> createRoute(NewRouteInput input) {
         var created = routes.create(CurrentUser.subject(), input.getName(),
                 RouteMapper.toPlace(input.getOrigin()), RouteMapper.toPlace(input.getDestination()),
@@ -56,7 +58,7 @@ class RoutesController implements RoutesApi {
     }
 
     @Override
-    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    @PreAuthorize(PLANNERS)
     public ResponseEntity<RouteCalculation> calculateRoute(RouteRequest request) {
         var calculated = routes.calculate(CurrentUser.subject(),
                 RouteMapper.toPlace(request.getOrigin()), RouteMapper.toPlace(request.getDestination()),
