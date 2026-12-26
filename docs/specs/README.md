@@ -100,6 +100,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-299.md`](FTW-299.md) | Local test of API Gateway with Floci and DynamoDB port fix |
 | [`FTW-119.md`](FTW-119.md) | Read-only MCP tools for the Business assistant (part 1) |
 | [`FTW-301.md`](FTW-301.md) | From the logo to the live map: sign-in, opening and loading icon |
+| [`FTW-231.md`](FTW-231.md) | One style file per feature in the web app |
 
 ## How to use it
 
