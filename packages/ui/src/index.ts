@@ -8,6 +8,7 @@ export { MAP_STATES, VehicleMapState } from "./VehicleMapState";
 export type { MapState, MapStateDefinition, VehicleMapStateProps } from "./VehicleMapState";
 export { MapLegend } from "./MapLegend";
 export type { MapLegendProps } from "./MapLegend";
+export { timeLabel } from "./dateTime";
 export { Wordmark } from "./Wordmark";
 export { liquidGlass } from "./glass/liquidGlass";
 export { GlassDrop, useGlassDrag } from "./glass/useGlassDrag";
