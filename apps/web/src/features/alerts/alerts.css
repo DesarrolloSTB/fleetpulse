@@ -1,46 +1,4 @@
-/* The map fills the page, and the list and the detail float over it (FTW-279). */
-.fp-alerts {
-  --under-bar: calc(var(--bar, 0px) + 12px);
-  position: relative;
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  margin-top: calc(-1 * var(--bar, 0px));
-  overflow: hidden;
-}
-
-.fp-alerts .fp-map {
-  flex: 1;
-  height: auto;
-}
-
-/* The list covers the left side, where Leaflet puts its buttons. */
-.fp-alerts .leaflet-top.leaflet-left {
-  top: calc(var(--under-bar) - 10px);
-  right: 12px;
-  left: auto;
-}
-
-.fp-alerts__scroll {
-  position: absolute;
-  top: var(--under-bar);
-  bottom: 12px;
-  left: 12px;
-  width: 400px;
-  overflow: auto;
-  border-radius: 24px;
-  pointer-events: none;
-}
-
-.fp-alerts__panel {
-  box-sizing: border-box;
-  padding: 12px;
-  border-radius: 24px;
-  background: var(--color-surface-card);
-  box-shadow: var(--shadow-card);
-  pointer-events: auto;
-}
-
+/* The Alerts page (FTW-279). Its map and its list are in mapPage.css. */
 .fp-alerts__filters {
   display: flex;
   flex-wrap: wrap;
@@ -95,7 +53,7 @@
 
 /* There is no space for the list, the map and the detail, as in the live map. */
 @media (min-width: 1024px) and (max-width: 1279px) {
-  .fp-alerts--chosen .fp-alerts__scroll {
+  .fp-alerts--chosen .fp-map-page__scroll {
     visibility: hidden;
   }
 }
