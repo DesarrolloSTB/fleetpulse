@@ -27,6 +27,7 @@ import "./features/routes/routes.css";
 import "./features/alerts/alerts.css";
 import "./features/account/account.css";
 import "./features/signup/signup.css";
+import "./features/signup/signupCard.css";
 import "./features/subscription/subscription.css";
 import "./shell/tabbar.css";
 import "./shell/sideMenu.css";
