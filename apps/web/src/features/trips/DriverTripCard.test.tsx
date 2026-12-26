@@ -98,6 +98,7 @@ describe("DriverTripCard", () => {
     startMock.mockResolvedValue(active);
     renderCard([{ ...active, routes: [{ ...route, status: "ARRIVED" }, second] }]);
     expect(await screen.findByText("It starts alone when you leave Quito.")).toBeTruthy();
+    expect(screen.getByText("Without customer")).toBeTruthy();
     expect(screen.queryByText(/^Next:/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Start trip" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));

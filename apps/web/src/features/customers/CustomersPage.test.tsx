@@ -72,6 +72,7 @@ describe("CustomersPage", () => {
     vi.mocked(fetchCustomers).mockResolvedValue([]);
     renderPage();
     expect(await screen.findByText("No customers yet.")).toBeTruthy();
+    expect(screen.getByText(/receive your loads. Then choose one in each trip/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add your first customer" }));
     expect(screen.getByRole("dialog")).toBeTruthy();
   });

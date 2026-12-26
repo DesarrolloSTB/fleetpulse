@@ -62,7 +62,7 @@ export function DriverTripCard({ accessToken, vehicleId, plate, position, canSha
   else
     info = (
       <p>
-        {step.route.customerName && <strong>{step.route.customerName}</strong>}
+        <strong>{step.route.customerName ?? "Without customer"}</strong>
         <small>
           <span>{placeLabel(step.route.origin)}</span> → <span>{placeLabel(step.route.destination)}</span>
         </small>
