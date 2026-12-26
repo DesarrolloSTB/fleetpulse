@@ -151,6 +151,6 @@ class TripTest {
 
     private static TripRoute route(Place origin, Place destination) {
         return new TripRoute(UUID.randomUUID(), UUID.randomUUID(), false, null, null, origin, destination,
-                RouteProgress.PLANNED);
+                RouteProgress.PLANNED, RouteFacts.NONE);
     }
 }

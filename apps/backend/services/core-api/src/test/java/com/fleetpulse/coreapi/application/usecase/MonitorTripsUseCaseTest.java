@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.TripPort;
 import com.fleetpulse.coreapi.domain.trip.Place;
+import com.fleetpulse.coreapi.domain.trip.RouteFacts;
 import com.fleetpulse.coreapi.domain.trip.RouteProgress;
 import com.fleetpulse.coreapi.domain.trip.Trip;
 import com.fleetpulse.coreapi.domain.trip.TripRoute;
@@ -65,7 +66,7 @@ class MonitorTripsUseCaseTest {
 
     private Trip activeTrip() {
         var route = new TripRoute(UUID.randomUUID(), null, false, null, null, new Place(null, 1, 0),
-                new Place(null, 0, 0), RouteProgress.PLANNED);
+                new Place(null, 0, 0), RouteProgress.PLANNED, RouteFacts.NONE);
         return new Trip(UUID.randomUUID(), UUID.randomUUID(), "A", TripStatus.PLANNED, now, null, null, null,
                 List.of(route)).start(now);
     }

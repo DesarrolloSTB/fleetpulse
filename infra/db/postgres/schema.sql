@@ -157,7 +157,11 @@ CREATE TABLE IF NOT EXISTS trip_route (
     arrived_at TIMESTAMPTZ,
     arrived_position JSONB,
     arrived_far BOOLEAN NOT NULL DEFAULT FALSE,
-    reached_road BOOLEAN NOT NULL DEFAULT FALSE
+    reached_road BOOLEAN NOT NULL DEFAULT FALSE,
+    driver_name VARCHAR(150),
+    distance_km DOUBLE PRECISION,
+    moving_minutes DOUBLE PRECISION,
+    measured BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_trip_route_one_active

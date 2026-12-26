@@ -1,5 +1,6 @@
 package com.fleetpulse.coreapi.application.port.out;
 
+import com.fleetpulse.coreapi.domain.trip.FinishedRoute;
 import com.fleetpulse.coreapi.domain.trip.Trip;
 import com.fleetpulse.coreapi.domain.trip.TripLink;
 import com.fleetpulse.coreapi.domain.trip.TripRoute;
@@ -22,4 +23,8 @@ public interface TripPort {
     /** Changes one trip and saves it. Two changes of the same trip wait for each other. */
     Trip change(UUID id, UnaryOperator<Trip> change);
     void endOldArrivals(OffsetDateTime cutoff);
+    /** The routes that arrived before this time and have no totals yet. */
+    List<FinishedRoute> toMeasure(OffsetDateTime arrivedBefore);
+    /** Saves the totals of a route, empty when it has no positions. It is not measured again. */
+    void measured(UUID route, @Nullable Double distanceKm, @Nullable Double movingMinutes);
 }

@@ -6,9 +6,11 @@ import com.fleetpulse.coreapi.application.port.out.RouteCalculatorPort;
 import com.fleetpulse.coreapi.application.port.out.SavedRoutePort;
 import com.fleetpulse.coreapi.application.port.out.TripPort;
 import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
+import com.fleetpulse.coreapi.application.port.out.VehicleHistoryPort;
 import com.fleetpulse.coreapi.application.usecase.ManageCustomersUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageRoutesUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageTripsUseCase;
+import com.fleetpulse.coreapi.application.usecase.MeasureTripsUseCase;
 import com.fleetpulse.coreapi.application.usecase.MonitorTripsUseCase;
 import com.fleetpulse.coreapi.application.usecase.TripAccess;
 import java.time.Clock;
@@ -43,5 +45,10 @@ class TripConfiguration {
     @Bean
     MonitorTripsUseCase monitorTripsUseCase(TripPort trips, LiveStatePort positions) {
         return new MonitorTripsUseCase(trips, positions, Clock.systemUTC());
+    }
+
+    @Bean
+    MeasureTripsUseCase measureTripsUseCase(TripPort trips, VehicleHistoryPort history) {
+        return new MeasureTripsUseCase(trips, history, Clock.systemUTC());
     }
 }
