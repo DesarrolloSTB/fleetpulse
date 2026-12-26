@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DomEvent } from "leaflet";
 import { useMap, useMapEvent } from "react-leaflet";
-import { GlassPicker, stepTime } from "@fleetpulse/ui";
+import { GlassPicker, stepTime, useMapSlide } from "@fleetpulse/ui";
 import { liveMap } from "./liveMap";
 import { barBottom } from "./placeCard";
 
@@ -24,6 +24,7 @@ export function FollowVehicle({ position: [lat, lng], recordedAt, covered }: Fol
   const [following, setFollowing] = useState(true);
   const arrived = useRef(false);
   const [step] = useState(stepTime);
+  const slideTo = useMapSlide(map);
   useMapEvent("dragstart", () => setFollowing(false));
 
   // On a phone the list is below the map: bring the map back into view.
@@ -39,7 +40,7 @@ export function FollowVehicle({ position: [lat, lng], recordedAt, covered }: Fol
     const center = (zoom: number) => map.unproject(map.project([lat, lng], zoom).add(offset), zoom);
     if (arrived.current) {
       // The same time as the marker: the vehicle stays in its place on the screen and the map moves under it.
-      map.panTo(center(map.getZoom()), { animate: true, duration: (passed || SHORT_MS) / 1000, easeLinearity: 1 });
+      slideTo(center(map.getZoom()), passed || SHORT_MS);
       return;
     }
     // A new position during the flight only moves its end.
@@ -57,7 +58,7 @@ export function FollowVehicle({ position: [lat, lng], recordedAt, covered }: Fol
     return () => {
       map.off("zoomend", land);
     };
-  }, [map, following, step, lat, lng, recordedAt, covered]);
+  }, [map, slideTo, following, step, lat, lng, recordedAt, covered]);
 
   function change(movement: string) {
     arrived.current = false;
