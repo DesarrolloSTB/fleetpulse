@@ -1,5 +1,7 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -9,13 +11,20 @@ import com.fleetpulse.coreapi.application.port.out.AlertPort;
 import com.fleetpulse.coreapi.application.port.out.TripPort;
 import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
 import com.fleetpulse.coreapi.domain.account.Plan;
+import com.fleetpulse.coreapi.domain.alert.Alert;
+import com.fleetpulse.coreapi.domain.alert.AlertType;
+import com.fleetpulse.coreapi.domain.trip.Trip;
+import com.fleetpulse.coreapi.domain.trip.TripStatus;
 import com.fleetpulse.coreapi.domain.user.UserProfile;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatsCalculator;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +58,21 @@ class HistoryRangeHttpTests {
         error(list, today.minusDays(30), today, 403, "HISTORY_OUTSIDE_PLAN", "Your plan does not include these dates");
         user("DRIVER");
         error(list, today, today, 403, "HISTORY_FORBIDDEN", "You cannot read this history");
+    }
+
+    @Test
+    void returnsTheTripsAndAlertsOfTheRange() throws Exception {
+        user("VEHICLE_OWNER");
+        var trip = new Trip(UUID.randomUUID(), UUID.randomUUID(), "PCA-1234", TripStatus.ENDED, OffsetDateTime.now(),
+                null, null, null, List.of());
+        when(trips.listBetween(eq("user"), eq("ENDED"), any(), any())).thenReturn(List.of(trip));
+        when(alerts.findVisibleBetween(eq("user"), eq(true), any(), any())).thenReturn(List.of(
+                new Alert(UUID.randomUUID(), trip.vehicleId(), AlertType.OVER_SPEED, "75 km/h", Instant.now(), null)));
+
+        request("trips?status=ENDED&", today, today).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(trip.id().toString()));
+        request("alerts?active=true&", today, today).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].value").value("75 km/h"));
     }
 
     private void user(String role) {
