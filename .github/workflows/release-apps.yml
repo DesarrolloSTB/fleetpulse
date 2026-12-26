@@ -138,6 +138,9 @@ jobs:
           - name: iOS
             os: macos-latest
             files: unsigned.ipa
+        # iOS takes the longest and cannot be installed without signing; run it on main only.
+        exclude:
+          - name: ${{ github.ref == 'refs/heads/main' && 'never-exclude' || 'iOS' }}
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write
@@ -244,6 +247,8 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           rm -rf src-tauri/target/release/bundle
+          # Xcode runs pnpm without a TTY and pnpm aborts asking to purge node_modules.
+          pnpm config set confirm-modules-purge false
           pnpm tauri ios init --ci
           # Writes the FleetPulse icon into the Xcode project made by the line above.
           pnpm tauri icon src-tauri/icons/icon.png
@@ -475,8 +480,17 @@ jobs:
           ORIGIN: ${{ needs.prepare.outputs.origin }}
         run: |
           for path in "/app/" "/auth/realms/fleetpulse/.well-known/openid-configuration"; do
-            code=$(curl -sS -o /dev/null -w "%{http_code}" "${ORIGIN}${path}")
-            echo "${ORIGIN}${path} -> HTTP $code"
+            code=""
+            for attempt in 1 2 3 4 5; do
+              code=$(curl -sS -o /dev/null -w "%{http_code}" "${ORIGIN}${path}" || true)
+              echo "${ORIGIN}${path} (attempt ${attempt}/5) -> HTTP $code"
+              if [ "$code" = "200" ]; then
+                break
+              fi
+              if [ "$attempt" -lt 5 ]; then
+                sleep 30
+              fi
+            done
             if [ "$code" != "200" ]; then
               echo "::error::Smoke check failed for ${ORIGIN}${path} (HTTP $code)."
               exit 1
