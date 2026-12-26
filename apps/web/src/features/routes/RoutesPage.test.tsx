@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { menuFor } from "../../shell/menu";
 import type { Me } from "../../model/user";
 import type { SavedRoute } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
-import { calculateRoute, createRoute, deleteRoute, fetchRoutes, updateRoute } from "../../services/routeService";
+import { calculateRoute, createRoute, deleteRoute, deleteRouteWay, fetchRoutes, fetchRouteWays, updateRoute } from "../../services/routeService";
 import { RoutesPage } from "./RoutesPage";
 
 vi.mock("../../services/routeService", () => ({
@@ -15,6 +15,8 @@ vi.mock("../../services/routeService", () => ({
   createRoute: vi.fn(),
   updateRoute: vi.fn(),
   deleteRoute: vi.fn(),
+  fetchRouteWays: vi.fn(async () => []),
+  deleteRouteWay: vi.fn(),
 }));
 
 const leaflet = vi.hoisted(() => ({
@@ -182,5 +184,23 @@ describe("RoutesPage", () => {
   it.each(["PERSONAL", "DRIVER"] as const)("does not give the Saved routes page to %s", (role) => {
     const me: Me = { userId: "u", accountId: "a1", name: "A", role: role === "DRIVER" ? role : "ACCOUNT_ADMIN", plan: role === "DRIVER" ? "FLEET" : "PERSONAL", accountStatus: "ACTIVE", canShareLinks: true };
     expect(menuFor(me).map((item) => item.label)).not.toContain("Saved routes");
+  });
+
+  it("shows the other ways of the selected route and deletes one", async () => {
+    vi.mocked(fetchRoutes).mockResolvedValue([route]);
+    const way = { id: "w1", routeId: "r1", name: "By the coast", geometry: route.geometry, distanceKm: 567 };
+    vi.mocked(fetchRouteWays).mockResolvedValueOnce([way, { ...way, id: "w2", name: null }, { ...way, id: "w3", routeId: "r2" }]).mockResolvedValue([]);
+    renderPage();
+    const card = (await screen.findByText(/2 ways/)).closest("li")!;
+    fireEvent.click(within(card).getAllByRole("button")[0]!);
+    expect(screen.getByRole("list", { name: "Other ways" }).textContent).toContain("By the coast567 km");
+    expect(screen.getByTitle("Way 2")).toBeTruthy();
+    expect(screen.queryByTitle("Way 3")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete By the coast" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.queryByRole("list", { name: "Other ways" })).toBeNull());
+    expect(deleteRouteWay).toHaveBeenCalledWith("t", "w1");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

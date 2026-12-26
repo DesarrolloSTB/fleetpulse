@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Loader } from "@fleetpulse/ui";
 import bookmarkIcon from "../../assets/bookmark.svg";
-import type { SavedRoute } from "../../model/trips";
+import type { RouteWay, SavedRoute } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
 import { deleteRoute, fetchRoutes } from "../../services/routeService";
 import { TopBar } from "../../shell/TopBar";
@@ -13,6 +13,7 @@ import { TripForm } from "../trips/TripForm";
 import { RouteCard } from "./RouteCard";
 import { RouteForm } from "./RouteForm";
 import { RoutesMap } from "./RoutesMap";
+import { useRouteWays, useWayAnswer } from "./useRouteWays";
 
 function deleteError(error: unknown): string {
   return error instanceof ApiError && error.code === "ROUTE_IN_USE"
@@ -26,6 +27,7 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
   const [selectedId, setSelectedId] = useState<string>();
   const [editing, setEditing] = useState<{ route?: SavedRoute } | null>(null);
   const [deleting, setDeleting] = useState<SavedRoute | null>(null);
+  const [leaving, setLeaving] = useState<RouteWay | null>(null);
   const [planning, setPlanning] = useState<string | null>(null);
   const routes = useQuery({ queryKey: ["routes"], queryFn: () => fetchRoutes(accessToken) });
   const remove = useMutation({
@@ -35,6 +37,9 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
       setDeleting(null);
     },
   });
+  // A way without a name waits for its answer in Trips.
+  const ways = useRouteWays(accessToken).filter(({ name }) => name);
+  const removeWay = useWayAnswer(accessToken);
   const toggle = (id: string) => setSelectedId((current) => (current === id ? undefined : id));
 
   let list;
@@ -56,7 +61,14 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
     list = (
       <ul className="fp-map-cards">
         {routes.data.map((route) => (
-          <RouteCard key={route.id} route={route} open={route.id === selectedId} onToggle={() => toggle(route.id)}>
+          <RouteCard
+            key={route.id}
+            route={route}
+            open={route.id === selectedId}
+            onToggle={() => toggle(route.id)}
+            ways={ways.filter(({ routeId }) => routeId === route.id)}
+            onDeleteWay={(way) => { removeWay.reset(); setLeaving(way); }}
+          >
             <Button type="button" onClick={() => setPlanning(route.id)}>
               Use in a trip
             </Button>
@@ -82,7 +94,7 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
       <MapPage
         label="Saved routes"
         view="list"
-        map={<RoutesMap routes={routes.data ?? []} selectedId={selectedId} onSelect={toggle} />}
+        map={<RoutesMap routes={routes.data ?? []} ways={ways.filter(({ routeId }) => routeId === selectedId)} selectedId={selectedId} onSelect={toggle} />}
       >
         {list}
       </MapPage>
@@ -98,6 +110,18 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
           error={remove.error && deleteError(remove.error)}
           onCancel={() => setDeleting(null)}
           onConfirm={() => remove.mutate(deleting.id)}
+        />
+      )}
+      {leaving && (
+        <ConfirmDialog
+          title="Delete way"
+          message={`Delete ${leaving.name}? A vehicle on it will get an off route alert again.`}
+          confirmLabel="Delete"
+          danger
+          busy={removeWay.isPending}
+          error={removeWay.error && "Could not delete the way. Try again."}
+          onCancel={() => setLeaving(null)}
+          onConfirm={() => removeWay.mutate({ id: leaving.id }, { onSuccess: () => setLeaving(null) })}
         />
       )}
     </>
