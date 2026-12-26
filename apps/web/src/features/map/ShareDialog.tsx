@@ -27,7 +27,8 @@ const EXPIRIES: readonly { value: Expiry; label: string }[] = [
 function expiresAtFor(expiry: Expiry, custom: string): string | null {
   if (expiry === "1h") return new Date(Date.now() + 60 * 60 * 1000).toISOString();
   if (expiry === "24h") return new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-  const date = new Date(custom);
+  // The picked date is in the time of Ecuador, like the "Ends" date of the link.
+  const date = new Date(`${custom}-05:00`);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
