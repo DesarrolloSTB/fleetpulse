@@ -37,33 +37,11 @@
   height: 100%;
 }
 
-.fp-welcome__logo,
 .fp-welcome__next {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
   border: 0;
   background: none;
-}
-
-.fp-welcome__logo {
-  pointer-events: none;
-}
-
-.fp-welcome__logo .fp-wordmark {
-  height: 32px;
-  overflow: visible;
-}
-
-.fp-welcome:not([data-phase="logo"]) .fp-welcome__logo {
-  opacity: 0;
-  transition: opacity 0.3s;
-}
-
-/* The canvas draws the square from here on. */
-.fp-welcome[data-phase="flight"] .fp-welcome__logo .fp-wordmark__dot {
-  visibility: hidden;
 }
 
 .fp-welcome__top {
@@ -116,33 +94,10 @@
     opacity 0.45s;
 }
 
-.fp-welcome:is([data-phase="logo"], [data-phase="flight"], [data-phase="leaving"]) :is(.fp-welcome__top, .fp-welcome__copy) {
+.fp-welcome:is([data-phase="logo"], [data-phase="leaving"]) :is(.fp-welcome__top, .fp-welcome__copy) {
   transform: translateY(28px);
   opacity: 0;
   pointer-events: none;
-}
-
-/* Into the app: the text goes down and the camera dives into the live map. */
-.fp-welcome[data-phase="entering"] {
-  background: none;
-  pointer-events: none;
-}
-
-.fp-welcome[data-phase="entering"] .fp-welcome__copy {
-  transform: translateY(100%);
-  opacity: 0;
-}
-
-.fp-welcome[data-phase="entering"] :is(.fp-welcome__top, .fp-welcome__sky) {
-  opacity: 0;
-}
-
-.fp-welcome[data-phase="entering"] .fp-welcome__map {
-  transform: scale(1.5);
-  opacity: 0;
-  transition:
-    transform 0.8s cubic-bezier(0.5, 0, 0.8, 0.6),
-    opacity 0.5s 0.25s;
 }
 
 .fp-welcome__words {
