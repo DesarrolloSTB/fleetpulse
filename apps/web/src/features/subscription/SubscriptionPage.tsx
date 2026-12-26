@@ -1,3 +1,4 @@
+import { useMutationState } from "@tanstack/react-query";
 import { Button, Loader } from "@fleetpulse/ui";
 import { ApiError } from "../../services/apiClient";
 import { cameBackPaid } from "../../services/checkout";
@@ -12,6 +13,8 @@ import { useSubscription } from "./useSubscription";
 export function SubscriptionPage({ accessToken }: { accessToken: string }) {
   const subscription = useSubscription(accessToken);
   const vehicles = useVehicleList(accessToken);
+  // Any change after the payment, also a cancellation, takes "Payment received" away.
+  const changed = useMutationState({ filters: { status: "success" } }).length > 0;
   const mainAdminOnly = subscription.error instanceof ApiError && subscription.error.code === "MAIN_ADMIN_REQUIRED";
   const vehiclesFailed = vehicles.state === "error" || vehicles.state === "unauthorized";
   const retry = () => {
@@ -46,7 +49,7 @@ export function SubscriptionPage({ accessToken }: { accessToken: string }) {
     const current = subscription.data;
     content = (
       <div className="fp-subscription">
-        {cameBackPaid() && (
+        {cameBackPaid() && !changed && (
           <p className="fp-subscription__notice" role="status">Payment received. The change shows here in a few seconds.</p>
         )}
         <StatusNotice accessToken={accessToken} subscription={current} />
