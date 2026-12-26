@@ -77,7 +77,7 @@ class JdbcOutboxPublisherPostgresTests {
     void rollbackLeavesNoAlertOrEvent() {
         var alertPort = alertPort();
         assertThatThrownBy(() -> transactions.executeWithoutResult(status -> {
-            alertPort.apply(monitored(), openDecision());
+            alertPort.apply(monitored(), null, openDecision());
             throw new IllegalStateException("rollback");
         })).isInstanceOf(IllegalStateException.class);
 
@@ -89,8 +89,8 @@ class JdbcOutboxPublisherPostgresTests {
     void concurrentAlertOpensWriteOnlyOneEvent() throws Exception {
         var start = new CountDownLatch(1);
         try (var pool = Executors.newFixedThreadPool(2)) {
-            var first = pool.submit(() -> { start.await(); alertPort().apply(monitored(), openDecision()); return null; });
-            var second = pool.submit(() -> { start.await(); alertPort().apply(monitored(), openDecision()); return null; });
+            var first = pool.submit(() -> { start.await(); alertPort().apply(monitored(), null, openDecision()); return null; });
+            var second = pool.submit(() -> { start.await(); alertPort().apply(monitored(), null, openDecision()); return null; });
             start.countDown();
             first.get(10, TimeUnit.SECONDS);
             second.get(10, TimeUnit.SECONDS);
@@ -103,11 +103,11 @@ class JdbcOutboxPublisherPostgresTests {
     @Test
     void alertCloseWritesItsEventOnlyWhenTheRowChanges() {
         var alerts = alertPort();
-        alerts.apply(monitored(), openDecision());
+        alerts.apply(monitored(), null, openDecision());
         var close = new AlertPolicy.Decision(Map.of(AlertType.OVER_SPEED,
                 new AlertPolicy.Change(AlertPolicy.Action.CLOSE, null, null)), false, false);
-        alerts.apply(monitored(), close);
-        alerts.apply(monitored(), close);
+        alerts.apply(monitored(), null, close);
+        alerts.apply(monitored(), null, close);
 
         assertThat(jdbc.sql("SELECT COUNT(*) FROM outbox_event WHERE type = 'AlertOpened'")
                 .query(Long.class).single()).isEqualTo(1);

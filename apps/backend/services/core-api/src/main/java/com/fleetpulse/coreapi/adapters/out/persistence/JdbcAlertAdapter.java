@@ -9,9 +9,11 @@ import com.fleetpulse.coreapi.domain.alert.AlertType;
 import com.fleetpulse.coreapi.domain.alert.MonitoredVehicle;
 import com.fleetpulse.coreapi.domain.alert.PlannedRoad;
 import com.fleetpulse.coreapi.domain.trip.LineString;
+import com.fleetpulse.coreapi.domain.vehicle.LiveState;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -51,9 +53,10 @@ public class JdbcAlertAdapter implements AlertPort {
             """;
 
     private static final String VISIBLE = """
-            SELECT a.*, CAST(s.position ->> 'lat' AS DOUBLE PRECISION) AS lat,
-                   CAST(s.position ->> 'lon' AS DOUBLE PRECISION) AS lon,
-                   CAST(s.position ->> 'at' AS TIMESTAMPTZ) AS position_at
+            SELECT a.id, a.vehicle_id, a.type, a.value, a.started_at, a.closed_at,
+                   COALESCE(a.lat, CAST(s.position ->> 'lat' AS DOUBLE PRECISION)) AS lat,
+                   COALESCE(a.lon, CAST(s.position ->> 'lon' AS DOUBLE PRECISION)) AS lon,
+                   COALESCE(a.position_at, CAST(s.position ->> 'at' AS TIMESTAMPTZ)) AS position_at
             FROM user_profile p
             JOIN vehicle v ON v.account_id = p.account_id
             JOIN alert a ON a.vehicle_id = v.id
@@ -88,7 +91,7 @@ public class JdbcAlertAdapter implements AlertPort {
 
     @Override
     @Transactional
-    public void apply(MonitoredVehicle vehicle, AlertPolicy.Decision decision) {
+    public void apply(MonitoredVehicle vehicle, @Nullable LiveState live, AlertPolicy.Decision decision) {
         if (decision.armed() != vehicle.armed()) {
             jdbc.sql("UPDATE vehicle SET watch_armed = :armed WHERE id = :id")
                     .param("armed", decision.armed()).param("id", vehicle.id()).update();
@@ -99,7 +102,7 @@ public class JdbcAlertAdapter implements AlertPort {
         }
         decision.changes().forEach((type, change) -> {
             Optional<Alert> changed = switch (change.action()) {
-                case OPEN -> open(vehicle.id(), type, change);
+                case OPEN -> open(vehicle.id(), type, change, live);
                 case CLOSE -> close(vehicle.id(), type);
                 case KEEP -> Optional.empty();
             };
@@ -111,7 +114,7 @@ public class JdbcAlertAdapter implements AlertPort {
     public List<Alert> findVisible(String subject, boolean onlyActive) {
         return jdbc.sql(VISIBLE + " ORDER BY a.started_at DESC LIMIT 200")
                 .param("subject", subject).param("onlyActive", onlyActive)
-                .query((rs, row) -> withPosition(toAlert(rs), rs)).list();
+                .query((rs, row) -> toAlert(rs)).list();
     }
 
     @Override
@@ -119,7 +122,7 @@ public class JdbcAlertAdapter implements AlertPort {
         return jdbc.sql(VISIBLE + " AND a.started_at >= :from AND a.started_at < :to ORDER BY a.started_at DESC")
                 .param("subject", subject).param("onlyActive", onlyActive)
                 .param("from", from.atOffset(ZoneOffset.UTC)).param("to", to.atOffset(ZoneOffset.UTC))
-                .query((rs, row) -> withPosition(toAlert(rs), rs)).list();
+                .query((rs, row) -> toAlert(rs)).list();
     }
 
     @Override
@@ -150,16 +153,20 @@ public class JdbcAlertAdapter implements AlertPort {
         return counts;
     }
 
-    private Optional<Alert> open(UUID vehicleId, AlertType type, Change change) {
+    private Optional<Alert> open(UUID vehicleId, AlertType type, Change change, @Nullable LiveState live) {
         return jdbc.sql("""
                 WITH changed AS (
-                    INSERT INTO alert (vehicle_id, type, value, started_at)
-                    VALUES (:vehicleId, :type, :value, :startedAt)
+                    INSERT INTO alert (vehicle_id, type, value, started_at, lat, lon, position_at)
+                    VALUES (:vehicleId, :type, :value, :startedAt, :lat, :lon, :positionAt)
                     ON CONFLICT DO NOTHING
                     RETURNING *
                 )""" + EVENT).param("event", "AlertOpened")
                 .param("vehicleId", vehicleId).param("type", type.name()).param("value", change.value())
                 .param("startedAt", change.startedAt() == null ? null : change.startedAt().atOffset(ZoneOffset.UTC))
+                .param("lat", live == null ? null : live.lat(), Types.DOUBLE)
+                .param("lon", live == null ? null : live.lon(), Types.DOUBLE)
+                .param("positionAt", live == null ? null : live.recordedAt().atOffset(ZoneOffset.UTC),
+                        Types.TIMESTAMP_WITH_TIMEZONE)
                 .query((rs, row) -> toAlert(rs)).optional();
     }
 
@@ -195,13 +202,8 @@ public class JdbcAlertAdapter implements AlertPort {
         return new Alert(rs.getObject("id", UUID.class), rs.getObject("vehicle_id", UUID.class),
                 AlertType.valueOf(rs.getString("type")), rs.getString("value"),
                 rs.getObject("started_at", OffsetDateTime.class).toInstant(),
-                toInstant(rs.getObject("closed_at", OffsetDateTime.class)));
-    }
-
-    private static Alert withPosition(Alert alert, ResultSet rs) throws SQLException {
-        return new Alert(alert.id(), alert.vehicleId(), alert.type(), alert.value(), alert.startedAt(),
-                alert.closedAt(), rs.getObject("lat", Double.class), rs.getObject("lon", Double.class),
-                toInstant(rs.getObject("position_at", OffsetDateTime.class)));
+                toInstant(rs.getObject("closed_at", OffsetDateTime.class)), rs.getObject("lat", Double.class),
+                rs.getObject("lon", Double.class), toInstant(rs.getObject("position_at", OffsetDateTime.class)));
     }
 
     private static @Nullable Instant toInstant(@Nullable OffsetDateTime time) {
