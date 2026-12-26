@@ -11,6 +11,7 @@ export type { MapLegendProps } from "./MapLegend";
 export { clockLabel, timeAgo, timeLabel } from "./dateTime";
 export { Wordmark } from "./Wordmark";
 export { Loader } from "./Loader";
+export { stepTime, useSlide } from "./useSlide";
 export { liquidGlass } from "./glass/liquidGlass";
 export { GlassDrop, useGlassDrag } from "./glass/useGlassDrag";
 export type { GlassDragOptions } from "./glass/useGlassDrag";
