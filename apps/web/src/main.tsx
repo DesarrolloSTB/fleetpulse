@@ -9,6 +9,8 @@ import "./app.css";
 import "./shell/shell.css";
 import "./shell/topBar.css";
 import "./shell/phoneShell.css";
+import "./features/shared/state.css";
+import "./features/shared/table.css";
 import "./features/map/map.css";
 import "./features/map/liveMap.css";
 import "./features/map/pins.css";
