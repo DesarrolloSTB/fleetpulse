@@ -7,6 +7,7 @@ import { ErrorBoundary } from "@sentry/react";
 import "@fleetpulse/ui/styles.css";
 import "./app.css";
 import "./shell/shell.css";
+import "./shell/topBar.css";
 import "./shell/tabbar.css";
 import "./shell/sideMenu.css";
 import "./shell/glassSurfaces.css";
