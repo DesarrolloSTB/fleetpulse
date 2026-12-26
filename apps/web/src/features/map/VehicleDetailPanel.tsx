@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { GlassPicker, StatusBadge, liquidGlass } from "@fleetpulse/ui";
 import bellIcon from "../../assets/bell.svg";
 import chartIcon from "../../assets/chart.svg";
@@ -23,6 +23,8 @@ export interface VehicleDetailPanelProps {
   canShareLinks: boolean;
   /** The Personal plan has no trips. */
   hasTrips: boolean;
+  /** The trip that the vehicle does now, if any (FTW-333). */
+  trip?: ReactNode;
   /** The user travels in the vehicle: the SOS button (FTW-187) and, in the Android app, the phone GPS (FTW-194). */
   aboard: boolean;
   /** On a computer it floats over the map in glass. On a phone it is a normal card under the map. */
@@ -33,7 +35,7 @@ export interface VehicleDetailPanelProps {
 }
 
 // View: the selected vehicle, now and today (FTW-312). Share opens its dialog when the user may share links (FTW-181).
-export function VehicleDetailPanel({ row, role, canShareLinks, hasTrips, aboard, floating, accessToken, onNavigate, onClose }: VehicleDetailPanelProps) {
+export function VehicleDetailPanel({ row, role, canShareLinks, hasTrips, trip, aboard, floating, accessToken, onNavigate, onClose }: VehicleDetailPanelProps) {
   const [open, setOpen] = useState<"share" | "stats" | null>(null);
   const [tab, setTab] = useState<"now" | "today">("now");
   // The driver sees neither the past nor the statistics of the vehicle, and cannot watch it.
@@ -60,6 +62,7 @@ export function VehicleDetailPanel({ row, role, canShareLinks, hasTrips, aboard,
           />
         )}
         {manages && tab === "today" ? <TodayTab row={row} hasTrips={hasTrips} accessToken={accessToken} /> : <NowTab row={row} />}
+        {tab === "now" && trip}
         {manages && tab === "now" && row.deviceType === "GT06" && (
           <WatchSwitch key={row.id} vehicleId={row.id} since={row.watchSince} accessToken={accessToken} />
         )}

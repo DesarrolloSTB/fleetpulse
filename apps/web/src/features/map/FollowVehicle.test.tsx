@@ -6,6 +6,7 @@ const map = vi.hoisted(() => ({
   zoom: 12,
   top: 0,
   flyTo: vi.fn(),
+  flyToBounds: vi.fn(),
   panTo: vi.fn(),
   listeners: new Map<string, () => void>(),
   getZoom: () => map.zoom,
@@ -105,4 +106,40 @@ it("stops when the user drags the map and follows again with the button", () => 
   fireEvent.click(screen.getByRole("button", { name: "Follow" }));
   expect(map.flyTo).toHaveBeenLastCalledWith([37.79, -78.5], 16, { duration: 1.2 });
   expect(screen.getByRole("button", { name: "Follow" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+it("shows all the route first, and follows the vehicle when the user asks", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const route: [number, number][] = [[-0.2, -78.5], [-2.9, -79]];
+  const { rerender } = render(<FollowVehicle position={[-0.2, -78.5]} covered={300} route={route} />);
+  expect(map.flyToBounds).toHaveBeenCalledWith(route, expect.objectContaining({ paddingBottomRight: [348, 124] }));
+  expect(map.flyTo).not.toHaveBeenCalled();
+
+  // The vehicle moves: the map does not.
+  rerender(<FollowVehicle position={[-0.3, -78.5]} covered={300} route={route} />);
+  expect(map.flyToBounds).toHaveBeenCalledTimes(1);
+
+  fireEvent.click(screen.getByRole("button", { name: "Follow" }));
+  expect(map.flyTo).toHaveBeenCalledOnce();
+
+  // The trip ends while the map shows it.
+  fireEvent.click(screen.getByRole("button", { name: "Route" }));
+  rerender(<FollowVehicle position={[-0.3, -78.5]} covered={300} />);
+  expect(screen.queryByRole("button", { name: "Route" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Follow" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+it("shows the route when it arrives after the vehicle was selected, but not if the user already moved the map", () => {
+  const route: [number, number][] = [[-0.2, -78.5], [-2.9, -79]];
+  const late = (line?: [number, number][]) => <FollowVehicle position={[-0.2, -78.5]} covered={0} route={line} />;
+  const { rerender } = render(late());
+  rerender(late(route));
+  expect(map.flyToBounds).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("button", { name: "Route" }).getAttribute("aria-pressed")).toBe("true");
+  cleanup();
+
+  const moved = render(late());
+  fire("dragstart");
+  moved.rerender(late(route));
+  expect(map.flyToBounds).toHaveBeenCalledTimes(1);
 });

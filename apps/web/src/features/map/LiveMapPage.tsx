@@ -3,6 +3,8 @@ import { liquidGlass } from "@fleetpulse/ui";
 import chevronIcon from "../../assets/chevron.svg";
 import type { Role } from "../../model/user";
 import { MapSheet } from "../shared/MapSheet";
+import { LiveTripCard, LiveTripLine, useLiveTrips } from "../trips/LiveTrip";
+import { useDetailedLine } from "../trips/useTrips";
 import { useOpenSos } from "../sos/useOpenSos";
 import type { VehicleListState } from "../vehicles/useVehicleList";
 import type { VehicleRow } from "../vehicles/vehicleRow";
@@ -74,6 +76,10 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTr
   // From rows and not from visible: the panel stays open when a filter hides its vehicle.
   const selected = rows.find((row) => row.id === selectedId) ?? null;
 
+  const trips = useLiveTrips(accessToken, hasTrips);
+  const trip = selected ? trips.get(selected.id) : undefined;
+  const detail = useDetailedLine(accessToken, trip?.now.trip.id);
+
   const list = (
     <LiveVehicleList
       filter={filter}
@@ -84,6 +90,10 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTr
       onSignIn={onSignIn}
       selectedId={selectedId}
       onSelect={setSelectedId}
+      note={(row) => {
+        const going = trips.get(row.id);
+        return going && <LiveTripLine trip={going} position={row.position} />;
+      }}
     />
   );
   const panel = selected && (
@@ -92,6 +102,7 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTr
       role={role}
       canShareLinks={canShareLinks}
       hasTrips={hasTrips}
+      trip={trip && <LiveTripCard trip={trip} position={selected.position} />}
       aboard={aboard}
       floating={!phone}
       accessToken={accessToken}
@@ -100,7 +111,7 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTr
     />
   );
   const map = (
-    <LiveMapView rows={visible} connected={connected} selectedId={selectedId} onSelect={setSelectedId} covered={phone ? 0 : PANEL_WIDTH} />
+    <LiveMapView rows={visible} connected={connected} selectedId={selectedId} onSelect={setSelectedId} route={trip?.line} detail={detail} covered={phone ? 0 : PANEL_WIDTH} />
   );
   return (
     <div className={phone ? "fp-livemap fp-under-sheet" : "fp-livemap"}>

@@ -5,6 +5,8 @@ import type { Alert } from "../../model/alert";
 import type { Role } from "../../model/user";
 import { fetchAlerts } from "../../services/alertService";
 import { fetchShareLinks } from "../../services/shareLinkService";
+import { fetchTripLines, fetchTrips } from "../../services/tripService";
+import { active } from "../trips/tripFixtures";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { LiveMapPage } from "./LiveMapPage";
 
@@ -16,10 +18,13 @@ vi.mock("../../services/shareLinkService", () => ({
 
 vi.mock("../../services/alertService", () => ({ fetchAlerts: vi.fn(() => Promise.resolve([])) }));
 
+vi.mock("../../services/tripService", () => ({ fetchTrips: vi.fn(() => Promise.resolve([])), fetchTripLines: vi.fn(() => Promise.resolve([])) }));
+
 // jsdom cannot draw Leaflet: the map is tested in LiveMapView.test.tsx.
 vi.mock("./LiveMapView", () => ({
-  LiveMapView: ({ rows, onSelect }: { rows: VehicleRow[]; onSelect: (id: string) => void }) => (
+  LiveMapView: ({ rows, onSelect, route }: { rows: VehicleRow[]; onSelect: (id: string) => void; route?: unknown[] }) => (
     <div>
+      <p>{route ? "with a route" : "without a route"}</p>
       {rows.map((row) => (
         <button key={row.id} type="button" onClick={() => onSelect(row.id)}>
           {`marker ${row.plate}`}
@@ -49,7 +54,7 @@ const row = (id: string, plate: string, status: VehicleRow["status"]): VehicleRo
 const rows = [row("1", "PBA-1234", "online"), row("2", "PBB-5678", "offline"), row("3", "PCC-90", "no-data"), row("4", "PDD-12", "parked"),
   { ...row("5", "PEE-15", "stopped"), stoppedAt: "10/12/26, 11:00 AM" }];
 
-function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
+function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "", hasTrips = true) {
   vi.mocked(fetchShareLinks).mockResolvedValue([]);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -60,7 +65,7 @@ function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
         connected
         role={role}
         canShareLinks
-      hasTrips
+        hasTrips={hasTrips}
         aboard={false}
         accessToken="t"
         query={query}
@@ -197,5 +202,33 @@ describe("LiveMapPage", () => {
     fireEvent.click(within(card).getByRole("button", { name: "Close" }));
     expect(within(screen.getByRole("region", { name: "Vehicle list" })).getByText("PBB-5678")).toBeTruthy();
     phone = false;
+  });
+
+  it("shows the route of the selected vehicle, and what is left of its trip (FTW-333)", async () => {
+    vi.mocked(fetchTrips).mockResolvedValue([{ ...active, vehicleId: "1" }]);
+    vi.mocked(fetchTripLines).mockResolvedValue([{ tripRouteId: "leg1", geometry: { type: "LineString", coordinates: [[-79.88, -1.19], [-79.88, -2.19], [-79.88, -3.19]] } }]);
+    renderPage();
+    expect(await screen.findByText("→ Guayaquil")).toBeTruthy();
+    expect(await screen.findByText("50 %")).toBeTruthy();
+    expect(screen.getByText("without a route")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "marker PBA-1234" }));
+    expect(screen.getByText("with a route")).toBeTruthy();
+    const trip = within(screen.getByRole("region", { name: "Trip" }));
+    expect(trip.getByText("Quito → Guayaquil")).toBeTruthy();
+    expect(trip.getByText("111 km left")).toBeTruthy();
+    expect(trip.getByText("Next: Quito → Guayaquil")).toBeTruthy();
+
+    // Another vehicle has no trip.
+    fireEvent.click(screen.getByRole("button", { name: "marker PDD-12" }));
+    expect(screen.getByText("without a route")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Trip" })).toBeNull();
+  });
+
+  it("asks for no trips when the plan has none", () => {
+    vi.mocked(fetchTrips).mockClear();
+    renderPage("ACCOUNT_ADMIN", "", false);
+    expect(plates().length).toBe(rows.length);
+    expect(fetchTrips).not.toHaveBeenCalled();
   });
 });

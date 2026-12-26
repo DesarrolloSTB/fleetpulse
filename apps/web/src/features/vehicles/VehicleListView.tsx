@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Loader, StatusBadge, VehicleMapState } from "@fleetpulse/ui";
 import truckIcon from "../../assets/truck.svg";
 import { EmptyState, ErrorState } from "../shared/ListStates";
@@ -19,6 +20,8 @@ export interface VehicleListViewProps {
   onSelect?: (id: string) => void;
   /** Given to the account admin, who can add the first vehicle. */
   onAdd?: () => void;
+  /** Cards only: a line under the data of a vehicle. */
+  note?: (row: VehicleRow) => ReactNode;
   /** Rows only: given to the account admin, it adds an Edit button to each row (FTW-193). */
   onEdit?: (id: string) => void;
   /** Rows only: given to the account admin when viewing archived vehicles (FTW-203). */
@@ -37,6 +40,7 @@ export function VehicleListView({
   selectedId = null,
   onSelect,
   onAdd,
+  note,
   onEdit,
   onRestore,
   restoringId = null,
@@ -91,6 +95,7 @@ export function VehicleListView({
                 </span>
                 <span>{lastPosition(row)}</span>
               </span>
+              {note?.(row)}
             </button>
           </li>
         ))}

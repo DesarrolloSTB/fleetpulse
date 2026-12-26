@@ -4,8 +4,10 @@ import { liquidGlass } from "@fleetpulse/ui";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { BaseMap } from "./BaseMap";
 import { FollowVehicle } from "./FollowVehicle";
+import type { Line } from "./lines";
 import { liveMap, markerState } from "./liveMap";
 import { barHeight, sheetHeight } from "./placeCard";
+import { TripLine } from "./TripLine";
 import { VehicleMarker } from "./VehicleMarker";
 
 const QUITO: [number, number] = [-0.18, -78.47];
@@ -19,6 +21,10 @@ export interface LiveMapViewProps {
   /** The vehicle whose panel is open, if any. */
   selectedId?: string | null;
   onSelect?: (id: string) => void;
+  /** Planned line of the trip that the selected vehicle does now (FTW-333). */
+  route?: Line;
+  /** The same line with more points. It comes later. */
+  detail?: Line;
   /** Pixels at the right of the map under the vehicle panel. */
   covered?: number;
 }
@@ -46,7 +52,7 @@ function FitVehicles({ rows }: { rows: PlacedRow[] }) {
 }
 
 // View: one marker per vehicle that has reported; its state is shown with icon and text (FTW-65, NFR-05).
-export function LiveMapView({ rows, connected, selectedId = null, onSelect = NO_SELECT, covered = 0 }: LiveMapViewProps) {
+export function LiveMapView({ rows, connected, selectedId = null, onSelect = NO_SELECT, route, detail, covered = 0 }: LiveMapViewProps) {
   const placed = rows.filter((row): row is PlacedRow => row.position !== null);
   const selected = placed.find((row) => row.id === selectedId) ?? null;
   return (
@@ -56,10 +62,11 @@ export function LiveMapView({ rows, connected, selectedId = null, onSelect = NO_
       </p>
       <BaseMap center={QUITO} zoom={12}>
         <FitVehicles rows={placed} />
+        {selected && route && <TripLine line={detail ?? route} status="ACTIVE" position={selected.position} />}
         {placed.map((row) => (
           <VehicleMarker key={row.id} row={row} state={markerState(row)} selected={row === selected} onSelect={onSelect} />
         ))}
-        {selected && <FollowVehicle key={selected.id} position={selected.position} recordedAt={selected.recordedAt} covered={covered} />}
+        {selected && <FollowVehicle key={selected.id} position={selected.position} recordedAt={selected.recordedAt} route={route} covered={covered} />}
       </BaseMap>
     </section>
   );
