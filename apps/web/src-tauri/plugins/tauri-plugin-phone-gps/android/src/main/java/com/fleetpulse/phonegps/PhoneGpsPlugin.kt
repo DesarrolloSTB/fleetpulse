@@ -3,6 +3,7 @@ package com.fleetpulse.phonegps
 import android.Manifest.permission
 import android.app.Activity
 import android.os.Build
+import android.view.View
 import android.webkit.WebView
 import app.tauri.PermissionState
 import app.tauri.annotation.Permission
@@ -42,7 +43,12 @@ class PhoneGpsPlugin(activity: Activity) : Plugin(activity) {
     private val executor = Executors.newSingleThreadExecutor()
 
     /** Continues the tracking that a restart of the phone interrupted, on any screen of the app (FTW-272). */
-    override fun load(webView: WebView) = executor.execute { runCatching { tracking.status() } }
+    override fun load(webView: WebView) {
+        // Like a native app: no scroll bar, and the bottom bar does not move when the page ends (FTW-298).
+        webView.isVerticalScrollBarEnabled = false
+        webView.overScrollMode = View.OVER_SCROLL_NEVER
+        executor.execute { runCatching { tracking.status() } }
+    }
 
     override fun getPermissionStates(): Map<String, PermissionState> {
         val states = super.getPermissionStates()
