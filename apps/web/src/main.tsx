@@ -8,6 +8,8 @@ import "@fleetpulse/ui/styles.css";
 import "./app.css";
 import "./shell/shell.css";
 import "./shell/topBar.css";
+import "./shell/phoneShell.css";
+import "./features/alerts/alerts.css";
 import "./shell/tabbar.css";
 import "./shell/sideMenu.css";
 import "./shell/glassSurfaces.css";
