@@ -36,6 +36,11 @@
 	request_header X-Forwarded-Proto https
 	request_header X-Forwarded-Port 443
 
+	# One id per request, for the service and for the answer. A strange value of the client is replaced.
+	@no_request_id not header_regexp X-Request-Id ^[A-Za-z0-9._-]{1,64}$
+	request_header @no_request_id X-Request-Id {http.request.uuid}
+	header >X-Request-Id {http.request.header.X-Request-Id}
+
 	@health path /healthz
 	handle @health {
 		respond "ok" 200
