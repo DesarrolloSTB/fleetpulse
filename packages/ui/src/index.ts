@@ -6,6 +6,8 @@ export { Card } from "./Card";
 export type { CardProps } from "./Card";
 export { MAP_STATES, VehicleMapState } from "./VehicleMapState";
 export type { MapState, MapStateDefinition, VehicleMapStateProps } from "./VehicleMapState";
+export { VehicleIcon, vehicleIconClass } from "./VehicleIcon";
+export type { VehicleType } from "./VehicleIcon";
 export { MapLegend } from "./MapLegend";
 export type { MapLegendProps } from "./MapLegend";
 export { clockLabel, hourLabel, timeAgo, timeLabel } from "./dateTime";

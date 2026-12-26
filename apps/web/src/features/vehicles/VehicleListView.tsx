@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
-import { Loader, StatusBadge, VehicleMapState } from "@fleetpulse/ui";
+import { Loader, StatusBadge, VehicleIcon, VehicleMapState } from "@fleetpulse/ui";
 import truckIcon from "../../assets/truck.svg";
 import { EmptyState, ErrorState } from "../shared/ListStates";
 import { useMinute } from "../shared/useMinute";
-import { VehicleIcon } from "./VehicleIcon";
 import { VehicleRows } from "./VehicleRows";
 import type { VehicleListState } from "./useVehicleList";
 import { lastPosition, movementText, type VehicleRow } from "./vehicleRow";

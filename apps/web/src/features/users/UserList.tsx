@@ -1,8 +1,7 @@
-import { Button } from "@fleetpulse/ui";
+import { Button, VehicleIcon } from "@fleetpulse/ui";
 import type { User } from "../../model/user";
 import type { Vehicle } from "../../model/vehicle";
 import { initials } from "../shared/format";
-import { VehicleIcon } from "../vehicles/VehicleIcon";
 
 const GROUPS: [role: User["role"], title: string][] = [
   ["DRIVER", "Drivers"],

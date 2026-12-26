@@ -20,14 +20,6 @@ body {
   letter-spacing: 0.02em;
 }
 
-.fp-icon {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-  background: currentColor;
-  mask-size: contain;
-}
-
 .fp-content {
   flex: 1 0 auto;
   padding: 24px;

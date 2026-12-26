@@ -1,6 +1,5 @@
-import { Button, StatusBadge } from "@fleetpulse/ui";
+import { Button, StatusBadge, VehicleIcon } from "@fleetpulse/ui";
 import { lastPosition, movementText, type VehicleRow } from "./vehicleRow";
-import { VehicleIcon } from "./VehicleIcon";
 
 export interface VehicleRowsProps {
   rows: VehicleRow[];
