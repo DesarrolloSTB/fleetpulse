@@ -32,37 +32,40 @@ main {
 }
 
 .track-card {
-  --fp-glass-tint: 64%;
-  --fp-glass-blur: 3px;
   position: absolute;
   z-index: 1;
-  top: calc(16px + env(safe-area-inset-top));
+  top: 16px;
   left: 16px;
   box-sizing: border-box;
-  width: min(380px, calc(100% - 32px));
-  padding: 18px 22px;
-  border-radius: 28px;
+  width: 330px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-card);
+}
+
+.track-card header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
 }
 
 .track-card .fp-wordmark {
   height: 13px;
-  margin-bottom: 12px;
 }
 
 .track-card h1 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.25rem;
+  margin: 14px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 1.125rem;
+  font-weight: 600;
 }
 
 .track-card p {
-  margin: 0;
+  margin: 6px 0 0;
   font-size: 0.875rem;
   line-height: 1.375rem;
-}
-
-.track-card h1 + p {
-  margin-top: 6px;
 }
 
 /* The steps of a delivery: blue is done, green is now (FTW-311). */
@@ -134,7 +137,39 @@ main {
 .track-follow {
   position: absolute;
   z-index: 1000;
-  bottom: calc(32px + env(safe-area-inset-bottom));
+  bottom: 32px;
   left: 50%;
   translate: -50%;
+}
+
+/* On a phone the card is under the map, so the vehicle stays in the middle of what is seen. */
+@media (max-width: 767px) {
+  main {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  .track-map {
+    flex: 1;
+    min-height: 0;
+    margin-bottom: -18px;
+  }
+
+  /* The credit of the map stays above the round corners of the card. */
+  .track-map .leaflet-bottom {
+    bottom: 18px;
+  }
+
+  .track-card {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: 100%;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
+  }
+
+  .track-follow {
+    bottom: 46px;
+  }
 }

@@ -15,6 +15,17 @@ const MOVEMENT = [
   { value: "follow", label: "Follow vehicle" },
 ];
 
+/** Leaflet only hears the window: on a phone the card under the map changes its size too. */
+function KeepSize() {
+  const map = useMap();
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
+
 /** Keeps the vehicle in view when it moves, until the customer drags the map. */
 function Follow({ at: [lat, lng], recordedAt }: Pick<TrackMapProps, "at" | "recordedAt">) {
   const map = useMap();
@@ -68,6 +79,7 @@ export function TrackMap({ at, recordedAt, plate, type, state, route }: TrackMap
         <CircleMarker center={destination} radius={7} pathOptions={{ color: ROUTE_COLOR, weight: 5, fillColor: "#fff", fillOpacity: 1 }} />
       )}
       <Marker ref={vehicle} position={start} icon={icon} title={plate} alt={plate} />
+      <KeepSize />
       <Follow at={at} recordedAt={recordedAt} />
     </MapContainer>
   );

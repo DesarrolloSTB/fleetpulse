@@ -10,6 +10,7 @@ const map = vi.hoisted(() => ({
   drag: () => {},
   getContainer: () => document.body,
   getPane: () => undefined,
+  invalidateSize: () => {},
 }));
 
 // jsdom cannot draw Leaflet layers: the map pieces only render their children here.
