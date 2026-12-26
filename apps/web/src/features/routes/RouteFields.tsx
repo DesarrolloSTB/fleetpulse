@@ -11,6 +11,8 @@ import { RoutePickerMap } from "./RoutePickerMap";
 export interface RouteFieldsProps {
   accessToken: string;
   draft: RouteDraft;
+  /** In a trip the vehicle already says which path it needs. */
+  askType?: boolean;
   onChange: (draft: RouteDraft) => void;
 }
 
@@ -20,7 +22,7 @@ const calculationError = (error: unknown) =>
     : "Could not calculate the route. Try again.";
 
 // View: draws a route with two taps on the map. The path is calculated alone after the second one (FTW-331).
-export function RouteFields({ accessToken, draft, onChange }: RouteFieldsProps) {
+export function RouteFields({ accessToken, draft, askType = true, onChange }: RouteFieldsProps) {
   const { origin, destination, type, from, to } = draft;
   const path = useQuery({
     queryKey: ["route-path", origin, destination, type],
@@ -59,16 +61,18 @@ export function RouteFields({ accessToken, draft, onChange }: RouteFieldsProps) 
           <input value={to} required maxLength={80} placeholder="Quito" onChange={(event) => onChange({ ...draft, to: event.target.value })} />
         </label>
       </div>
-      <label>
-        Path
-        <select value={type} onChange={(event) => onChange({ ...draft, type: event.target.value as CalculationType })}>
-          {(Object.keys(PATH_LABELS) as CalculationType[]).map((value) => (
-            <option key={value} value={value}>
-              {PATH_LABELS[value]}
-            </option>
-          ))}
-        </select>
-      </label>
+      {askType && (
+        <label>
+          Path
+          <select value={type} onChange={(event) => onChange({ ...draft, type: event.target.value as CalculationType })}>
+            {(Object.keys(PATH_LABELS) as CalculationType[]).map((value) => (
+              <option key={value} value={value}>
+                {PATH_LABELS[value]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
     </>
   );
 }
