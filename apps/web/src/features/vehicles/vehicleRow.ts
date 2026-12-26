@@ -1,5 +1,6 @@
 import type { Status } from "@fleetpulse/ui";
 import type { Vehicle } from "../../model/vehicle";
+import { timeLabel } from "../shared/format";
 
 // One table row, already formatted for the view.
 export interface VehicleRow {
@@ -33,14 +34,6 @@ const NO_VALUE = "—";
 /** core-api decides the status (FTW-195); the web only picks the badge. */
 const BADGES = { ONLINE: "online", PARKED: "parked", NO_SIGNAL: "offline", TRACKING_STOPPED: "stopped" } as const;
 
-const DATE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
-
-function formatTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return NO_VALUE;
-  return DATE_TIME.format(date);
-}
-
 const RELATIVE = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
 /** "now", "2 minutes ago", "yesterday". */
@@ -65,8 +58,8 @@ export function toVehicleRow(vehicle: Vehicle): VehicleRow {
     speed: live?.speed == null ? NO_VALUE : `${reports ? "" : "Last "}${Math.round(live.speed)} km/h`,
     kmh: reports ? live?.speed : undefined,
     recordedAt: live?.recordedAt,
-    lastPosition: live === null ? "Never reported" : formatTime(live.recordedAt),
-    stoppedAt: live?.status === "TRACKING_STOPPED" && live.stoppedAt ? formatTime(live.stoppedAt) : undefined,
+    lastPosition: live === null ? "Never reported" : timeLabel(live.recordedAt),
+    stoppedAt: live?.status === "TRACKING_STOPPED" && live.stoppedAt ? timeLabel(live.stoppedAt) : undefined,
     position: live === null ? null : [live.lat, live.lon],
     ignition: live?.ignition ?? null,
     battery: live?.powered === false ? "No power" : live?.battery == null ? NO_VALUE : `${live.battery}%`,

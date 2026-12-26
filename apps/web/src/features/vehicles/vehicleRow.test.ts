@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Vehicle } from "../../model/vehicle";
+import { timeLabel } from "../shared/format";
 import { timeAgo, toVehicleRow } from "./vehicleRow";
 
 const base: Vehicle = {
@@ -51,9 +52,8 @@ describe("toVehicleRow", () => {
   it("keeps the coordinates and formats each stopped vehicle time separately", () => {
     const live = { lat: -2, lon: -78, recordedAt: "2026-12-01T10:00:00Z", stoppedAt: "2026-12-02T15:15:00Z" };
     const row = toVehicleRow({ ...base, live: { ...live, status: "TRACKING_STOPPED" } });
-    const format = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
     expect(row).toMatchObject({ status: "stopped", position: [-2, -78],
-      stoppedAt: format.format(new Date(live.stoppedAt)), lastPosition: format.format(new Date(live.recordedAt)) });
+      stoppedAt: timeLabel(live.stoppedAt), lastPosition: timeLabel(live.recordedAt) });
   });
 
   it("uses the no signal badge for an unknown status", () => {
