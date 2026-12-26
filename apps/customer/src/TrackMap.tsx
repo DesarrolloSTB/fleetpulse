@@ -2,7 +2,7 @@ import "leaflet/dist/leaflet.css";
 import { DomEvent, type CircleMarker as LeafletCircle } from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap, useMapEvent } from "react-leaflet";
-import { GlassPicker, VehicleMapState, stepTime, useSlide, type MapState } from "@fleetpulse/ui";
+import { GlassPicker, VehicleMapState, stepTime, useMapSlide, useSlide, type MapState } from "@fleetpulse/ui";
 
 const STOPPED_COLOR = "var(--color-map-stopped)";
 const SHORT_MS = 250;
@@ -20,12 +20,13 @@ function Follow({ at: [lat, lng], recordedAt }: Pick<TrackMapProps, "at" | "reco
   const map = useMap();
   const [following, setFollowing] = useState(true);
   const [step] = useState(stepTime);
+  const slideTo = useMapSlide(map);
   useMapEvent("dragstart", () => setFollowing(false));
   useEffect(() => {
     const passed = step([lat, lng], recordedAt);
     // The same time as the vehicle: it stays in its place on the screen and the map moves under it.
-    if (following) map.panTo([lat, lng], { animate: true, duration: (passed || SHORT_MS) / 1000, easeLinearity: 1 });
-  }, [map, following, step, lat, lng, recordedAt]);
+    if (following) slideTo([lat, lng], passed || SHORT_MS);
+  }, [slideTo, following, step, lat, lng, recordedAt]);
   return (
     // Without this, a drag of the glass also drags the map.
     <div className="track-follow" ref={(element) => void (element && DomEvent.disableClickPropagation(element))}>

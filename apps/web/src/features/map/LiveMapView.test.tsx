@@ -13,7 +13,7 @@ const map = vi.hoisted(() => ({
   getZoom: () => 12,
   getSize: () => ({ x: 800, y: 600 }),
   latLngToContainerPoint: () => ({ x: 400, y: 300 }),
-  getContainer: () => ({ scrollIntoView: vi.fn(), getBoundingClientRect: () => ({ top: 0, left: 0, right: 800, bottom: 600 }) }),
+  getContainer: () => ({ scrollIntoView: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), getBoundingClientRect: () => ({ top: 0, left: 0, right: 800, bottom: 600 }) }),
   once: vi.fn(),
   fire: vi.fn(),
   off: vi.fn(),

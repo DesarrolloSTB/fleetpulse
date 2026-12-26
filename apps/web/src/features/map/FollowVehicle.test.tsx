@@ -12,7 +12,9 @@ const map = vi.hoisted(() => ({
   // One degree is one pixel, so the numbers of the tests are easy to read. The control covers 76 at the bottom: 38 more.
   project: ([lat, lng]: [number, number]) => ({ add: ([x, y]: [number, number]) => [lat + y, lng + x] }),
   unproject: (point: [number, number]) => point,
-  getContainer: () => ({ scrollIntoView: map.scrollIntoView }),
+  getContainer: () => ({ scrollIntoView: map.scrollIntoView, addEventListener: vi.fn(), removeEventListener: vi.fn() }),
+  pane: { animate: vi.fn(), getAnimations: () => [], getBoundingClientRect: () => ({ x: 0, y: 0 }) },
+  getPane: () => map.pane,
   once: (event: string, listener: () => void) => map.listeners.set(event, listener),
   off: (event: string) => map.listeners.delete(event),
 }));
@@ -48,7 +50,8 @@ it("flies to the vehicle with zoom and then moves with it", () => {
   rerender(at(-0.22, 0, 5));
   expect(map.flyTo).toHaveBeenCalledTimes(2);
   // As long as the marker takes to the same place, at the same speed (FTW-223).
-  expect(map.panTo).toHaveBeenCalledWith([37.78, -78.5], { animate: true, duration: 5.5, easeLinearity: 1 });
+  expect(map.panTo).toHaveBeenCalledWith([37.78, -78.5], { animate: false });
+  expect(map.pane.animate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ duration: 5_500 }));
 });
 
 it("leaves the vehicle beside the panel and not under it", () => {

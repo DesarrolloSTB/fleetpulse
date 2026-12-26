@@ -4,7 +4,12 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, POLL_MS } from "./App";
 
-const map = vi.hoisted(() => ({ panTo: vi.fn(), drag: () => {} }));
+const map = vi.hoisted(() => ({
+  panTo: vi.fn(),
+  drag: () => {},
+  getContainer: () => document.body,
+  getPane: () => undefined,
+}));
 
 // jsdom cannot draw Leaflet layers: the map pieces only render their children here.
 vi.mock("react-leaflet", () => {
@@ -59,7 +64,7 @@ describe("App", () => {
     await act(async () => vi.advanceTimersByTime(POLL_MS));
     expect(map.panTo).toHaveBeenLastCalledWith([-0.2, -78.5], expect.anything());
     fireEvent.click(screen.getByRole("button", { name: "Follow vehicle" }));
-    expect(map.panTo).toHaveBeenLastCalledWith([-0.3, -78.5], expect.objectContaining({ easeLinearity: 1 }));
+    expect(map.panTo).toHaveBeenLastCalledWith([-0.3, -78.5], { animate: false });
   });
 
   it("shows the vehicle and refreshes it every 5 s", async () => {
