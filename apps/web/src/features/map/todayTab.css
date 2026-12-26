@@ -1,0 +1,48 @@
+/* Tab Today of the vehicle panel (FTW-312). */
+/* The number goes over its name. */
+.fp-today__totals > div {
+  flex-direction: column-reverse;
+}
+
+.fp-today__totals dd {
+  font: 700 1.25rem/1.75rem var(--font-display);
+}
+
+.fp-today__line {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.fp-today__line li {
+  position: relative;
+  padding-left: 20px;
+}
+
+.fp-today__line li::before {
+  position: absolute;
+  top: 6px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-brand);
+  content: "";
+}
+
+.fp-today__line li:not(:last-child)::after {
+  position: absolute;
+  top: 16px;
+  bottom: -16px;
+  left: 5px;
+  width: 2px;
+  background: var(--color-border-strong);
+  content: "";
+}
+
+.fp-today__line .fp-today__now::before {
+  background: var(--color-map-normal);
+}

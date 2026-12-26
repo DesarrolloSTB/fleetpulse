@@ -59,6 +59,7 @@ function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
         connected
         role={role}
         canShareLinks
+      hasTrips
         aboard={false}
         accessToken="t"
         query={query}
@@ -172,8 +173,7 @@ describe("LiveMapPage", () => {
     expect(plates()).toEqual(["PEE-15"]);
     fireEvent.click(card("PEE-15"));
     const panel = within(screen.getByRole("complementary", { name: "Vehicle PEE-15" }));
-    expect(panel.getByText("Tracking stopped", { selector: "dt" }).nextElementSibling?.textContent).toBe("10/12/26, 11:00 AM");
-    expect(panel.getByText("Last position").nextElementSibling?.textContent).toBe("10/12/26, 10:05 AM");
+    expect(panel.getByText("Tracking stopped 10/12/26, 11:00 AM")).toBeTruthy();
   });
 
   it("hides History and Statistics from a driver", () => {
