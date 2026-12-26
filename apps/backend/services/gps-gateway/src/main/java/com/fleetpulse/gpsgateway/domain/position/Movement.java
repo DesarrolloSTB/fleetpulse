@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 public record Movement(double lat, double lon, Instant at, Instant seen, boolean moving, Instant since) {
     /** A still GPS gives a slightly different position each time: the same limit as the statistics (FTW-276). */
     private static final double DRIFT_METRES = 20;
-    /** For a device that says that it is still, only a long step is another place. */
+    /** For a device that says that it is still, or a parked vehicle (FTW-313), only a long step is another place. */
     private static final double FAR_METRES = 100;
     private static final double STILL_KMH = 1;
     private static final double MAX_KMH = 150;
@@ -58,7 +58,7 @@ public record Movement(double lat, double lon, Instant at, Instant seen, boolean
 
     /** The error of the position makes the drift longer. */
     private static double drift(Position position) {
-        if (saysStill(position)) {
+        if (saysStill(position) || Boolean.FALSE.equals(position.ignition())) {
             return FAR_METRES;
         }
         return DRIFT_METRES + (position.accuracy() == null ? 0 : position.accuracy());

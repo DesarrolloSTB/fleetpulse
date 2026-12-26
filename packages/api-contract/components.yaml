@@ -234,6 +234,7 @@ schemas:
           driverPhone: { type: string, nullable: true, readOnly: true }
           live: { $ref: '#/schemas/LiveState' }
           watch: { type: boolean }
+          watchSince: { type: string, format: date-time, readOnly: true, description: Since when somebody watches it. Not set while nobody does. }
           speedLimit:
             type: integer
             minimum: 1
@@ -245,9 +246,6 @@ schemas:
       - $ref: '#/schemas/VehicleInput'
       - type: object
         properties:
-          watch:
-            type: boolean
-            description: Omit to leave the current setting unchanged.
           speedLimit:
             type: integer
             minimum: 1
@@ -393,7 +391,7 @@ schemas:
     properties:
       id: { type: string, format: uuid }
       vehicleId: { type: string, format: uuid }
-      type: { type: string, enum: [SOS, OFF_ROUTE, OVER_SPEED, LOW_BATTERY, POWER_CUT, NO_SIGNAL, ENGINE_ON] }
+      type: { type: string, enum: [SOS, OFF_ROUTE, OVER_SPEED, LOW_BATTERY, POWER_CUT, NO_SIGNAL, ENGINE_ON, MOVED] }
       value: { type: string, nullable: true }
       startedAt: { type: string, format: date-time }
       sentAt: { type: string, format: date-time, nullable: true }

@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS vehicle (
     doors_state VARCHAR(20) NOT NULL CHECK (doors_state IN ('LOCKED', 'UNLOCKED')),
     watch BOOLEAN NOT NULL DEFAULT FALSE,
     watch_armed BOOLEAN NOT NULL DEFAULT FALSE,
+    watch_since TIMESTAMPTZ, -- set only while watch is true (FTW-313)
     speed_limit SMALLINT CHECK (speed_limit BETWEEN 1 AND 200),
     state VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (state IN ('ACTIVE', 'ARCHIVED')),
     archived_at TIMESTAMPTZ,
@@ -189,7 +190,7 @@ CREATE TABLE IF NOT EXISTS share_link (
 CREATE TABLE IF NOT EXISTS alert (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vehicle_id UUID NOT NULL REFERENCES vehicle (id) ON DELETE CASCADE,
-    type VARCHAR(30) NOT NULL CHECK (type IN ('SOS', 'OFF_ROUTE', 'OVER_SPEED', 'LOW_BATTERY', 'POWER_CUT', 'NO_SIGNAL', 'ENGINE_ON')),
+    type VARCHAR(30) NOT NULL CHECK (type IN ('SOS', 'OFF_ROUTE', 'OVER_SPEED', 'LOW_BATTERY', 'POWER_CUT', 'NO_SIGNAL', 'ENGINE_ON', 'MOVED')),
     value VARCHAR(100),
     started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     closed_at TIMESTAMPTZ,

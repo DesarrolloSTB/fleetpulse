@@ -13,6 +13,7 @@ import { NowTab } from "./NowTab";
 import { ShareDialog } from "./ShareDialog";
 import { StatsDialog } from "./StatsDialog";
 import { TodayTab } from "./TodayTab";
+import { WatchSwitch } from "./WatchSwitch";
 
 export interface VehicleDetailPanelProps {
   row: VehicleRow;
@@ -35,8 +36,8 @@ export interface VehicleDetailPanelProps {
 export function VehicleDetailPanel({ row, role, canShareLinks, hasTrips, aboard, floating, accessToken, onNavigate, onClose }: VehicleDetailPanelProps) {
   const [open, setOpen] = useState<"share" | "stats" | null>(null);
   const [tab, setTab] = useState<"now" | "today">("now");
-  // The driver sees neither the past nor the statistics of the vehicle.
-  const watchesDay = role === "VEHICLE_OWNER" || role === "ACCOUNT_ADMIN";
+  // The driver sees neither the past nor the statistics of the vehicle, and cannot watch it.
+  const manages = role === "VEHICLE_OWNER" || role === "ACCOUNT_ADMIN";
   return (
     <>
       <aside className={`fp-vehicle-panel${floating ? " fp-glass" : ""}`} ref={floating ? liquidGlass : undefined} aria-label={`Vehicle ${row.plate}`}>
@@ -47,7 +48,7 @@ export function VehicleDetailPanel({ row, role, canShareLinks, hasTrips, aboard,
             ×
           </button>
         </header>
-        {watchesDay && (
+        {manages && (
           <GlassPicker
             label="Data of the vehicle"
             options={[
@@ -58,7 +59,10 @@ export function VehicleDetailPanel({ row, role, canShareLinks, hasTrips, aboard,
             onChange={setTab}
           />
         )}
-        {watchesDay && tab === "today" ? <TodayTab row={row} hasTrips={hasTrips} accessToken={accessToken} /> : <NowTab row={row} />}
+        {manages && tab === "today" ? <TodayTab row={row} hasTrips={hasTrips} accessToken={accessToken} /> : <NowTab row={row} />}
+        {manages && tab === "now" && row.deviceType === "GT06" && (
+          <WatchSwitch key={row.id} vehicleId={row.id} since={row.watchSince} accessToken={accessToken} />
+        )}
         {aboard && <PhoneGpsControls key={row.id} vehicleId={row.id} plate={row.plate} hasGps={row.deviceType !== "PHONE"} />}
         {aboard && <SosButton key={`sos ${row.id}`} accessToken={accessToken} vehicle={row} className="fp-sos fp-sos--wide" />}
         <ul className="fp-vehicle-panel__menu">
@@ -71,7 +75,7 @@ export function VehicleDetailPanel({ row, role, canShareLinks, hasTrips, aboard,
               </button>
             </li>
           )}
-          {watchesDay && (
+          {manages && (
             <li>
               <button type="button" className="fp-vehicle-panel__action" onClick={() => onNavigate("history", row.id)}>
                 <span className="fp-icon" style={{ maskImage: `url("${historyIcon}")` }} aria-hidden="true" />
@@ -85,7 +89,7 @@ export function VehicleDetailPanel({ row, role, canShareLinks, hasTrips, aboard,
               Alerts
             </button>
           </li>
-          {watchesDay && (
+          {manages && (
             <li>
               <button type="button" className="fp-vehicle-panel__action" onClick={() => setOpen("stats")}>
                 <span className="fp-icon" style={{ maskImage: `url("${chartIcon}")` }} aria-hidden="true" />

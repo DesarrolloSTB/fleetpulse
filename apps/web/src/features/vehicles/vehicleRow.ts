@@ -30,6 +30,8 @@ export interface VehicleRow {
   mobileSignal?: Signal;
   /** Only while it reports with the engine on, or with a phone (FTW-314). */
   movement?: Movement;
+  /** Since when somebody watches it (FTW-313). */
+  watchSince?: string;
   /** Name of its driver, when it has one. */
   driver?: string;
   /** It has an open SOS (FTW-187). */
@@ -70,6 +72,7 @@ export function toVehicleRow(vehicle: Vehicle): VehicleRow {
     gpsSignal: live?.gpsSignal,
     mobileSignal: live?.mobileSignal,
     movement: live?.status === "ONLINE" ? live.movement : undefined,
+    watchSince: vehicle.watchSince,
     driver: vehicle.driverName ?? undefined,
     pending:
       vehicle.device.installationStatus === "PENDING"

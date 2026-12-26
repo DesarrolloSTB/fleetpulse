@@ -23,6 +23,8 @@ tags:
     description: Position ingestion from trackers
   - name: Vehicles
     description: Vehicles, live state and history
+  - name: Watch
+    description: Alerts of a parked vehicle that somebody takes
   - name: ShareLinks
     description: Links that share the position of a vehicle
   - name: Sos
@@ -97,6 +99,8 @@ paths:
     $ref: paths/vehicles.yaml#/vehicleRestore
   /v1/vehicles/{vehicleId}/phone:
     $ref: paths/vehicles.yaml#/phone
+  /v1/vehicles/{vehicleId}/watch:
+    $ref: paths/vehicles.yaml#/watch
   /v1/vehicles/{vehicleId}/live:
     $ref: paths/vehicles.yaml#/live
   /v1/vehicles/{vehicleId}/history:

@@ -240,19 +240,8 @@ class VehicleRegistrationTests {
     }
 
     @Test
-    void enablingWatchWithoutGt06ReturnsBadRequest() throws Exception {
-        putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleA1,
-                """
-                {"plate":"A-001","type":"PICKUP","model":"Hilux",
-                 "device":{"type":"PHONE","imei":null},"watch":true}
-                """)
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("WATCH_NEEDS_GPS"));
-    }
-
-    @Test
     void omittedSettingsKeepTheirValues() throws Exception {
-        jdbc.sql("UPDATE vehicle SET watch = TRUE, watch_armed = TRUE, speed_limit = 85 WHERE id = ?")
+        jdbc.sql("UPDATE vehicle SET watch = TRUE, watch_armed = TRUE, watch_since = NOW(), speed_limit = 85 WHERE id = ?")
                 .param(fixtures.vehicleA2).update();
 
         putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleA2,
@@ -267,24 +256,8 @@ class VehicleRegistrationTests {
     }
 
     @Test
-    void turningWatchOffDisarmsGt06() throws Exception {
-        jdbc.sql("UPDATE vehicle SET watch = TRUE, watch_armed = TRUE, speed_limit = 90 WHERE id = ?")
-                .param(fixtures.vehicleA2).update();
-
-        putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleA2,
-                """
-                {"plate":"A-002","type":"PICKUP","model":"D-Max",
-                 "device":{"type":"GT06","imei":null},"watch":false}
-                """)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.watch").value(false))
-                .andExpect(jsonPath("$.speedLimit").value(90));
-        assertVehicleSettings(fixtures.vehicleA2, false, false, 90);
-    }
-
-    @Test
     void switchingToPhoneTurnsWatchOffAndDisarmsIt() throws Exception {
-        jdbc.sql("UPDATE vehicle SET watch = TRUE, watch_armed = TRUE, speed_limit = 90 WHERE id = ?")
+        jdbc.sql("UPDATE vehicle SET watch = TRUE, watch_armed = TRUE, watch_since = NOW(), speed_limit = 90 WHERE id = ?")
                 .param(fixtures.vehicleA1).update();
 
         putAs("admin-a", "ACCOUNT_ADMIN", fixtures.vehicleA1,
@@ -398,7 +371,7 @@ class VehicleRegistrationTests {
     }
 
     private void assertVehicleSettings(UUID vehicleId, boolean watch, boolean armed, int speedLimit) {
-        var settings = jdbc.sql("SELECT watch, watch_armed, speed_limit FROM vehicle WHERE id = ?")
+        var settings = jdbc.sql("SELECT watch AND watch_since IS NOT NULL AS watch, watch_armed, speed_limit FROM vehicle WHERE id = ?")
                 .param(vehicleId)
                 .query((rs, rowNum) -> new Object[] {
                     rs.getBoolean("watch"), rs.getBoolean("watch_armed"), rs.getInt("speed_limit")

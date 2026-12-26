@@ -104,6 +104,12 @@ class RedisLiveStatePublisher implements PublishPositionPort, PublishStatusPort,
         putIfReported(reported, "powered", status.powered());
         putIfReported(reported, "mobile_signal", status.mobileSignal());
         putIfReported(reported, "gps_signal", status.gpsSignal());
+        // The movement ends with the engine: a vehicle that moves after that is on a tow truck (FTW-313).
+        if ("true".equals(state.get("moving")) && "true".equals(state.get("ignition"))
+                && Boolean.FALSE.equals(status.ignition())) {
+            reported.put("moving", "false");
+            reported.put("moving_since", Instant.now().toString());
+        }
         Map<String, String> updated = new HashMap<>(state);
         updated.putAll(reported);
         // A phone does not report the engine or the power: it must not keep those of the GPS that it replaces.

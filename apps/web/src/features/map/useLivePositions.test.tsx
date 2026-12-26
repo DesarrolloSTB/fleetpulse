@@ -142,6 +142,13 @@ describe("useLivePositions", () => {
     expect(queryClient.getQueryData<Vehicle[]>(["vehicles"])?.[0]?.live).toMatchObject({ ignition: false, status: "PARKED" });
   });
 
+  it("shows a vehicle on a tow truck as online (FTW-313)", () => {
+    const { queryClient } = setup();
+    position({ vehicleId: ID, time: "2026-12-10T10:05:00Z", lat: 0, lng: 0, ignition: false, movement: { moving: true, since: "2026-12-10T10:04:00Z" } });
+    runFrame();
+    expect(queryClient.getQueryData<Vehicle[]>(["vehicles"])?.[0]?.live?.status).toBe("ONLINE");
+  });
+
   it("keeps the status when a late position arrives", () => {
     const { queryClient } = setup();
 

@@ -33,8 +33,9 @@ function applyPosition(vehicles: Vehicle[] | undefined, message: PositionMessage
     const online = !beforeStop && (message.online ?? true);
     // A device that does not report the engine must not erase the state already known.
     const ignition = message.ignition ?? vehicle.live?.ignition;
-    // Same rule as core-api (FTW-195). A late position says nothing about now: keep the status.
-    const status = online ? (ignition === false ? "PARKED" : "ONLINE") : vehicle.live?.status;
+    const movement = message.movement ?? vehicle.live?.movement;
+    // Same rule as core-api (FTW-195, FTW-313). A late position says nothing about now: keep the status.
+    const status = online ? (ignition === false && !movement?.moving ? "PARKED" : "ONLINE") : vehicle.live?.status;
     return {
       ...vehicle,
       live: {
@@ -49,7 +50,7 @@ function applyPosition(vehicles: Vehicle[] | undefined, message: PositionMessage
         powered: message.powered ?? vehicle.live?.powered,
         gpsSignal: message.gpsSignal ?? vehicle.live?.gpsSignal,
         mobileSignal: message.mobileSignal ?? vehicle.live?.mobileSignal,
-        movement: message.movement ?? vehicle.live?.movement,
+        movement,
         ...(!online && stoppedAt && { stoppedAt }),
       },
     };

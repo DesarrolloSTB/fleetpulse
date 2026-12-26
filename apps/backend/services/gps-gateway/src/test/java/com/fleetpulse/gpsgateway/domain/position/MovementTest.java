@@ -43,6 +43,24 @@ class MovementTest {
         assertThat(Movement.first(at(0, 0, 0.0)).next(at(10, 40, 0.3)).moving()).isFalse();
     }
 
+    /** FTW-313: this night must not wake up the owner of a watched truck. */
+    @Test
+    void theDriftOfATruckWithTheEngineOffIsNotMovement() {
+        Movement movement = Movement.first(engineOff(0, 0, 0.0));
+        for (int minute = 5; minute <= 480; minute += 5) {
+            movement = movement.next(engineOff(minute * 60, minute % 10 == 0 ? 70 : -25, 4.0));
+            assertThat(movement.moving()).isFalse();
+        }
+    }
+
+    @Test
+    void aTruckOnATowTruckMovesWithTheEngineOff() {
+        Movement parked = Movement.first(engineOff(0, 0, 0.0)).next(engineOff(300, 5, 0.0));
+        Movement towed = parked.next(engineOff(310, 60, 20.0)).next(engineOff(320, 115, 20.0));
+        assertThat(towed.moving()).isTrue();
+        assertThat(towed.next(engineOff(330, 170, 20.0)).moving()).isTrue();
+    }
+
     @Test
     void aJumpGivesNoSpeedAndNoMovement() {
         Movement movement = Movement.first(at(0, 0, null));
@@ -103,6 +121,10 @@ class MovementTest {
 
     private static Position at(int second, double metres, @Nullable Double speed) {
         return new Position("222", metres * METRE, -78.5, START.plusSeconds(second), speed, null, null);
+    }
+
+    private static Position engineOff(int second, double metres, double speed) {
+        return new Position("222", metres * METRE, -78.5, START.plusSeconds(second), speed, null, false);
     }
 
     private static Position accurate(int second, double metres, double accuracy) {

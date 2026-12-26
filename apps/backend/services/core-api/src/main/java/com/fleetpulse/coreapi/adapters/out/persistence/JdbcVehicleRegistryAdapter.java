@@ -9,6 +9,7 @@ import com.fleetpulse.coreapi.domain.vehicle.VehicleState;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.sql.Types;
+import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -149,26 +150,25 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
         var settings = jdbc.sql("""
                 UPDATE vehicle
                 SET driver_id = :driverId, owner_id = :ownerId, plate = :plate, type = :type, model = :model,
-                    watch = CASE WHEN :deviceType <> 'GT06' THEN FALSE ELSE COALESCE(:watch, watch) END,
-                    watch_armed = CASE
-                        WHEN :deviceType <> 'GT06' OR :watch = FALSE THEN FALSE
-                        ELSE watch_armed
-                    END,
+                    watch = watch AND :deviceType = 'GT06',
+                    watch_armed = watch_armed AND :deviceType = 'GT06',
+                    watch_since = CASE WHEN :deviceType = 'GT06' THEN watch_since END,
                     speed_limit = COALESCE(:speedLimit, speed_limit)
                 WHERE id = :vehicleId AND account_id = :accountId
-                RETURNING watch, speed_limit
+                RETURNING watch_since, speed_limit
                 """)
                 .param("driverId", vehicle.driverId()).param("ownerId", vehicle.ownerId())
                 .param("plate", vehicle.plate()).param("type", vehicle.type().name())
                 .param("model", vehicle.model()).param("deviceType", vehicle.deviceType())
-                .param("watch", vehicle.watch()).param("speedLimit", vehicle.speedLimit())
+                .param("speedLimit", vehicle.speedLimit())
                 .param("vehicleId", vehicleId).param("accountId", accountId)
                 .query(VehicleSettings.class).single();
         saveDevice(vehicleId, vehicle);
         shareLinks.revokeIneligibleVehicleLinks(accountId);
         return new VehicleSummary(vehicleId, vehicle.plate(), vehicle.type(), vehicle.model(),
                 vehicle.driverId(), vehicle.ownerId(),
-                new GpsDeviceInfo(vehicle.imei(), vehicle.deviceType(), vehicle.installationStatus()), settings.watch(),
+                new GpsDeviceInfo(vehicle.imei(), vehicle.deviceType(), vehicle.installationStatus()),
+                settings.watchSince() == null ? null : settings.watchSince().toInstant(),
                 settings.speedLimit() != null ? settings.speedLimit() : vehicle.type().defaultSpeedLimit());
     }
 
@@ -198,7 +198,7 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
         int archived = jdbc.sql("""
                 UPDATE vehicle
                 SET state = 'ARCHIVED', archived_at = NOW(), driver_id = NULL, owner_id = NULL,
-                    watch = FALSE, watch_armed = FALSE
+                    watch = FALSE, watch_armed = FALSE, watch_since = NULL
                 WHERE id = :vehicleId AND account_id = :accountId AND state = 'ACTIVE'
                 """)
                 .param("vehicleId", vehicleId).param("accountId", accountId)
@@ -238,7 +238,7 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
             return Optional.empty();
         }
         return jdbc.sql("""
-                SELECT v.id, v.plate, v.type AS vehicle_type, v.model, v.watch, v.speed_limit,
+                SELECT v.id, v.plate, v.type AS vehicle_type, v.model, v.speed_limit,
                        d.imei, d.type, d.installation_status
                 FROM vehicle v
                 """ + MainDevice.JOIN + """
@@ -251,7 +251,7 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
                         row.id(), row.plate(), VehicleType.valueOf(row.vehicleType()), row.model(),
                         null, null, null, null,
                         new GpsDeviceInfo(row.imei(), row.type(), row.installationStatus()),
-                        row.watch(),
+                        null,
                         row.speedLimit() != null ? row.speedLimit() : VehicleType.valueOf(row.vehicleType()).defaultSpeedLimit(),
                         VehicleState.ACTIVE, null));
     }
@@ -262,11 +262,11 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
                 new GpsDeviceInfo(vehicle.imei(), vehicle.deviceType(), vehicle.installationStatus()));
     }
 
-    record VehicleSettings(boolean watch, @Nullable Integer speedLimit) {
+    record VehicleSettings(@Nullable OffsetDateTime watchSince, @Nullable Integer speedLimit) {
     }
 
     record RestoredRow(UUID id, String plate, String vehicleType, String model,
-                       boolean watch, @Nullable Integer speedLimit,
+                       @Nullable Integer speedLimit,
                        @Nullable String imei, String type, String installationStatus) {
     }
 }

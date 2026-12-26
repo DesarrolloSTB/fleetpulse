@@ -30,7 +30,7 @@ public class FleetMcpToolsUseCase {
     public static final Duration MAX_WINDOW = Duration.ofDays(90);
 
     private static final Set<String> ALLOWED_ALERT_TYPES = Set.of(
-            "SOS", "OFF_ROUTE", "OVER_SPEED", "LOW_BATTERY", "POWER_CUT", "NO_SIGNAL", "ENGINE_ON");
+            "SOS", "OFF_ROUTE", "OVER_SPEED", "LOW_BATTERY", "POWER_CUT", "NO_SIGNAL", "ENGINE_ON", "MOVED");
     private static final Set<String> ALLOWED_TRIP_STATUSES = Set.of(
             "PLANNED", "ACTIVE", "ARRIVED", "ENDED");
 

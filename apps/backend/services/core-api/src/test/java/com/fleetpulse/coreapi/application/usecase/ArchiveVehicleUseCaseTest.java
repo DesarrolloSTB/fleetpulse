@@ -88,7 +88,7 @@ class ArchiveVehicleUseCaseTest {
         when(registry.countGpsByAccount(ACCOUNT_ID, VEHICLE_ID)).thenReturn(1);
         var restored = new VehicleSummary(VEHICLE_ID, "A-001", VehicleType.TRUCK, "Hino",
                 null, null, null, null, new GpsDeviceInfo(null, "GT06", "PENDING"),
-                false, 70, VehicleState.ACTIVE, null);
+                null, 70, VehicleState.ACTIVE, null);
         when(registry.restore(ACCOUNT_ID, VEHICLE_ID)).thenReturn(Optional.of(restored));
 
         assertThatThrownBy(() -> useCase.restore("adm", VEHICLE_ID))
