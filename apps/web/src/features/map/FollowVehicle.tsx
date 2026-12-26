@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { DomEvent } from "leaflet";
 import { useMap, useMapEvent } from "react-leaflet";
 import { GlassPicker } from "@fleetpulse/ui";
+import { liveMap } from "./liveMap";
 import { barBottom } from "./placeCard";
 
 const FOLLOW_ZOOM = 16;
@@ -37,6 +38,11 @@ export function FollowVehicle({ position: [lat, lng], covered }: FollowVehiclePr
     }
     // A new position during the flight only moves its end.
     const zoom = Math.max(map.getZoom(), FOLLOW_ZOOM);
+    if (liveMap.covered) {
+      map.setView(center(zoom), zoom, { animate: false });
+      arrived.current = true;
+      return;
+    }
     map.flyTo(center(zoom), zoom, { duration: 1.2 });
     const land = () => {
       arrived.current = true;
