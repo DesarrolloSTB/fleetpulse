@@ -196,7 +196,9 @@ CREATE TABLE IF NOT EXISTS alert (
     closed_at TIMESTAMPTZ,
     lat DOUBLE PRECISION, -- where the vehicle was at the start (FTW-307); an SOS has its place in sos_event
     lon DOUBLE PRECISION,
-    position_at TIMESTAMPTZ
+    position_at TIMESTAMPTZ,
+    answered_by VARCHAR(150), -- a copy of the name (FTW-278)
+    answer VARCHAR(200)
 );
 
 -- Domain events are retained until delivered; account_id intentionally has no foreign key.

@@ -52,8 +52,14 @@ public class JdbcAlertAdapter implements AlertPort {
             SELECT * FROM changed
             """;
 
+    /** The admin sees every vehicle of the account. The owner and the driver see theirs. */
+    private static final String SEES_VEHICLE = """
+            (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id)
+             OR (p.role = 'DRIVER' AND v.driver_id = p.id))
+            """;
+
     private static final String VISIBLE = """
-            SELECT a.id, a.vehicle_id, a.type, a.value, a.started_at, a.closed_at,
+            SELECT a.id, a.vehicle_id, a.type, a.value, a.started_at, a.closed_at, a.answered_by, a.answer,
                    COALESCE(a.lat, CAST(s.position ->> 'lat' AS DOUBLE PRECISION)) AS lat,
                    COALESCE(a.lon, CAST(s.position ->> 'lon' AS DOUBLE PRECISION)) AS lon,
                    COALESCE(a.position_at, CAST(s.position ->> 'at' AS TIMESTAMPTZ)) AS position_at
@@ -62,10 +68,8 @@ public class JdbcAlertAdapter implements AlertPort {
             JOIN alert a ON a.vehicle_id = v.id
             LEFT JOIN sos_event s ON s.alert_id = a.id
             WHERE p.keycloak_id = :subject
-              AND (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id)
-                   OR (p.role = 'DRIVER' AND v.driver_id = p.id))
               AND (NOT :onlyActive OR a.closed_at IS NULL)
-            """;
+              AND\s""" + SEES_VEHICLE;
 
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher events;
@@ -123,6 +127,16 @@ public class JdbcAlertAdapter implements AlertPort {
                 .param("subject", subject).param("onlyActive", onlyActive)
                 .param("from", from.atOffset(ZoneOffset.UTC)).param("to", to.atOffset(ZoneOffset.UTC))
                 .query((rs, row) -> toAlert(rs)).list();
+    }
+
+    @Override
+    public boolean answer(String subject, UUID alertId, String reason) {
+        return jdbc.sql("""
+                UPDATE alert a SET answered_by = p.name, answer = :reason
+                FROM vehicle v JOIN user_profile p ON p.account_id = v.account_id
+                WHERE a.id = :alert AND a.type = 'POWER_CUT' AND a.answer IS NULL
+                  AND v.id = a.vehicle_id AND p.keycloak_id = :subject AND\s""" + SEES_VEHICLE)
+                .param("reason", reason).param("alert", alertId).param("subject", subject).update() == 1;
     }
 
     @Override
@@ -203,7 +217,8 @@ public class JdbcAlertAdapter implements AlertPort {
                 AlertType.valueOf(rs.getString("type")), rs.getString("value"),
                 rs.getObject("started_at", OffsetDateTime.class).toInstant(),
                 toInstant(rs.getObject("closed_at", OffsetDateTime.class)), rs.getObject("lat", Double.class),
-                rs.getObject("lon", Double.class), toInstant(rs.getObject("position_at", OffsetDateTime.class)));
+                rs.getObject("lon", Double.class), toInstant(rs.getObject("position_at", OffsetDateTime.class)),
+                rs.getString("answered_by"), rs.getString("answer"));
     }
 
     private static @Nullable Instant toInstant(@Nullable OffsetDateTime time) {

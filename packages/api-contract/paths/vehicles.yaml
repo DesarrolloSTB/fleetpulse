@@ -346,3 +346,21 @@ alerts:
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
+
+alertAnswer:
+  parameters: [{ $ref: '../components.yaml#/parameters/AlertId' }]
+  post:
+    tags: [Alerts]
+    operationId: answerAlert
+    summary: Say "It was me" to the alert of a GPS without power
+    description: The alert keeps the name of the user and the reason, and does not close. Only the first answer counts, the next one gets 404.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/AlertAnswerInput' } } }
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }

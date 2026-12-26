@@ -37,9 +37,9 @@ class AlertUpgradePostgresTests {
 
         jdbc.sql("ALTER TABLE vehicle DROP COLUMN watch_since").update();
         jdbc.sql("UPDATE vehicle SET watch = TRUE WHERE id = ?").param(vehicle).update();
-        jdbc.sql("ALTER TABLE alert DROP COLUMN lat, DROP COLUMN lon, DROP COLUMN position_at").update();
+        jdbc.sql("ALTER TABLE alert DROP COLUMN lat, DROP COLUMN lon, DROP COLUMN position_at, DROP COLUMN answer").update();
 
-        for (int version : List.of(197, 251, 278, 307, 313, 197, 251, 278, 307, 313)) {
+        for (var version : List.of("197", "251", "278", "307", "313", "278-answer", "197", "251", "278", "307", "313", "278-answer")) {
             var file = FleetPulseContainers.schemaSql().resolveSibling("upgrade-ftw-" + version + ".sql");
             new ResourceDatabasePopulator(new FileSystemResource(file)).execute(database);
         }
@@ -52,7 +52,7 @@ class AlertUpgradePostgresTests {
         assertThat(jdbc.sql("INSERT INTO alert (vehicle_id, type) VALUES (?, 'POWER_CUT')").param(vehicle).update()).isOne();
         assertThat(jdbc.sql("INSERT INTO alert (vehicle_id, type) VALUES (?, 'MOVED')").param(vehicle).update()).isOne();
         assertThat(jdbc.sql("SELECT id FROM vehicle WHERE watch_since IS NOT NULL").query(UUID.class).list()).containsExactly(vehicle);
-        assertThat(jdbc.sql("SELECT COUNT(*) FROM alert WHERE lat IS NULL AND lon IS NULL AND position_at IS NULL")
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM alert WHERE lat IS NULL AND position_at IS NULL AND answer IS NULL")
                 .query(Integer.class).single()).isEqualTo(7);
         assertThat(jdbc.sql("SELECT COUNT(*) FROM trip_route WHERE reached_road").query(Integer.class).single()).isZero();
     }

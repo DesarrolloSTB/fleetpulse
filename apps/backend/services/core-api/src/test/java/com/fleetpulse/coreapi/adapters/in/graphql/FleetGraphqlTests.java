@@ -295,7 +295,7 @@ class FleetGraphqlTests {
     }
 
     private static Alert alert(UUID vehicle, AlertType type) {
-        return new Alert(UUID.randomUUID(), vehicle, type, null, Instant.now(), null, null, null, null);
+        return new Alert(UUID.randomUUID(), vehicle, type, null, Instant.now(), null);
     }
 
     private static Trip trip(UUID vehicle) {
