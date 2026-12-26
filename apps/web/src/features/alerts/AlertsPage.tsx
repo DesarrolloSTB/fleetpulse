@@ -5,7 +5,7 @@ import { TopBar } from "../../shell/TopBar";
 import { timeLabel } from "../shared/format";
 import { useAlerts, type AlertFilter } from "./useAlerts";
 
-const TYPES: Record<Alert["type"], string> = {
+export const TYPES: Record<Alert["type"], string> = {
   SOS: "Emergency SOS",
   OFF_ROUTE: "Off route",
   OVER_SPEED: "Speed limit exceeded",

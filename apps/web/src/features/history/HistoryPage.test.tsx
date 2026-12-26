@@ -62,3 +62,13 @@ it("retries expired history, skips a long stop at 16x and seeks through original
   fireEvent.change(screen.getByLabelText("Vehicle"), { target: { value: "other" } });
   expect(await screen.findByText("No positions for this day")).toBeTruthy();
 });
+
+it("opens the window of the Excel file", async () => {
+  vi.mocked(fetchVehicles).mockResolvedValue([vehicle]);
+  vi.mocked(fetchHistory).mockResolvedValue([]);
+  open("FLEET");
+  fireEvent.click(await screen.findByRole("button", { name: "Download Excel" }));
+  expect(screen.getByRole("dialog", { name: "Download Excel" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
