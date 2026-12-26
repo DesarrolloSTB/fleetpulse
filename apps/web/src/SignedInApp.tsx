@@ -12,6 +12,7 @@ import { SignupLayout } from "./features/signup/SignupLayout";
 import { AlertsPage } from "./features/alerts/AlertsPage";
 import { UsersPage } from "./features/users/UsersPage";
 import { SubscriptionPage } from "./features/subscription/SubscriptionPage";
+import { SosBand } from "./features/sos/SosBand";
 import { VehiclesPage } from "./features/vehicles/VehiclesPage";
 import { CustomersPage } from "./features/customers/CustomersPage";
 import { RoutesPage } from "./features/routes/RoutesPage";
@@ -91,15 +92,18 @@ export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
     );
   }
   return (
-    <AppShell
-      menu={menu}
-      page={currentPage}
-      onNavigate={setPage}
-      userName={session.userName}
-      userDetail={detail}
-      onSignOut={session.signOut}
-    >
-      {content}
-    </AppShell>
+    <>
+      <SosBand accessToken={accessToken} me={me} />
+      <AppShell
+        menu={menu}
+        page={currentPage}
+        onNavigate={setPage}
+        userName={session.userName}
+        userDetail={detail}
+        onSignOut={session.signOut}
+      >
+        {content}
+      </AppShell>
+    </>
   );
 }
