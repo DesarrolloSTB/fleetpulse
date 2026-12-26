@@ -77,6 +77,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-242.md`](FTW-242.md) | Trips with several routes, one link for each customer |
 | [`FTW-246.md`](FTW-246.md) | Simulator of the GT06 hardware tracker |
 | [`FTW-247.md`](FTW-247.md) | Trip states with colors, compact cards and old speeds |
+| [`FTW-286.md`](FTW-286.md) | One format for the dates and times on every screen |
 | [`FTW-248.md`](FTW-248.md) | Vehicle list and side menu that can be closed |
 | [`FTW-249.md`](FTW-249.md) | Each trip as a line of stops, also between two routes |
 | [`FTW-225.md`](FTW-225.md) | Windows app with a single window that remembers its size |
