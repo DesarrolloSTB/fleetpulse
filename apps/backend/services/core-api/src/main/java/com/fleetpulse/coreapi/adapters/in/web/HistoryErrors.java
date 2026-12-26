@@ -1,0 +1,26 @@
+package com.fleetpulse.coreapi.adapters.in.web;
+
+import com.fleetpulse.coreapi.application.usecase.GetVehicleHistoryUseCase.HistoryRejected;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/** Errors of the range of dates in the vehicle history, trips and alerts. */
+@RestControllerAdvice(assignableTypes = {VehiclesController.class, TripsController.class, AlertsController.class})
+class HistoryErrors {
+
+    @ExceptionHandler
+    ResponseEntity<ErrorResponse> rejected(HistoryRejected error) {
+        return switch (error.reason) {
+            case INVALID_HISTORY_RANGE -> error(HttpStatus.BAD_REQUEST, error, "Invalid history range");
+            case HISTORY_RANGE_TOO_LARGE -> error(HttpStatus.BAD_REQUEST, error, "Split the interval");
+            case VEHICLE_NOT_FOUND -> error(HttpStatus.NOT_FOUND, error, "Vehicle not found");
+            case NO_ACCOUNT, HISTORY_FORBIDDEN, HISTORY_OUTSIDE_PLAN -> error(HttpStatus.FORBIDDEN, error, "You cannot read this history");
+        };
+    }
+
+    private static ResponseEntity<ErrorResponse> error(HttpStatus status, HistoryRejected error, String message) {
+        return ResponseEntity.status(status).body(new ErrorResponse(error.reason.name(), message));
+    }
+}
