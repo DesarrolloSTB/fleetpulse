@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 import { Button, GlassPicker, Loader } from "@fleetpulse/ui";
 import routeIcon from "../../assets/route.svg";
 import { TopBar } from "../../shell/TopBar";
+import { lineKm } from "../map/lines";
 import { useLivePositions } from "../map/useLivePositions";
+import { useRouteWays } from "../routes/useRouteWays";
 import { EmptyState, ErrorState } from "../shared/ListStates";
 import { MapPage } from "../shared/MapPage";
 import { useVehicleList } from "../vehicles/useVehicleList";
@@ -13,6 +15,7 @@ import { TripSharePanel } from "./TripSharePanel";
 import { TripsMap } from "./TripsMap";
 import { useDoneTrips, useOpenTrips, useTripAction, useTripLines, type TripAction } from "./useTrips";
 import { VehicleTripsCard } from "./VehicleTripsCard";
+import { WayQuestion } from "./WayQuestion";
 import { drawnTrips, type TripStep, type TripTab } from "./vehicleTrips";
 
 const TABS = [
@@ -43,7 +46,13 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
   const vehicles = (open.data ?? []).filter(({ now, next, between }) => (tab === "now" ? now || between : next.length > 0));
   const ended = done.data ?? [];
   const colorOf = (vehicleId: string) => `fp-trip-${(Math.max(0, rows.findIndex(({ id }) => id === vehicleId)) % COLORS) + 1}`;
-  const drawn = drawnTrips(tab, vehicles, ended, selectedId).map((trip) => ({ ...trip, color: colorOf(trip.step.list.vehicleId) }));
+  const ways = useRouteWays(accessToken, tab === "done");
+  const wayOf = (tripId: string) => ways.find(({ tripRouteId }) => tripRouteId === tripId);
+  const drawn = drawnTrips(tab, vehicles, ended, selectedId).map((trip) => ({
+    ...trip,
+    color: colorOf(trip.step.list.vehicleId),
+    driven: wayOf(trip.step.trip.id)?.line,
+  }));
   const lines = useTripLines(accessToken, drawn.map(({ step }) => step));
   const toggle = (id: string) => setSelectedId((current) => (current === id ? undefined : id));
   const order = useTripAction(accessToken, () => {});
@@ -68,12 +77,23 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
   else if (tab === "done")
     list = ended.map((step) => {
       const { list: { vehicleId }, trip: { routeId, reversed, customerId } } = step;
+      const way = wayOf(step.trip.id);
       const again = (title: string, start: Partial<TripStart>) => setPlanning({ title, vehicleId, routeId, reverse: reversed, ...start });
       return (
-        <DoneTripCard key={step.trip.id} step={step} color={colorOf(vehicleId)} open={step.trip.id === selectedId} onToggle={() => toggle(step.trip.id)}>
-          {/* A route that was deleted cannot be used again. */}
-          <Button type="button" variant="secondary" disabled={!routeId} onClick={() => again("Repeat trip", { customerId })}>Repeat</Button>
-          <Button type="button" variant="secondary" disabled={!routeId} onClick={() => again("Return trip", { reverse: !reversed })}>Return trip</Button>
+        <DoneTripCard key={step.trip.id} step={step} color={colorOf(vehicleId)} open={step.trip.id === selectedId} onToggle={() => toggle(step.trip.id)} way={way}>
+          {way && !way.name && (
+            <WayQuestion
+              accessToken={accessToken}
+              way={way}
+              plannedKm={lineKm(lines?.get(step.trip.id) ?? [])}
+              name={`Way ${ways.filter(({ routeId: id, name }) => id === way.routeId && name).length + 2}`}
+            />
+          )}
+          <div className="fp-actions">
+            {/* A route that was deleted cannot be used again. */}
+            <Button type="button" variant="secondary" disabled={!routeId} onClick={() => again("Repeat trip", { customerId })}>Repeat</Button>
+            <Button type="button" variant="secondary" disabled={!routeId} onClick={() => again("Return trip", { reverse: !reversed })}>Return trip</Button>
+          </div>
         </DoneTripCard>
       );
     });

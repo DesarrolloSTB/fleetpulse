@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Me } from "../../model/user";
 import type { Trip } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
+import { deleteRouteWay, fetchRouteWays, saveRouteWay } from "../../services/routeService";
 import {
   arriveTrip, cancelTripRoute, changeTripRoutes, fetchTripLines, fetchTrips, fetchTripsBetween, fetchTripShareLinks, startTrip,
 } from "../../services/tripService";
@@ -12,6 +13,7 @@ import { active, arrived, planned, route, second } from "./tripFixtures";
 import { TripsPage } from "./TripsPage";
 
 vi.mock("../../services/tripService");
+vi.mock("../../services/routeService");
 vi.mock("../map/useLivePositions", () => ({ useLivePositions: () => true }));
 vi.mock("../vehicles/useVehicleList", () => ({
   useVehicleList: () => ({ rows: [{ id: "v1", position: [-0.28, -78.47] }, { id: "v2", position: null }], data: [] }),
@@ -28,6 +30,7 @@ function renderPage(lists: Trip[] = [active, waiting], error?: Error) {
   vi.mocked(fetchTrips).mockResolvedValue(lists);
   if (error) vi.mocked(fetchTrips).mockRejectedValueOnce(error);
   vi.mocked(fetchTripLines).mockResolvedValue([]);
+  vi.mocked(fetchRouteWays).mockResolvedValue([]);
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <TripsPage accessToken="t" />
@@ -130,5 +133,40 @@ describe("TripsPage", () => {
   it.each(["PERSONAL", "DRIVER"] as const)("does not give the Trips page to %s", (role) => {
     const me: Me = { userId: "u", accountId: "a1", name: "A", role: role === "DRIVER" ? role : "ACCOUNT_ADMIN", plan: role === "DRIVER" ? "FLEET" : "PERSONAL", accountStatus: "ACTIVE", canShareLinks: true };
     expect(menuFor(me).map((item) => item.label)).not.toContain("Trips");
+  });
+
+  describe("a trip that took another way", () => {
+    const way = { id: "w1", routeId: "r1", tripRouteId: "leg1", name: null, geometry: { type: "LineString" as const, coordinates: [] }, distanceKm: 567 };
+
+    async function openDone() {
+      vi.mocked(fetchTripsBetween).mockResolvedValue([{ ...arrived, routes: [arrived.routes[0]!] }]);
+      renderPage();
+      vi.mocked(fetchRouteWays).mockResolvedValueOnce([way, { ...way, id: "w0", tripRouteId: null, name: "By the coast" }]);
+      press("Done");
+      fireEvent.click((await screen.findByText("It took another way")).closest("button")!);
+    }
+
+    it("keeps the way with a name", async () => {
+      await openDone();
+      expect(screen.getByText("567 km")).toBeTruthy();
+      const name = screen.getByLabelText<HTMLInputElement>("Name of this way");
+      expect(name.value).toBe("Way 3");
+      fireEvent.change(name, { target: { value: " By the hills " } });
+      vi.mocked(fetchRouteWays).mockResolvedValue([{ ...way, name: "By the hills" }]);
+      press("Save this way");
+      expect(await screen.findByText("It took: By the hills")).toBeTruthy();
+      expect(saveRouteWay).toHaveBeenCalledWith("t", "w1", "By the hills");
+      expect(screen.queryByLabelText("Name of this way")).toBeNull();
+    });
+
+    it("forgets it when it was only that time, and says when it could not", async () => {
+      await openDone();
+      vi.mocked(deleteRouteWay).mockRejectedValueOnce(new Error());
+      press("Only this time");
+      expect((await screen.findByRole("alert")).textContent).toContain("Try again");
+      press("Only this time");
+      await waitFor(() => expect(screen.queryByText("It took another way")).toBeNull());
+      expect(deleteRouteWay).toHaveBeenLastCalledWith("t", "w1");
+    });
   });
 });
