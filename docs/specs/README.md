@@ -101,6 +101,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-119.md`](FTW-119.md) | Read-only MCP tools for the Business assistant (part 1) |
 | [`FTW-301.md`](FTW-301.md) | From the logo to the live map: sign-in, opening and loading icon |
 | [`FTW-231.md`](FTW-231.md) | One style file per feature in the web app |
+| [`FTW-253.md`](FTW-253.md) | Split App.tsx and the sign-up page into short files |
 
 ## How to use it
 
