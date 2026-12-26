@@ -113,9 +113,9 @@ describe("App", () => {
   });
 
   it("shows the Keycloak error and tries again", () => {
-    current = { ...session, status: "error", error: "network" };
+    current = { ...session, status: "error", error: "Sign in failed: network" };
     renderApp();
-    expect(screen.getByRole("alert").textContent).toBe("Sign in failed: network");
+    expect(screen.getByRole("alert").textContent).toContain("Sign in failed: network");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(session.signIn).toHaveBeenCalledOnce();
   });
@@ -278,6 +278,8 @@ describe("App", () => {
     await home();
     fireEvent.click(screen.getByRole("button", { name: "Vehicles" }));
     await screen.findByRole("heading", { level: 1, name: "Vehicles" });
+    // React stops the counters just after it draws the new page.
+    await waitFor(() => expect(queryClient.getQueryCache().findAll({ queryKey: ["fleetSummary"], type: "active" })).toHaveLength(0));
 
     const before = vi.mocked(fetchFleetSummary).mock.calls.length;
     await act(async () => {

@@ -50,6 +50,16 @@
   overflow-y: auto;
 }
 
+/* Smaller states: the window has less space than a page. */
+.fp-dialog .fp-loader {
+  padding: 32px 16px;
+}
+
+.fp-dialog .fp-state {
+  margin: 0 auto;
+  padding: 16px;
+}
+
 .fp-dialog .fp-picker {
   width: 100%;
 }

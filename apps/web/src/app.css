@@ -52,8 +52,10 @@ body {
   align-content: center;
   justify-items: center;
   gap: 18px;
+  box-sizing: border-box;
   height: 100vh;
   margin: 0;
+  padding: 0 16px;
   color: var(--color-text-muted);
 }
 

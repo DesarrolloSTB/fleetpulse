@@ -1,6 +1,7 @@
 import { Button, Loader, StatusBadge, VehicleMapState } from "@fleetpulse/ui";
 import truckIcon from "../../assets/truck.svg";
 import { timeAgo } from "../shared/format";
+import { EmptyState, ErrorState } from "../shared/ListStates";
 import { useMinute } from "../shared/useMinute";
 import { VehicleIcon } from "./VehicleIcon";
 import type { VehicleListState } from "./useVehicleList";
@@ -16,6 +17,8 @@ export interface VehicleListViewProps {
   /** Cards only: the vehicle whose panel is open, and what to do when a card is picked. */
   selectedId?: string | null;
   onSelect?: (id: string) => void;
+  /** Given to the account admin, who can add the first vehicle. */
+  onAdd?: () => void;
   /** Table only: given to the account admin, it adds an Edit button to each row (FTW-193). */
   onEdit?: (id: string) => void;
   /** Table only: given to the account admin when viewing archived vehicles (FTW-203). */
@@ -38,6 +41,7 @@ export function VehicleListView({
   onSignIn,
   selectedId = null,
   onSelect,
+  onAdd,
   onEdit,
   onRestore,
   restoringId = null,
@@ -50,36 +54,22 @@ export function VehicleListView({
     return <Loader label="Loading vehicles…" />;
   }
   if (state === "unauthorized") {
-    return (
-      <div className="fp-state" role="alert">
-        <p>Your session expired.</p>
-        <Button type="button" onClick={onSignIn}>
-          Sign in again
-        </Button>
-      </div>
-    );
+    return <ErrorState message="Your session expired." action="Sign in again" onRetry={onSignIn} />;
   }
   if (state === "error") {
-    return (
-      <div className="fp-state" role="alert">
-        <p>Could not load the vehicles.</p>
-        <Button type="button" onClick={onRetry}>
-          Retry
-        </Button>
-      </div>
-    );
+    return <ErrorState message="Could not load the vehicles." onRetry={onRetry} />;
   }
   if (state === "empty") {
     return (
-      <div className="fp-state">
-        <span className="fp-state__icon" aria-hidden="true">
-          <span className="fp-icon" style={{ maskImage: `url("${truckIcon}")` }} />
-        </span>
-        <p className="fp-state__title" role="status">
-          {onRestore ? "No archived vehicles." : "No vehicles yet."}
-        </p>
-        {!onRestore && <p>Your vehicles appear here and on the map as soon as their GPS sends a position.</p>}
-      </div>
+      <EmptyState
+        icon={truckIcon}
+        title={onRestore ? "No archived vehicles." : "No vehicles yet."}
+        action={onAdd && { label: "Add your first vehicle", onClick: onAdd }}
+      >
+        {onRestore
+          ? "The vehicles that you archive appear here, and you can restore them."
+          : "Your vehicles appear here and on the map as soon as their GPS sends a position."}
+      </EmptyState>
     );
   }
 
