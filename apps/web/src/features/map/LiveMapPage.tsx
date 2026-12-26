@@ -38,7 +38,7 @@ export interface LiveMapPageProps {
   role: Role | null;
   /** From GET /v1/me (FTW-180): gates the Share button of the detail panel (FTW-181). */
   canShareLinks: boolean;
-  canUsePhoneGps: boolean;
+  aboard: boolean;
   accessToken: string;
   onNavigate: Navigate;
   /** Plate search of the top bar (Figma screen 4). */
@@ -48,7 +48,7 @@ export interface LiveMapPageProps {
 }
 
 // View model of the live map screen: the selected vehicle, and what the list shows (FTW-178).
-export function LiveMapPage({ state, rows, connected, role, canShareLinks, canUsePhoneGps, accessToken, query, onNavigate, onRetry, onSignIn }: LiveMapPageProps) {
+export function LiveMapPage({ state, rows, connected, role, canShareLinks, aboard, accessToken, query, onNavigate, onRetry, onSignIn }: LiveMapPageProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<SignalFilter>("all");
   const phone = usePhone();
@@ -128,7 +128,7 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, canUs
           row={selected}
           role={role}
           canShareLinks={canShareLinks}
-          canUsePhoneGps={canUsePhoneGps}
+          aboard={aboard}
           floating={!phone}
           accessToken={accessToken}
           onNavigate={onNavigate}

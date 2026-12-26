@@ -6,6 +6,7 @@ import historyIcon from "../../assets/history.svg";
 import shareIcon from "../../assets/share.svg";
 import type { Role } from "../../model/user";
 import type { Navigate } from "../../shell/menu";
+import { SosButton } from "../sos/SosButton";
 import { PhoneGpsControls } from "../vehicles/PhoneGpsControls";
 import { engineText, type VehicleRow } from "../vehicles/vehicleRow";
 import { ShareDialog } from "./ShareDialog";
@@ -17,8 +18,8 @@ export interface VehicleDetailPanelProps {
   role: Role | null;
   /** From GET /v1/me (FTW-180): gates the Share button of the dialog (FTW-181). */
   canShareLinks: boolean;
-  /** The user can turn this phone into the GPS of the vehicle (FTW-194). Only the Android app shows it. */
-  canUsePhoneGps: boolean;
+  /** The user travels in the vehicle: the SOS button (FTW-187) and, in the Android app, the phone GPS (FTW-194). */
+  aboard: boolean;
   /** On a computer it floats over the map in glass. On a phone it is a normal card under the map. */
   floating: boolean;
   accessToken: string;
@@ -28,7 +29,7 @@ export interface VehicleDetailPanelProps {
 
 // View: summary of the selected vehicle (Figma "Web · 5 Vehicle detail – Summary"). Read only,
 // except Share, which opens the share dialog when the user may share links (FTW-181).
-export function VehicleDetailPanel({ row, role, canShareLinks, canUsePhoneGps, floating, accessToken, onNavigate, onClose }: VehicleDetailPanelProps) {
+export function VehicleDetailPanel({ row, role, canShareLinks, aboard, floating, accessToken, onNavigate, onClose }: VehicleDetailPanelProps) {
   const [open, setOpen] = useState<"share" | "stats" | null>(null);
   return (
     <>
@@ -67,7 +68,8 @@ export function VehicleDetailPanel({ row, role, canShareLinks, canUsePhoneGps, f
             <dd>{row.battery}</dd>
           </div>
         </dl>
-        {canUsePhoneGps && <PhoneGpsControls key={row.id} vehicleId={row.id} plate={row.plate} hasGps={row.deviceType !== "PHONE"} />}
+        {aboard && <PhoneGpsControls key={row.id} vehicleId={row.id} plate={row.plate} hasGps={row.deviceType !== "PHONE"} />}
+        {aboard && <SosButton key={`sos ${row.id}`} accessToken={accessToken} vehicle={row} className="fp-sos fp-sos--wide" />}
         <ul className="fp-vehicle-panel__menu">
           {/* Only with "Can share links" (GET /v1/me); the API checks it again. */}
           {canShareLinks && (

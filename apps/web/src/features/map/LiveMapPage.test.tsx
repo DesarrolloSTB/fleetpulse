@@ -55,7 +55,7 @@ function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
         connected
         role={role}
         canShareLinks
-        canUsePhoneGps={false}
+        aboard={false}
         accessToken="t"
         query={query}
         onNavigate={vi.fn()}
