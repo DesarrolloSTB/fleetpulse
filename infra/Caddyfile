@@ -12,7 +12,8 @@
 #   /auth/realms/* and /auth/resources/* -> Keycloak (OIDC login)
 #   /auth/*                              -> 404 (/auth/admin console is NOT exposed)
 #   /api/*, /ws and /ws/*                -> API Gateway (includes SSE/WebSocket)
-#   /actuator/health                     -> API Gateway status only (uptime check, FTW-121)
+#   /api/docs and /assistant/*           -> Spring gateway until FTW-212
+#   /actuator/health                     -> Spring gateway status only (uptime check, FTW-121)
 #   /track/* and customer assets         -> Customer tracking page
 #   /app/*                               -> Fleet web app (React SPA)
 #   fallback                             -> Landing (Astro)
@@ -65,13 +66,14 @@
 		}
 	}
 
-	@api path /api/*
-	handle @api {
+	# Still in the Spring gateway (FTW-212): it serves the Swagger page, and the assistant has no CORS.
+	@spring path /api/docs /api/docs/* /assistant/*
+	handle @spring {
 		reverse_proxy {$GATEWAY_UPSTREAM}
 	}
 
-	@assistant path /assistant/*
-	handle @assistant {
+	@api path /api/*
+	handle @api {
 		reverse_proxy {$GATEWAY_UPSTREAM}
 	}
 
