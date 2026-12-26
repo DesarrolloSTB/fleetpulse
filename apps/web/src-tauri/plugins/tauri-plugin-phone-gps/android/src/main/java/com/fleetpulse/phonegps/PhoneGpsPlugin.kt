@@ -59,6 +59,7 @@ class PhoneGpsPlugin(private val activity: Activity) : Plugin(activity) {
         page = webView
         // The F of the window is seen until the first drawing of the page (FTW-301).
         webView.setBackgroundColor(Color.TRANSPARENT)
+        keepOpenOnBack(activity, webView)
         executor.execute { runCatching { tracking.status() } }
     }
 
