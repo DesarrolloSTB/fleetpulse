@@ -97,7 +97,7 @@ test("selecting a vehicle opens its panel, and Escape closes it", async ({ page 
   await list.getByRole("button", { name: /PBA-1234/ }).click();
 
   const panel = page.getByRole("complementary", { name: "Vehicle PBA-1234" });
-  await expect(panel).toContainText("Toyota Hilux");
+  await expect(panel).toContainText("40km/h");
   await expect(panel).toContainText("Engine");
 
   await page.keyboard.press("Escape");

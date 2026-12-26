@@ -15,6 +15,8 @@ vi.mock("../../services/shareLinkService", () => ({
 
 vi.mock("../../services/statsService", () => ({ fetchStats: vi.fn() }));
 
+vi.mock("./TodayTab", () => ({ TodayTab: ({ row }: { row: { plate: string } }) => <p>{`today of ${row.plate}`}</p> }));
+
 vi.mock("../vehicles/PhoneGpsControls", () => ({ PhoneGpsControls: ({ plate }: { plate: string }) => <p>{`phone GPS of ${plate}`}</p> }));
 
 const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
@@ -43,6 +45,7 @@ function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUN
         row={row(over)}
         role={role}
         canShareLinks={canShareLinks}
+        hasTrips
         aboard={aboard}
         floating={floating}
         accessToken="t"
@@ -60,19 +63,49 @@ describe("VehicleDetailPanel", () => {
     vi.clearAllMocks();
   });
 
-  it("shows the vehicle with its status and its data", () => {
-    renderPanel({ gpsSignal: "GOOD", mobileSignal: "WEAK" });
+  const cards = () => screen.getAllByRole("definition").map((dd) => `${dd.previousElementSibling?.textContent} ${dd.textContent}`);
+
+  it("shows what the vehicle does now", () => {
+    renderPanel({ kmh: 43.2, driver: "Luis Mena", ignition: true, battery: "80%", gpsSignal: "GOOD", mobileSignal: "WEAK", recordedAt: new Date().toISOString() });
 
     expect(screen.getByRole("heading", { name: "PBA-1234" })).toBeTruthy();
-    const facts = screen.getAllByRole("definition").map((dd) => dd.textContent);
-    expect(facts).toEqual(["Toyota Hilux", "GT06", "43 km/h", "10/12/26, 10:05 AM", "Not available", "—", "Good", "Weak"]);
     expect(screen.getByText("Online").closest(".fp-badge--online")?.textContent).toBe("●Online");
+    expect(screen.getByText("43").parentElement?.textContent).toBe("43km/hnowLuis Mena");
+    expect(cards()).toEqual(["Engine On", "Battery 80%", "GPS Good", "Mobile Weak"]);
   });
 
-  it("does not show the mobile signal of a phone, which does not report it", () => {
+  it("says how old the data of a vehicle without signal is", () => {
+    renderPanel({ status: "offline", kmh: 43, ignition: true });
+    expect(screen.getByText("Last position 10/12/26, 10:05 AM")).toBeTruthy();
+    expect(screen.getByText("Engine").parentElement?.className).toContain("fp-now__card--none");
+  });
+
+  it("shows only the cards that a phone reports, with a dash for a value that did not arrive", () => {
     renderPanel({ deviceType: "PHONE", gpsSignal: "WEAK" });
-    expect(screen.getByText("GPS signal").nextElementSibling?.textContent).toBe("Weak");
-    expect(screen.queryByText("Mobile signal")).toBeNull();
+    expect(cards()).toEqual(["Battery —", "GPS Weak"]);
+    expect(screen.getByText("km/h").previousElementSibling?.textContent).toBe("—");
+  });
+
+  it.each([
+    [{ battery: "No power" }, "Battery", "danger"],
+    [{ battery: "15%" }, "Battery", "warning"],
+    [{ battery: "16%" }, "Battery", "good"],
+    [{ gpsSignal: "NONE" as const }, "GPS", "danger"],
+    [{}, "Mobile", "none"],
+  ])("gives %o the color of its state", (over, label, tone) => {
+    renderPanel(over);
+    expect(screen.getByText(label).parentElement?.className).toContain(`fp-now__card--${tone}`);
+  });
+
+  it("has the tab Today for the admin and the owner, not for the driver", async () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    expect(await screen.findByText("today of PBA-1234")).toBeTruthy();
+    expect(screen.queryByText("Engine")).toBeNull();
+    cleanup();
+    renderPanel({}, "DRIVER");
+    expect(screen.queryByRole("button", { name: "Today" })).toBeNull();
+    expect(screen.getByText("Engine")).toBeTruthy();
   });
 
   it("has the SOS button only for who travels in the vehicle (FTW-187)", () => {
@@ -95,7 +128,7 @@ describe("VehicleDetailPanel", () => {
   it.each([
     [true, "On"],
     [false, "Off"],
-    [null, "Not available"],
+    [null, "—"],
   ])("shows the engine %s as %s", (ignition, text) => {
     renderPanel({ ignition });
 
