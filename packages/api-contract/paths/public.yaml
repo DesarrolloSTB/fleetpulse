@@ -93,3 +93,24 @@ trackRoute:
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/LineString' } } }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
       '410': { $ref: '../components.yaml#/responses/Gone' }
+
+trackAddress:
+  parameters:
+    - $ref: '../components.yaml#/parameters/Token'
+    - name: of
+      in: query
+      description: The vehicle now, or one end of the planned route of an ACTIVE trip link.
+      schema: { type: string, enum: [VEHICLE, ORIGIN, DESTINATION], default: VEHICLE }
+  get:
+    tags: [Public]
+    operationId: getPublicTrackAddress
+    summary: "Street of a place that the link already shows"
+    description: Without a visible position, or without data of that place, it is empty.
+    security: []
+    x-roles: [PUBLIC]
+    responses:
+      '200':
+        description: Address
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Address' } } }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '410': { $ref: '../components.yaml#/responses/Gone' }
