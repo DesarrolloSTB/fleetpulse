@@ -111,7 +111,7 @@ export function App() {
         )}
       </section>
       {track && at && (!trip || activeTrip) && (
-        <TrackMap at={at} plate={track.plate ?? "Vehicle"} state={signal.state} route={activeTrip ? route : []} />
+        <TrackMap at={at} recordedAt={live?.recordedAt} plate={track.plate ?? "Vehicle"} state={signal.state} route={activeTrip ? route : []} />
       )}
     </main>
   );

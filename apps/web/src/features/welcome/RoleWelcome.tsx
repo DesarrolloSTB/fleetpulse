@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@fleetpulse/ui";
 import type { Me } from "../../model/user";
+import { COVER } from "./camera";
 import { CityMap } from "./CityMap";
 import { savedLanguage } from "./memory";
 import { askPhone, missingSteps } from "./phoneSteps";
@@ -9,7 +10,7 @@ import { Lanes, StepCopy } from "./StepCopy";
 import { stepsFor } from "./steps";
 import { TEXTS, WORDS } from "./texts";
 
-const LEAVE_MILLIS = 800;
+const LEAVE_MILLIS = 1300;
 
 /** The first time that a user enters: what the app does for them and, for a driver, what the phone needs. */
 export function RoleWelcome({ me, onDone }: { me: Me; onDone: () => void }) {
@@ -45,6 +46,7 @@ export function RoleWelcome({ me, onDone }: { me: Me; onDone: () => void }) {
 
   function next() {
     if (!last) return show(current + 1);
+    // Back to the city of the sign-in: the opening goes on from it.
     setLeaving(true);
     setTimeout(onDone, LEAVE_MILLIS);
   }
@@ -60,8 +62,8 @@ export function RoleWelcome({ me, onDone }: { me: Me; onDone: () => void }) {
   }
 
   return (
-    <div ref={dialog} tabIndex={-1} className="fp-welcome" role="dialog" aria-modal="true" aria-label="Welcome" data-phase={leaving ? "entering" : "steps"} data-night={step.scene.night}>
-      <CityMap scene={step.scene} copy={copy} />
+    <div ref={dialog} tabIndex={-1} className="fp-welcome" role="dialog" aria-modal="true" aria-label="Welcome" data-phase={leaving ? "leaving" : "steps"} data-night={step.scene.night}>
+      <CityMap scene={leaving ? COVER : step.scene} copy={copy} />
       <header className="fp-welcome__top">
         <Lanes count={steps.length} current={current} />
         {!last && <button type="button" className="fp-welcome__skip" disabled={busy} onClick={() => show(steps.length - 1)}>{WORDS[language].skip}</button>}

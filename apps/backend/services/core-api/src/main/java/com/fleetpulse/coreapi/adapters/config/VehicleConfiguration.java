@@ -19,6 +19,7 @@ import com.fleetpulse.coreapi.application.port.out.UserDirectoryPort;
 import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
 import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
 import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
+import com.fleetpulse.coreapi.application.port.out.WatchPort;
 import com.fleetpulse.coreapi.application.usecase.AdvanceSubscriptionsUseCase;
 import com.fleetpulse.coreapi.application.usecase.ArchiveVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.AttendSosUseCase;
@@ -39,6 +40,7 @@ import com.fleetpulse.coreapi.application.usecase.SignupUseCase;
 import com.fleetpulse.coreapi.application.usecase.StartCheckoutUseCase;
 import com.fleetpulse.coreapi.application.usecase.UnlinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.UpdateVehicleUseCase;
+import com.fleetpulse.coreapi.application.usecase.WatchVehicleUseCase;
 import java.time.Clock;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
@@ -98,6 +100,11 @@ class VehicleConfiguration {
     @Bean
     UnlinkVehiclePhoneUseCase unlinkVehiclePhoneUseCase(PhoneLinkPort phones) {
         return new UnlinkVehiclePhoneUseCase(phones);
+    }
+
+    @Bean
+    WatchVehicleUseCase watchVehicleUseCase(WatchPort watches) {
+        return new WatchVehicleUseCase(watches);
     }
 
     @Bean

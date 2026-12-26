@@ -60,8 +60,12 @@ class Gt06Session {
     }
 
     private void publishPosition(Gt06Frame frame) throws ProtocolException {
+        // Without the engine it would look like the status of a phone.
+        if (ignition != null && Gt06Location.withoutFix(frame.content())) {
+            ingest.status(imei, DeviceStatus.withoutSatellites(ignition));
+        }
         Gt06Location location = Gt06Location.of(frame.content());
         ingest.position(new Position(imei, location.lat(), location.lon(), location.recordedAt(),
-                location.speedKmh(), location.course(), ignition));
+                location.speedKmh(), location.course(), ignition, location.satellites(), null));
     }
 }

@@ -13,7 +13,7 @@ export class ApiError extends Error {
   }
 }
 
-const READ_TIMEOUT_MILLIS = 10_000;
+export const TIMEOUT_MILLIS = 10_000;
 
 let baseUrl = "";
 
@@ -37,11 +37,13 @@ export function publicUrl(path: string): string {
 }
 
 export function apiGet<T>(path: string, accessToken: string): Promise<T> {
-  return request<T>("GET", path, accessToken);
+  // On a phone network a read can stay without an answer forever: give up, so the screen offers "Try again" (FTW-230).
+  return request<T>("GET", path, accessToken, undefined, TIMEOUT_MILLIS);
 }
 
-export function apiPost<T>(path: string, accessToken: string, body: unknown): Promise<T> {
-  return request<T>("POST", path, accessToken, body);
+/** With a timeout only when the server accepts the same request twice. */
+export function apiPost<T>(path: string, accessToken: string, body: unknown, timeout?: number): Promise<T> {
+  return request<T>("POST", path, accessToken, body, timeout);
 }
 
 export function apiPut<T>(path: string, accessToken: string, body: unknown): Promise<T> {
@@ -52,15 +54,14 @@ export function apiDelete<T>(path: string, accessToken: string): Promise<T> {
   return request<T>("DELETE", path, accessToken);
 }
 
-async function request<T>(method: string, path: string, accessToken: string, body?: unknown): Promise<T> {
+async function request<T>(method: string, path: string, accessToken: string, body?: unknown, timeout?: number): Promise<T> {
   const url = `${baseUrl}${path}`;
   const headers: Record<string, string> = { Accept: "application/json" };
   // Public calls (sign-up) have no token.
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   const init: RequestInit = { headers };
   if (method !== "GET") init.method = method;
-  // On a phone network a read can stay without an answer forever: give up, so the screen offers "Try again" (FTW-230).
-  else init.signal = AbortSignal.timeout(READ_TIMEOUT_MILLIS);
+  if (timeout) init.signal = AbortSignal.timeout(timeout);
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(body);

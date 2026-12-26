@@ -1,0 +1,42 @@
+/* Tab Now of the vehicle panel (FTW-312). */
+.fp-now {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fp-now strong {
+  font: 700 3rem/3rem var(--font-display);
+}
+
+/* The last speed of a vehicle that does not report now. */
+.fp-now--old strong {
+  color: var(--color-text-muted);
+}
+
+.fp-now p {
+  margin: 0;
+}
+
+.fp-now small {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.fp-now__card {
+  gap: 2px;
+  font-size: 0.8125rem;
+}
+
+.fp-now__card--good :is(.fp-icon, dd) {
+  color: var(--color-map-normal);
+}
+
+.fp-now__card--warning :is(.fp-icon, dd) {
+  color: var(--color-map-speeding);
+}
+
+.fp-now__card--danger :is(.fp-icon, dd) {
+  color: var(--color-map-sos);
+}

@@ -17,13 +17,15 @@ public enum VehicleStatus {
     private static final Duration PARKED_WINDOW = Duration.ofMinutes(10);
 
     public static VehicleStatus of(Instant recordedAt, Instant engineAt, @Nullable Instant stoppedAt,
-            @Nullable Boolean ignition, @Nullable Double speedKmh, Instant now) {
+            @Nullable Boolean ignition, @Nullable Double speedKmh, boolean moving, Instant now) {
         if (stoppedAt != null && stoppedAt.isAfter(recordedAt)) {
             return TRACKING_STOPPED;
         }
         Instant lastData = engineAt.isAfter(recordedAt) ? engineAt : recordedAt;
-        if (Boolean.FALSE.equals(ignition) && lastData.isAfter(now.minus(PARKED_WINDOW))) {
-            return PARKED;
+        Instant parkedLimit = now.minus(PARKED_WINDOW);
+        if (Boolean.FALSE.equals(ignition) && lastData.isAfter(parkedLimit)) {
+            // With the engine off, a vehicle that moves is on a tow truck (FTW-313).
+            return moving && recordedAt.isAfter(parkedLimit) ? ONLINE : PARKED;
         }
         return isRecent(lastData, speedKmh, now) ? ONLINE : NO_SIGNAL;
     }

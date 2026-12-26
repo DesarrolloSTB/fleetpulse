@@ -80,12 +80,13 @@ class KeycloakAdminAdapter implements IdentityProviderPort {
         return userId;
     }
 
+    /** The empty last name removes the one that FTW-283 saved, or the app would show the name two times (FTW-303). */
     @Override
     public void updateUser(String userId, String name, String email) {
         http.put().uri("/admin/realms/{realm}/users/{id}", keycloak.realm(), userId)
                 .headers(h -> h.setBearerAuth(accessToken()))
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("email", email, "firstName", name))
+                .body(Map.of("email", email, "firstName", name, "lastName", ""))
                 .retrieve()
                 .onStatus(status -> status.isSameCodeAs(HttpStatus.CONFLICT), (request, response) -> {
                     throw new UserManagementRejected(UserManagementRejected.Reason.EMAIL_TAKEN);

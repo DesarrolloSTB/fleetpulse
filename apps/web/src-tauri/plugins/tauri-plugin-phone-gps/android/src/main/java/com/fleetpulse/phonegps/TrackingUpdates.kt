@@ -67,7 +67,8 @@ internal class TrackingUpdates(
         val now = SystemClock.elapsedRealtime()
         for (location in result.locations) {
             if (!active) return
-            if (!LocationPoint.isAccurate(location.accuracy.takeIf { location.hasAccuracy() })) continue
+            val errorMeters = location.accuracy.takeIf { location.hasAccuracy() }
+            if (!LocationPoint.isAccurate(errorMeters)) continue
             val speed = location.speed.takeIf { location.hasSpeed() }
             val point = LocationPoint.toPoint(
                 lat = location.latitude,
@@ -76,6 +77,7 @@ internal class TrackingUpdates(
                 speedMps = speed,
                 bearing = location.bearing.takeIf { location.hasBearing() },
                 battery = battery,
+                errorMeters = errorMeters,
             )
             lastPoint = point
             queue.addPoint(session, point)

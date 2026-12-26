@@ -2,6 +2,9 @@ package com.fleetpulse.phonegps
 
 import android.Manifest.permission
 import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.view.View
 import android.webkit.WebView
@@ -28,6 +31,11 @@ class UnlinkArgs {
 }
 
 @InvokeArg
+class OpenLinkArgs {
+    lateinit var url: String
+}
+
+@InvokeArg
 class PermissionArgs {
     var permissions: List<String>? = null
 }
@@ -36,7 +44,8 @@ class PermissionArgs {
     Permission(alias = "location", strings = [permission.ACCESS_FINE_LOCATION, permission.ACCESS_COARSE_LOCATION]),
     Permission(alias = "notifications", strings = [permission.POST_NOTIFICATIONS]),
 ])
-class PhoneGpsPlugin(activity: Activity) : Plugin(activity) {
+class PhoneGpsPlugin(private val activity: Activity) : Plugin(activity) {
+    private var page: WebView? = null
     private val context = activity.applicationContext
     private val tracking = TrackingControl(context)
     private val settings = PhoneSettings(activity)
@@ -47,7 +56,15 @@ class PhoneGpsPlugin(activity: Activity) : Plugin(activity) {
         // Like a native app: no scroll bar, and the bottom bar does not move when the page ends (FTW-298).
         webView.isVerticalScrollBarEnabled = false
         webView.overScrollMode = View.OVER_SCROLL_NEVER
+        page = webView
+        // The F of the window is seen until the first drawing of the page (FTW-301).
+        webView.setBackgroundColor(Color.TRANSPARENT)
+        keepOpenOnBack(activity, webView)
         executor.execute { runCatching { tracking.status() } }
+    }
+
+    override fun onPause() {
+        page?.let { rememberTheme(activity, it) }
     }
 
     override fun getPermissionStates(): Map<String, PermissionState> {
@@ -90,6 +107,13 @@ class PhoneGpsPlugin(activity: Activity) : Plugin(activity) {
 
     @Command
     fun openAutostart(invoke: Invoke) = run(invoke) { settings.openAutostart() }
+
+    /** Opens the dialer (FTW-187) or the email app (FTW-281). The person calls or sends, so the app needs no permission. */
+    @Command
+    fun openLink(invoke: Invoke) = run(invoke) {
+        val link = Uri.parse(invoke.parseArgs(OpenLinkArgs::class.java).url)
+        activity.startActivity(Intent(if (link.scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_SENDTO, link))
+    }
 
     @Command
     fun stop(invoke: Invoke) = run(invoke) { tracking.stop() }

@@ -15,6 +15,9 @@ export function totals(plan: PlanSlug, gps: number, phone: number) {
 
 export const money = (value: number) => `$${value}`;
 
+export const SIGN_IN_URL = import.meta.env.BASE_URL;
+export const PLANS_URL = "/#plans";
+
 /** Plan slug of an API plan code, for example FLEET -> fleet. */
 export function planSlugFor(code: string): PlanSlug {
   return (Object.keys(PLANS) as PlanSlug[]).find((slug) => PLANS[slug].code === code) ?? "personal";

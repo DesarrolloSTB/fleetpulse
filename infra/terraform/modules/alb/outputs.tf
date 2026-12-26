@@ -14,3 +14,11 @@ output "alb_zone_id" {
 output "https_listener_arn" {
   value = aws_lb_listener.https.arn
 }
+
+output "internal_listener_arn" {
+  value = aws_lb_listener.internal.arn
+}
+
+output "internal_listener_port" {
+  value = aws_lb_listener.internal.port
+}

@@ -13,9 +13,27 @@ public class TripAccess {
     }
 
     public UserProfile requireAdmin(String subject) {
+        return require(subject, false);
+    }
+
+    public UserProfile requireAdminWrite(String subject) {
+        return writable(requireAdmin(subject));
+    }
+
+    /** The admin, or a driver when the admin lets them add trips (FTW-334). */
+    public UserProfile requirePlanner(String subject) {
+        return require(subject, true);
+    }
+
+    public UserProfile requirePlannerWrite(String subject) {
+        return writable(requirePlanner(subject));
+    }
+
+    private UserProfile require(String subject, boolean drivers) {
         UserProfile profile = profiles.findBySubject(subject)
                 .orElseThrow(() -> new TripRejected(TripRejected.Reason.NO_ACCOUNT));
-        if (!"ACCOUNT_ADMIN".equals(profile.role())) {
+        boolean allowedDriver = drivers && "DRIVER".equals(profile.role()) && profile.canAddTrips();
+        if (!"ACCOUNT_ADMIN".equals(profile.role()) && !allowedDriver) {
             throw new TripRejected(TripRejected.Reason.ROLE_NOT_ALLOWED);
         }
         if (profile.plan() != Plan.FLEET && profile.plan() != Plan.BUSINESS) {
@@ -24,8 +42,7 @@ public class TripAccess {
         return profile;
     }
 
-    public UserProfile requireAdminWrite(String subject) {
-        UserProfile profile = requireAdmin(subject);
+    private static UserProfile writable(UserProfile profile) {
         if (!profile.accountStatus().allowsWrites()) {
             throw new TripRejected(TripRejected.Reason.ACCOUNT_READ_ONLY);
         }

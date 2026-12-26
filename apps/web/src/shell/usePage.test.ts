@@ -55,6 +55,15 @@ describe("usePage", () => {
     expect(result.current[2]).toBe("v2");
   });
 
+  it("gives the day of a page too", () => {
+    const { result } = renderHook(() => usePage());
+    act(() => result.current[1]("history", "v1", "2026-12-23"));
+    drop();
+    expect(result.current[3]).toBe("2026-12-23");
+    rest();
+    expect(window.history.state).toEqual({ page: "history", vehicleId: "v1", day: "2026-12-23" });
+  });
+
   it("adds no entry when the user returns before the page is saved", () => {
     const { result } = renderHook(() => usePage());
     const entries = window.history.length;

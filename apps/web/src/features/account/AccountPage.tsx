@@ -1,9 +1,9 @@
-import { Button } from "@fleetpulse/ui";
 import keyIcon from "../../assets/key.svg";
 import logoutIcon from "../../assets/logout.svg";
 import type { Session } from "../../auth/useSession";
 import type { Me } from "../../model/user";
 import { TopBar } from "../../shell/TopBar";
+import { initials } from "../shared/format";
 import { EmergencyContactForm } from "./EmergencyContactForm";
 
 export interface AccountPageProps {
@@ -19,40 +19,37 @@ const Icon = ({ src }: { src: string }) => (
 
 // View: "Android · 19 Account" of the Figma owner-driver file, for every role (FTW-241).
 export function AccountPage({ session, me, detail }: AccountPageProps) {
-  const initials = me.name
-    .split(" ")
-    .map((word) => word.charAt(0))
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const [role, plan] = detail.split(" · ");
   // The driver app has its own title: the phone shell shows it.
   const driver = me.role === "DRIVER";
   return (
     <>
       {!driver && <TopBar title="Account" />}
       <div className="fp-content fp-account">
-        <div className="fp-account__who">
+        <section className="fp-account__who" aria-label="Your profile">
           <span className="fp-account__avatar" aria-hidden="true">
-            {initials}
+            {initials(me.name)}
           </span>
-          <span>
-            <strong>{me.name}</strong>
-            <small>{session.email}</small>
-            <small>{detail}</small>
+          <strong>{me.name}</strong>
+          <small>{session.email}</small>
+          <span className="fp-account__tags">
+            <span className="fp-tag">{role}</span>
+            <span className="fp-tag">{plan} plan</span>
           </span>
+        </section>
+        <div className="fp-account__actions">
+          <button type="button" onClick={session.changePassword}>
+            <Icon src={keyIcon} />
+            Change password
+          </button>
+          <button type="button" onClick={session.signOut}>
+            <Icon src={logoutIcon} />
+            Log out
+          </button>
         </div>
-        <button type="button" className="fp-account__row" onClick={session.changePassword}>
-          <Icon src={keyIcon} />
-          Change password
-          <span aria-hidden="true">›</span>
-        </button>
         {me.role === "ACCOUNT_ADMIN" && me.plan === "PERSONAL" && (
           <EmergencyContactForm accessToken={session.accessToken ?? ""} />
         )}
-        <Button type="button" variant="secondary" className="fp-account__logout" onClick={session.signOut}>
-          <Icon src={logoutIcon} />
-          Log out
-        </Button>
       </div>
     </>
   );

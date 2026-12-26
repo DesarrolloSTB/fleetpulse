@@ -27,13 +27,14 @@ public class JdbcShareLinkAdapter implements ShareLinkPort {
 
     /**
      * A VEHICLE link shows its own vehicle. A TRIP link shows one route of its customer: the active one, or else the next
-     * one, or else the last arrival. Without a route it is over, like the trip.
+     * one, or else the last arrival of the last 24 hours. Without a route it is over, like the trip.
      */
     @Override
     public Optional<ShareLink> findByToken(String token) {
         return jdbc.sql("""
                 SELECT l.kind, v.id AS vehicle_id, v.plate, l.expires_at, l.revoked, r.started_at, r.arrived_at,
-                       CASE WHEN l.kind = 'TRIP' AND (t.status = 'ENDED' OR r.id IS NULL) THEN 'ENDED'
+                       CASE WHEN l.kind = 'TRIP' AND (t.status = 'ENDED' OR r.id IS NULL
+                            OR r.status = 'ARRIVED' AND r.arrived_at <= now() - interval '1' day) THEN 'ENDED'
                             ELSE r.status END AS trip_status,
                        CASE WHEN r.status = 'ACTIVE' THEN CAST(r.planned_geometry AS text) END AS active_route
                 FROM share_link l

@@ -38,12 +38,13 @@ class MeAndPlansTests {
         jdbc.sql("CREATE TABLE account (id UUID, plan VARCHAR, status VARCHAR)").update();
         jdbc.sql("""
                 CREATE TABLE user_profile (id UUID, account_id UUID, keycloak_id VARCHAR,
-                                           role VARCHAR, name VARCHAR, can_share_links BOOLEAN)
+                                           role VARCHAR, name VARCHAR, can_share_links BOOLEAN,
+                                           can_add_trips BOOLEAN)
                 """).update();
         accountId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE')").param(accountId).update();
-        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-sub', 'DRIVER', 'Carlos', FALSE)")
+        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-sub', 'DRIVER', 'Carlos', FALSE, FALSE)")
                 .param(userId).param(accountId).update();
     }
 

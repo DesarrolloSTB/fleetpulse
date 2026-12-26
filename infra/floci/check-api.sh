@@ -38,9 +38,7 @@ if [[ -n "${ENV_SOURCE}" && -f "${ENV_SOURCE}" ]]; then
   done < "${ENV_SOURCE}"
 fi
 
-: "${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD or provide ENV_FILE}"
 : "${KEYCLOAK_SCHEDULER_SECRET:?Set KEYCLOAK_SCHEDULER_SECRET or provide ENV_FILE}"
-KEYCLOAK_ADMIN="${KEYCLOAK_ADMIN:-admin}"
 
 if ! command -v node >/dev/null 2>&1; then
   echo "node is required by check-api.sh" >&2
@@ -247,43 +245,6 @@ request "${TMP_DIR}/signup" POST "${API_BASE}/api/v1/signup" \
 
 if [[ "$(read_status "${TMP_DIR}/signup")" == "201" ]]; then
   pass "Public POST /api/v1/signup -> 201 from core-api"
-
-  request "${TMP_DIR}/admin_tok" POST "${KC_URL}/realms/master/protocol/openid-connect/token" \
-    -d "grant_type=password" \
-    -d "client_id=admin-cli" \
-    --data-urlencode "username=${KEYCLOAK_ADMIN}" \
-    --data-urlencode "password=${KEYCLOAK_ADMIN_PASSWORD}"
-  ADMIN_TOKEN="$(node -e '
-    const fs = require("fs");
-    process.stdout.write(JSON.parse(fs.readFileSync(process.argv[1], "utf8")).access_token || "");
-  ' "${TMP_DIR}/admin_tok.body")"
-
-  request "${TMP_DIR}/kc_user" GET \
-    "${KC_URL}/admin/realms/fleetpulse/users?exact=true&email=${TEST_EMAIL}" \
-    -H "Authorization: Bearer ${ADMIN_TOKEN}"
-  KC_USER_ID="$(node -e '
-    const fs = require("fs");
-    const users = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-    process.stdout.write(users[0]?.id || "");
-  ' "${TMP_DIR}/kc_user.body")"
-
-  # Signup sets only firstName; complete profile so interactive login does not stop at UPDATE_PROFILE.
-  if [[ -n "${KC_USER_ID}" ]]; then
-    UPDATE_USER="$(node -e '
-      process.stdout.write(JSON.stringify({
-        firstName: "Check",
-        lastName: "User",
-        email: process.argv[1],
-        emailVerified: true,
-        requiredActions: []
-      }));
-    ' "${TEST_EMAIL}")"
-    request "${TMP_DIR}/kc_user_upd" PUT \
-      "${KC_URL}/admin/realms/fleetpulse/users/${KC_USER_ID}" \
-      -H "Authorization: Bearer ${ADMIN_TOKEN}" \
-      -H "Content-Type: application/json" \
-      --data-binary "${UPDATE_USER}"
-  fi
 
   PKCE_JSON="$(node -e '
     const crypto = require("crypto");

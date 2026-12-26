@@ -12,5 +12,10 @@ public record UserProfile(
         String role,
         Plan plan,
         AccountStatus accountStatus,
-        boolean canShareLinks) {
+        boolean canShareLinks,
+        boolean canAddTrips) {
+    public UserProfile(UUID userId, UUID accountId, String name, String role, Plan plan,
+                       AccountStatus accountStatus, boolean canShareLinks) {
+        this(userId, accountId, name, role, plan, accountStatus, canShareLinks, false);
+    }
 }

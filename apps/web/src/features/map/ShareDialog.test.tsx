@@ -19,6 +19,7 @@ const link: ShareLink = {
   url: "https://fleetpulse.app/t/tok",
   expiresAt: "2026-12-18T10:00:00.000Z",
   revoked: false,
+  customerId: null,
 };
 
 function renderDialog(links: () => Promise<ShareLink[]>) {
@@ -73,10 +74,20 @@ describe("ShareDialog", () => {
     expect(share).toHaveBeenCalledWith({ url: link.url });
   });
 
-  it("shows the empty state when the vehicle has no active links", async () => {
+  it("shows the loading state, and then the empty state without active links", async () => {
     renderDialog(() => Promise.resolve([]));
 
+    expect(screen.getByRole("status").textContent).toBe("Loading links…");
     expect(await screen.findByText("No active links.")).toBeTruthy();
+  });
+
+  it("shows the error state and tries again", async () => {
+    let calls = 0;
+    renderDialog(() => (calls++ === 0 ? Promise.reject(new Error("network")) : Promise.resolve([link])));
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Could not load the share links.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: "Revoke" })).toBeTruthy();
   });
 
   it("creates a link with the default 1 hour expiry and shows its QR and copy button", async () => {

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same F behind the page, so it stays between the splash of Android and the first drawing of the app (FTW-301). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_land" />
+    <item android:drawable="@drawable/ic_splash" android:width="288dp" android:height="288dp" android:gravity="center" />
+</layer-list>

@@ -1,0 +1,34 @@
+/* The Alerts page of a phone, also inside the driver app. The list is a card over the map: mapSheet.css. */
+.fp-alerts--small .fp-alerts__filters {
+  justify-content: space-between;
+}
+
+.fp-alerts--small .fp-vehicle-panel.fp-glass {
+  right: 8px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  left: 8px;
+  width: auto;
+  max-height: calc(100% - var(--under-bar) - 92px);
+  margin: 0;
+  overflow: auto;
+}
+
+.fp-alerts--chosen .fp-sheet__panel {
+  visibility: hidden;
+}
+
+/* In the driver app the page ends above the bottom bar, but the map goes under it. */
+.fp-phone .fp-alerts {
+  margin-bottom: calc(-88px - env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fp-alerts .fp-sheet__panel {
+    transition: translate 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  .fp-alerts--chosen .fp-sheet__panel {
+    translate: 0 40%;
+    transition: translate 0.3s, visibility 0s 0.2s;
+  }
+}

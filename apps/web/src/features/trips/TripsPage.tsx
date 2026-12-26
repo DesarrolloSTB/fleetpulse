@@ -1,162 +1,153 @@
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { useMemo, useState } from "react";
+import { Button, GlassPicker, Loader } from "@fleetpulse/ui";
 import routeIcon from "../../assets/route.svg";
-import type { Trip, TripStatus } from "../../model/trips";
-import { fetchCustomers } from "../../services/customerService";
-import { fetchRoutes } from "../../services/routeService";
-import { arriveTrip, cancelTripRoute, endTrip, fetchTrips, startTrip } from "../../services/tripService";
 import { TopBar } from "../../shell/TopBar";
-import { ConfirmDialog } from "../shared/ConfirmDialog";
-import { placeLabel } from "../shared/format";
-import { EmptyState, ErrorState, LoadingRows } from "../shared/ListStates";
+import { lineKm } from "../map/lines";
+import { useLivePositions } from "../map/useLivePositions";
+import { useRouteWays } from "../routes/useRouteWays";
+import { EmptyState, ErrorState } from "../shared/ListStates";
+import { MapPage } from "../shared/MapPage";
 import { useVehicleList } from "../vehicles/useVehicleList";
-import { STATUS_LABELS } from "./TripItem";
-import { currentRoute, errorMessage as transitionError, farWarning, nextRoute } from "./tripCard";
-import { TripForm, type TripFormProps } from "./TripForm";
-import { TripList, type TripAction } from "./TripList";
+import { DoneTripCard } from "./DoneTripCard";
+import { TripForm, type TripStart } from "./TripForm";
+import { TripQuestion, type Question } from "./TripQuestion";
 import { TripSharePanel } from "./TripSharePanel";
+import { TripsMap } from "./TripsMap";
+import { useDoneTrips, useOpenTrips, useTripAction, useTripLines, type TripAction } from "./useTrips";
+import { VehicleTripsCard } from "./VehicleTripsCard";
+import { WayQuestion } from "./WayQuestion";
+import { drawnTrips, type TripStep, type TripTab } from "./vehicleTrips";
 
-/** Title and question of the confirmation; ending a planned trip cancels it. */
-function confirmation(trip: Trip, action: TripAction, position: [number, number] | null) {
-  const plate = trip.vehiclePlate;
-  const route = currentRoute(trip) ?? nextRoute(trip);
-  const path = route && `${placeLabel(route.origin)} → ${placeLabel(route.destination)}`;
-  const warning = route && farWarning(route, position);
-  const far = warning ? ` ${warning}.` : "";
-  if (action === "start") return { title: "Start route", message: `Start the route ${path} for ${plate}?${far}` };
-  if (action === "arrive") return { title: "Mark as arrived", message: `Mark the route ${path} for ${plate} as arrived?${far}` };
-  if (action === "cancelRoute") return { title: "Cancel route", message: `Cancel the route ${path} for ${plate}?` };
-  if (trip.status === "PLANNED") return { title: "Cancel trip", message: `Cancel the planned trip for ${plate}?` };
-  return { title: "End trip", message: `End the trip for ${plate}?` };
-}
+const TABS = [
+  { value: "now", label: "In progress" },
+  { value: "next", label: "Planned" },
+  { value: "done", label: "Done" },
+] as const;
+const EMPTY: Record<TripTab, { title: string; help: string }> = {
+  now: { title: "No vehicle is on a trip now.", help: "A trip appears here when its vehicle starts." },
+  next: { title: "No planned trips.", help: "Add a trip to a vehicle, and it waits here for its turn." },
+  done: { title: "No trips in the last 7 days.", help: "A trip appears here when it ends." },
+};
+const COLORS = 4;
 
-/** Arriving and canceling name the route of the question: the vehicle can already be on the next one. */
-function run(accessToken: string, trip: Trip, action: TripAction) {
-  if (action === "start") return startTrip(accessToken, trip.id);
-  if (action === "end") return endTrip(accessToken, trip.id);
-  return (action === "arrive" ? arriveTrip : cancelTripRoute)(accessToken, trip.id, currentRoute(trip)!.id);
-}
-
-// Admin screen: trips of all account vehicles, refreshed every 15 seconds (FTW-199).
+// Admin screen: what each vehicle does now, does next and already did, on the map (FTW-330).
 export function TripsPage({ accessToken }: { accessToken: string }) {
-  const queryClient = useQueryClient();
-  const [status, setStatus] = useState<TripStatus | "">("");
-  const [planning, setPlanning] = useState<(TripFormProps["start"] & { key: string }) | null>(null);
-  const [confirming, setConfirming] = useState<{ trip: Trip; action: TripAction } | null>(null);
-  const [sharing, setSharing] = useState<Trip | null>(null);
-  const vehicles = useVehicleList(accessToken);
-  const customers = useQuery({ queryKey: ["customers"], queryFn: () => fetchCustomers(accessToken) });
-  const routes = useQuery({ queryKey: ["routes"], queryFn: () => fetchRoutes(accessToken) });
-  const trips = useQuery({
-    queryKey: ["trips", status || "all"],
-    queryFn: () => fetchTrips(accessToken, status || undefined),
-    refetchInterval: 15_000,
-  });
-  const transition = useMutation({
-    mutationFn: ({ trip, action }: { trip: Trip; action: TripAction }) => run(accessToken, trip, action),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["trips"] });
-      setConfirming(null);
-    },
-    onError: () => void trips.refetch(),
-  });
+  const [tab, setTab] = useState<TripTab>("now");
+  const [selectedId, setSelectedId] = useState<string>();
+  const [planning, setPlanning] = useState<TripStart | null>(null);
+  const [asking, setAsking] = useState<Question | null>(null);
+  const [sharing, setSharing] = useState<TripStep | null>(null);
+  const { rows } = useVehicleList(accessToken);
+  useLivePositions(accessToken, useMemo(() => rows.map(({ id }) => id), [rows]));
+  const open = useOpenTrips(accessToken);
+  const done = useDoneTrips(accessToken, tab === "done");
+  const trips = tab === "done" ? done : open;
 
-  /** Each opening has its own key, so the rows of another trip never stay in the form. */
-  function openForm(start: TripFormProps["start"]) {
-    setPlanning({ ...start, key: crypto.randomUUID() });
-  }
+  const vehicles = (open.data ?? []).filter(({ now, next, between }) => (tab === "now" ? now || between : next.length > 0));
+  const ended = done.data ?? [];
+  const colorOf = (vehicleId: string) => `fp-trip-${(Math.max(0, rows.findIndex(({ id }) => id === vehicleId)) % COLORS) + 1}`;
+  const ways = useRouteWays(accessToken, tab === "done");
+  const wayOf = (tripId: string) => ways.find(({ tripRouteId }) => tripRouteId === tripId);
+  const drawn = drawnTrips(tab, vehicles, ended, selectedId).map((trip) => ({
+    ...trip,
+    color: colorOf(trip.step.list.vehicleId),
+    driven: wayOf(trip.step.trip.id)?.line,
+  }));
+  const lines = useTripLines(accessToken, drawn.map(({ step }) => step));
+  const toggle = (id: string) => setSelectedId((current) => (current === id ? undefined : id));
+  const order = useTripAction(accessToken, () => {});
+  /** The order changes at once. The rest asks first. */
+  const act = (step: TripStep, action: TripAction) =>
+    action === "up" || action === "down" ? order.mutate({ step, action }) : setAsking({ step, action });
 
-  let content;
-  if (trips.isPending) {
-    content = <LoadingRows label="Loading trips…" />;
-  } else if (trips.isError && !trips.data) {
-    content = <ErrorState message="Could not load the trips." onRetry={() => void trips.refetch()} />;
-  } else if (trips.data?.length === 0) {
-    content = (
-      <EmptyState icon={routeIcon} title={status ? "No trips with this status." : "No trips yet."}>
-        {status ? "Try another status." : "Plan a trip to start tracking a delivery."}
+  const empty = tab === "done" ? ended.length === 0 : vehicles.length === 0;
+  let list;
+  if (trips.isPending) list = <Loader label="Loading trips…" />;
+  else if (!trips.data) list = <ErrorState message="Could not load the trips." onRetry={() => void trips.refetch()} />;
+  else if (empty)
+    list = (
+      <EmptyState
+        icon={routeIcon}
+        title={EMPTY[tab].title}
+        action={tab === "done" ? undefined : { label: "Plan a trip", onClick: () => setPlanning({ title: "New trip" }) }}
+      >
+        {EMPTY[tab].help}
       </EmptyState>
     );
-  } else if (trips.data) {
-    content = (
-      <TripList
-        trips={trips.data}
-        vehicles={vehicles.rows}
-        onAction={(trip, action) => {
-          transition.reset();
-          setConfirming({ trip, action });
-        }}
-        onForm={openForm}
+  else if (tab === "done")
+    list = ended.map((step) => {
+      const { list: { vehicleId }, trip: { routeId, reversed, customerId } } = step;
+      const way = wayOf(step.trip.id);
+      const again = (title: string, start: Partial<TripStart>) => setPlanning({ title, vehicleId, routeId, reverse: reversed, ...start });
+      return (
+        <DoneTripCard key={step.trip.id} step={step} color={colorOf(vehicleId)} open={step.trip.id === selectedId} onToggle={() => toggle(step.trip.id)} way={way}>
+          {way && !way.name && (
+            <WayQuestion
+              accessToken={accessToken}
+              way={way}
+              plannedKm={lineKm(lines?.get(step.trip.id) ?? [])}
+              name={`Way ${ways.filter(({ routeId: id, name }) => id === way.routeId && name).length + 2}`}
+            />
+          )}
+          <div className="fp-actions">
+            {/* A route that was deleted cannot be used again. */}
+            <Button type="button" variant="secondary" disabled={!routeId} onClick={() => again("Repeat trip", { customerId })}>Repeat</Button>
+            <Button type="button" variant="secondary" disabled={!routeId} onClick={() => again("Return trip", { reverse: !reversed })}>Return trip</Button>
+          </div>
+        </DoneTripCard>
+      );
+    });
+  else
+    list = vehicles.map((vehicle) => (
+      <VehicleTripsCard
+        key={vehicle.vehicleId}
+        vehicle={vehicle}
+        color={colorOf(vehicle.vehicleId)}
+        line={vehicle.now && lines?.get(vehicle.now.trip.id)}
+        position={rows.find(({ id }) => id === vehicle.vehicleId)?.position ?? null}
+        planned={tab === "next"}
+        open={vehicle.vehicleId === selectedId}
+        onToggle={() => toggle(vehicle.vehicleId)}
+        onAction={act}
         onShare={setSharing}
+        onAdd={() => setPlanning({ title: "New trip", vehicleId: vehicle.vehicleId })}
       />
-    );
-  }
+    ));
 
-  // The question closes when the vehicle changed its route while the admin was reading it.
-  const changed = trips.data?.some(
-    (trip) => trip.id === confirming?.trip.id && currentRoute(trip)?.id !== currentRoute(confirming.trip)?.id,
-  );
-  const position = vehicles.rows.find(({ id }) => id === confirming?.trip.vehicleId)?.position ?? null;
-  const dialog = confirming && !changed ? confirmation(confirming.trip, confirming.action, position) : null;
   return (
     <>
       <TopBar title="Trips">
-        <Button
-          type="button"
-          onClick={() =>
-            openForm({
-              title: "Plan a trip",
-              routes: (routes.data ?? []).slice(0, 1).map((route) => ({ routeId: route.id, reverse: false })),
-            })
-          }
-        >
-          Plan a trip
-        </Button>
+        <Button type="button" onClick={() => setPlanning({ title: "New trip" })}>New trip</Button>
       </TopBar>
-      <div className="fp-content">
-        <div className="fp-history__filters fp-filters">
-          <label>
-            Status
-            <select
-              className="fp-input"
-              value={status}
-              onChange={(event) => setStatus(event.target.value as TripStatus | "")}
-            >
-              <option value="">All statuses</option>
-              {(Object.keys(STATUS_LABELS) as TripStatus[]).map((value) => (
-                <option key={value} value={value}>
-                  {STATUS_LABELS[value]}
-                </option>
-              ))}
-            </select>
-          </label>
+      <MapPage
+        label="Trips"
+        view={tab}
+        map={
+          <TripsMap
+            trips={drawn}
+            lines={lines}
+            rows={tab === "done" ? [] : rows.filter(({ id }) => vehicles.some(({ vehicleId }) => vehicleId === id))}
+            selectedId={selectedId}
+            view={`${tab}-${selectedId ?? ""}`}
+            onSelect={toggle}
+          />
+        }
+      >
+        <div className="fp-trips__tabs">
+          <GlassPicker label="Trips to show" options={TABS} value={tab} onChange={(next) => { setSelectedId(undefined); setTab(next); }} />
         </div>
-        {content}
-      </div>
-      {planning && (
-        <TripForm
-          key={planning.key}
+        {Array.isArray(list) ? <ul className="fp-map-cards">{list}</ul> : list}
+      </MapPage>
+      {planning && <TripForm accessToken={accessToken} start={planning} onClose={() => setPlanning(null)} />}
+      {asking && (
+        <TripQuestion
           accessToken={accessToken}
-          start={planning}
-          vehicles={vehicles.data}
-          customers={customers.data ?? []}
-          routes={routes.data ?? []}
-          onClose={() => setPlanning(null)}
+          question={asking}
+          position={rows.find(({ id }) => id === asking.step.list.vehicleId)?.position ?? null}
+          onClose={() => setAsking(null)}
         />
       )}
-      {confirming && dialog && (
-        <ConfirmDialog
-          title={dialog.title}
-          message={dialog.message}
-          confirmLabel={dialog.title}
-          busy={transition.isPending}
-          error={transition.error ? transitionError(transition.error) : null}
-          onCancel={() => setConfirming(null)}
-          onConfirm={() => transition.mutate(confirming)}
-        />
-      )}
-      {sharing && <TripSharePanel accessToken={accessToken} trip={sharing} onClose={() => setSharing(null)} />}
+      {sharing && <TripSharePanel accessToken={accessToken} step={sharing} onClose={() => setSharing(null)} />}
     </>
   );
 }

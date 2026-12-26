@@ -6,12 +6,50 @@
     <link rel="icon" href="/src/assets/logo.svg" type="image/svg+xml" />
     <title>FleetPulse</title>
     <script>
-      document.documentElement.dataset.theme = localStorage.getItem("fleetpulse-theme") === "dark" ? "dark" : "light";
+      const page = document.documentElement;
+      const back = new URLSearchParams(location.search).has("code");
+      page.dataset.theme = localStorage.getItem("fleetpulse-theme") ??
+        (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      // Back from the sign-in page of Keycloak: its city stays while the app loads. A user with a session
+      // comes back at once, without seeing that page.
+      addEventListener("pagehide", () => sessionStorage.setItem("fleetpulse-left", Date.now()));
+      page.toggleAttribute("data-city", back && Date.now() - Number(sessionStorage.getItem("fleetpulse-left")) > 2_500);
+      // The first page of the phone app comes after the splash of Android.
+      page.toggleAttribute("data-splash", !back && "__TAURI_INTERNALS__" in window && navigator.userAgent.includes("Android"));
     </script>
     <style>
-      /* The color of the map until the app draws it, so the page is never white. */
-      #root:empty { position: fixed; inset: 0; background: #e3ebf7; }
-      [data-theme="dark"] #root:empty { background: #1f2b3d; }
+      /* The F of the logo until the app or the welcome draws it, in the same place as the splash of Android (FTW-301). */
+      #root:empty { position: fixed; inset: 0; }
+      #root:empty, .fp-welcome[data-phase="logo"] canvas { background: #e3ebf7 url("/src/assets/f-light.svg") center / 100.5px 85px no-repeat; }
+      [data-theme="dark"] :is(#root:empty, .fp-welcome[data-phase="logo"] canvas) { background-color: #1f2b3d; background-image: url("/src/assets/f-dark.svg"); }
+      [data-city] #root:empty { background-image: none; }
+      /* A light app on a dark phone: from the color of the splash to its own, without a blink. */
+      @media (prefers-color-scheme: dark) {
+        [data-splash][data-theme="light"] #root:empty { animation: from-dark 0.35s; }
+        @keyframes from-dark { from { background-color: #1f2b3d; background-image: url("/src/assets/f-dark.svg"); } }
+      }
+
+      /* The city behind the opening, the sign-up and the sign-in page of Keycloak: the same picture in the same place (FTW-294).
+         Its avenues lean 38 degrees: turned, they are straight on the screen (FTW-301). camera.ts has the same view. */
+      :is([data-city] #root:empty, .fp-opening[data-kind="login"], .fp-signup)::before {
+        --unit: max(0.0607vw + 0.0474vh, 0.0363vw + 0.0464vh);
+        content: "";
+        position: fixed;
+        z-index: -1;
+        top: 50%;
+        left: 50%;
+        width: calc(1300 * var(--unit));
+        height: calc(1700 * var(--unit));
+        transform: translate(-50%, -50%) rotate(38deg);
+        background:
+          radial-gradient(circle 75vmax, rgba(227, 235, 247, 0.3), rgba(227, 235, 247, 0.8)),
+          url("/src/assets/city-light.webp") center / 100% 100%;
+      }
+      [data-theme="dark"] :is(#root:empty, .fp-opening[data-kind="login"], .fp-signup)::before {
+        background-image:
+          radial-gradient(circle 75vmax, rgba(16, 24, 38, 0.3), rgba(16, 24, 38, 0.8)),
+          url("/src/assets/city-dark.webp");
+      }
     </style>
   </head>
   <body>

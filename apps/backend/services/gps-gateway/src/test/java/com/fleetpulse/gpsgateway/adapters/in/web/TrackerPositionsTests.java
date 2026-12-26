@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fleetpulse.gpsgateway.adapters.out.persistence.JdbcDeviceDirectoryTests;
+import com.fleetpulse.gpsgateway.application.port.out.FindMovementPort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishPositionPort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishStatusPort;
 import com.fleetpulse.gpsgateway.application.port.out.RecordStopPort;
@@ -50,6 +51,8 @@ class TrackerPositionsTests {
     @Autowired
     private JdbcClient jdbc;
     @MockitoBean
+    private FindMovementPort movements;
+    @MockitoBean
     private PublishPositionPort positions;
     @MockitoBean
     private PublishStatusPort statuses;
@@ -78,7 +81,7 @@ class TrackerPositionsTests {
         Instant second = first.plusSeconds(10);
         String body = """
                 [
-                  {"lat": -0.22, "lon": -78.49, "recordedAt": "%s", "speed": 18.5, "heading": 90},
+                  {"lat": -0.22, "lon": -78.49, "recordedAt": "%s", "speed": 18.5, "heading": 90, "accuracy": 12},
                   {"lat": -0.23, "lon": -78.50, "recordedAt": "%s"}
                 ]
                 """.formatted(first, second);
@@ -91,10 +94,11 @@ class TrackerPositionsTests {
                 .andExpect(header().string("X-Tracker-Standby", "false"));
 
         ArgumentCaptor<Position> published = ArgumentCaptor.forClass(Position.class);
-        verify(positions, times(2)).publish(any(), published.capture());
+        verify(positions, times(2)).publish(any(), published.capture(), any());
         assertThat(published.getAllValues()).extracting(Position::recordedAt).containsExactly(first, second);
         assertThat(published.getAllValues()).extracting(Position::imei).containsOnly(IMEI);
         assertThat(published.getAllValues().get(0).speedKmh()).isEqualTo(18.5);
+        assertThat(published.getAllValues()).extracting(Position::accuracy).containsExactly(12.0, null);
         verify(history, times(2)).save(any(), any(), any());
     }
 

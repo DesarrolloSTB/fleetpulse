@@ -1,0 +1,41 @@
+/* List of people with their initials: Customers and Users (FTW-281). */
+.fp-people {
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: 16px;
+  background: var(--color-surface-card);
+  list-style: none;
+}
+
+.fp-people > li + li {
+  border-top: 1px solid var(--color-border-default);
+}
+
+.fp-people__avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-brand-primary-soft);
+  color: var(--color-text-brand);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.fp-people__name {
+  display: grid;
+}
+
+.fp-people__name strong {
+  overflow-wrap: anywhere;
+  font-size: 1.0625rem;
+  line-height: 1.375rem;
+}
+
+.fp-people small {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}

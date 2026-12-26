@@ -98,8 +98,10 @@ class PublicTrackController implements PublicApi {
         ResolvePublicTrackUseCase.PublicTrack track = resolvePublicTrack.execute(token);
         ShareLink link = track.link();
         var live = VehicleMapper.toLiveState(track.live());
-        // The battery is for the account only: a phone used as GPS belongs to the driver.
-        if (live != null) live.battery(null).powered(null);
+        // The state of the device is for the account only: a phone used as GPS belongs to the driver.
+        if (live != null) live.battery(null).powered(null).gpsSignal(null).mobileSignal(null);
+        // The customer sees if it moves, but no hours.
+        if (live != null && live.getMovement() != null) live.getMovement().since(null);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new PublicTrack()
                 .kind(PublicTrack.KindEnum.fromValue(link.kind()))
                 .plate(link.plate())

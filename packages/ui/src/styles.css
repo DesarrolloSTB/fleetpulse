@@ -2,5 +2,6 @@
 @import "./tokens.css";
 @import "./components.css";
 @import "./brand.css";
+@import "./loader.css";
 @import "./glass/glass.css";
 @import "./glass/drop.css";

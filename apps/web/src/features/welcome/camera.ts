@@ -42,9 +42,18 @@ export interface Screen {
   middle: number;
 }
 
+/** The camera looks at the middle of the map that the text leaves free. */
+export const middleOver = (copy: HTMLElement | null, height: number) => (80 + (copy?.offsetTop ?? height)) / 2;
+
 const NORTH = Math.PI / 2;
-/** The whole screen has map, as with "background-size: cover" of the sign-in page. */
-export const coverZoom = ({ width, height }: Screen) => Math.max(width / CITY.width, height / CITY.height);
+/** The avenues of the city lean 38 degrees. Behind the logo and the sign-in they are straight (FTW-301). */
+const LEAN = (38 * Math.PI) / 180;
+
+/** The least zoom without empty corners. opening.css and the sign-in page have the same numbers. */
+export function coverZoom({ width, height }: Screen, turn = 0) {
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  return Math.max((width * cos + height * sin) / CITY.width, (width * sin + height * cos) / CITY.height);
+}
 /** The map as it is behind the logo and the sign-in. */
 export const COVER: Scene = { center: [CITY.width / 2, CITY.height / 2], zoom: 0, dim: 1 };
 
@@ -62,12 +71,13 @@ export function viewOf(scene: Scene, screen: Screen): View {
   const spot = first ? spotOn(first.route, first.to ?? first.at) : { x: 0, y: 0 };
   const [x, y] = scene.center ?? [spot.x, spot.y];
   const cover = scene === COVER;
+  const turn = cover ? LEAN : 0;
   const view = {
     x,
     y,
     // The scenes were drawn for a phone of 390 points. A tablet sees them bigger.
-    zoom: Math.max(coverZoom(screen), scene.zoom * Math.min(1.6, screen.width / 390)),
-    turn: 0,
+    zoom: Math.max(coverZoom(screen, turn), scene.zoom * Math.min(1.6, screen.width / 390)),
+    turn,
     middle: cover ? screen.height / 2 : screen.middle,
     dim: scene.dim ?? 0,
     night: scene.night ? 1 : 0,

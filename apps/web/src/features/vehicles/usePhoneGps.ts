@@ -17,14 +17,13 @@ export function usePhoneGps() {
   const running = useRef(false);
   const latest = useRef(0);
 
-  const refresh = useCallback(async () => {
+  /** An old answer never replaces a newer one. */
+  const refresh = useCallback(() => {
     const id = ++latest.current;
-    try {
-      const next = await gps.status();
-      if (id === latest.current) setStatus(next);
-    } catch (cause) {
-      if (id === latest.current) setError(message(cause));
-    }
+    return gps.status().then(
+      (next) => { if (id === latest.current) setStatus(next); },
+      (cause) => { if (id === latest.current) setError(message(cause)); },
+    );
   }, []);
 
   useEffect(() => {
@@ -34,10 +33,7 @@ export function usePhoneGps() {
       if (document.visibilityState === "visible") void refresh();
     }
     document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      latest.current++;
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
+    return () => document.removeEventListener("visibilitychange", onVisibility);
   }, [available, refresh]);
 
   async function run(action: () => Promise<PhoneGpsStatus>) {

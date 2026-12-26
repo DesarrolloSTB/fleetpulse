@@ -7,6 +7,7 @@ import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
 import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
 import com.fleetpulse.gpsgateway.domain.device.Plan;
 import com.fleetpulse.gpsgateway.domain.position.InvalidPositionException;
+import com.fleetpulse.gpsgateway.domain.position.Movement;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.time.Clock;
 import java.time.Duration;
@@ -16,6 +17,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 class IngestTrackerDataUseCaseTest {
@@ -27,9 +29,11 @@ class IngestTrackerDataUseCaseTest {
     private final Map<DeviceIdentity, Position> positions = new HashMap<>();
     private final Map<DeviceIdentity, DeviceStatus> statuses = new HashMap<>();
     private final Map<Position, Instant> history = new HashMap<>();
+    private @Nullable Movement last;
     private final IngestTrackerDataUseCase useCase = new IngestTrackerDataUseCase(
             imei -> "111".equals(imei) ? Optional.of(DEVICE) : Optional.empty(),
-            positions::put, statuses::put, (device, position, expiresAt) -> history.put(position, expiresAt),
+            vehicleId -> last,
+            (device, position, movement) -> positions.put(device, position), statuses::put, (device, position, expiresAt) -> history.put(position, expiresAt),
             new InMemoryGpsTraces(),
             Clock.fixed(NOW, ZoneOffset.UTC));
 
@@ -39,6 +43,17 @@ class IngestTrackerDataUseCaseTest {
         useCase.position(position);
         assertThat(positions).containsExactly(Map.entry(DEVICE, position));
         assertThat(history).containsExactly(Map.entry(position, Instant.parse("2026-12-22T12:00:00Z")));
+    }
+
+    @Test
+    void calculatesOnlyTheSpeedThatTheDeviceDoesNotSend() {
+        last = Movement.first(position("111", NOW.minusSeconds(10)));
+        useCase.position(position("111", NOW).withSpeed(null));
+        assertThat(positions.get(DEVICE).speedKmh()).isZero();
+        assertThat(history.keySet()).extracting(Position::speedKmh).containsExactly(0.0);
+
+        useCase.position(position("111", NOW).withSpeed(12.0));
+        assertThat(positions.get(DEVICE).speedKmh()).isEqualTo(12);
     }
 
     @Test

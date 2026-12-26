@@ -1,6 +1,7 @@
 package com.fleetpulse.assistant.adapters.in.web;
 
 import com.fleetpulse.assistant.application.usecase.AskAssistantUseCase;
+import com.fleetpulse.assistant.application.usecase.FleetMcpToolsUseCase;
 import com.fleetpulse.assistant.domain.assistant.AssistantAnswer;
 import com.fleetpulse.assistant.domain.assistant.AnswerSource;
 import java.util.List;
@@ -30,9 +31,11 @@ public class AssistantController {
     static final int MAX_CONVERSATION_ID_LENGTH = 64;
 
     private final AskAssistantUseCase askAssistant;
+    private final FleetMcpToolsUseCase fleet;
 
-    public AssistantController(AskAssistantUseCase askAssistant) {
+    public AssistantController(AskAssistantUseCase askAssistant, FleetMcpToolsUseCase fleet) {
         this.askAssistant = askAssistant;
+        this.fleet = fleet;
     }
 
     @PostMapping(PATH)
@@ -54,6 +57,7 @@ public class AssistantController {
                     HttpStatus.BAD_REQUEST, "conversationId must be at most 64 characters");
         }
 
+        fleet.authorizeBusinessCaller(subject, List.of("ACCOUNT_ADMIN"));
         AssistantAnswer answer = askAssistant.execute(subject, question, request.conversationId());
         return new AskResponse(answer.answer(), answer.conversationId(), answer.sources());
     }

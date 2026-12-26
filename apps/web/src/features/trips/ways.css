@@ -1,0 +1,60 @@
+/* The other ways of a route (FTW-335). */
+.fp-way {
+  display: grid;
+  gap: 10px;
+}
+
+.fp-way label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.fp-map-card .fp-way__new {
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+.fp-way p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.fp-way p[role="alert"] {
+  color: var(--color-map-sos);
+}
+
+.fp-way__km {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0;
+}
+
+.fp-way__km div {
+  padding: 8px 12px;
+  border: 2px solid var(--trip);
+  border-radius: 12px;
+}
+
+.fp-way__km [data-planned] {
+  border: 2px dotted var(--color-map-no-signal);
+}
+
+.fp-way__km dt {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.fp-way__km dd {
+  margin: 0;
+  font: 700 1rem/1.375rem var(--font-display);
+}
+
+/* Way 1 is the route itself. */
+.fp-ways {
+  --trip: var(--color-map-engine-on);
+
+  counter-reset: trip 1;
+}

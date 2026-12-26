@@ -1,12 +1,15 @@
 package com.fleetpulse.gpsgateway.domain.position;
 
+import com.fleetpulse.gpsgateway.domain.device.Signal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A validated tracker position, with speed expressed in kilometres per hour. The ignition tells if
- * the engine is on; it is null when the device does not report it (a phone).
+ * the engine is on; it is null when the device does not report it (a phone). A tracker tells how many
+ * satellites it uses, and a phone the possible error of the position in metres.
  */
 public record Position(
         String imei,
@@ -15,13 +18,21 @@ public record Position(
         Instant recordedAt,
         Double speedKmh,
         Double bearing,
-        Boolean ignition) {
+        Boolean ignition,
+        @Nullable Integer satellites,
+        @Nullable Double accuracy) {
 
     private static final double KNOTS_TO_KMH = 1.852;
     private static final int EARTH_RADIUS_METRES = 6_371_000;
     private static final Duration MAX_FUTURE_SKEW = Duration.ofMinutes(5);
     /** 1e11 seconds is the year 5138: anything above is a timestamp in milliseconds. */
     private static final long MAX_UNIX_SECONDS = 100_000_000_000L;
+
+    /** A device that does not tell how good its position is. */
+    public Position(String imei, double lat, double lon, Instant recordedAt, Double speedKmh, Double bearing,
+                    Boolean ignition) {
+        this(imei, lat, lon, recordedAt, speedKmh, bearing, ignition, null, null);
+    }
 
     public Position {
         if (imei == null || imei.isBlank()) {
@@ -62,6 +73,17 @@ public record Position(
         Instant recordedAt = Instant.ofEpochSecond(unixTimestamp);
         Double speedKmh = speedKnots == null ? null : speedKnots * KNOTS_TO_KMH;
         return new Position(imei, lat, lon, recordedAt, speedKmh, bearing, null).notAfter(now);
+    }
+
+    public @Nullable Signal gpsSignal() {
+        if (satellites != null) {
+            return Signal.ofSatellites(satellites);
+        }
+        return accuracy == null ? null : Signal.ofAccuracy(accuracy);
+    }
+
+    public Position withSpeed(@Nullable Double kmh) {
+        return new Position(imei, lat, lon, recordedAt, kmh, bearing, ignition, satellites, accuracy);
     }
 
     /** Distance in a straight line, with the haversine formula. */

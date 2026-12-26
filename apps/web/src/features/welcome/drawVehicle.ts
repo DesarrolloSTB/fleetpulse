@@ -1,6 +1,3 @@
-/** The cab of the truck in this drawing: its center and its size. The small square of the logo becomes it. */
-export const CAB = { x: 21.5, size: 22 };
-
 function box(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number, fill: string) {
   ctx.beginPath();
   ctx.roundRect(x, y, width, height, radius);
@@ -23,15 +20,12 @@ function cab(ctx: CanvasRenderingContext2D, x: number, width: number, color: str
   box(ctx, x + 2, -9, width - 4, 18, 5, color);
 }
 
-/** Seen from above and looking to the right. "born" goes from only the cab to the whole truck. */
-export function drawTruck(ctx: CanvasRenderingContext2D, color: string, born: number) {
-  const length = 42 * born;
-  if (length > 1) {
-    box(ctx, 8 - length, -12, length, 24, 4, "#fff");
-    edge(ctx);
-    ctx.fillStyle = "#b4bfcf";
-    for (const x of [-24, -14, -4]) if (x > 10 - length) ctx.fillRect(x, -8, 1.5, 16);
-  }
+/** Seen from above and looking to the right. */
+export function drawTruck(ctx: CanvasRenderingContext2D, color: string) {
+  box(ctx, -34, -12, 42, 24, 4, "#fff");
+  edge(ctx);
+  ctx.fillStyle = "#b4bfcf";
+  for (const x of [-24, -14, -4]) ctx.fillRect(x, -8, 1.5, 16);
   cab(ctx, 10, 23, color);
   box(ctx, 19, -7, 7, 14, 2.5, GLASS);
 }

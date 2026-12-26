@@ -139,6 +139,31 @@ phone:
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
 
+watch:
+  parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
+  put:
+    tags: [Watch]
+    operationId: watchVehicle
+    summary: Watch a parked vehicle
+    description: An alert opens when its engine starts or when it moves. 404 also for a vehicle without a GPS.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER]
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+  delete:
+    tags: [Watch]
+    operationId: unwatchVehicle
+    summary: Stop watching a vehicle
+    description: The open alerts of the watch close.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER]
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
 live:
   parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
   get:
@@ -318,6 +343,44 @@ alerts:
         content:
           application/json:
             schema: { type: array, items: { $ref: '../components.yaml#/schemas/Alert' } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+
+alertAnswer:
+  parameters: [{ $ref: '../components.yaml#/parameters/AlertId' }]
+  post:
+    tags: [Alerts]
+    operationId: answerAlert
+    summary: Say "It was me" to the alert of a GPS without power
+    description: The alert keeps the name of the user and the reason, and does not close. Only the first answer counts, the next one gets 404.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/AlertAnswerInput' } } }
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
+addresses:
+  get:
+    tags: [Addresses]
+    operationId: getAddress
+    summary: The street and the near place of a position
+    description: >
+      The position is rounded to 4 decimals (about 11 m), and each place is asked to the map service only once.
+      A new place can take some seconds. Without data the answer is an empty object, not an error.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    parameters:
+      - { name: lat, in: query, required: true, schema: { type: number, format: double, minimum: -90, maximum: 90 } }
+      - { name: lon, in: query, required: true, schema: { type: number, format: double, minimum: -180, maximum: 180 } }
+    responses:
+      '200':
+        description: Address
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Address' } } }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }

@@ -30,7 +30,7 @@ public class FleetMcpToolsUseCase {
     public static final Duration MAX_WINDOW = Duration.ofDays(90);
 
     private static final Set<String> ALLOWED_ALERT_TYPES = Set.of(
-            "SOS", "OFF_ROUTE", "OVER_SPEED", "LOW_BATTERY", "POWER_CUT", "NO_SIGNAL", "ENGINE_ON");
+            "SOS", "OFF_ROUTE", "OVER_SPEED", "LOW_BATTERY", "POWER_CUT", "NO_SIGNAL", "ENGINE_ON", "MOVED");
     private static final Set<String> ALLOWED_TRIP_STATUSES = Set.of(
             "PLANNED", "ACTIVE", "ARRIVED", "ENDED");
 
@@ -87,7 +87,8 @@ public class FleetMcpToolsUseCase {
         }
     }
 
-    private CallerContext authorizeBusinessCaller(String subject, Collection<String> tokenRoles) {
+    /** The Business plan and an active account: the same rule for the tools, the questions and the search. */
+    public CallerContext authorizeBusinessCaller(String subject, Collection<String> tokenRoles) {
         CallerContext caller = fleet.findCallerBySubject(subject)
                 .orElseThrow(() -> new FleetToolException(Reason.ACCOUNT_NOT_FOUND, "User has no account"));
         if (!tokenRoles.contains(caller.role().name())) {

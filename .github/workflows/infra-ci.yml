@@ -1,7 +1,8 @@
 # Infra CI - FTW-137
 #
 # Validates Terraform formatting and configuration syntax on changes to
-# `infra/terraform/**` (no plan, apply, credentials, or remote backend).
+# `infra/terraform/**` (no plan, apply, credentials, or remote backend), and the
+# syntax of `infra/Caddyfile`.
 #
 # All actions are pinned to a full commit SHA (policy FTW-42). Never replace a
 # SHA with a floating tag.
@@ -13,11 +14,13 @@ on:
     branches: [dev]
     paths:
       - 'infra/terraform/**'
+      - 'infra/Caddyfile'
       - '.github/workflows/infra-ci.yml'
   pull_request:
     branches: [refactor, dev]
     paths:
       - 'infra/terraform/**'
+      - 'infra/Caddyfile'
       - '.github/workflows/infra-ci.yml'
 
 concurrency:
@@ -55,3 +58,17 @@ jobs:
             terraform -chdir="$dir" init -backend=false -input=false
             terraform -chdir="$dir" validate
           done
+
+  caddy:
+    name: Caddy validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Validate the Caddyfile
+        run: |
+          docker run --rm -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            -e SITE_ADDRESS=:80 -e ACME_EMAIL=ci@example.com \
+            caddy:2.9.1-alpine caddy validate --config /etc/caddy/Caddyfile

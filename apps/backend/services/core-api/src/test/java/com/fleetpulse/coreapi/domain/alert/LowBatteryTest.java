@@ -41,7 +41,7 @@ class LowBatteryTest {
     private static Change change(Integer battery, Boolean powered, VehicleStatus status, boolean open) {
         var vehicle = new MonitoredVehicle(UUID.randomUUID(), UUID.randomUUID(), false, false, 90,
                 open ? Set.of(AlertType.LOW_BATTERY) : Set.of(), null);
-        var live = new LiveState(0, 0, 0.0, null, null, NOW, true, status, null, NOW, battery, powered);
+        var live = new LiveState(0, 0, 0.0, null, null, NOW, true, status, null, NOW, battery, powered, null, null, null);
         return new AlertPolicy().evaluate(vehicle, live, NOW).changes().get(AlertType.LOW_BATTERY);
     }
 }

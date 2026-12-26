@@ -291,11 +291,11 @@ class FleetGraphqlTests {
     private static LiveState live(VehicleStatus status) {
         Instant recorded = Instant.parse("2026-01-01T12:00:00Z");
         return new LiveState(-0.2, -78.5, 47.2, 180.0, true, recorded, status == VehicleStatus.ONLINE,
-                status, null, recorded, 80, true);
+                status, null, recorded, 80, true, null, null, null);
     }
 
     private static Alert alert(UUID vehicle, AlertType type) {
-        return new Alert(UUID.randomUUID(), vehicle, type, null, Instant.now(), null, null, null, null);
+        return new Alert(UUID.randomUUID(), vehicle, type, null, Instant.now(), null);
     }
 
     private static Trip trip(UUID vehicle) {
