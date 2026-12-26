@@ -53,7 +53,7 @@ export function TripItem({ trip, vehicle, children }: TripItemProps) {
           {summary.customer && <small className="fp-trip__customer">{summary.customer}</small>}
           {summary.detail && <small>{summary.detail}</small>}
         </p>
-        <small className="fp-trip__count">{summary.count}</small>
+        {trip.routes.length > 1 && <small className="fp-trip__count">{summary.count}</small>}
       </div>
       <div className="fp-trip__line" data-open={open}>
         <div className="fp-trip__bar" aria-hidden="true">
