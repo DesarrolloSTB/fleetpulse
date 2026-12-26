@@ -8,6 +8,7 @@ import type { Navigate } from "../../shell/menu";
 import { localDay } from "../map/lastWeek";
 import { timeLabel } from "../shared/format";
 import { NoteDialog } from "../shared/NoteDialog";
+import { PlaceAddress } from "../shared/PlaceAddress";
 import { AttendDialog } from "../sos/AttendDialog";
 import { CallLink, EMERGENCY_PHONE } from "../sos/CallLink";
 import { isOpenSos } from "./alertList";
@@ -65,6 +66,11 @@ export function AlertDetail({ accessToken, alert, vehicle, role, onNavigate, onC
           ))}
           <div className="fp-alert-place">
             <dt>Place</dt>
+            {alert.lat != null && alert.lon != null && (
+              <dd>
+                <PlaceAddress accessToken={accessToken} lat={alert.lat} lon={alert.lon} />
+              </dd>
+            )}
             <dd>{placeText(alert)}</dd>
           </div>
           {alert.answer && (

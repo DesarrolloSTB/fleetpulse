@@ -10,6 +10,7 @@ import { AlertDetail } from "./AlertDetail";
 
 vi.mock("../sos/AttendDialog", () => ({ AttendDialog: () => <p>Attend the SOS</p> }));
 vi.mock("../../services/alertService", () => ({ answerAlert: vi.fn() }));
+vi.mock("../../services/addressService", () => ({ fetchAddress: vi.fn(async () => ({ street: "Avenida Amazonas" })) }));
 
 const vehicle: Vehicle = {
   id: "v1", plate: "PBA-1234", type: "TRUCK", model: "Hino", device: { type: "GT06" }, driverName: "Carlos M.", driverPhone: "099 000 0000",
@@ -35,8 +36,9 @@ describe("AlertDetail", () => {
     vi.clearAllMocks();
   });
 
-  it("says what, who, when and where, and opens the route of that day in Ecuador", () => {
+  it("says what, who, when and where, and opens the route of that day in Ecuador", async () => {
     show(speed);
+    expect(await screen.findByText("Avenida Amazonas")).toBeTruthy();
     for (const text of ["82 km/h", "PBA-1234", "Carlos M.", "Oct 11, 2026, 10:00 PM", "Still open", "-0.20000, -78.50000 (Oct 11, 2026, 9:59 PM)"]) {
       expect(screen.getByText(text)).toBeTruthy();
     }

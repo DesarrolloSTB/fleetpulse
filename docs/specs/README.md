@@ -102,6 +102,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-296.md`](FTW-296.md) | More positions of the phone GPS on the road, fewer when it is parked |
 | [`FTW-303.md`](FTW-303.md) | The first sign-in does not ask for the last name |
 | [`FTW-304.md`](FTW-304.md) | GPS signal and mobile signal of each vehicle |
+| [`FTW-306.md`](FTW-306.md) | The street and a near place of a position |
 | [`FTW-307.md`](FTW-307.md) | Each alert keeps the place where it started |
 | [`FTW-308.md`](FTW-308.md) | Driver, kilometers and time of each trip |
 | [`FTW-312.md`](FTW-312.md) | Vehicle panel with two tabs, Now and Today |

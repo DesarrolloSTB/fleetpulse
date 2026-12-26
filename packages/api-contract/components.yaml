@@ -437,6 +437,13 @@ schemas:
       name: { type: string }
       lat: { type: number }
       lon: { type: number }
+  Address:
+    type: object
+    description: Where a position is, in words. Without data, or when the map service does not answer, it is empty.
+    properties:
+      street: { type: string }
+      nearPlace: { type: string }
+      city: { type: string }
   LineString:
     type: object
     description: GeoJSON LineString, coordinates as [lon, lat]

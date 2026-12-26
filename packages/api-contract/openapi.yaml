@@ -31,6 +31,8 @@ tags:
     description: SOS of a vehicle and its attention
   - name: Alerts
     description: No signal, speed and engine alerts of the vehicles
+  - name: Addresses
+    description: The street and the near place of a position
   - name: Audit
     description: Sensitive account actions
   - name: Account
@@ -119,6 +121,8 @@ paths:
     $ref: paths/vehicles.yaml#/alerts
   /v1/alerts/{alertId}/answer:
     $ref: paths/vehicles.yaml#/alertAnswer
+  /v1/addresses:
+    $ref: paths/vehicles.yaml#/addresses
 
   # Account: subscription and users
   /v1/audit-events:
