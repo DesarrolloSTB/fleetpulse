@@ -1,14 +1,18 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fleetpulse.coreapi.adapters.out.persistence.JdbcShareLinkAdapterTests;
+import com.fleetpulse.coreapi.application.port.out.AddressPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
 import com.fleetpulse.coreapi.application.usecase.ResolvePublicTrackUseCase;
+import com.fleetpulse.coreapi.domain.place.Address;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
 import com.fleetpulse.coreapi.domain.vehicle.Movement;
 import com.fleetpulse.coreapi.domain.vehicle.Signal;
@@ -17,9 +21,12 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -42,6 +49,8 @@ class PublicTrackTests {
     private JdbcClient jdbc;
     @MockitoBean
     private JwtDecoder decoder;
+    @MockitoBean
+    private AddressPort addresses;
 
     @TestConfiguration
     static class FixedClock {
@@ -62,6 +71,15 @@ class PublicTrackTests {
     @BeforeAll
     void seedDatabase() {
         JdbcShareLinkAdapterTests.seedLinks(jdbc);
+        UUID trip = UUID.randomUUID();
+        UUID customer = UUID.randomUUID();
+        jdbc.sql("INSERT INTO trip VALUES (?, ?, 'ACTIVE')").params(trip, JdbcShareLinkAdapterTests.VEHICLE).update();
+        jdbc.sql("""
+                INSERT INTO trip_route (id, trip_id, customer_id, position, status, planned_geometry)
+                VALUES (?, ?, ?, 0, 'ACTIVE', '{"type":"LineString","coordinates":[[-78.12,0.35],[-78.3,0.1],[-78.49,-0.22]]}')
+                """).params(UUID.randomUUID(), trip, customer).update();
+        jdbc.sql("INSERT INTO share_link VALUES (?, 'active-trip-link', 'TRIP', ?, NULL, NULL, ?, FALSE, ?)")
+                .params(UUID.randomUUID(), trip, JdbcShareLinkAdapterTests.EXPIRES.atOffset(ZoneOffset.UTC), customer).update();
     }
 
     @Test
@@ -116,6 +134,34 @@ class PublicTrackTests {
         mvc.perform(get("/api/public/track/{token}", "nope"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("LINK_NOT_FOUND"));
+    }
+
+    @Test
+    void theStreetIsTheOneOfThePositionThatTheLinkShows() throws Exception {
+        when(addresses.find(-0.22, -78.49)).thenReturn(new Address("Avenida Amazonas", null, "Quito"));
+
+        mvc.perform(get("/api/public/track/{token}/address", "vehicle-link"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.street").value("Avenida Amazonas"))
+                .andExpect(header().string("Cache-Control", "no-store"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ORIGIN, 0.35, -78.12", "DESTINATION, -0.22, -78.49"})
+    void aTripLinkHasTheStreetsOfTheEndsOfItsRoute(String of, double lat, double lon) throws Exception {
+        when(addresses.find(lat, lon)).thenReturn(new Address("Calle Sucre", null, null));
+
+        mvc.perform(get("/api/public/track/{token}/address", "active-trip-link").param("of", of))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.street").value("Calle Sucre"));
+        mvc.perform(get("/api/public/track/{token}/address", "vehicle-link").param("of", of))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anExpiredLinkNeverAsksForAStreet() throws Exception {
+        mvc.perform(get("/api/public/track/{token}/address", "expired-link")).andExpect(status().isGone());
+        verifyNoInteractions(addresses);
     }
 
     @Test
