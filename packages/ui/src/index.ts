@@ -8,7 +8,7 @@ export { MAP_STATES, VehicleMapState } from "./VehicleMapState";
 export type { MapState, MapStateDefinition, VehicleMapStateProps } from "./VehicleMapState";
 export { MapLegend } from "./MapLegend";
 export type { MapLegendProps } from "./MapLegend";
-export { clockLabel, timeAgo, timeLabel } from "./dateTime";
+export { clockLabel, hourLabel, timeAgo, timeLabel } from "./dateTime";
 export { Wordmark } from "./Wordmark";
 export { Loader } from "./Loader";
 export { stepTime, useSlide } from "./useSlide";
