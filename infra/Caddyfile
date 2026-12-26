@@ -4,6 +4,7 @@
 #   SITE_ADDRESS       public domain (e.g. fleetpulse.example.com) or ":80" behind ALB
 #   ACME_EMAIL         email for Let's Encrypt (unused when ALB terminates TLS)
 #   GATEWAY_UPSTREAM   api-gateway:8080
+#   CORE_API_UPSTREAM  core-api:8081 (PROD: api-gateway:8080 until FTW-208)
 #   GPS_GATEWAY_UPSTREAM gps-gateway:8082 (PROD: api-gateway:8080 until FTW-208)
 #   FLEET_APP_UPSTREAM fleet-app:4173
 #   LANDING_UPSTREAM   landing:4321
@@ -13,7 +14,7 @@
 #   /auth/realms/* and /auth/resources/* -> Keycloak (OIDC login)
 #   /auth/*                              -> 404 (/auth/admin console is NOT exposed)
 #   /api/osmand and /api/v1/tracker/*    -> gps-gateway
-#   /api/*, /ws and /ws/*                -> API Gateway (includes SSE/WebSocket)
+#   /api/*, /ws and /ws/*                -> core-api (includes SSE/WebSocket)
 #   /api/docs and /assistant/*           -> Spring gateway until FTW-212
 #   /actuator/health                     -> Spring gateway status only (uptime check, FTW-121)
 #   /track/* and customer assets         -> Customer tracking page
@@ -68,7 +69,7 @@
 	# SSE y WebSocket: no almacenar en buffer la respuesta.
 	@stream path /ws /ws/* /api/ws/* /api/stream/* /api/events/*
 	handle @stream {
-		reverse_proxy {$GATEWAY_UPSTREAM} {
+		reverse_proxy {$CORE_API_UPSTREAM} {
 			flush_interval -1
 		}
 	}
@@ -81,7 +82,7 @@
 
 	@api path /api/*
 	handle @api {
-		reverse_proxy {$GATEWAY_UPSTREAM}
+		reverse_proxy {$CORE_API_UPSTREAM}
 	}
 
 	handle /app/* {
