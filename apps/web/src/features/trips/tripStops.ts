@@ -1,6 +1,7 @@
 import type { Place, Trip, TripRoute } from "../../model/trips";
 import { placeLabel } from "../shared/format";
-import { currentRoute, distanceMeters, isAt, nextRoute } from "./tripCard";
+import { distanceMeters } from "../map/lines";
+import { currentRoute, isAt, nextRoute } from "./tripCard";
 
 type Position = [number, number] | null;
 

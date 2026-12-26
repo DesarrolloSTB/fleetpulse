@@ -112,26 +112,3 @@
   font: 600 0.75rem/1rem var(--font-body);
   cursor: pointer;
 }
-
-@media (max-width: 1023px) {
-  /* Under the map and above the list, so a tap on a vehicle shows it. */
-  .fp-vehicle-panel {
-    order: -1;
-    width: auto;
-    margin: 12px 16px 0;
-    overflow: visible;
-    border: 1px solid var(--color-border-default);
-    border-radius: 20px;
-    background: var(--color-surface-card);
-  }
-
-  /* The SOS goes before the data, so the bottom bar does not hide it. */
-  :is(.fp-vehicle-panel__head, .fp-sos--wide) {
-    order: -1;
-  }
-
-  /* A lower map while a vehicle is open: the person sees both without moving the page (FTW-312). */
-  .fp-map:has(~ .fp-vehicle-panel) {
-    height: calc(30svh + var(--bar, 0px));
-  }
-}

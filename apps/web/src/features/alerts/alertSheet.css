@@ -1,66 +1,6 @@
-/* A phone, also inside the driver app. The list is a scroll of the browser over the map: it stops low, in the middle
-   and at the top, and the space above it lets the finger reach the map. */
-.fp-alerts--small {
-  /* What is always visible of the list, with the bottom bar over it. */
-  --low: calc(154px + env(safe-area-inset-bottom));
-}
-
-.fp-alerts--small .fp-alerts__scroll {
-  right: 0;
-  bottom: 0;
-  left: 0;
-  width: auto;
-  border-radius: 24px 24px 0 0;
-  overscroll-behavior: contain;
-  scroll-padding-bottom: 96px;
-  scroll-snap-type: y proximity;
-  scrollbar-width: none;
-}
-
-.fp-alerts--small .fp-alerts__scroll::before {
-  content: "";
-  display: block;
-  height: calc(100% - var(--low));
-  scroll-snap-align: start;
-}
-
-.fp-alerts--small .fp-alerts__middle {
-  position: absolute;
-  top: calc(50% - var(--low));
-  /* A box without a size does not stop the scroll. */
-  width: 1px;
-  height: 1px;
-  scroll-snap-align: start;
-}
-
-.fp-alerts--small .fp-alerts__panel {
-  min-height: 100%;
-  padding-bottom: calc(96px + env(safe-area-inset-bottom));
-  border-radius: 24px 24px 0 0;
-  box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.16);
-  scroll-snap-align: start;
-}
-
-.fp-alerts--small .fp-alerts__panel::before {
-  content: "";
-  display: block;
-  width: 40px;
-  height: 4px;
-  margin: 0 auto 10px;
-  border-radius: 2px;
-  background: var(--color-border-strong);
-}
-
+/* The Alerts page of a phone, also inside the driver app. The list is a card over the map: mapSheet.css. */
 .fp-alerts--small .fp-alerts__filters {
   justify-content: space-between;
-}
-
-/* The list would hide the credit of the map. */
-.fp-alerts--small .leaflet-bottom {
-  top: calc(var(--under-bar) - 4px);
-  right: auto;
-  bottom: auto;
-  left: 8px;
 }
 
 .fp-alerts--small .fp-vehicle-panel.fp-glass {
@@ -73,7 +13,7 @@
   overflow: auto;
 }
 
-.fp-alerts--small.fp-alerts--chosen .fp-alerts__scroll {
+.fp-alerts--chosen .fp-sheet__panel {
   visibility: hidden;
 }
 
@@ -83,11 +23,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .fp-alerts--small .fp-alerts__scroll {
+  .fp-alerts .fp-sheet__panel {
     transition: translate 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
   }
 
-  .fp-alerts--small.fp-alerts--chosen .fp-alerts__scroll {
+  .fp-alerts--chosen .fp-sheet__panel {
     translate: 0 40%;
     transition: translate 0.3s, visibility 0s 0.2s;
   }

@@ -3,7 +3,7 @@ import { DomEvent } from "leaflet";
 import { useMap, useMapEvent } from "react-leaflet";
 import { GlassPicker, stepTime, useMapSlide } from "@fleetpulse/ui";
 import { liveMap } from "./liveMap";
-import { barBottom } from "./placeCard";
+import { barHeight, sheetHeight } from "./placeCard";
 
 const FOLLOW_ZOOM = 16;
 /** The time to move the map when the vehicle did not move, for example when a panel opens. */
@@ -27,16 +27,11 @@ export function FollowVehicle({ position: [lat, lng], recordedAt, covered }: Fol
   const slideTo = useMapSlide(map);
   useMapEvent("dragstart", () => setFollowing(false));
 
-  // On a phone the list is below the map: bring the map back into view.
-  useEffect(() => {
-    void map.getContainer().scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [map]);
-
   useEffect(() => {
     const passed = step([lat, lng], recordedAt);
     if (!following) return;
     // The middle of the part of the map that nothing covers.
-    const offset: [number, number] = [covered / 2, (CONTROL_HEIGHT - barBottom()) / 2];
+    const offset: [number, number] = [covered / 2, ((sheetHeight() || CONTROL_HEIGHT) - barHeight(map)) / 2];
     const center = (zoom: number) => map.unproject(map.project([lat, lng], zoom).add(offset), zoom);
     if (arrived.current) {
       // The same time as the marker: the vehicle stays in its place on the screen and the map moves under it.

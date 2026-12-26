@@ -6,7 +6,7 @@ import type { VehicleRow } from "../vehicles/vehicleRow";
 import { BaseMap } from "./BaseMap";
 import { FollowVehicle } from "./FollowVehicle";
 import { liveMap } from "./liveMap";
-import { barBottom } from "./placeCard";
+import { barHeight, sheetHeight } from "./placeCard";
 import { VehicleMarker } from "./VehicleMarker";
 
 const QUITO: [number, number] = [-0.18, -78.47];
@@ -39,8 +39,8 @@ function FitVehicles({ rows }: { rows: PlacedRow[] }) {
     if (done.current || rows.length === 0) return;
     done.current = true;
     map.fitBounds(rows.map((row) => row.position), {
-      paddingTopLeft: [56, 56 + barBottom()],
-      paddingBottomRight: [56, 56],
+      paddingTopLeft: [56, 56 + barHeight(map)],
+      paddingBottomRight: [56, 56 + sheetHeight()],
       maxZoom: 14,
       animate: false,
     });

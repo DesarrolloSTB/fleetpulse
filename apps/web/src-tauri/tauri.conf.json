@@ -30,6 +30,7 @@
   "bundle": {
     "active": true,
     "licenseFile": "TERMS.txt",
+    "copyright": "© 2026 FleetPulse",
     "category": "Business",
     "targets": "all",
     "macOS": {
@@ -49,10 +50,15 @@
     "windows": {
       "nsis": {
         "installerIcon": "icons/icon.ico",
+        "sidebarImage": "installer/sidebar.bmp",
+        "headerImage": "installer/header.bmp",
+        "languages": ["English", "Spanish"],
         "startMenuFolder": "FleetPulse"
       },
       "wix": {
-        "upgradeCode": "449938c7-a540-4352-a032-3116523518f6"
+        "upgradeCode": "449938c7-a540-4352-a032-3116523518f6",
+        "dialogImagePath": "installer/msi-dialog.bmp",
+        "bannerPath": "installer/msi-banner.bmp"
       }
     }
   }

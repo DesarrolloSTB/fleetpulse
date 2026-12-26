@@ -13,12 +13,18 @@ const edge = (selector: string, side: "top" | "bottom" | "left", otherwise: numb
 /** Bottom of the glass bar at the top of the page, which floats over the map; 0 on a page without it. */
 export const barBottom = () => edge(".fp-topbar", "bottom", 0);
 
+/** Pixels of the map under that bar. The band of an SOS moves the map down. */
+export const barHeight = (map: Map) => Math.max(barBottom() - map.getContainer().getBoundingClientRect().top, 0);
+
+/** Pixels of the map under the card of a phone. At its top it covers all: then, as in the middle (FTW-328). */
+export const sheetHeight = () => Math.min(window.innerHeight - edge(".fp-sheet__panel", "top", window.innerHeight), window.innerHeight / 2);
+
 /** The part of the map that no bar or panel covers, in pixels of the map. */
 export function freeArea(map: Map): Area {
   const box = map.getContainer().getBoundingClientRect();
   return {
     left: 0,
-    top: Math.max(barBottom() - box.top, 0),
+    top: barHeight(map),
     right: Math.min(edge(".fp-vehicle-panel.fp-glass", "left", window.innerWidth), box.right) - box.left,
     bottom: Math.min(edge(".fp-tabbar", "top", window.innerHeight), box.bottom) - box.top,
   };

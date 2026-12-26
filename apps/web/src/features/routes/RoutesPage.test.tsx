@@ -6,18 +6,20 @@ import { menuFor } from "../../shell/menu";
 import type { Me } from "../../model/user";
 import type { SavedRoute } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
-import { calculateRoute, createRoute, deleteRoute, fetchRoutes } from "../../services/routeService";
+import { calculateRoute, createRoute, deleteRoute, fetchRoutes, updateRoute } from "../../services/routeService";
 import { RoutesPage } from "./RoutesPage";
 
 vi.mock("../../services/routeService", () => ({
   fetchRoutes: vi.fn(),
   calculateRoute: vi.fn(),
   createRoute: vi.fn(),
+  updateRoute: vi.fn(),
   deleteRoute: vi.fn(),
 }));
 
 const leaflet = vi.hoisted(() => ({
   fitBounds: vi.fn(),
+  flyToBounds: vi.fn(),
   click: null as null | ((event: { latlng: { lat: number; lng: number } }) => void),
 }));
 
@@ -27,9 +29,10 @@ vi.mock("react-leaflet", () => {
   const Box = ({ children, className }: { children?: ReactNode; className?: string }) => <div className={className}>{children}</div>;
   return {
     CircleMarker: Box,
+    Marker: ({ title }: { title: string }) => <i title={title} />,
     Tooltip: Box,
     Polyline: ({ positions }: { positions: [number, number][] }) => <div data-testid="line" data-count={positions.length} />,
-    useMap: () => ({ fitBounds: leaflet.fitBounds }),
+    useMap: () => ({ fitBounds: leaflet.fitBounds, flyToBounds: leaflet.flyToBounds, getSize: () => ({ x: 1200, y: 800 }), getContainer: () => document.body }),
     useMapEvents: (handlers: { click: (event: { latlng: { lat: number; lng: number } }) => void }) => {
       leaflet.click = handlers.click;
       return null;
@@ -39,7 +42,7 @@ vi.mock("react-leaflet", () => {
 
 const route: SavedRoute = {
   id: "r1",
-  name: "Port to warehouse",
+  name: "By the river",
   calculationType: "TRUCK",
   origin: { name: "Port", lat: -0.2, lon: -78.5 },
   destination: { name: "Warehouse", lat: -0.25, lon: -78.4 },
@@ -63,10 +66,10 @@ describe("RoutesPage", () => {
     leaflet.click = null;
   });
 
-  it("picks two points, shows the calculation and fallback, and saves the route", async () => {
+  it("draws a route with two taps, asks for the names of the places and saves it", async () => {
     vi.mocked(fetchRoutes).mockResolvedValue([route]);
     vi.mocked(calculateRoute).mockResolvedValue({
-      geometry: { type: "LineString", coordinates: [[-78.5, -0.2], [-78.4, -0.25]] },
+      geometry: route.geometry!,
       distanceKm: 12.4,
       durationMin: 25,
       calculationType: "STRAIGHT_LINE",
@@ -74,41 +77,54 @@ describe("RoutesPage", () => {
     vi.mocked(createRoute).mockResolvedValue(route);
     renderPage();
     expect(screen.getByRole("status").textContent).toBe("Loading saved routes…");
-    expect(await screen.findByText("Port to warehouse")).toBeTruthy();
-    expect(screen.getByText("Truck")).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "New route" }));
+    fireEvent.click(await screen.findByRole("button", { name: "New route" }));
+    const form = within(screen.getByRole("dialog", { name: "New route" }));
+    expect(form.getByRole("status").textContent).toBe("Tap the start on the map.");
     tap(-0.2, -78.5);
-    expect(screen.getByText("-0.20000, -78.50000").closest("p")?.textContent).toContain("Origin: -0.20000, -78.50000");
+    expect(form.getByRole("status").textContent).toBe("Now tap the destination.");
     tap(-0.25, -78.4);
-    // Clearing origin also clears the destination so the order of taps stays clear.
-    fireEvent.click(screen.getByRole("button", { name: "Clear origin" }));
-    expect(screen.getAllByText("Not set")).toHaveLength(2);
-    tap(-0.2, -78.5);
-    tap(-0.25, -78.4);
-    fireEvent.change(screen.getByLabelText("Calculation type"), { target: { value: "CAR" } });
-    fireEvent.click(screen.getByRole("button", { name: "Calculate" }));
-    expect(await screen.findByText("The server used Straight line instead of Car.")).toBeTruthy();
-    expect(screen.getByText("12.4 km · 25 min")).toBeTruthy();
-    expect(screen.getByText("Origin").className).toContain("fp-place--origin");
-    expect(screen.getByText("Destination").className).toContain("fp-place--destination");
-    expect(screen.getByTestId("line").getAttribute("data-count")).toBe("2");
-    expect(leaflet.fitBounds).toHaveBeenCalledWith([[-0.2, -78.5], [-0.25, -78.4]], expect.anything());
-    expect(calculateRoute).toHaveBeenCalledWith("t", {
+    expect(await form.findByText("12 km · 25 min · Straight line")).toBeTruthy();
+    expect(form.getByText(/only a straight line/)).toBeTruthy();
+    expect(calculateRoute).toHaveBeenCalledExactlyOnceWith("t", {
       origin: { lat: -0.2, lon: -78.5 },
       destination: { lat: -0.25, lon: -78.4 },
-      calculationType: "CAR",
+      calculationType: "TRUCK",
     });
 
-    fireEvent.change(screen.getByLabelText("Route name"), { target: { value: "Port to warehouse" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save route" }));
-    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "New route" })).toBeNull());
+    const save = form.getByRole<HTMLButtonElement>("button", { name: "Save route" });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(form.getByLabelText("From"), { target: { value: "Port" } });
+    fireEvent.change(form.getByLabelText("To"), { target: { value: "Warehouse" } });
+    fireEvent.click(save);
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(createRoute).toHaveBeenCalledWith("t", {
-      name: "Port to warehouse",
-      origin: { lat: -0.2, lon: -78.5 },
-      destination: { lat: -0.25, lon: -78.4 },
-      calculationType: "STRAIGHT_LINE",
+      name: "Port → Warehouse",
+      origin: { name: "Port", lat: -0.2, lon: -78.5 },
+      destination: { name: "Warehouse", lat: -0.25, lon: -78.4 },
+      calculationType: "TRUCK",
+      listed: true,
     });
+  });
+
+  it("shows a route on the map, and changes its name", async () => {
+    vi.mocked(fetchRoutes).mockResolvedValue([route]);
+    vi.mocked(updateRoute).mockResolvedValue(route);
+    renderPage();
+    const card = await screen.findByRole("button", { name: /Port → Warehouse/ });
+    expect(card.textContent).toContain("12 km · For trucks");
+    expect(screen.queryByTitle("Destination")).toBeNull();
+    fireEvent.click(card);
+    expect(screen.getByTitle("Destination")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.change(screen.getByLabelText("Name (optional)"), { target: { value: "By the bridge" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save route" }));
+    await vi.waitFor(() => expect(updateRoute).toHaveBeenCalledWith("t", "r1", {
+      name: "By the bridge",
+      origin: route.origin,
+      destination: route.destination,
+      calculationType: "TRUCK",
+    }));
   });
 
   it("asks before it loses a place of the map", async () => {
@@ -126,7 +142,8 @@ describe("RoutesPage", () => {
     vi.mocked(fetchRoutes).mockResolvedValue([route]);
     vi.mocked(deleteRoute).mockResolvedValue(undefined);
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Port → Warehouse/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(deleteRoute).not.toHaveBeenCalled();
     fireEvent.click(within(screen.getByRole("dialog", { name: "Delete route" })).getByRole("button", { name: "Delete" }));
     await vi.waitFor(() => expect(deleteRoute).toHaveBeenCalledWith("t", "r1"));
@@ -136,7 +153,8 @@ describe("RoutesPage", () => {
     vi.mocked(fetchRoutes).mockResolvedValue([route]);
     vi.mocked(deleteRoute).mockRejectedValue(new ApiError(409, "ROUTE_IN_USE"));
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Port → Warehouse/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "Delete route" })).getByRole("button", { name: "Delete" }));
     expect((await screen.findByRole("alert")).textContent).toBe("A planned trip still uses this route.");
   });
@@ -153,12 +171,11 @@ describe("RoutesPage", () => {
     renderPage();
     expect((await screen.findByRole("alert")).textContent).toContain("Could not load the saved routes.");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Port to warehouse")).toBeTruthy();
+    expect(await screen.findByText("By the river")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "New route" }));
     tap(-0.2, -78.5);
     tap(-0.25, -78.4);
-    fireEvent.click(screen.getByRole("button", { name: "Calculate" }));
     expect((await screen.findByRole("alert")).textContent).toBe("There is no route between these places.");
   });
 

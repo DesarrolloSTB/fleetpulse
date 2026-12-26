@@ -9,6 +9,10 @@
   z-index: 2101;
 }
 
+.fp-app[data-arriving] .fp-sheet__panel {
+  z-index: 2101;
+}
+
 .fp-app[data-arriving] :is(.fp-topbar, .fp-phone__bar, .fp-tabbar) {
   z-index: 2102;
 }

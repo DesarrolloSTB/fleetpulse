@@ -35,20 +35,34 @@
   cursor: pointer;
 }
 
-@media (max-width: 1023px) {
-  .fp-livemap {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom));
-  }
+/* A phone: the map is under the card of mapSheet.css, so its controls stay at the top (FTW-328). */
+.fp-livemap.fp-under-sheet {
+  --under-bar: calc(var(--bar) + 12px);
+}
 
-  .fp-livemap {
-    flex: none;
-    flex-direction: column;
-  }
+.fp-under-sheet .leaflet-top.leaflet-left {
+  top: calc(var(--under-bar) + 12px);
+}
 
-  .fp-livemap__list {
-    width: auto;
-    overflow: visible;
-    border-right: 0;
-    background: none;
-  }
+.fp-livemap.fp-under-sheet .fp-map__status {
+  top: calc(var(--under-bar) + 20px);
+}
+
+.fp-under-sheet .fp-map__follow {
+  top: calc(var(--under-bar) + 64px);
+  right: 12px;
+  bottom: auto;
+  left: auto;
+  translate: none;
+}
+
+.fp-sheet .fp-vehicle-panel {
+  width: auto;
+  overflow: visible;
+  padding: 4px 6px;
+}
+
+/* The SOS goes before the data, so the person sees it without moving the card. */
+.fp-sheet :is(.fp-vehicle-panel__head, .fp-sos--wide) {
+  order: -1;
 }
