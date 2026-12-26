@@ -4,6 +4,7 @@ import com.fleetpulse.coreapi.adapters.in.web.api.TripsApi;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLink;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Trip;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripInput;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.TripLine;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRoute;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRouteInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRoutesInput;
@@ -90,13 +91,22 @@ public class TripsController implements TripsApi {
     public ResponseEntity<List<ShareLink>> listTripShareLinks(UUID tripId) {
         return ResponseEntity.ok(trips.links(CurrentUser.subject(), tripId).stream()
                 .map(link -> new ShareLink().kind(ShareLink.KindEnum.TRIP).id(link.id()).token(link.token())
-                        .expiresAt(link.expiresAt()).revoked(link.revoked()).customerName(link.customerName())
+                        .expiresAt(link.expiresAt()).revoked(link.revoked())
+                        .customerId(link.customerId()).customerName(link.customerName())
                         .url(URI.create("/track/" + link.token()))).toList());
+    }
+
+    @Override
+    @PreAuthorize(READ)
+    public ResponseEntity<List<TripLine>> listTripLines(List<UUID> tripRouteId) {
+        return ResponseEntity.ok(trips.lines(CurrentUser.subject(), tripRouteId).stream()
+                .map(line -> new TripLine().tripRouteId(line.tripRouteId()).geometry(RouteMapper.toLineString(line.geometry())))
+                .toList());
     }
 
     private static List<PlannedRoute> toRoutes(List<TripRouteInput> routes) {
         return routes.stream()
-                .map(route -> new PlannedRoute(route.getRouteId(), route.getCustomerId(), route.getReverse())).toList();
+                .map(route -> new PlannedRoute(route.getTripRouteId(), route.getRouteId(), route.getCustomerId(), route.getReverse())).toList();
     }
 
     private static Trip map(com.fleetpulse.coreapi.domain.trip.Trip trip) {

@@ -1,12 +1,11 @@
-import type { ShareLink, Trip, TripInput, TripRouteInput, TripStatus } from "../model/trips";
+import type { ShareLink, Trip, TripInput, TripLine, TripRouteInput } from "../model/trips";
 import { apiGet, apiPost, apiPut, publicUrl } from "./apiClient";
 
 // Trip lifecycle and customer link (FTW-199). Writes need ACCOUNT_ADMIN (or the vehicle's driver for start/arrive).
 
-/** GET /api/v1/trips, optionally filtered by status. */
-export function fetchTrips(accessToken: string, status?: TripStatus): Promise<Trip[]> {
-  const path = status ? `/v1/trips?status=${status}` : "/v1/trips";
-  return apiGet<Trip[]>(path, accessToken);
+/** GET /api/v1/trips. */
+export function fetchTrips(accessToken: string): Promise<Trip[]> {
+  return apiGet<Trip[]>("/v1/trips", accessToken);
 }
 
 /** Every trip that started on those days of Ecuador, both included (FTW-282). */
@@ -14,7 +13,12 @@ export function fetchTripsBetween(accessToken: string, from: string, to: string)
   return apiGet<Trip[]>(`/v1/trips?${new URLSearchParams({ from, to })}`, accessToken);
 }
 
-/** POST /api/v1/trips: creates a PLANNED trip and its share link together. */
+/** GET /api/v1/trip-lines: the planned lines, to draw them on a map (FTW-330). */
+export function fetchTripLines(accessToken: string, ids: string[]): Promise<TripLine[]> {
+  return apiGet<TripLine[]>(`/v1/trip-lines?${new URLSearchParams(ids.map((id) => ["tripRouteId", id]))}`, accessToken);
+}
+
+/** POST /api/v1/trips: adds trips to the end of what the vehicle has to do. */
 export function planTrip(accessToken: string, input: TripInput): Promise<Trip> {
   return apiPost<Trip>("/v1/trips", accessToken, input);
 }
@@ -29,17 +33,12 @@ export function arriveTrip(accessToken: string, id: string, tripRouteId: string)
   return apiPut<Trip>(`/v1/trips/${id}/arrive?tripRouteId=${tripRouteId}`, accessToken, undefined);
 }
 
-/** PUT /api/v1/trips/{tripId}/end: also ends a PLANNED trip (cancellation). */
-export function endTrip(accessToken: string, id: string): Promise<Trip> {
-  return apiPut<Trip>(`/v1/trips/${id}/end`, accessToken, undefined);
-}
-
 /** PUT /api/v1/trips/{tripId}/routes: replaces the routes that did not start. */
 export function changeTripRoutes(accessToken: string, id: string, routes: TripRouteInput[]): Promise<Trip> {
   return apiPut<Trip>(`/v1/trips/${id}/routes`, accessToken, { routes });
 }
 
-/** PUT /api/v1/trips/{tripId}/cancel-route: the trip goes on with the next route. */
+/** PUT /api/v1/trips/{tripId}/cancel-route: the current one, or one that waits. The others stay. */
 export function cancelTripRoute(accessToken: string, id: string, tripRouteId: string): Promise<Trip> {
   return apiPut<Trip>(`/v1/trips/${id}/cancel-route?tripRouteId=${tripRouteId}`, accessToken, undefined);
 }

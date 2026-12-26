@@ -1,19 +1,15 @@
 import { useEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
-import type { MapState } from "@fleetpulse/ui";
 import { liquidGlass } from "@fleetpulse/ui";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { BaseMap } from "./BaseMap";
 import { FollowVehicle } from "./FollowVehicle";
-import { liveMap } from "./liveMap";
+import { liveMap, markerState } from "./liveMap";
 import { barHeight, sheetHeight } from "./placeCard";
 import { VehicleMarker } from "./VehicleMarker";
 
 const QUITO: [number, number] = [-0.18, -78.47];
 const NO_SELECT = () => {};
-
-const markerState = ({ sos, status }: VehicleRow): MapState =>
-  sos ? "sos" : status === "online" ? "normal" : status === "parked" || status === "stopped" ? status : "no-signal";
 
 type PlacedRow = VehicleRow & { position: [number, number] };
 

@@ -53,7 +53,7 @@ final class RouteMapper {
                 .lon(BigDecimal.valueOf(place.lon()));
     }
 
-    private static LineString toLineString(com.fleetpulse.coreapi.domain.trip.LineString line) {
+    static LineString toLineString(com.fleetpulse.coreapi.domain.trip.LineString line) {
         List<List<BigDecimal>> points = line.coordinates().stream()
                 .map(pair -> pair.stream().map(BigDecimal::valueOf).toList())
                 .toList();

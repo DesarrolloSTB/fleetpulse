@@ -5,6 +5,7 @@ import routeIcon from "../../assets/route.svg";
 import type { Trip } from "../../model/trips";
 import { arriveTrip, fetchTrips, startTrip } from "../../services/tripService";
 import { ShareDialog } from "../map/ShareDialog";
+import { pathLabel } from "../routes/routeDraft";
 import { placeLabel } from "../shared/format";
 import { driverStep, errorMessage, farWarning, tripFor } from "./tripCard";
 
@@ -57,13 +58,18 @@ export function DriverTripCard({ accessToken, vehicleId, plate, position, canSha
   else
     info = (
       <p>
-        {step.total > 1 && <small>Route {step.number} of {step.total}</small>}
         {step.route.customerName && <strong>{step.route.customerName}</strong>}
         <small>
           <span>{placeLabel(step.route.origin)}</span> → <span>{placeLabel(step.route.destination)}</span>
         </small>
         {step.action === "start" && trip?.status === "ACTIVE" && (
           <small>It starts alone when you leave {placeLabel(step.route.origin)}.</small>
+        )}
+        {step.after[0] && (
+          <small>
+            Next: {pathLabel(step.after[0])}
+            {step.after.length > 1 && ` and ${step.after.length - 1} more`}
+          </small>
         )}
       </p>
     );
@@ -76,7 +82,7 @@ export function DriverTripCard({ accessToken, vehicleId, plate, position, canSha
           {info}
           {step && confirmationId && !showConfirmation && (
             <Button type="button" disabled={busy} onClick={() => setConfirming(confirmationId)}>
-              {step.action === "arrive" ? "I have arrived" : trip?.status === "PLANNED" ? "Start trip" : "Start route"}
+              {step.action === "arrive" ? "I have arrived" : "Start trip"}
             </Button>
           )}
           {canShareLinks && (
@@ -90,7 +96,7 @@ export function DriverTripCard({ accessToken, vehicleId, plate, position, canSha
           <div className="fp-driver-trip__confirm">
             {farText && <p>{farText}</p>}
             <p>
-              {step.action === "start" ? `Start the route to ${placeLabel(step.route.destination)}?` : "Mark this route as arrived?"}
+              {step.action === "start" ? `Start the trip to ${placeLabel(step.route.destination)}?` : "Mark this trip as arrived?"}
             </p>
             <Button type="button" autoFocus disabled={busy} onClick={() => action.mutate({ kind: step.action, trip, routeId: step.route.id })}>
               Confirm

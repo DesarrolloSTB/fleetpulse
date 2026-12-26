@@ -139,6 +139,8 @@ paths:
   # Trips, saved routes and customers
   /v1/trips:
     $ref: paths/trips.yaml#/trips
+  /v1/trip-lines:
+    $ref: paths/trips.yaml#/tripLines
   /v1/trips/{tripId}:
     $ref: paths/trips.yaml#/trip
   /v1/trips/{tripId}/start:

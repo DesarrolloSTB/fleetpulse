@@ -65,8 +65,19 @@ class TripLinksPostgresTests extends TripPostgresFixture {
             trips.change(id, t -> t.withPending(List.of(anonymous), now));
         } else {
             trips.change(id, t -> t.start(now));
-            trips.change(id, t -> t.cancelRoute(now));
+            trips.change(id, t -> t.cancelRoute(null, now));
         }
+        gone(token);
+    }
+
+    @Test
+    void theLinkOfACustomerEndsADayAfterTheirArrivalAlsoWhenTheVehicleGoesOn() {
+        var id = plan(leg(), TripRoute.plan(route, null, false)).id();
+        var token = trips.links("admin-a", id).getFirst().token();
+        trips.change(id, t -> t.start(now));
+        trips.change(id, t -> t.arrive(null, now));
+        assertThat(tracking.execute(token).link().tripStatus()).isEqualTo("ARRIVED");
+        jdbc.sql("UPDATE trip_route SET arrived_at = now() - interval '25 hours' WHERE status = 'ARRIVED'").update();
         gone(token);
     }
 

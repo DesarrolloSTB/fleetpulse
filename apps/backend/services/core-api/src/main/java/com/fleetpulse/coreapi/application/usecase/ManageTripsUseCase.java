@@ -12,6 +12,7 @@ import com.fleetpulse.coreapi.domain.trip.Place;
 import com.fleetpulse.coreapi.domain.trip.PlannedRoute;
 import com.fleetpulse.coreapi.domain.trip.RouteStatus;
 import com.fleetpulse.coreapi.domain.trip.Trip;
+import com.fleetpulse.coreapi.domain.trip.TripLine;
 import com.fleetpulse.coreapi.domain.trip.TripLink;
 import com.fleetpulse.coreapi.domain.trip.TripRoute;
 import java.time.Clock;
@@ -26,12 +27,13 @@ public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, Cus
                                  UserProfilePort profiles, LiveStatePort positions, Clock clock) {
     public Trip plan(String subject, UUID vehicle, List<PlannedRoute> routes) {
         UUID account = access.requireAdminWrite(subject).accountId();
-        return trips.plan(account, vehicle, copy(account, routes));
+        return trips.plan(account, vehicle, routes.stream().map(planned -> copy(account, planned)).toList());
     }
     public Trip changeRoutes(String subject, UUID id, List<PlannedRoute> routes) {
         UUID account = access.requireAdminWrite(subject).accountId();
-        List<TripRoute> pending = copy(account, routes);
-        return change(subject, id, trip -> trip.withPending(pending, now()));
+        return change(subject, id, trip -> trip.withPending(routes.stream()
+                .map(planned -> planned.tripRouteId() == null ? copy(account, planned) : waiting(trip, planned.tripRouteId()))
+                .toList(), now()));
     }
     public Trip start(String subject, UUID id) {
         requireOperator(subject);
@@ -45,7 +47,7 @@ public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, Cus
     }
     public Trip cancelRoute(String subject, UUID id, @Nullable UUID seenRoute) {
         access.requireAdminWrite(subject);
-        return change(subject, id, trip -> isOn(trip, seenRoute) ? trip.cancelRoute(now()) : trip);
+        return change(subject, id, trip -> trip.cancelRoute(seenRoute, now()));
     }
     public Trip end(String subject, UUID id) {
         access.requireAdminWrite(subject);
@@ -58,6 +60,10 @@ public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, Cus
     public List<Trip> list(String subject, @Nullable String status) {
         profile(subject);
         return trips.list(subject, status);
+    }
+    public List<TripLine> lines(String subject, List<UUID> routes) {
+        profile(subject);
+        return trips.lines(subject, routes);
     }
     public List<TripLink> links(String subject, UUID id) {
         UserProfile user = profile(subject);
@@ -78,14 +84,18 @@ public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, Cus
     private static boolean isOn(Trip trip, @Nullable UUID seenRoute) {
         return seenRoute == null || trip.first(RouteStatus.ACTIVE).filter(route -> seenRoute.equals(route.id())).isPresent();
     }
-    private List<TripRoute> copy(UUID account, List<PlannedRoute> routes) {
-        return routes.stream().map(planned -> {
-            var customer = planned.customerId() == null ? null : customers.findById(account, planned.customerId())
-                    .orElseThrow(() -> new TripRejected(CUSTOMER_NOT_FOUND));
-            return savedRoutes.findById(account, planned.savedRouteId())
-                    .map(route -> TripRoute.plan(route, customer, planned.reverse()))
-                    .orElseThrow(() -> new TripRejected(ROUTE_NOT_FOUND));
-        }).toList();
+    private TripRoute copy(UUID account, PlannedRoute planned) {
+        if (planned.savedRouteId() == null) throw new TripRejected(ROUTE_NOT_FOUND);
+        var customer = planned.customerId() == null ? null : customers.findById(account, planned.customerId())
+                .orElseThrow(() -> new TripRejected(CUSTOMER_NOT_FOUND));
+        return savedRoutes.findById(account, planned.savedRouteId())
+                .map(route -> TripRoute.plan(route, customer, planned.reverse()))
+                .orElseThrow(() -> new TripRejected(ROUTE_NOT_FOUND));
+    }
+    /** It can start while the admin changes the order: then it does not wait any more, and it must not be added again. */
+    private static TripRoute waiting(Trip trip, UUID id) {
+        return trip.routes().stream().filter(route -> route.id().equals(id) && route.status() == RouteStatus.PLANNED)
+                .findFirst().orElseThrow(() -> new TripRejected(INVALID_TRIP_STATUS));
     }
     private OffsetDateTime now() {
         return OffsetDateTime.now(clock);

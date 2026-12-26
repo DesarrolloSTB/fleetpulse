@@ -1,12 +1,31 @@
 import { useState, type FormEvent } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@fleetpulse/ui";
-import type { Customer, SavedRoute, Trip, TripRouteInput } from "../../model/trips";
-import type { Vehicle } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
-import { changeTripRoutes, planTrip } from "../../services/tripService";
+import { fetchCustomers } from "../../services/customerService";
+import { createRoute, fetchRoutes } from "../../services/routeService";
+import { planTrip } from "../../services/tripService";
+import { canUse, pathTypeOf } from "../routes/pathType";
+import { EMPTY_DRAFT, pathLabel, toRouteInput } from "../routes/routeDraft";
 import { Dialog } from "../shared/Dialog";
-import { RoutePicker, toRow } from "./RoutePicker";
+import { useVehicleList } from "../vehicles/useVehicleList";
+import { TripRouteFields, type TripRouteChoice } from "./TripRouteFields";
+import { useOpenTrips } from "./useTrips";
+
+/** What the form already knows when it opens. */
+export interface TripStart {
+  title: string;
+  vehicleId?: string;
+  routeId?: string | null;
+  reverse?: boolean;
+  customerId?: string | null;
+}
+
+export interface TripFormProps {
+  accessToken: string;
+  start: TripStart;
+  onClose: () => void;
+}
 
 function errorMessage(error: unknown): string {
   switch (error instanceof ApiError ? error.code : undefined) {
@@ -14,88 +33,121 @@ function errorMessage(error: unknown): string {
     case "CUSTOMER_NOT_FOUND":
     case "ROUTE_NOT_FOUND":
       return "The vehicle, customer or route was not found.";
-    case "INVALID_TRIP_STATUS":
-      return "The trip status changed. Refresh and try again.";
     case "PLAN_NOT_ALLOWED":
       return "Your account cannot plan trips.";
     case "ACCOUNT_READ_ONLY":
       return "Your account is read-only until the payment is made.";
     default:
-      return "Could not plan the trip. Try again.";
+      return "Could not add the trip. Try again.";
   }
 }
 
-export interface TripFormProps {
-  accessToken: string;
-  /** With a trip, the form changes its pending routes. Without it, it plans a new trip. */
-  start: { title: string; trip?: Trip; vehicleId?: string; routes: TripRouteInput[] };
-  vehicles: Vehicle[];
-  customers: Customer[];
-  routes: SavedRoute[];
-  onClose: () => void;
+/** The window opens again, empty, when the user plans another trip after this one. */
+export function TripForm(props: TripFormProps) {
+  const [again, setAgain] = useState<{ start: TripStart; added: string; times: number } | null>(null);
+  return (
+    <TripFields
+      key={again?.times ?? 0}
+      {...props}
+      start={again?.start ?? props.start}
+      added={again?.added}
+      onAnother={(vehicleId, added) => setAgain({ start: { title: "New trip", vehicleId }, added, times: (again?.times ?? 0) + 1 })}
+    />
+  );
 }
 
-// View: window to plan, change, repeat or return a trip (FTW-242).
-export function TripForm({ accessToken, vehicles, customers, routes, start, onClose }: TripFormProps) {
+interface TripFieldsProps extends TripFormProps {
+  /** The trip that was added before this one. */
+  added?: string;
+  onAnother: (vehicleId: string, added: string) => void;
+}
+
+// View: a trip is one vehicle on one route, with a customer or without one (FTW-330).
+function TripFields({ accessToken, start, added, onAnother, onClose }: TripFieldsProps) {
   const queryClient = useQueryClient();
-  const [initialRows] = useState(() => start.routes.map(toRow));
-  const [rows, setRows] = useState(initialRows);
+  const vehicles = useVehicleList(accessToken).data;
+  const customers = useQuery({ queryKey: ["customers"], queryFn: () => fetchCustomers(accessToken) }).data ?? [];
+  const routes = useQuery({ queryKey: ["routes"], queryFn: () => fetchRoutes(accessToken) });
+  const [vehicleId, setVehicleId] = useState(start.vehicleId);
+  const [customerId, setCustomerId] = useState(start.customerId ?? "");
+  const [another, setAnother] = useState(!!added);
+  const [route, setRoute] = useState<TripRouteChoice>({ id: start.routeId ?? undefined, reverse: start.reverse ?? false, draft: EMPTY_DRAFT, listed: true, drawing: false });
+
+  const vehicle = vehicleId ?? vehicles[0]?.id;
+  const saved = routes.data ?? [];
+  const pathType = pathTypeOf(vehicles.find(({ id }) => id === vehicle));
+  // A route that is only for one trip is not in the list, but its trip can be repeated.
+  const routeId = route.id ?? (saved.find((other) => canUse(pathType, other)) ?? saved[0])?.id;
+  const drawing = route.drawing || (routes.isSuccess && !routeId);
+  const drawn = drawing ? toRouteInput({ ...route.draft, type: pathType }) : null;
+
   const save = useMutation({
-    mutationFn: (vehicleId: string) => {
-      const inputs = rows.map(({ routeId, customerId, reverse }) => ({ routeId, customerId, reverse }));
-      return start.trip
-        ? changeTripRoutes(accessToken, start.trip.id, inputs)
-        : planTrip(accessToken, { vehicleId, routes: inputs });
+    mutationFn: async () => {
+      const id = drawn ? (await createRoute(accessToken, { ...drawn, listed: route.listed })).id : routeId!;
+      return planTrip(accessToken, { vehicleId: vehicle!, routes: [{ routeId: id, reverse: !drawn && route.reverse, customerId: customerId || null }] });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["trips"] });
-      onClose();
+    onSuccess: async (list) => {
+      await Promise.all(["trips", "routes"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+      if (another) onAnother(vehicle!, pathLabel(list.routes.at(-1)!));
+      else onClose();
     },
   });
 
+  const busy = useOpenTrips(accessToken).data?.find((open) => open.vehicleId === vehicle);
+  const last = busy?.next.at(-1) ?? busy?.now;
+  const ready = !!vehicle && (drawing ? !!drawn : !!routeId);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    save.mutate(String(form.get("vehicleId")));
+    if (ready) save.mutate();
   }
 
-  // Only a trip on the road can lose all its pending routes. A planned one is canceled instead.
-  const ready = start.trip?.status === "ACTIVE" || (rows.length > 0 && (!!start.trip || vehicles.length > 0));
   return (
     <Dialog
       title={start.title}
       onClose={onClose}
       onSubmit={submit}
-      changed={rows !== initialRows}
+      changed={route.draft !== EMPTY_DRAFT}
       actions={
         <>
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" disabled={!ready || save.isPending}>
-            {start.trip ? "Save changes" : "Plan trip"}
+            Add trip
           </Button>
         </>
       }
     >
-      {start.trip ? (
-        <p>The routes that already started stay the same.</p>
-      ) : (
-        <label>
-          Vehicle
-          <select name="vehicleId" defaultValue={start.vehicleId} required>
-            {vehicles.map((vehicle) => (
-              <option key={vehicle.id} value={vehicle.id}>
-                {vehicle.plate}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <RoutePicker value={rows} onChange={setRows} routes={routes} customers={customers} />
-      {routes.length === 0 && <p>Save a route in Saved routes before planning a trip.</p>}
-      {!start.trip && vehicles.length === 0 && <p>Add a vehicle before planning a trip.</p>}
-      {save.error && (
+      {added && <p role="status">Added: {added}.</p>}
+      <label>
+        Vehicle
+        <select value={vehicle} required onChange={(event) => setVehicleId(event.target.value)}>
+          {vehicles.map(({ id, plate }) => (
+            <option key={id} value={id}>
+              {plate}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p>{last ? `It goes after ${pathLabel(last.trip)}.` : "The driver starts it with a button."}</p>
+      <TripRouteFields accessToken={accessToken} routes={saved} routeId={routeId} pathType={pathType} drawing={drawing} value={route} onChange={setRoute} />
+      <label>
+        Customer
+        <select value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
+          <option value="">Without customer (empty or own trip)</option>
+          {customers.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="fp-panel__check">
+        <input type="checkbox" checked={another} onChange={(event) => setAnother(event.target.checked)} />
+        Plan another trip after this one
+      </label>
+      {save.isError && (
         <p className="fp-panel__error" role="alert">
           {errorMessage(save.error)}
         </p>

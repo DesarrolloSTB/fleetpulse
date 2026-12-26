@@ -1,5 +1,5 @@
 import { ApiError } from "../../services/apiClient";
-import type { Trip, TripRoute, TripRouteInput } from "../../model/trips";
+import type { Trip, TripRoute } from "../../model/trips";
 import { distanceMeters } from "../map/lines";
 
 const FAR_METERS = 200;
@@ -20,7 +20,7 @@ export function errorMessage(error: unknown): string {
 }
 
 /** The same 200 m of core-api. */
-export const isAt = (position: [number, number], place: { lat: number; lon: number }) =>
+const isAt = (position: [number, number], place: { lat: number; lon: number }) =>
   distanceMeters(position, place) < FAR_METERS;
 
 /** The ACTIVE trip of the vehicle, or else its earliest PLANNED trip. */
@@ -37,24 +37,14 @@ export function farWarning(route: TripRoute, position: [number, number] | null):
   return `The vehicle is about ${(distanceMeters(position, place) / 1000).toFixed(1)} km from the ${name}`;
 }
 
-export const currentRoute = (trip: Trip) => trip.routes.find((route) => route.status === "ACTIVE");
-export const nextRoute = (trip: Trip) => trip.routes.find((route) => route.status === "PLANNED");
+const currentRoute = (trip: Trip) => trip.routes.find((route) => route.status === "ACTIVE");
+const nextRoute = (trip: Trip) => trip.routes.find((route) => route.status === "PLANNED");
 
-/** What the driver does now: arrive with the current route, or start the next one. */
+/** What the driver does now: arrive with the current trip, or start the next one. And what comes after. */
 export function driverStep(trip: Trip) {
   const route = currentRoute(trip) ?? nextRoute(trip);
   if (!route) return undefined;
-  const routes = trip.routes.filter((other) => other.status !== "CANCELED");
+  const after = trip.routes.filter((other) => other.status === "PLANNED" && other !== route);
   const action = route.status === "ACTIVE" ? ("arrive" as const) : ("start" as const);
-  return { route, number: routes.indexOf(route) + 1, total: routes.length, action };
+  return { route, after, action };
 }
-
-/** The form cannot send again a route whose saved route was deleted. */
-const toInputs = (routes: TripRoute[]): TripRouteInput[] =>
-  routes.flatMap(({ routeId, customerId, reversed }) => (routeId ? [{ routeId, customerId, reverse: reversed }] : []));
-
-export const pendingInputs = (trip: Trip) => toInputs(trip.routes.filter((route) => route.status === "PLANNED"));
-export const repeatInputs = (trip: Trip) => toInputs(trip.routes.filter((route) => route.status !== "CANCELED"));
-/** The same routes from the last to the first, each one in the opposite direction. */
-export const returnInputs = (trip: Trip) =>
-  repeatInputs(trip).map((input) => ({ ...input, reverse: !input.reverse })).reverse();

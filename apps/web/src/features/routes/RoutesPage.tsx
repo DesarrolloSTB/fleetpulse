@@ -9,6 +9,7 @@ import { TopBar } from "../../shell/TopBar";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { EmptyState, ErrorState } from "../shared/ListStates";
 import { MapPage } from "../shared/MapPage";
+import { TripForm } from "../trips/TripForm";
 import { RouteCard } from "./RouteCard";
 import { RouteForm } from "./RouteForm";
 import { RoutesMap } from "./RoutesMap";
@@ -25,6 +26,7 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
   const [selectedId, setSelectedId] = useState<string>();
   const [editing, setEditing] = useState<{ route?: SavedRoute } | null>(null);
   const [deleting, setDeleting] = useState<SavedRoute | null>(null);
+  const [planning, setPlanning] = useState<string | null>(null);
   const routes = useQuery({ queryKey: ["routes"], queryFn: () => fetchRoutes(accessToken) });
   const remove = useMutation({
     mutationFn: (id: string) => deleteRoute(accessToken, id),
@@ -55,6 +57,9 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
       <ul className="fp-map-cards">
         {routes.data.map((route) => (
           <RouteCard key={route.id} route={route} open={route.id === selectedId} onToggle={() => toggle(route.id)}>
+            <Button type="button" onClick={() => setPlanning(route.id)}>
+              Use in a trip
+            </Button>
             <Button type="button" variant="secondary" onClick={() => setEditing({ route })}>
               Change
             </Button>
@@ -82,6 +87,7 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
         {list}
       </MapPage>
       {editing && <RouteForm accessToken={accessToken} route={editing.route} onClose={() => setEditing(null)} />}
+      {planning && <TripForm accessToken={accessToken} start={{ title: "New trip", routeId: planning }} onClose={() => setPlanning(null)} />}
       {deleting && (
         <ConfirmDialog
           title="Delete route"

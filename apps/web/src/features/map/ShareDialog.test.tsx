@@ -19,6 +19,7 @@ const link: ShareLink = {
   url: "https://fleetpulse.app/t/tok",
   expiresAt: "2026-12-18T10:00:00.000Z",
   revoked: false,
+  customerId: null,
 };
 
 function renderDialog(links: () => Promise<ShareLink[]>) {

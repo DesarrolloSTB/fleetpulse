@@ -108,6 +108,7 @@ describe("MyVehiclePage", () => {
       url: "https://fleetpulse.app/t/tok",
       expiresAt: "2026-12-26T10:00:00.000Z",
       revoked: false,
+      customerId: null,
     };
     vi.mocked(fetchShareLinks).mockResolvedValueOnce([]).mockResolvedValueOnce([link]).mockResolvedValue([]);
     vi.mocked(createShareLink).mockResolvedValue(link);

@@ -20,7 +20,7 @@ parameters:
   TripRouteId:
     name: tripRouteId
     in: query
-    description: The route that the person saw. If the vehicle is on another route now, the answer is 409.
+    description: The route that the person saw. If it is over, or the vehicle is on another one, the answer is 409.
     schema: { type: string, format: uuid }
   RouteId: { name: routeId, in: path, required: true, schema: { type: string, format: uuid } }
   CustomerId: { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -357,6 +357,7 @@ schemas:
       url: { type: string, format: uri }
       expiresAt: { type: string, format: date-time }
       revoked: { type: boolean }
+      customerId: { type: string, format: uuid, nullable: true, description: Only in the link of a trip }
       customerName: { type: string, nullable: true, description: Only in the link of a trip }
   SosInput:
     type: object
@@ -484,6 +485,7 @@ schemas:
       routes: { type: array, minItems: 1, maxItems: 20, items: { $ref: '#/schemas/TripRouteInput' } }
   Trip:
     type: object
+    description: The list of a vehicle. For the person who uses the app, each of its routes is a trip
     required: [id, vehicleId, vehiclePlate, status, createdAt, routes]
     properties:
       id: { type: string, format: uuid }
@@ -517,16 +519,23 @@ schemas:
       distanceKm: { type: number, nullable: true, description: Real kilometers. Empty before the arrival and without GPS positions }
       movingMinutes: { type: number, nullable: true }
       stoppedMinutes: { type: number, nullable: true }
+  TripLine:
+    type: object
+    required: [tripRouteId, geometry]
+    properties:
+      tripRouteId: { type: string, format: uuid }
+      geometry: { $ref: '#/schemas/LineString' }
   TripRoutesInput:
     type: object
     required: [routes]
     properties:
-      routes: { type: array, minItems: 0, maxItems: 20, items: { $ref: '#/schemas/TripRouteInput' } }
+      routes: { type: array, minItems: 0, maxItems: 100, items: { $ref: '#/schemas/TripRouteInput' } }
   TripRouteInput:
     type: object
-    required: [routeId]
+    description: A new route of the trip with routeId, or one that already waits in it with tripRouteId
     properties:
-      routeId: { type: string, format: uuid, description: Saved route used as the planned route }
+      tripRouteId: { type: string, format: uuid, nullable: true, description: Keeps this route as it is. 409 when it already started }
+      routeId: { type: string, format: uuid, nullable: true, description: Saved route used as the planned route }
       customerId: { type: string, format: uuid, nullable: true }
       reverse: { type: boolean, default: false, description: Drive the saved route from B to A }
   CustomerInput:
