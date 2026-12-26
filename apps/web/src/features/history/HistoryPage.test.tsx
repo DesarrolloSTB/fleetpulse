@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { fetchVehicles } from "../../services/vehicleService";
@@ -9,6 +9,7 @@ import { HistoryPage } from "./HistoryPage";
 
 vi.mock("../../services/vehicleService");
 vi.mock("../../services/historyService");
+vi.mock("../../services/statsService", () => ({ fetchStats: () => Promise.resolve([]) }));
 const map = vi.hoisted(() => ({ fitBounds: vi.fn() }));
 vi.mock("react-leaflet", () => {
   const layer = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
@@ -70,8 +71,10 @@ it("retries expired history, skips a long stop at 16x and seeks through original
   expect(fetchHistory).toHaveBeenCalledWith("t", "v", expect.any(String));
   fireEvent.click(screen.getByText("Try again"));
   // The map is loaded with lazy(); under load its chunk can take more than the 1 s default (FTW-75 audit).
-  expect(await screen.findByText("Start", {}, { timeout: 5000 })).toBeTruthy();
-  expect(screen.getByText("End")).toBeTruthy();
+  const routeMap = within(await screen.findByRole("region", { name: "Route map" }, { timeout: 5000 }));
+  expect(routeMap.getByText("Start")).toBeTruthy();
+  expect(routeMap.getByText("End")).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Summary of the day" })).toBeTruthy();
   expect(map.fitBounds).toHaveBeenCalledWith([[1, 2], [3, 4]], expect.anything());
   vi.useFakeTimers();
   fireEvent.click(screen.getByRole("button", { name: "16x" }));
