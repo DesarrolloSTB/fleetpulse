@@ -569,6 +569,29 @@ Checklist to close the deployment:
 - [ ] Three team members can reach the host (SSM or SSH from `admin_cidr`).
 - [ ] `.env` is mode `600`, contains fresh secrets and is not in git.
 
+### 9.6 Check and go back (planned — Amazon API Gateway, FTW-208)
+
+> **Planned:** run this section only after `FTW-209`, `FTW-207`, `FTW-210`, and `FTW-211` land in QA.
+> See [ADR-033](../adr/ADR-033-amazon-api-gateway.md) and [FTW-208](../specs/FTW-208.md).
+
+1. **Check the API Gateway path** (replace `<api-base-url>` and `<web-origin>` with QA values;
+   optionally export `API_GATEWAY_ACCESS_TOKEN` from a browser session to also check `GET /api/v1/me`):
+
+   ```bash
+   bash infra/scripts/check-api-gateway.sh <api-base-url> <web-origin>
+   ```
+
+   Confirm `200` on `/api/v1/plans`, `401` on `/api/v1/me` without token, `400 VALIDATION_ERROR` on
+   empty `/api/v1/signup`, `404 DEVICE_NOT_FOUND` on `/api/osmand` with unknown IMEI, allowed vs
+   disallowed CORS preflights, and `101 Switching Protocols` on `<web-origin>/ws`. Then complete
+   the manual web login check (list/edit vehicle and create a share link).
+
+2. **Go back (rollback before `FTW-212` removes Spring `api-gateway`):**
+   - Point frontend/app API base configuration back to the web hostname (`https://<host>`) and/or
+     restore Caddy `reverse_proxy {$GATEWAY_UPSTREAM}` for `/api/*` and `/assistant/*`.
+   - Disable `module.api` in Terraform (`count = 0` or remove `internal_listener_arn` wiring) and
+     apply so API traffic returns through ALB -> Caddy -> `api-gateway` without downtime.
+
 ---
 
 ## 10. Troubleshooting
