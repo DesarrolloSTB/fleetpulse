@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { timeAgo, timeLabel } from "./dateTime";
+import { clockLabel, timeAgo, timeLabel } from "./dateTime";
 
 // Some versions of Intl put a narrow space before AM and PM.
 const plain = (text: string) => text.replace(/\s/g, " ");
@@ -16,6 +16,10 @@ describe("timeLabel", () => {
   it("does not break on an invalid date", () => {
     expect(timeLabel("not-a-date")).toBe("—");
   });
+});
+
+it("keeps the seconds in the clock of the player", () => {
+  expect(plain(clockLabel("2026-12-26T04:59:41Z"))).toBe("11:59:41 PM");
 });
 
 describe("timeAgo", () => {

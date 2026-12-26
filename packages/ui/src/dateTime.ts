@@ -1,6 +1,7 @@
 /** Every date of the apps is in English and in the time of Ecuador, whatever the language of the browser (FTW-286). */
 const timeZone = "America/Guayaquil";
 const dateTime = new Intl.DateTimeFormat("en-US", { timeZone, dateStyle: "medium", timeStyle: "short" });
+const clock = new Intl.DateTimeFormat("en-US", { timeZone, timeStyle: "medium" });
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto", style: "short" });
 
 /** "Dec 25, 2026, 12:37 PM". */
@@ -8,6 +9,9 @@ export function timeLabel(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? "—" : dateTime.format(date);
 }
+
+/** "2:57:41 AM", only for the player of Route history. */
+export const clockLabel = (iso: string) => clock.format(new Date(iso));
 
 /** "now", "5 min ago", "3 hr ago", "yesterday". */
 export function timeAgo(iso: string, now = Date.now()): string {
