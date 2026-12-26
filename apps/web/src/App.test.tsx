@@ -278,6 +278,8 @@ describe("App", () => {
     await home();
     fireEvent.click(screen.getByRole("button", { name: "Vehicles" }));
     await screen.findByRole("heading", { level: 1, name: "Vehicles" });
+    // React stops the counters just after it draws the new page.
+    await waitFor(() => expect(queryClient.getQueryCache().findAll({ queryKey: ["fleetSummary"], type: "active" })).toHaveLength(0));
 
     const before = vi.mocked(fetchFleetSummary).mock.calls.length;
     await act(async () => {
