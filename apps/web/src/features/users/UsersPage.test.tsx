@@ -15,8 +15,8 @@ vi.mock("../../services/userService", () => ({
 vi.mock("../vehicles/useVehicleList", () => ({
   useVehicleList: () => ({
     data: [
-      { id: "v1", plate: "PBA-1234", driverId: "u1" },
-      { id: "v2", plate: "GYE-5521" },
+      { id: "v1", plate: "PBA-1234", type: "PICKUP", driverId: "u1" },
+      { id: "v2", plate: "GYE-5521", type: "TRUCK" },
     ],
   }),
 }));
@@ -42,12 +42,20 @@ describe("UsersPage", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows the users with role and vehicle plates", async () => {
-    renderPage(Promise.resolve([luis, andres]));
+  it("shows the users of each role with their vehicles", async () => {
+    renderPage(Promise.resolve([mainAdmin, luis, andres, { ...luis, id: "u4", name: "Eva Ruiz", vehicleIds: [] }]));
     expect(screen.getByRole("status").textContent).toBe("Loading users…");
     expect(await screen.findByText("andres@gmail.com")).toBeTruthy();
-    expect(screen.getByText("Vehicle owner")).toBeTruthy();
-    expect(screen.getByText("PBA-1234, GYE-5521")).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 2 }).map((title) => title.textContent)).toEqual([
+      "Drivers 2",
+      "Vehicle owners 1",
+      "Account admins 1",
+    ]);
+    const drivers = screen.getByRole("list", { name: "Drivers" }).textContent;
+    expect(drivers).toContain("PBA-1234");
+    expect(drivers).toContain("No vehicle");
+    expect(screen.getByRole("list", { name: "Vehicle owners" }).textContent).toContain("PBA-1234GYE-5521");
+    expect(screen.getByRole("list", { name: "Account admins" }).textContent).toContain("All vehicles");
   });
 
   it("shows the empty state", async () => {
@@ -93,14 +101,14 @@ describe("UsersPage", () => {
     vi.mocked(updateUser).mockResolvedValue(luis);
     vi.mocked(resetUserPassword).mockResolvedValue({ temporaryPassword: "Zx9-new" });
     renderPage(Promise.resolve([luis]));
-    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Luis Mena" }));
     expect((screen.getByLabelText(/^Role/) as HTMLSelectElement).disabled).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit user" })).toBeNull());
     expect(updateUser).toHaveBeenCalledWith("t", "u1", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", phone: "+593991112222", canShareLinks: false, vehicleIds: ["v1"] });
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Luis Mena" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
     expect(await screen.findByText("Zx9-new")).toBeTruthy();
   });
@@ -111,7 +119,7 @@ describe("UsersPage", () => {
   ])("shows the saved \"Can share links\" (%s) and changes it", async (saved, changed) => {
     vi.mocked(updateUser).mockResolvedValue(luis);
     renderPage(Promise.resolve([{ ...luis, canShareLinks: saved }]));
-    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Luis Mena" }));
     const option = screen.getByLabelText<HTMLInputElement>("Can share links");
     expect(option.checked).toBe(saved);
 
@@ -147,8 +155,7 @@ describe("UsersPage", () => {
     vi.mocked(createUser).mockRejectedValue(new ApiError(400, "PHONE_REQUIRED"));
     renderPage(Promise.resolve([andres, mainAdmin]));
 
-    const [editOwner] = await screen.findAllByRole("button", { name: "Edit" });
-    fireEvent.click(editOwner!);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Andrés Paz" }));
     expect((screen.getByLabelText("Phone") as HTMLInputElement).value).toBe("+593998887777");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit user" })).toBeNull());
@@ -161,8 +168,7 @@ describe("UsersPage", () => {
       vehicleIds: ["v1", "v2"],
     });
 
-    const [, editAdmin] = screen.getAllByRole("button", { name: "Edit" });
-    fireEvent.click(editAdmin!);
+    fireEvent.click(screen.getByRole("button", { name: "Edit Maria Admin" }));
     expect((screen.getByLabelText(/^Role/) as HTMLSelectElement).value).toBe("ACCOUNT_ADMIN");
     expect(screen.queryByLabelText("Vehicles")).toBeNull();
     expect(screen.queryByLabelText("Can share links")).toBeNull();
