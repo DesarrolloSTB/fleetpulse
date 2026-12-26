@@ -1,8 +1,7 @@
-import { useMemo } from "react";
-import { Marker, Polyline } from "react-leaflet";
 import { BaseMap } from "../map/BaseMap";
-import { cutAt, type Line } from "../map/lines";
-import { ECUADOR, ShowLines, stopIcon } from "../map/ShowLines";
+import type { Line } from "../map/lines";
+import { ECUADOR, ShowLines } from "../map/ShowLines";
+import { TripLine } from "../map/TripLine";
 import { VehicleMarker } from "../map/VehicleMarker";
 import { markerState } from "../map/liveMap";
 import type { VehicleRow } from "../vehicles/vehicleRow";
@@ -29,37 +28,6 @@ export interface TripsMapProps {
 }
 
 type Placed = VehicleRow & { position: [number, number] };
-
-interface TripLineProps extends Pick<DrawnTrip, "color" | "number"> {
-  line: Line;
-  status: TripStep["trip"]["status"];
-  position: Placed["position"] | null;
-  quiet: boolean;
-  onClick: () => void;
-}
-
-/** What the vehicle already drove is solid. What is left is clear, and a trip that waits is dotted. */
-function TripLine({ line, status, position, color, number, quiet, onClick }: TripLineProps) {
-  const { done, rest } = useMemo(() => {
-    if (status === "ARRIVED") return { done: line, rest: [] };
-    return status === "ACTIVE" && position ? cutAt(line, position) : { done: [], rest: line };
-  }, [line, status, position]);
-  const fade = quiet ? 0.25 : 1;
-  const events = { click: onClick };
-  const end = line.at(-1)!;
-  return (
-    <>
-      <Polyline
-        positions={rest}
-        className={`fp-line ${color}`}
-        pathOptions={{ weight: 5, opacity: (status === "PLANNED" ? 0.8 : 0.4) * fade, dashArray: status === "PLANNED" ? "2 10" : undefined }}
-        eventHandlers={events}
-      />
-      <Polyline positions={done} className={`fp-line ${color}`} pathOptions={{ weight: 5, opacity: fade }} eventHandlers={events} />
-      {!quiet && <Marker position={end} icon={stopIcon(number ?? "", color)} interactive={false} keyboard={false} zIndexOffset={-9999} />}
-    </>
-  );
-}
 
 // View: the trips on the map of the country, each one with the color of its vehicle (FTW-330).
 export function TripsMap({ trips, lines, rows, selectedId, view, onSelect }: TripsMapProps) {
