@@ -200,6 +200,22 @@ class FleetMcpEndpointTests {
     }
 
     @Test
+    void listAlertsAcceptsMovedAlertType() throws Exception {
+        when(jwtDecoder.decode("admin-token")).thenReturn(jwt("admin-a", "ACCOUNT_ADMIN"));
+        CallerContext callerA = new CallerContext(ACCOUNT_A, PROFILE_A, CallerRole.ACCOUNT_ADMIN, "BUSINESS", "ACTIVE");
+        AlertSnapshot moved = new AlertSnapshot(
+                UUID.randomUUID(), VEHICLE_1, "PBA-101", "MOVED", null, T0, null);
+        when(fleetReadPort.findCallerBySubject("admin-a")).thenReturn(Optional.of(callerA));
+        when(fleetReadPort.listAlerts(callerA, T0, T1, "MOVED", 50)).thenReturn(List.of(moved));
+
+        JsonNode res = callTool("admin-token", "list_alerts", Map.of(
+                "from", T0.toString(), "to", T1.toString(), "type", "MOVED"));
+        assertThat(res.at("/result/isError").asBoolean()).isFalse();
+        assertThat(res.at("/result/content/0/text").asString()).contains("MOVED");
+        verify(fleetReadPort).listAlerts(callerA, T0, T1, "MOVED", 50);
+    }
+
+    @Test
     void returnsVehicleNotFoundForOtherAccountsPlateAndLogsOnlyToolAndReason() throws Exception {
         when(jwtDecoder.decode("admin-token")).thenReturn(jwt("admin-a", "ACCOUNT_ADMIN"));
         CallerContext callerA = new CallerContext(ACCOUNT_A, PROFILE_A, CallerRole.ACCOUNT_ADMIN, "BUSINESS", "ACTIVE");

@@ -89,7 +89,7 @@ public class FleetMcpTools {
             @McpToolParam(description = "End of window as an ISO-8601 instant (exclusive)", required = true)
             String to,
             @McpToolParam(
-                    description = "Optional alert type (SOS, OFF_ROUTE, OVER_SPEED, LOW_BATTERY, POWER_CUT, NO_SIGNAL, ENGINE_ON)",
+                    description = "Optional alert type (SOS, OFF_ROUTE, OVER_SPEED, LOW_BATTERY, POWER_CUT, NO_SIGNAL, ENGINE_ON, MOVED)",
                     required = false)
             String type,
             @McpToolParam(description = "Maximum number of alerts to return (1-100, default 50)", required = false)
