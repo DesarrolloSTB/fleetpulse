@@ -47,6 +47,21 @@ describe("SubscriptionPage", () => {
     expect(openMock).not.toHaveBeenCalled();
   });
 
+  it("hides \"Payment received\" after another change", async () => {
+    window.history.replaceState(null, "", "/app/account/subscription?checkout=success");
+    fetchMock.mockResolvedValue(fleet);
+    updateMock.mockResolvedValue(fleet);
+    renderPage();
+    expect(await screen.findByText(/Payment received/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel subscription" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm cancellation" }));
+
+    await screen.findByText("Your subscription will end at the end of the paid period.");
+    expect(screen.queryByText(/Payment received/)).toBeNull();
+    expect(window.location.search).toBe("");
+  });
+
   it("does not open a checkoutUrl that is not HTTPS", async () => {
     fetchMock.mockResolvedValue(fleet);
     updateMock.mockResolvedValue({
