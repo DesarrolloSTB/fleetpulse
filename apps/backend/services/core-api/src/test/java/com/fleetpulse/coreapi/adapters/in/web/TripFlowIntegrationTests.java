@@ -92,7 +92,8 @@ class TripFlowIntegrationTests {
                 .andExpect(jsonPath("$.code").value("ROUTE_IN_USE"));
         driver(put(path + "/arrive")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_TRIP_STATUS"));
-        driver(put(path + "/start")).andExpect(jsonPath("$.routes[0].status").value("ACTIVE"));
+        driver(put(path + "/start")).andExpect(jsonPath("$.routes[0].status").value("ACTIVE"))
+                .andExpect(jsonPath("$.routes[0].driverName").value("driver-a"));
         driver(put(path + "/arrive")).andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.routes[0].arrivedFar").value(true));
         admin(put(path + "/routes"), "{\"routes\":[%s,%s]}".formatted(second, first))
@@ -113,7 +114,11 @@ class TripFlowIntegrationTests {
                 .andExpect(jsonPath("$[0].kind").value("TRIP"));
         admin(put("/api/v1/trips/{id}/end", trip), "").andExpect(jsonPath("$.status").value("ENDED"));
         driver(get("/api/v1/trips/{id}", trip)).andExpect(jsonPath("$.vehiclePlate").value("A-001"));
-        admin(get("/api/v1/trips"), "").andExpect(jsonPath("$.length()").value(1));
+        jdbc.sql("UPDATE trip_route SET distance_km = 12.5, moving_minutes = 0 WHERE position = 1").update();
+        admin(get("/api/v1/trips"), "").andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].routes[0].distanceKm").value(12.5))
+                .andExpect(jsonPath("$[0].routes[0].stoppedMinutes").isNumber())
+                .andExpect(jsonPath("$[0].routes[2].distanceKm").doesNotExist());
         admin(delete("/api/v1/customers/{id}", customer), "").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CUSTOMER_HAS_TRIPS"));
     }

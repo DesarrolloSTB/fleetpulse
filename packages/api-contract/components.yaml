@@ -481,6 +481,10 @@ schemas:
       startedAt: { type: string, format: date-time, nullable: true }
       arrivedAt: { type: string, format: date-time, nullable: true }
       arrivedFar: { type: boolean, description: True when arrival was more than 200 m from the destination }
+      driverName: { type: string, nullable: true, description: Driver of the vehicle when the route started }
+      distanceKm: { type: number, nullable: true, description: Real kilometers. Empty before the arrival and without GPS positions }
+      movingMinutes: { type: number, nullable: true }
+      stoppedMinutes: { type: number, nullable: true }
   TripRoutesInput:
     type: object
     required: [routes]

@@ -10,6 +10,7 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRoutesInput;
 import com.fleetpulse.coreapi.application.usecase.ListHistoryUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageTripsUseCase;
 import com.fleetpulse.coreapi.domain.trip.PlannedRoute;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
@@ -110,6 +111,12 @@ public class TripsController implements TripsApi {
                 .customerId(route.customerId()).customerName(route.customerName())
                 .origin(RouteMapper.toPlaceModel(route.origin())).destination(RouteMapper.toPlaceModel(route.destination()))
                 .status(TripRoute.StatusEnum.fromValue(route.status().name())).startedAt(route.progress().startedAt())
-                .arrivedAt(route.progress().arrivedAt()).arrivedFar(route.progress().arrivedFar());
+                .arrivedAt(route.progress().arrivedAt()).arrivedFar(route.progress().arrivedFar())
+                .driverName(route.facts().driverName()).distanceKm(decimal(route.facts().distanceKm()))
+                .movingMinutes(decimal(route.facts().movingMinutes())).stoppedMinutes(decimal(route.stoppedMinutes()));
+    }
+
+    private static @Nullable BigDecimal decimal(@Nullable Double value) {
+        return value == null ? null : BigDecimal.valueOf(value);
     }
 }
