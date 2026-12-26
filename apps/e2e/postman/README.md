@@ -19,7 +19,7 @@ Install Bash, curl (7.82 or later), jq, OpenSSL, psql, and pnpm. Export `KEYCLOA
 pnpm --filter @fleetpulse/e2e test:api:local
 ```
 
-The runner signs up a dedicated Business admin, completes the Keycloak profile and activates the linked account in local PostgreSQL. It reuses the admin with a fresh password on each run. Run one copy at a time. Newman runs Login through Phone cleanup, including Tracker.
+The runner signs up a dedicated Business admin and activates the linked account in local PostgreSQL. It reuses the admin with a fresh password on each run. Run one copy at a time. Newman runs Login through Phone cleanup, including Tracker.
 
 For QA or production, configure the environment's CLI client and supply disposable test credentials.
 
