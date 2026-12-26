@@ -1,5 +1,6 @@
 /* Route history (FTW-75). */
 .fp-history,
+.fp-history__day,
 .fp-history__route {
   display: flex;
   flex: 1;
@@ -81,6 +82,91 @@
 
 .fp-history__player .fp-slider {
   flex: 1 1 200px;
+}
+
+/* Summary of the day (FTW-281). */
+.fp-day {
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 16px;
+  background: var(--color-surface-card);
+}
+
+.fp-day dl {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 16px 8px;
+  margin: 0;
+}
+
+.fp-day dt {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.fp-day dd {
+  margin: 0;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.fp-day dd b {
+  color: var(--color-text-primary);
+  font: 700 1.0625rem/1.5rem var(--font-display);
+}
+
+/* The number goes over its name. */
+.fp-day__distance {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.fp-day__distance .fp-icon {
+  grid-row: 1 / 3;
+  width: 44px;
+  height: 44px;
+  color: var(--color-text-brand);
+}
+
+.fp-day__distance dt {
+  grid-area: 2 / 2;
+}
+
+.fp-day__distance dd b {
+  font-size: 2.5rem;
+  line-height: 2.75rem;
+}
+
+.fp-day .fp-today__line {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border-default);
+}
+
+.fp-day summary {
+  margin-top: 12px;
+  color: var(--color-text-brand);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (min-width: 1024px) {
+  .fp-history__day {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+  }
+
+  /* As tall as the map: many stops scroll inside. */
+  .fp-day {
+    overflow: auto;
+    height: 0;
+    min-height: 100%;
+  }
 }
 
 @media (max-width: 1023px) {
