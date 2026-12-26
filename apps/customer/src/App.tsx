@@ -1,21 +1,32 @@
 import { useEffect, useState } from "react";
 import type { components } from "@fleetpulse/api-contract";
-import { liquidGlass, timeAgo, timeLabel, Wordmark } from "@fleetpulse/ui";
+import { StatusBadge, Wordmark } from "@fleetpulse/ui";
+import { latLng } from "leaflet";
+import { Steps } from "./Steps";
+import { useRouteStreets, useVehicleStreet } from "./streets";
 import { TrackMap, type RouteLine } from "./TrackMap";
 
 // The customer link has no login: polling the public endpoint is enough (FTW-62).
 export const POLL_MS = 5000;
+const NEAR_METERS = 1000;
 
 type Track = components["schemas"]["PublicTrack"];
 type LineString = components["schemas"]["LineString"];
 
 // core-api decides the status (FTW-195); this page only shows it.
 const SIGNAL = {
-  ONLINE: { text: "Online", state: "normal" },
-  PARKED: { text: "Parked", state: "parked" },
-  TRACKING_STOPPED: { text: "Tracking stopped", state: "stopped" },
-  NO_SIGNAL: { text: "No signal", state: "no-signal" },
+  ONLINE: { state: "normal", badge: "online", label: "Live" },
+  PARKED: { state: "parked", badge: "parked", label: undefined },
+  TRACKING_STOPPED: { state: "stopped", badge: "stopped", label: undefined },
+  NO_SIGNAL: { state: "no-signal", badge: "offline", label: undefined },
 } as const;
+
+const TITLES = {
+  PLANNED: "Your delivery has not started yet",
+  ACTIVE: "Your delivery is on the way",
+  ARRIVED: "Your delivery has arrived",
+  ENDED: "Tracking",
+};
 
 const MESSAGES: Record<number, string> = {
   404: "This tracking link does not exist.",
@@ -31,7 +42,7 @@ function toRoute(geometry: LineString | undefined): RouteLine {
 
 // The link is /track/<token>: the token is the last part of the path.
 export function App() {
-  const token = location.pathname.split("/").filter(Boolean).pop();
+  const token = location.pathname.split("/").filter(Boolean).pop() ?? "";
   const [track, setTrack] = useState<Track>();
   const [error, setError] = useState<string>();
   const [route, setRoute] = useState<RouteLine>([]);
@@ -42,8 +53,11 @@ export function App() {
       try {
         const res = await fetch(`/api/public/track/${encodeURIComponent(token)}`);
         if (res.ok) {
-          setTrack(await res.json());
+          const next: Track = await res.json();
+          setTrack(next);
           setError(undefined);
+          // Delivered: nothing else changes.
+          if (next.tripStatus === "ARRIVED") clearInterval(timer);
         } else if (MESSAGES[res.status]) {
           setTrack(undefined);
           setError(MESSAGES[res.status]);
@@ -73,45 +87,61 @@ export function App() {
     return () => setRoute([]);
   }, [token, activeTrip]);
 
+  const live = !trip || activeTrip ? track?.live : undefined;
+  const at: [number, number] | undefined = live && [live.lat, live.lon];
+  const street = useVehicleStreet(token, live !== undefined);
+  const ends = useRouteStreets(token, activeTrip);
+
   if (!token) {
     return (
       <main>
-        <section className="track-card fp-glass" ref={liquidGlass}>
+        <section className="track-card">
           <p role="alert">Open the tracking link you received.</p>
         </section>
       </main>
     );
   }
-  const live = track?.live;
   const signal = live?.status && Object.hasOwn(SIGNAL, live.status) ? SIGNAL[live.status] : SIGNAL.NO_SIGNAL;
   const reports = signal.state === "normal" || signal.state === "parked";
-  const at: [number, number] | undefined = live && [live.lat, live.lon];
-  const planned = trip?.tripStatus === "PLANNED";
-  const arrived = trip?.tripStatus === "ARRIVED";
-  const waiting = track && !at && (!trip || activeTrip);
+  const place = [street, reports && `${Math.round(live?.speed ?? 0)} km/h`].filter(Boolean).join(" · ");
+  const destination = route.at(-1);
+  const near = at && destination && latLng(at).distanceTo(destination) < NEAR_METERS;
+  const step = trip?.tripStatus === "ARRIVED" ? 3 : !activeTrip ? -1 : !at ? 0 : near ? 2 : 1;
+  const title = trip ? (near ? "Your delivery is near you" : TITLES[trip.tripStatus ?? "ENDED"]) : track?.plate ? `Vehicle ${track.plate}` : "Tracking";
 
   return (
     <main>
-      <section className="track-card fp-glass" ref={liquidGlass}>
-        <Wordmark />
-        <h1>{track?.plate ? `Vehicle ${track.plate}` : "Tracking"}</h1>
+      <section className="track-card">
+        <header>
+          <Wordmark />
+          {live && <StatusBadge status={signal.badge} label={signal.label} />}
+        </header>
+        <div role="status">
+          <h1>{title}</h1>
+        </div>
         {error && <p role="alert">{error}</p>}
-        {planned && <p role="status">The trip has not started yet</p>}
-        {arrived && trip && (
-          <p role="status">
-            Arrived{trip.arrivedAt && ` · ${timeLabel(trip.arrivedAt)}`}
-          </p>
+        {trip && (
+          <Steps
+            now={step}
+            steps={[
+              { title: "Left the origin", text: ends.origin },
+              { title: "On the way", text: step === 1 ? place : undefined },
+              { title: "Near you", text: step === 2 ? place : step < 2 ? "Less than 1 km away" : undefined },
+              { title: "Delivered", text: ends.destination },
+            ]}
+          />
         )}
-        {waiting && <p>Waiting for the first position…</p>}
-        {live && (!trip || activeTrip) && (
-          <p role="status">
-            {signal.text}{signal.state === "stopped" && live.stoppedAt && ` · ${timeLabel(live.stoppedAt)}`}
-            {" · "}{!reports && "Last "}{Math.round(live.speed ?? 0)} km/h · Last position · {timeAgo(live.recordedAt)} ({timeLabel(live.recordedAt)})
-          </p>
-        )}
+        {track && !trip && <p>{live ? place : "Waiting for the first position…"}</p>}
       </section>
-      {track && at && (!trip || activeTrip) && (
-        <TrackMap at={at} recordedAt={live?.recordedAt} plate={track.plate ?? "Vehicle"} type={track.vehicleType ?? "CAR"} state={signal.state} route={activeTrip ? route : []} />
+      {track && at && (
+        <TrackMap
+          at={at}
+          recordedAt={live?.recordedAt}
+          plate={track.plate ?? "Vehicle"}
+          type={track.vehicleType ?? "CAR"}
+          state={signal.state}
+          route={activeTrip ? route : []}
+        />
       )}
     </main>
   );
