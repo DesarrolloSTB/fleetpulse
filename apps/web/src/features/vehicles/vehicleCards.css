@@ -63,13 +63,8 @@
 }
 
 @media (max-width: 1023px) {
-  /* Its panel is just above the list: do not say the same twice. */
-  .fp-vehicle-cards li:has([aria-pressed="true"]) {
-    display: none;
-  }
-
   /* Two columns on a tablet, one on a phone. */
-  .fp-livemap__list .fp-vehicle-cards {
+  .fp-sheet .fp-vehicle-cards {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   }
