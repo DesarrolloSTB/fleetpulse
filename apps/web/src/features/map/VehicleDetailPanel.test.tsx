@@ -152,9 +152,9 @@ describe("VehicleDetailPanel", () => {
     expect(screen.queryByRole("button", { name: "Statistics" })).toBeNull();
   });
 
-  it("opens Alerts from the vehicle panel", () => {
+  it("opens the alerts of the vehicle", () => {
     const { onNavigate } = renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Alerts" }));
-    expect(onNavigate).toHaveBeenCalledWith("alerts");
+    expect(onNavigate).toHaveBeenCalledWith("alerts", "1");
   });
 });

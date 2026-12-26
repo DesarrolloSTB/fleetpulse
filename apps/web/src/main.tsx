@@ -29,6 +29,7 @@ import "./features/routes/routes.css";
 import "./features/alerts/alerts.css";
 import "./features/alerts/alertSheet.css";
 import "./features/alerts/alertRow.css";
+import "./features/alerts/bell.css";
 import "./features/account/account.css";
 import "./features/signup/signup.css";
 import "./features/signup/signupCard.css";
