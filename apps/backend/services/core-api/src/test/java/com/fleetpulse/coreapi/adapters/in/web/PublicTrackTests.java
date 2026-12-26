@@ -10,6 +10,7 @@ import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
 import com.fleetpulse.coreapi.application.usecase.ResolvePublicTrackUseCase;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
+import com.fleetpulse.coreapi.domain.vehicle.Movement;
 import com.fleetpulse.coreapi.domain.vehicle.Signal;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import java.time.Clock;
@@ -51,7 +52,8 @@ class PublicTrackTests {
             LiveStatePort liveState = (id, now) -> Optional.of(new LiveState(-0.22, -78.49, null, null, null,
                     Instant.parse("2026-12-10T17:58:00Z"), false, VehicleStatus.TRACKING_STOPPED,
                     Instant.parse("2026-12-10T17:58:30Z"), Instant.parse("2026-12-10T17:58:00Z"), 80, true,
-                    Signal.GOOD, Signal.WEAK));
+                    Signal.GOOD, Signal.WEAK,
+                    new Movement(true, Instant.parse("2026-12-10T17:50:00Z"))));
             return new ResolvePublicTrackUseCase(shareLinks, liveState,
                     Clock.fixed(JdbcShareLinkAdapterTests.EXPIRES.minusSeconds(60), ZoneOffset.UTC));
         }
@@ -79,6 +81,8 @@ class PublicTrackTests {
                 .andExpect(jsonPath("$.live.battery").doesNotExist())
                 .andExpect(jsonPath("$.live.gpsSignal").doesNotExist())
                 .andExpect(jsonPath("$.live.mobileSignal").doesNotExist())
+                .andExpect(jsonPath("$.live.movement.moving").value(true))
+                .andExpect(jsonPath("$.live.movement.since").doesNotExist())
                 .andExpect(jsonPath("$.live.powered").doesNotExist())
                 .andExpect(jsonPath("$.driverName").doesNotExist())
                 .andExpect(jsonPath("$.driverPhone").doesNotExist())

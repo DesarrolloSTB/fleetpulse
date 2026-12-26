@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.adapters.out.redis;
 
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
+import com.fleetpulse.coreapi.domain.vehicle.Movement;
 import com.fleetpulse.coreapi.domain.vehicle.Signal;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import java.time.Instant;
@@ -57,7 +58,14 @@ public class RedisLiveStateAdapter implements LiveStatePort {
                 battery == null ? null : Integer.valueOf(battery),
                 optionalBoolean(hash.get("powered")),
                 optionalSignal(hash.get("gps_signal")),
-                optionalSignal(hash.get("mobile_signal"))));
+                optionalSignal(hash.get("mobile_signal")),
+                status == VehicleStatus.ONLINE ? movement(hash) : null));
+    }
+
+    /** Absent until the first position after FTW-314. */
+    private static Movement movement(Map<String, String> hash) {
+        String since = hash.get("moving_since");
+        return since == null ? null : new Movement(Boolean.parseBoolean(hash.get("moving")), Instant.parse(since));
     }
 
     private static Double optionalNumber(String value) {

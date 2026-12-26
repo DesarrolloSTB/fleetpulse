@@ -84,6 +84,6 @@ class OffRouteTest {
 
     private static LiveState live(double lat, double lon, VehicleStatus status) {
         return new LiveState(lat, lon, 40.0, null, true, NOW, status == VehicleStatus.ONLINE, status, null, NOW,
-                null, null, null, null);
+                null, null, null, null, null);
     }
 }

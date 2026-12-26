@@ -335,7 +335,16 @@ schemas:
             $ref: '#/schemas/Signal'
           mobileSignal:
             $ref: '#/schemas/Signal'
+          movement:
+            $ref: '#/schemas/Movement'
       - $ref: '#/schemas/Position'
+  Movement:
+    type: object
+    description: Calculated with the positions, so it also works with a phone (FTW-314). Only while the vehicle reports.
+    required: [moving]
+    properties:
+      moving: { type: boolean, description: False after one minute in the same place. }
+      since: { type: string, format: date-time, description: Not in the page of the customer. }
   ShareLinkInput:
     type: object
     required: [expiresAt]

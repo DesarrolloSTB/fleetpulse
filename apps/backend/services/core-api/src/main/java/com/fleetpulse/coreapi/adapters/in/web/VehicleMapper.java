@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.model.GpsDevice;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.LiveState;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.Movement;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Signal;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
@@ -47,9 +48,15 @@ final class VehicleMapper {
                 .powered(live.powered())
                 .gpsSignal(signal(live.gpsSignal()))
                 .mobileSignal(signal(live.mobileSignal()))
+                .movement(movement(live.movement()))
                 .online(live.online())
                 .stoppedAt(live.stoppedAt() == null ? null : live.stoppedAt().atOffset(ZoneOffset.UTC))
                 .status(LiveState.StatusEnum.fromValue(live.status().name()));
+    }
+
+    private static @Nullable Movement movement(com.fleetpulse.coreapi.domain.vehicle.@Nullable Movement movement) {
+        return movement == null ? null
+                : new Movement(movement.moving()).since(movement.since().atOffset(ZoneOffset.UTC));
     }
 
     static NewVehicle toNewVehicle(VehicleInput input) {
