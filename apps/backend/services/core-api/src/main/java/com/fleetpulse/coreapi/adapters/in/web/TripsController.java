@@ -50,7 +50,7 @@ public class TripsController implements TripsApi {
     }
 
     @Override
-    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    @PreAuthorize(OPERATE)
     public ResponseEntity<Trip> planTrip(TripInput input) {
         var trip = trips.plan(CurrentUser.subject(), input.getVehicleId(), toRoutes(input.getRoutes()));
         return ResponseEntity.status(HttpStatus.CREATED).body(map(trip));
@@ -122,7 +122,8 @@ public class TripsController implements TripsApi {
                 .origin(RouteMapper.toPlaceModel(route.origin())).destination(RouteMapper.toPlaceModel(route.destination()))
                 .status(TripRoute.StatusEnum.fromValue(route.status().name())).startedAt(route.progress().startedAt())
                 .arrivedAt(route.progress().arrivedAt()).arrivedFar(route.progress().arrivedFar())
-                .driverName(route.facts().driverName()).distanceKm(decimal(route.facts().distanceKm()))
+                .driverName(route.facts().driverName()).addedBy(route.facts().addedBy())
+                .distanceKm(decimal(route.facts().distanceKm()))
                 .movingMinutes(decimal(route.facts().movingMinutes())).stoppedMinutes(decimal(route.stoppedMinutes()));
     }
 

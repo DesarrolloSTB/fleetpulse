@@ -164,6 +164,10 @@ schemas:
         type: boolean
         default: true
         description: Driver or vehicle owner may create and revoke share links for their vehicles.
+      canAddTrips:
+        type: boolean
+        default: false
+        description: Driver may add trips to the vehicle that they drive now (FTW-334). Only for DRIVER.
       vehicleIds:
         type: array
         items: { type: string, format: uuid }
@@ -198,6 +202,7 @@ schemas:
       plan: { $ref: '#/schemas/PlanCode' }
       accountStatus: { $ref: '#/schemas/AccountStatus' }
       canShareLinks: { type: boolean }
+      canAddTrips: { type: boolean }
 
   # Vehicles and positions
   VehicleType:
@@ -516,6 +521,7 @@ schemas:
       arrivedAt: { type: string, format: date-time, nullable: true }
       arrivedFar: { type: boolean, description: True when arrival was more than 200 m from the destination }
       driverName: { type: string, nullable: true, description: Driver of the vehicle when the route started }
+      addedBy: { type: string, nullable: true, description: Driver who added the route. Empty when the admin did it }
       distanceKm: { type: number, nullable: true, description: Real kilometers. Empty before the arrival and without GPS positions }
       movingMinutes: { type: number, nullable: true }
       stoppedMinutes: { type: number, nullable: true }

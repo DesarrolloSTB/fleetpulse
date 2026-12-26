@@ -83,6 +83,7 @@ export function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigat
         connected={connected}
         driverName={me.name}
         canShareLinks={me.canShareLinks}
+        canAddTrips={me.canAddTrips}
         onRetry={vehicles.retry}
         onSignIn={onSignIn}
       />

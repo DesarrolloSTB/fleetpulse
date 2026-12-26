@@ -17,12 +17,12 @@ const listMock = vi.mocked(fetchTrips);
 const startMock = vi.mocked(startTrip);
 const arriveMock = vi.mocked(arriveTrip);
 
-function renderCard(trips: Trip[], position: [number, number] = [-0.18, -78.47]) {
+function renderCard(trips: Trip[], position: [number, number] = [-0.18, -78.47], canAddTrips = false) {
   listMock.mockResolvedValue(trips);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <DriverTripCard accessToken="t" vehicleId="v1" plate="PBA-1234" position={position} />
+      <DriverTripCard accessToken="t" vehicleId="v1" plate="PBA-1234" position={position} canAddTrips={canAddTrips} />
     </QueryClientProvider>,
   );
 }
@@ -56,6 +56,16 @@ describe("DriverTripCard", () => {
     expect(await screen.findByRole("button", { name: "I have arrived" })).toBeTruthy();
     expect(confirm).not.toHaveBeenCalled();
     confirm.mockRestore();
+  });
+
+  it("offers a new trip only when the admin allows it", async () => {
+    renderCard([planned]);
+    await screen.findByText("Ana Torres");
+    expect(screen.queryByRole("button", { name: "Add trip" })).toBeNull();
+    cleanup();
+    renderCard([], undefined, true);
+    fireEvent.click(await screen.findByRole("button", { name: "Add trip" }));
+    expect(screen.getByRole("dialog", { name: "New trip" })).toBeTruthy();
   });
 
   it("reports arrival from an active trip after confirmation", async () => {

@@ -35,7 +35,7 @@ class TripFactsPostgresTests extends TripPostgresFixture {
         trips.measured(route.id(), 44.5, 40.0);
         assertThat(trips.toMeasure(now)).isEmpty();
         TripRoute saved = trips.list("admin-a", null).getFirst().routes().getFirst();
-        assertThat(saved.facts()).isEqualTo(new RouteFacts("driver-a", 44.5, 40.0));
+        assertThat(saved.facts()).isEqualTo(new RouteFacts("driver-a", 44.5, 40.0, null));
         assertThat(saved.stoppedMinutes()).isEqualTo(20);
     }
 

@@ -21,22 +21,26 @@ export interface TripRouteFieldsProps {
   routeId?: string;
   /** The path that the vehicle needs. */
   pathType: CalculationType;
+  /** The new route can stay in Saved routes. */
+  canSave: boolean;
   drawing: boolean;
   value: TripRouteChoice;
   onChange: (value: TripRouteChoice) => void;
 }
 
 // View: which known path the trip does, or a new one (FTW-330).
-export function TripRouteFields({ accessToken, routes, routeId, pathType, drawing, value, onChange }: TripRouteFieldsProps) {
+export function TripRouteFields({ accessToken, routes, routeId, pathType, canSave, drawing, value, onChange }: TripRouteFieldsProps) {
   if (drawing) {
     return (
       <fieldset className="fp-trip-route">
         <legend>New route</legend>
         <RouteFields accessToken={accessToken} draft={{ ...value.draft, type: pathType }} askType={false} onChange={(draft) => onChange({ ...value, draft })} />
-        <label className="fp-panel__check">
-          <input type="checkbox" checked={value.listed} onChange={(event) => onChange({ ...value, listed: event.target.checked })} />
-          Save it to use it again
-        </label>
+        {canSave && (
+          <label className="fp-panel__check">
+            <input type="checkbox" checked={value.listed} onChange={(event) => onChange({ ...value, listed: event.target.checked })} />
+            Save it to use it again
+          </label>
+        )}
         {routes.length > 0 && (
           <Button type="button" variant="secondary" onClick={() => onChange({ ...value, drawing: false })}>
             Use a saved route

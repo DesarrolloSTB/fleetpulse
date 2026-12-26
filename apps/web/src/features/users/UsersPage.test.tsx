@@ -21,9 +21,9 @@ vi.mock("../vehicles/useVehicleList", () => ({
   }),
 }));
 
-const luis: User = { id: "u1", name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", phone: "+593991112222", canStopEngine: false, canShareLinks: false, vehicleIds: ["v1"] };
-const andres: User = { id: "u2", name: "Andrés Paz", email: "andres@gmail.com", role: "VEHICLE_OWNER", phone: "+593998887777", canStopEngine: false, canShareLinks: false, vehicleIds: ["v1", "v2"] };
-const mainAdmin: User = { id: "u3", name: "Maria Admin", email: "maria@fleet.ec", role: "ACCOUNT_ADMIN", phone: null, isMainAdmin: true, canStopEngine: false, canShareLinks: true, vehicleIds: [] };
+const luis: User = { id: "u1", name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", phone: "+593991112222", canStopEngine: false, canShareLinks: false, canAddTrips: false, vehicleIds: ["v1"] };
+const andres: User = { id: "u2", name: "Andrés Paz", email: "andres@gmail.com", role: "VEHICLE_OWNER", phone: "+593998887777", canStopEngine: false, canShareLinks: false, canAddTrips: false, vehicleIds: ["v1", "v2"] };
+const mainAdmin: User = { id: "u3", name: "Maria Admin", email: "maria@fleet.ec", role: "ACCOUNT_ADMIN", phone: null, isMainAdmin: true, canStopEngine: false, canShareLinks: true, canAddTrips: false, vehicleIds: [] };
 
 function renderPage(users: Promise<User[]>) {
   vi.mocked(fetchUsers).mockReturnValue(users);
@@ -90,7 +90,7 @@ describe("UsersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create user" }));
 
     expect((await screen.findByText("Tq7-mX4p")).tagName).toBe("CODE");
-    expect(createUser).toHaveBeenCalledWith("t", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", phone: "+593991112222", canShareLinks: true, vehicleIds: ["v1"] });
+    expect(createUser).toHaveBeenCalledWith("t", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", phone: "+593991112222", canShareLinks: true, canAddTrips: false, vehicleIds: ["v1"] });
     // Saving the user can move a vehicle to them, so the vehicle list must refresh too (FTW-177 audit).
     await vi.waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["vehicles"] }));
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
@@ -106,11 +106,28 @@ describe("UsersPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit user" })).toBeNull());
-    expect(updateUser).toHaveBeenCalledWith("t", "u1", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", phone: "+593991112222", canShareLinks: false, vehicleIds: ["v1"] });
+    expect(updateUser).toHaveBeenCalledWith("t", "u1", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", phone: "+593991112222", canShareLinks: false, canAddTrips: false, vehicleIds: ["v1"] });
 
     fireEvent.click(screen.getByRole("button", { name: "Edit Luis Mena" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
     expect(await screen.findByText("Zx9-new")).toBeTruthy();
+  });
+
+  it("lets a driver add trips only when the admin turns it on", async () => {
+    vi.mocked(updateUser).mockResolvedValue(luis);
+    renderPage(Promise.resolve([luis]));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Luis Mena" }));
+    const option = screen.getByLabelText<HTMLInputElement>("Can add trips to their vehicle");
+    expect(option.checked).toBe(false);
+    fireEvent.click(option);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(updateUser).toHaveBeenCalledWith("t", "u1", expect.objectContaining({ canAddTrips: true })));
+  });
+
+  it("does not offer that option for a vehicle owner", async () => {
+    renderPage(Promise.resolve([andres]));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Andrés Paz" }));
+    expect(screen.queryByLabelText("Can add trips to their vehicle")).toBeNull();
   });
 
   it.each([
@@ -147,7 +164,7 @@ describe("UsersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create user" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe("This email is already used.");
-    expect(createUser).toHaveBeenCalledWith("t", { name: "Ana", email: "ana@fleet.ec", role: "VEHICLE_OWNER", phone: null, canShareLinks: true, vehicleIds: [] });
+    expect(createUser).toHaveBeenCalledWith("t", { name: "Ana", email: "ana@fleet.ec", role: "VEHICLE_OWNER", phone: null, canShareLinks: true, canAddTrips: false, vehicleIds: [] });
   });
 
   it("keeps owner phone on edit, edits an existing admin, and shows PHONE_REQUIRED error", async () => {
@@ -165,6 +182,7 @@ describe("UsersPage", () => {
       role: "VEHICLE_OWNER",
       phone: "+593998887777",
       canShareLinks: false,
+      canAddTrips: false,
       vehicleIds: ["v1", "v2"],
     });
 
@@ -180,6 +198,7 @@ describe("UsersPage", () => {
       role: "ACCOUNT_ADMIN",
       phone: null,
       canShareLinks: true,
+      canAddTrips: false,
       vehicleIds: [],
     });
 

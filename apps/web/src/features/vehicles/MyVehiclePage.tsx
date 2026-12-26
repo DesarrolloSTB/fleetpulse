@@ -20,6 +20,7 @@ export interface MyVehiclePageProps {
   /** From GET /v1/me: shown under the plate, as in Figma "Hino 500 · Luis Mena". */
   driverName: string;
   canShareLinks: boolean;
+  canAddTrips?: boolean;
   onRetry: () => void;
   onSignIn: () => void;
 }
@@ -29,7 +30,7 @@ const Icon = ({ src }: { src: string }) => (
 );
 
 // View: Figma owner-driver "My vehicle" (FTW-183). The API returns only the vehicle of the driver.
-export function MyVehiclePage({ state, rows, connected, driverName, canShareLinks, onRetry, onSignIn }: MyVehiclePageProps) {
+export function MyVehiclePage({ state, rows, connected, driverName, canShareLinks, canAddTrips, onRetry, onSignIn }: MyVehiclePageProps) {
   const accessToken = useSession().accessToken ?? "";
   const row = rows[0];
   // Figma "Android · 8 No vehicle assigned".
@@ -93,6 +94,7 @@ export function MyVehiclePage({ state, rows, connected, driverName, canShareLink
             plate={row.plate}
             position={row.position}
             canShareLinks={canShareLinks}
+            canAddTrips={canAddTrips}
           />
         </section>
       </aside>

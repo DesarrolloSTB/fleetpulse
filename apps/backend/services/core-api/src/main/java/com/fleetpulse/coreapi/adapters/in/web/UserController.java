@@ -100,7 +100,7 @@ class UserController implements AccountApi {
                 Role.fromValue(profile.role()),
                 PlanCode.fromValue(profile.plan().name()),
                 AccountStatus.fromValue(profile.accountStatus().name()),
-                profile.canShareLinks()));
+                profile.canShareLinks()).canAddTrips(profile.canAddTrips()));
     }
 
     @Override

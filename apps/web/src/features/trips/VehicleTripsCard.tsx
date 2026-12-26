@@ -23,7 +23,9 @@ export interface VehicleTripsCardProps {
   onAdd: () => void;
 }
 
-export const customerLabel = ({ trip }: TripStep) => trip.customerName ?? "Without customer";
+/** A driver adds trips without a customer (FTW-334). */
+export const customerLabel = ({ trip }: TripStep) =>
+  trip.customerName ?? (trip.addedBy ? `Added by ${trip.addedBy}` : "Without customer");
 
 // View: one vehicle with its trip of now and the next ones, in order (FTW-330).
 export function VehicleTripsCard({ vehicle, color, line, position, planned, open, onToggle, onAction, onShare, onAdd }: VehicleTripsCardProps) {

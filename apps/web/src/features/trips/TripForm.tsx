@@ -24,6 +24,8 @@ export interface TripStart {
 export interface TripFormProps {
   accessToken: string;
   start: TripStart;
+  /** The driver adds a trip to their own vehicle: no vehicles, no customers, and a new route is only for this trip (FTW-334). */
+  byDriver?: boolean;
   onClose: () => void;
 }
 
@@ -33,6 +35,8 @@ function errorMessage(error: unknown): string {
     case "CUSTOMER_NOT_FOUND":
     case "ROUTE_NOT_FOUND":
       return "The vehicle, customer or route was not found.";
+    case "ROLE_NOT_ALLOWED":
+      return "Your account admin does not let you add trips now.";
     case "PLAN_NOT_ALLOWED":
       return "Your account cannot plan trips.";
     case "ACCOUNT_READ_ONLY":
@@ -63,15 +67,15 @@ interface TripFieldsProps extends TripFormProps {
 }
 
 // View: a trip is one vehicle on one route, with a customer or without one (FTW-330).
-function TripFields({ accessToken, start, added, onAnother, onClose }: TripFieldsProps) {
+function TripFields({ accessToken, start, byDriver = false, added, onAnother, onClose }: TripFieldsProps) {
   const queryClient = useQueryClient();
   const vehicles = useVehicleList(accessToken).data;
-  const customers = useQuery({ queryKey: ["customers"], queryFn: () => fetchCustomers(accessToken) }).data ?? [];
+  const customers = useQuery({ queryKey: ["customers"], queryFn: () => fetchCustomers(accessToken), enabled: !byDriver }).data ?? [];
   const routes = useQuery({ queryKey: ["routes"], queryFn: () => fetchRoutes(accessToken) });
   const [vehicleId, setVehicleId] = useState(start.vehicleId);
   const [customerId, setCustomerId] = useState(start.customerId ?? "");
   const [another, setAnother] = useState(!!added);
-  const [route, setRoute] = useState<TripRouteChoice>({ id: start.routeId ?? undefined, reverse: start.reverse ?? false, draft: EMPTY_DRAFT, listed: true, drawing: false });
+  const [route, setRoute] = useState<TripRouteChoice>({ id: start.routeId ?? undefined, reverse: start.reverse ?? false, draft: EMPTY_DRAFT, listed: !byDriver, drawing: false });
 
   const vehicle = vehicleId ?? vehicles[0]?.id;
   const saved = routes.data ?? [];
@@ -120,29 +124,33 @@ function TripFields({ accessToken, start, added, onAnother, onClose }: TripField
       }
     >
       {added && <p role="status">Added: {added}.</p>}
-      <label>
-        Vehicle
-        <select value={vehicle} required onChange={(event) => setVehicleId(event.target.value)}>
-          {vehicles.map(({ id, plate }) => (
-            <option key={id} value={id}>
-              {plate}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p>{last ? `It goes after ${pathLabel(last.trip)}.` : "The driver starts it with a button."}</p>
-      <TripRouteFields accessToken={accessToken} routes={saved} routeId={routeId} pathType={pathType} drawing={drawing} value={route} onChange={setRoute} />
-      <label>
-        Customer
-        <select value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
-          <option value="">Without customer (empty or own trip)</option>
-          {customers.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
+      {!byDriver && (
+        <label>
+          Vehicle
+          <select value={vehicle} required onChange={(event) => setVehicleId(event.target.value)}>
+            {vehicles.map(({ id, plate }) => (
+              <option key={id} value={id}>
+                {plate}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <p>{last ? `It goes after ${pathLabel(last.trip)}.` : `${byDriver ? "You start" : "The driver starts"} it with a button.`}</p>
+      <TripRouteFields accessToken={accessToken} routes={saved} routeId={routeId} pathType={pathType} canSave={!byDriver} drawing={drawing} value={route} onChange={setRoute} />
+      {!byDriver && (
+        <label>
+          Customer
+          <select value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
+            <option value="">Without customer (empty or own trip)</option>
+            {customers.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="fp-panel__check">
         <input type="checkbox" checked={another} onChange={(event) => setAnother(event.target.checked)} />
         Plan another trip after this one

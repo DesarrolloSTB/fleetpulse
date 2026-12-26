@@ -41,7 +41,8 @@ CREATE TABLE IF NOT EXISTS user_profile (
     phone VARCHAR(30),
     is_main_admin BOOLEAN NOT NULL DEFAULT FALSE,
     can_stop_engine BOOLEAN NOT NULL DEFAULT FALSE,
-    can_share_links BOOLEAN NOT NULL DEFAULT TRUE
+    can_share_links BOOLEAN NOT NULL DEFAULT TRUE,
+    can_add_trips BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 -- 3. Vehicles
@@ -162,6 +163,7 @@ CREATE TABLE IF NOT EXISTS trip_route (
     arrived_far BOOLEAN NOT NULL DEFAULT FALSE,
     reached_road BOOLEAN NOT NULL DEFAULT FALSE,
     driver_name VARCHAR(150),
+    added_by VARCHAR(150),
     distance_km DOUBLE PRECISION,
     moving_minutes DOUBLE PRECISION,
     measured BOOLEAN NOT NULL DEFAULT FALSE
