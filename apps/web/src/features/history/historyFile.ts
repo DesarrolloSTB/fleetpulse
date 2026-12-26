@@ -4,7 +4,7 @@ import type { Trip } from "../../model/trips";
 import type { DailyStats } from "../../services/statsService";
 import { ALERT_TYPES } from "../alerts/alertTypes";
 import { placeLabel } from "../shared/format";
-import { STATES } from "../trips/StopLine";
+import { TRIP_STATES } from "../trips/vehicleTrips";
 
 export interface History {
   /** Undefined in the Personal plan, which has no trips. */
@@ -40,7 +40,7 @@ export function historySheets({ trips, days, alerts }: History) {
               text(trip.vehiclePlate),
               text(`${placeLabel(route.origin)} → ${placeLabel(route.destination)}`),
               text(route.customerName),
-              text(STATES[route.status.toLowerCase() as keyof typeof STATES]),
+              text(TRIP_STATES[route.status]),
               time(route.startedAt),
               time(route.arrivedAt),
             ]))),

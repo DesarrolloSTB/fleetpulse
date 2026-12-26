@@ -10,6 +10,7 @@ const link: ShareLink = {
   url: "/track/tok",
   expiresAt: "2026-12-18T10:00:00Z",
   revoked: false,
+  customerId: null,
 };
 
 function mockFetch(status: number, body: unknown) {
