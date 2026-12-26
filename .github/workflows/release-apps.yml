@@ -244,8 +244,8 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           rm -rf src-tauri/target/release/bundle
-          # Xcode runs pnpm without a TTY and pnpm aborts asking to purge node_modules.
-          pnpm config set confirm-modules-purge false
+          # Xcode runs pnpm without the CI variable: pnpm would install again and stop the build.
+          pnpm --dir ../.. config set --location=project verifyDepsBeforeRun false
           pnpm tauri ios init --ci
           # Writes the FleetPulse icon into the Xcode project made by the line above.
           pnpm tauri icon src-tauri/icons/icon.png
@@ -488,7 +488,10 @@ jobs:
                 sleep 30
               fi
             done
-            if [ "$code" != "200" ]; then
+            if [ "$code" = "403" ]; then
+              # The Cloudflare of the course blocks the GitHub runners, so 403 does not mean that the page is down.
+              echo "::warning::${ORIGIN}${path} answered HTTP 403 to the runner; open it in a browser to check it."
+            elif [ "$code" != "200" ]; then
               echo "::error::Smoke check failed for ${ORIGIN}${path} (HTTP $code)."
               exit 1
             fi
