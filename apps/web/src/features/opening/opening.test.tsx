@@ -122,6 +122,17 @@ describe("opening", () => {
     expect(liveMap.covered).toBe(false);
   });
 
+  it.each([["the logo", 700], ["the flight", 1_500]])("leaves when the user goes back to another page during %s", async (_when, millis) => {
+    const onDone = vi.fn();
+    const { show } = open({ kind: "start" });
+    openMap();
+    show({ kind: "start", ready: true, flies: true, onDone });
+    await pass(millis);
+    Object.assign(liveMap, { current: null, placed: false });
+    await pass(1_000);
+    expect(onDone).toHaveBeenCalled();
+  });
+
   it("does not wait for ever for the pictures or for the vehicles", async () => {
     loaded.mockImplementation(() => new Promise(() => {}));
     const { show } = open({ kind: "login" });

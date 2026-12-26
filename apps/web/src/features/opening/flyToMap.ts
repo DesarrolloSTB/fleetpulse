@@ -20,13 +20,14 @@ const END = 3.7;
 export function flyToMap(box: HTMLElement, kind: OpeningKind, flight: Flight, onDone: () => void) {
   const [map, front] = Array.from(box.querySelectorAll("canvas")) as [HTMLCanvasElement, HTMLCanvasElement];
   const [ctx, over] = [map.getContext("2d"), front.getContext("2d")];
-  if (!ctx || !over) return;
+  // The user can go back to another page before the flight or during it.
+  if (!ctx || !over || !liveMap.current) return;
   const [width, height] = [window.innerWidth, window.innerHeight];
   const sharp = Math.min(2, window.devicePixelRatio || 1);
   // The pictures of the map have one point per pixel, as in the live map.
   Object.assign(map, { width, height });
   Object.assign(front, { width: width * sharp, height: height * sharp });
-  const container = liveMap.current!.getContainer();
+  const container = liveMap.current.getContainer();
   // Safari does not have filters in a canvas: there mapLevels.ts cannot give the pictures their colors.
   if (!("filter" in ctx)) map.style.filter = mapColors();
   const style = getComputedStyle(box);
@@ -56,6 +57,7 @@ export function flyToMap(box: HTMLElement, kind: OpeningKind, flight: Flight, on
   let start = 0;
 
   function draw(now: number) {
+    if (!liveMap.current) return onDone();
     frame = requestAnimationFrame(draw);
     if (slow.length > 0) return flight.draw(ctx!, slow.pop()!);
     start ||= now;
