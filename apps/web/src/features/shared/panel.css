@@ -40,7 +40,8 @@
 }
 
 .fp-panel input,
-.fp-panel select {
+.fp-panel select,
+.fp-panel textarea {
   padding: 10px 12px;
   background: var(--color-surface-card);
   color: var(--color-text-primary);
