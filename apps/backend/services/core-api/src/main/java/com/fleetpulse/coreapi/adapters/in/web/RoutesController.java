@@ -4,8 +4,11 @@ import com.fleetpulse.coreapi.adapters.in.web.api.RoutesApi;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.NewRouteInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.RouteCalculation;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.RouteRequest;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.RouteWay;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.RouteWayInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.SavedRoute;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.SavedRouteInput;
+import com.fleetpulse.coreapi.application.usecase.ManageRouteWaysUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageRoutesUseCase;
 import java.util.List;
 import java.util.UUID;
@@ -19,9 +22,11 @@ class RoutesController implements RoutesApi {
     private static final String PLANNERS = "hasAnyRole('ACCOUNT_ADMIN', 'DRIVER')";
 
     private final ManageRoutesUseCase routes;
+    private final ManageRouteWaysUseCase ways;
 
-    RoutesController(ManageRoutesUseCase routes) {
+    RoutesController(ManageRoutesUseCase routes, ManageRouteWaysUseCase ways) {
         this.routes = routes;
+        this.ways = ways;
     }
 
     @Override
@@ -64,5 +69,25 @@ class RoutesController implements RoutesApi {
                 RouteMapper.toPlace(request.getOrigin()), RouteMapper.toPlace(request.getDestination()),
                 RouteMapper.toType(request.getCalculationType()));
         return ResponseEntity.ok(RouteMapper.toRouteCalculation(calculated));
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<List<RouteWay>> listRouteWays() {
+        return ResponseEntity.ok(ways.list(CurrentUser.subject()).stream().map(RouteMapper::toRouteWay).toList());
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<Void> saveRouteWay(UUID wayId, RouteWayInput input) {
+        ways.save(CurrentUser.subject(), wayId, input.getName());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<Void> deleteRouteWay(UUID wayId) {
+        ways.delete(CurrentUser.subject(), wayId);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -474,6 +474,21 @@ schemas:
       - type: object
         properties:
           listed: { type: boolean, default: true, description: False for a route that is only for one trip }
+  RouteWayInput:
+    type: object
+    required: [name]
+    properties:
+      name: { type: string, maxLength: 120, pattern: '^.*\S.*$', example: By the coast }
+  RouteWay:
+    type: object
+    required: [id, routeId, geometry, distanceKm]
+    properties:
+      id: { type: string, format: uuid }
+      routeId: { type: string, format: uuid, description: The saved route that it belongs to }
+      tripRouteId: { type: string, format: uuid, nullable: true, description: The trip that showed it }
+      name: { type: string, nullable: true, description: Null while the admin does not answer }
+      geometry: { $ref: '#/schemas/LineString' }
+      distanceKm: { type: number, example: 567 }
   SavedRoute:
     allOf:
       - type: object

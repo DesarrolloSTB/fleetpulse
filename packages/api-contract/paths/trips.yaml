@@ -232,6 +232,45 @@ route:
       '404': { $ref: '../components.yaml#/responses/NotFound' }
       '409': { $ref: '../components.yaml#/responses/Conflict' }
 
+routeWays:
+  get:
+    tags: [Routes]
+    operationId: listRouteWays
+    summary: "The other ways of the saved routes"
+    description: A way without a name was found on a trip and waits for the answer of the admin.
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: Ways of every saved route
+        content: { application/json: { schema: { type: array, items: { $ref: '../components.yaml#/schemas/RouteWay' } } } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+
+routeWay:
+  parameters: [{ name: wayId, in: path, required: true, schema: { type: string, format: uuid } }]
+  put:
+    tags: [Routes]
+    operationId: saveRouteWay
+    summary: "Keep a way with a name"
+    description: From then on, a vehicle on this way is not off route.
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/RouteWayInput' } } }
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+  delete:
+    tags: [Routes]
+    operationId: deleteRouteWay
+    summary: "Delete a way, or say that it was only that time"
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
 routeCalculate:
   post:
     tags: [Routes]
