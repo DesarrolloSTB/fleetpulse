@@ -29,7 +29,7 @@ export function PhoneGpsControls({ vehicleId, plate, hasGps }: Props) {
   }
 
   return (
-    <div role="group" aria-label="Phone GPS">
+    <div role="group" aria-label="Phone GPS" className="fp-phone-gps">
       {status?.linked && !linkedHere && <p>This phone is linked to {status.plate}</p>}
       {collecting && <p>Tracking {plate} on this phone</p>}
       {linkedHere && status.needsAutostart && (
