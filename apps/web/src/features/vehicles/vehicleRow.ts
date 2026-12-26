@@ -1,6 +1,6 @@
 import type { Status } from "@fleetpulse/ui";
 import type { Movement, Signal, Vehicle } from "../../model/vehicle";
-import { timeLabel } from "../shared/format";
+import { timeAgo, timeLabel } from "../shared/format";
 
 // One table row, already formatted for the view.
 export interface VehicleRow {
@@ -82,6 +82,9 @@ export function toVehicleRow(vehicle: Vehicle): VehicleRow {
         : undefined,
   };
 }
+
+/** The complete date is in the detail of the vehicle (FTW-286). */
+export const lastPosition = (row: VehicleRow) => (row.recordedAt ? timeAgo(row.recordedAt) : row.lastPosition);
 
 const SIGNALS = { NONE: "None", WEAK: "Weak", GOOD: "Good" } as const;
 
