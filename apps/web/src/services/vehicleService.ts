@@ -17,6 +17,15 @@ export function updateVehicle(accessToken: string, id: string, input: VehicleUpd
   return apiPut<Vehicle>(`/v1/vehicles/${id}`, accessToken, input);
 }
 
+/** PUT and DELETE /api/v1/vehicles/{id}/watch (FTW-313): the admin and the owner of the vehicle. */
+export function watchVehicle(accessToken: string, id: string): Promise<void> {
+  return apiPut(`/v1/vehicles/${id}/watch`, accessToken, undefined);
+}
+
+export function unwatchVehicle(accessToken: string, id: string): Promise<void> {
+  return apiDelete(`/v1/vehicles/${id}/watch`, accessToken);
+}
+
 /** DELETE /api/v1/vehicles/{id} (FTW-203): archives the vehicle instead of deleting it. */
 export function archiveVehicle(accessToken: string, id: string): Promise<void> {
   return apiDelete(`/v1/vehicles/${id}`, accessToken);

@@ -4,13 +4,23 @@
 parameters:
   VehicleId: { name: vehicleId, in: path, required: true, schema: { type: string, format: uuid } }
   LinkId: { name: linkId, in: path, required: true, schema: { type: string, format: uuid } }
+  FromDay:
+    name: from
+    in: query
+    description: First day (America/Guayaquil), inclusive. Send it with to.
+    schema: { type: string, format: date }
+  ToDay:
+    name: to
+    in: query
+    description: Last day (America/Guayaquil), inclusive and not after today. Send it with from.
+    schema: { type: string, format: date }
   AlertId: { name: alertId, in: path, required: true, schema: { type: string, format: uuid } }
   UserId: { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
   TripId: { name: tripId, in: path, required: true, schema: { type: string, format: uuid } }
   TripRouteId:
     name: tripRouteId
     in: query
-    description: The route that the person saw. If the vehicle is on another route now, the answer is 409.
+    description: The route that the person saw. If it is over, or the vehicle is on another one, the answer is 409.
     schema: { type: string, format: uuid }
   RouteId: { name: routeId, in: path, required: true, schema: { type: string, format: uuid } }
   CustomerId: { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -154,6 +164,10 @@ schemas:
         type: boolean
         default: true
         description: Driver or vehicle owner may create and revoke share links for their vehicles.
+      canAddTrips:
+        type: boolean
+        default: false
+        description: Driver may add trips to the vehicle that they drive now (FTW-334). Only for DRIVER.
       vehicleIds:
         type: array
         items: { type: string, format: uuid }
@@ -179,14 +193,16 @@ schemas:
       temporaryPassword: { type: string }
   Me:
     type: object
-    required: [userId, name, role, plan, accountStatus, canShareLinks]
+    required: [userId, accountId, name, role, plan, accountStatus, canShareLinks]
     properties:
       userId: { type: string, format: uuid }
+      accountId: { type: string, format: uuid, description: The account of the live channels }
       name: { type: string }
       role: { $ref: '#/schemas/Role' }
       plan: { $ref: '#/schemas/PlanCode' }
       accountStatus: { $ref: '#/schemas/AccountStatus' }
       canShareLinks: { type: boolean }
+      canAddTrips: { type: boolean }
 
   # Vehicles and positions
   VehicleType:
@@ -223,6 +239,7 @@ schemas:
           driverPhone: { type: string, nullable: true, readOnly: true }
           live: { $ref: '#/schemas/LiveState' }
           watch: { type: boolean }
+          watchSince: { type: string, format: date-time, readOnly: true, description: Since when somebody watches it. Not set while nobody does. }
           speedLimit:
             type: integer
             minimum: 1
@@ -234,9 +251,6 @@ schemas:
       - $ref: '#/schemas/VehicleInput'
       - type: object
         properties:
-          watch:
-            type: boolean
-            description: Omit to leave the current setting unchanged.
           speedLimit:
             type: integer
             minimum: 1
@@ -270,6 +284,29 @@ schemas:
             minimum: 0
             maximum: 100
             description: Battery of the phone in percent (FTW-238). The last point of the batch counts.
+          accuracy:
+            type: number
+            minimum: 0
+            description: Possible error of the position in meters (FTW-304).
+  TrackerSos:
+    type: object
+    required: [clientId, sentAt]
+    properties:
+      clientId:
+        type: string
+        format: uuid
+        description: The phone creates it once per SOS, so a retry does not open a second one.
+      sentAt: { type: string, format: date-time }
+      lat: { type: number, minimum: -90, maximum: 90 }
+      lon: { type: number, minimum: -180, maximum: 180 }
+      positionAt:
+        type: string
+        format: date-time
+        description: Time of the position. Required when lat and lon are present.
+  Signal:
+    type: string
+    enum: [NONE, WEAK, GOOD]
+    description: Signal of the GPS or of the mobile network (FTW-304). Absent when the device does not report it.
   LiveState:
     description: Last known state from Redis. In Vehicle, `live` is absent when the device never reported.
     allOf:
@@ -277,7 +314,7 @@ schemas:
         properties:
           online:
             type: boolean
-            description: True when the last position is less than 30 seconds old and tracking has no active stop.
+            description: True when the last position is less than 30 seconds old, or 90 without movement (FTW-296), and tracking has no active stop.
           status:
             type: string
             enum: [ONLINE, PARKED, NO_SIGNAL, TRACKING_STOPPED]
@@ -297,7 +334,20 @@ schemas:
           powered:
             type: boolean
             description: False when the GPS receives no power from the vehicle (FTW-238). Absent for a phone.
+          gpsSignal:
+            $ref: '#/schemas/Signal'
+          mobileSignal:
+            $ref: '#/schemas/Signal'
+          movement:
+            $ref: '#/schemas/Movement'
       - $ref: '#/schemas/Position'
+  Movement:
+    type: object
+    description: Calculated with the positions, so it also works with a phone (FTW-314). Only while the vehicle reports.
+    required: [moving]
+    properties:
+      moving: { type: boolean, description: False after one minute in the same place. }
+      since: { type: string, format: date-time, description: Not in the page of the customer. }
   ShareLinkInput:
     type: object
     required: [expiresAt]
@@ -312,6 +362,7 @@ schemas:
       url: { type: string, format: uri }
       expiresAt: { type: string, format: date-time }
       revoked: { type: boolean }
+      customerId: { type: string, format: uuid, nullable: true, description: Only in the link of a trip }
       customerName: { type: string, nullable: true, description: Only in the link of a trip }
   SosInput:
     type: object
@@ -346,7 +397,7 @@ schemas:
     properties:
       id: { type: string, format: uuid }
       vehicleId: { type: string, format: uuid }
-      type: { type: string, enum: [SOS, OFF_ROUTE, OVER_SPEED, LOW_BATTERY, NO_SIGNAL, ENGINE_ON] }
+      type: { type: string, enum: [SOS, OFF_ROUTE, OVER_SPEED, LOW_BATTERY, POWER_CUT, NO_SIGNAL, ENGINE_ON, MOVED] }
       value: { type: string, nullable: true }
       startedAt: { type: string, format: date-time }
       sentAt: { type: string, format: date-time, nullable: true }
@@ -358,9 +409,16 @@ schemas:
         type: string
         format: date-time
         nullable: true
-        description: When the position was recorded; it can be older than the SOS. Without lat and lon the position is unknown.
+        description: When the position was recorded; it can be older than the alert. Without lat and lon the place is unknown.
       note: { type: string, maxLength: 500, nullable: true }
       attendedBy: { type: string, format: uuid, nullable: true }
+      answeredBy: { type: string, nullable: true, description: Name of the person who said "It was me" }
+      answer: { type: string, nullable: true, description: The reason of that person }
+  AlertAnswerInput:
+    type: object
+    required: [reason]
+    properties:
+      reason: { type: string, maxLength: 200, pattern: '^.*\S.*$' }
   PublicTrack:
     type: object
     properties:
@@ -379,6 +437,13 @@ schemas:
       name: { type: string }
       lat: { type: number }
       lon: { type: number }
+  Address:
+    type: object
+    description: Where a position is, in words. Without data, or when the map service does not answer, it is empty.
+    properties:
+      street: { type: string }
+      nearPlace: { type: string }
+      city: { type: string }
   LineString:
     type: object
     description: GeoJSON LineString, coordinates as [lon, lat]
@@ -410,6 +475,27 @@ schemas:
         properties:
           name: { type: string, maxLength: 120 }
       - $ref: '#/schemas/RouteRequest'
+  NewRouteInput:
+    allOf:
+      - $ref: '#/schemas/SavedRouteInput'
+      - type: object
+        properties:
+          listed: { type: boolean, default: true, description: False for a route that is only for one trip }
+  RouteWayInput:
+    type: object
+    required: [name]
+    properties:
+      name: { type: string, maxLength: 120, pattern: '^.*\S.*$', example: By the coast }
+  RouteWay:
+    type: object
+    required: [id, routeId, geometry, distanceKm]
+    properties:
+      id: { type: string, format: uuid }
+      routeId: { type: string, format: uuid, description: The saved route that it belongs to }
+      tripRouteId: { type: string, format: uuid, nullable: true, description: The trip that showed it }
+      name: { type: string, nullable: true, description: Null while the admin does not answer }
+      geometry: { $ref: '#/schemas/LineString' }
+      distanceKm: { type: number, example: 567 }
   SavedRoute:
     allOf:
       - type: object
@@ -426,6 +512,7 @@ schemas:
       routes: { type: array, minItems: 1, maxItems: 20, items: { $ref: '#/schemas/TripRouteInput' } }
   Trip:
     type: object
+    description: The list of a vehicle. For the person who uses the app, each of its routes is a trip
     required: [id, vehicleId, vehiclePlate, status, createdAt, routes]
     properties:
       id: { type: string, format: uuid }
@@ -455,16 +542,28 @@ schemas:
       startedAt: { type: string, format: date-time, nullable: true }
       arrivedAt: { type: string, format: date-time, nullable: true }
       arrivedFar: { type: boolean, description: True when arrival was more than 200 m from the destination }
+      driverName: { type: string, nullable: true, description: Driver of the vehicle when the route started }
+      addedBy: { type: string, nullable: true, description: Driver who added the route. Empty when the admin did it }
+      distanceKm: { type: number, nullable: true, description: Real kilometers. Empty before the arrival and without GPS positions }
+      movingMinutes: { type: number, nullable: true }
+      stoppedMinutes: { type: number, nullable: true }
+  TripLine:
+    type: object
+    required: [tripRouteId, geometry]
+    properties:
+      tripRouteId: { type: string, format: uuid }
+      geometry: { $ref: '#/schemas/LineString' }
   TripRoutesInput:
     type: object
     required: [routes]
     properties:
-      routes: { type: array, minItems: 0, maxItems: 20, items: { $ref: '#/schemas/TripRouteInput' } }
+      routes: { type: array, minItems: 0, maxItems: 100, items: { $ref: '#/schemas/TripRouteInput' } }
   TripRouteInput:
     type: object
-    required: [routeId]
+    description: A new route of the trip with routeId, or one that already waits in it with tripRouteId
     properties:
-      routeId: { type: string, format: uuid, description: Saved route used as the planned route }
+      tripRouteId: { type: string, format: uuid, nullable: true, description: Keeps this route as it is. 409 when it already started }
+      routeId: { type: string, format: uuid, nullable: true, description: Saved route used as the planned route }
       customerId: { type: string, format: uuid, nullable: true }
       reverse: { type: boolean, default: false, description: Drive the saved route from B to A }
   CustomerInput:

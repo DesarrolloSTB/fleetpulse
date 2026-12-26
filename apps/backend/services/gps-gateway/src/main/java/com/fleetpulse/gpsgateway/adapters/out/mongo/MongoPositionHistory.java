@@ -36,6 +36,8 @@ class MongoPositionHistory implements SavePositionPort {
                     .append("speed", position.speedKmh())
                     .append("heading", position.bearing())
                     .append("ignition", position.ignition())
+                    .append("satellites", position.satellites())
+                    .append("accuracy", position.accuracy())
                     .append("source", device.type()));
         } catch (MongoWriteException duplicate) {
             // A retried point has the same vehicle and capture time: the first document stays.

@@ -41,7 +41,8 @@ CREATE TABLE IF NOT EXISTS user_profile (
     phone VARCHAR(30),
     is_main_admin BOOLEAN NOT NULL DEFAULT FALSE,
     can_stop_engine BOOLEAN NOT NULL DEFAULT FALSE,
-    can_share_links BOOLEAN NOT NULL DEFAULT TRUE
+    can_share_links BOOLEAN NOT NULL DEFAULT TRUE,
+    can_add_trips BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 -- 3. Vehicles
@@ -57,6 +58,7 @@ CREATE TABLE IF NOT EXISTS vehicle (
     doors_state VARCHAR(20) NOT NULL CHECK (doors_state IN ('LOCKED', 'UNLOCKED')),
     watch BOOLEAN NOT NULL DEFAULT FALSE,
     watch_armed BOOLEAN NOT NULL DEFAULT FALSE,
+    watch_since TIMESTAMPTZ, -- set only while watch is true (FTW-313)
     speed_limit SMALLINT CHECK (speed_limit BETWEEN 1 AND 200),
     state VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (state IN ('ACTIVE', 'ARCHIVED')),
     archived_at TIMESTAMPTZ,
@@ -122,7 +124,9 @@ CREATE TABLE IF NOT EXISTS saved_route (
     origin JSONB NOT NULL,
     destination JSONB NOT NULL,
     geometry JSONB NOT NULL,
-    calculation_type VARCHAR(20) NOT NULL CHECK (calculation_type IN ('TRUCK', 'CAR', 'STRAIGHT_LINE'))
+    calculation_type VARCHAR(20) NOT NULL CHECK (calculation_type IN ('TRUCK', 'CAR', 'STRAIGHT_LINE')),
+    -- False for a route that is only for one trip: it is not in Saved routes (FTW-331)
+    listed BOOLEAN NOT NULL DEFAULT TRUE
 );
 
 -- 7. Trips (at most one ACTIVE trip per vehicle) and their routes, in order
@@ -157,12 +161,30 @@ CREATE TABLE IF NOT EXISTS trip_route (
     arrived_at TIMESTAMPTZ,
     arrived_position JSONB,
     arrived_far BOOLEAN NOT NULL DEFAULT FALSE,
-    reached_road BOOLEAN NOT NULL DEFAULT FALSE
+    reached_road BOOLEAN NOT NULL DEFAULT FALSE,
+    driver_name VARCHAR(150),
+    added_by VARCHAR(150),
+    distance_km DOUBLE PRECISION,
+    moving_minutes DOUBLE PRECISION,
+    measured BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_trip_route_one_active
     ON trip_route (trip_id)
     WHERE status = 'ACTIVE';
+
+-- Another road between the places of a saved route, that a trip showed (FTW-335)
+CREATE TABLE IF NOT EXISTS route_way (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    route_id UUID NOT NULL REFERENCES saved_route (id) ON DELETE CASCADE,
+    trip_route_id UUID UNIQUE REFERENCES trip_route (id) ON DELETE SET NULL,
+    -- Without a name, it waits for the answer of the admin
+    name VARCHAR(120),
+    geometry JSONB NOT NULL,
+    distance_km DOUBLE PRECISION NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_route_way_route ON route_way (route_id);
 
 -- 8. Customer Share Links (with expiration and revocation)
 CREATE TABLE IF NOT EXISTS share_link (
@@ -185,10 +207,15 @@ CREATE TABLE IF NOT EXISTS share_link (
 CREATE TABLE IF NOT EXISTS alert (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vehicle_id UUID NOT NULL REFERENCES vehicle (id) ON DELETE CASCADE,
-    type VARCHAR(30) NOT NULL CHECK (type IN ('SOS', 'OFF_ROUTE', 'OVER_SPEED', 'LOW_BATTERY', 'NO_SIGNAL', 'ENGINE_ON')),
+    type VARCHAR(30) NOT NULL CHECK (type IN ('SOS', 'OFF_ROUTE', 'OVER_SPEED', 'LOW_BATTERY', 'POWER_CUT', 'NO_SIGNAL', 'ENGINE_ON', 'MOVED')),
     value VARCHAR(100),
     started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    closed_at TIMESTAMPTZ
+    closed_at TIMESTAMPTZ,
+    lat DOUBLE PRECISION, -- where the vehicle was at the start (FTW-307); an SOS has its place in sos_event
+    lon DOUBLE PRECISION,
+    position_at TIMESTAMPTZ,
+    answered_by VARCHAR(150), -- a copy of the name (FTW-278)
+    answer VARCHAR(200)
 );
 
 -- Domain events are retained until delivered; account_id intentionally has no foreign key.
@@ -289,6 +316,16 @@ CREATE TABLE IF NOT EXISTS knowledge_chunk (
     source VARCHAR(255) NOT NULL,
     text TEXT NOT NULL,
     embedding VECTOR(1536) NOT NULL
+);
+
+-- 15. The street and the near place of each position already asked to Photon (FTW-306)
+CREATE TABLE IF NOT EXISTS address (
+    lat NUMERIC(6, 4) NOT NULL,
+    lon NUMERIC(7, 4) NOT NULL,
+    street TEXT,
+    near_place TEXT,
+    city TEXT,
+    PRIMARY KEY (lat, lon)
 );
 
 -- Indexes on foreign keys and hot query paths

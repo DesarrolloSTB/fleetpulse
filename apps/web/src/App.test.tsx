@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Session } from "./auth/useSession";
 import type { Me } from "./model/user";
@@ -22,7 +22,7 @@ const session: Session = {
 };
 let current = session;
 const signedIn: Session = { ...session, status: "signedIn", userName: "Ana", accessToken: "t" };
-const admin: Me = { userId: "u1", name: "Ana", role: "ACCOUNT_ADMIN", plan: "FLEET", accountStatus: "ACTIVE", canShareLinks: true };
+const admin: Me = { userId: "u1", accountId: "a1", name: "Ana", role: "ACCOUNT_ADMIN", plan: "FLEET", accountStatus: "ACTIVE", canShareLinks: true };
 
 vi.mock("./auth/useSession", () => ({ useSession: () => current }));
 // /v1/me (FTW-180) is mocked: each test says who is signed in.
@@ -37,7 +37,10 @@ let queryClient: QueryClient;
 vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 // jsdom cannot draw Leaflet: the map is tested in LiveMapView.test.tsx.
 vi.mock("./features/map/LiveMapView", () => ({ LiveMapView: () => null }));
+vi.mock("./features/welcome/CityMap", () => ({ CityMap: () => null }));
 vi.mock("./features/alerts/AlertsPage", () => ({ AlertsPage: () => <p>Alert list</p> }));
+vi.mock("./features/sos/SosBand", () => ({ SosBand: () => <p>Red band</p> }));
+vi.mock("./services/alertService", () => ({ fetchAlerts: vi.fn().mockResolvedValue([]), fetchAlertsBetween: vi.fn().mockResolvedValue([]) }));
 const live = vi.hoisted(() => vi.fn((_token: string, _ids: string[]) => false));
 vi.mock("./features/map/useLivePositions", () => ({ useLivePositions: live }));
 vi.mock("./services/vehicleService", () => ({ restoreVehicle: vi.fn() }));
@@ -82,6 +85,26 @@ describe("App", () => {
     vi.clearAllMocks();
   });
 
+  it("shows the welcome of the user over the app only the first time on a phone (FTW-294)", async () => {
+    vi.stubGlobal("isTauri", true);
+    const { matchMedia } = window;
+    window.matchMedia = (() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })) as never;
+    current = signedIn;
+    renderApp();
+    const welcome = await screen.findByRole("dialog", { name: "Welcome" });
+    expect(document.querySelector(".fp-app")?.hasAttribute("inert")).toBe(true);
+    fireEvent.click(within(welcome).getByRole("button", { name: "Skip" }));
+    fireEvent.click(within(welcome).getByRole("button", { name: "Open the live map" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: 2_000 });
+    expect(document.querySelector(".fp-app")?.hasAttribute("inert")).toBe(false);
+    cleanup();
+    renderApp();
+    await waitFor(() => expect(document.querySelector(".fp-app")).not.toBeNull());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    window.matchMedia = matchMedia;
+    vi.stubGlobal("isTauri", undefined);
+  });
+
   it.each(["loading", "signedOut"] as const)("shows only Signing in… when %s, no login card", (status) => {
     current = { ...session, status };
     renderApp();
@@ -90,9 +113,9 @@ describe("App", () => {
   });
 
   it("shows the Keycloak error and tries again", () => {
-    current = { ...session, status: "error", error: "network" };
+    current = { ...session, status: "error", error: "Sign in failed: network" };
     renderApp();
-    expect(screen.getByRole("alert").textContent).toBe("Sign in failed: network");
+    expect(screen.getByRole("alert").textContent).toContain("Sign in failed: network");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(session.signIn).toHaveBeenCalledOnce();
   });
@@ -175,7 +198,7 @@ describe("App", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Archived" }));
     expect(screen.getByRole("button", { name: "Archived" }).getAttribute("aria-pressed")).toBe("true");
     expect(live).toHaveBeenLastCalledWith("t", []);
-    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Restore/ }));
     expect((await screen.findByRole("alert")).textContent).toContain("You paid for 1 GPS vehicles");
     expect(restoreVehicle).toHaveBeenCalledWith("t", "v9");
   });
@@ -194,7 +217,11 @@ describe("App", () => {
     current = signedIn;
     renderApp();
     await home();
-    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    const bell = screen.getByRole("button", { name: "Alerts of today" });
+    // jsdom has no popover: say what the browser says when it opens.
+    const list = document.getElementById(bell.getAttribute("popovertarget")!)!;
+    fireEvent(list, Object.assign(new Event("toggle"), { newState: "open" }));
+    fireEvent.click(within(list).getByText("See all alerts"));
     expect(await screen.findByText("Alert list")).toBeTruthy();
     cleanup();
 
@@ -202,6 +229,17 @@ describe("App", () => {
     await home();
     fireEvent.click(screen.getByRole("button", { name: "Alerts" }));
     expect(await screen.findByText("Alert list")).toBeTruthy();
+  });
+
+  it.each([
+    ["an admin", admin, true],
+    ["an owner", { ...admin, role: "VEHICLE_OWNER" } as Me, true],
+    ["a driver", { ...admin, role: "DRIVER" } as Me, false],
+  ])("has the red band of an SOS for %s: %s (FTW-187)", async (_, who, shown) => {
+    current = signedIn;
+    renderApp(who);
+    await home();
+    expect(screen.queryByText("Red band") !== null).toBe(shown);
   });
 
   it("shows the number of open alerts on the live map", async () => {
@@ -232,5 +270,21 @@ describe("App", () => {
     });
     expect(screen.getByText("3", { selector: ".fp-counter--online strong" })).toBeTruthy();
     expect(screen.getByText("2", { selector: ".fp-counter--alert strong" })).toBeTruthy();
+  });
+
+  it("does not ask for the counters from the list of vehicles, where nobody sees them (FTW-253)", async () => {
+    current = signedIn;
+    renderApp();
+    await home();
+    fireEvent.click(screen.getByRole("button", { name: "Vehicles" }));
+    await screen.findByRole("heading", { level: 1, name: "Vehicles" });
+    // React stops the counters just after it draws the new page.
+    await waitFor(() => expect(queryClient.getQueryCache().findAll({ queryKey: ["fleetSummary"], type: "active" })).toHaveLength(0));
+
+    const before = vi.mocked(fetchFleetSummary).mock.calls.length;
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ["fleetSummary"], type: "active" });
+    });
+    expect(vi.mocked(fetchFleetSummary).mock.calls.length).toBe(before);
   });
 });

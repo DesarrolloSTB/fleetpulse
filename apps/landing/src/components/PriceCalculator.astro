@@ -59,11 +59,11 @@ const first = estimate(plan, START, false);
       const { vehicles, monthly } = estimate(plan, wanted, useGps);
       slider.max = String(plan.maxVehicles);
       slider.value = String(vehicles);
-      slider.style.backgroundSize = `${((vehicles - 1) / (plan.maxVehicles - 1)) * 100}% 100%`;
+      slider.style.backgroundSize = `${((vehicles - 1) / (Number(plan.maxVehicles) - 1)) * 100}% 100%`;
       write(".count", `Vehicles: ${vehicles} of ${plan.maxVehicles}`);
       write(".total strong", `${formatMoney(monthly)} / month`);
       const devices = vehicles * Number(form.dataset.gpsDevice);
-      write(".total span", useGps ? `plus ${formatMoney(devices)} once for the GPS devices` : "");
+      write(".total span", useGps && devices ? `plus ${formatMoney(devices)} once for the GPS devices` : "");
     };
     form.addEventListener("input", (event) => {
       if (event.target === slider) wanted = slider.valueAsNumber;

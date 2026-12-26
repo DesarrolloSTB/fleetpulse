@@ -13,7 +13,7 @@ const map = vi.hoisted(() => ({
   getZoom: () => 12,
   getSize: () => ({ x: 800, y: 600 }),
   latLngToContainerPoint: () => ({ x: 400, y: 300 }),
-  getContainer: () => ({ scrollIntoView: vi.fn(), getBoundingClientRect: () => ({ top: 0, left: 0, right: 800, bottom: 600 }) }),
+  getContainer: () => ({ scrollIntoView: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), getBoundingClientRect: () => ({ top: 0, left: 0, right: 800, bottom: 600 }) }),
   once: vi.fn(),
   fire: vi.fn(),
   off: vi.fn(),
@@ -107,7 +107,7 @@ describe("LiveMapView", () => {
     render(<LiveMapView connected rows={[{ ...online, kmh: 60, battery: "80%", ignition: true, recordedAt }]} />);
     const card = cardOf(online);
     expect(card?.className).toContain("fp-glass");
-    for (const text of ["Battery 80%", "Engine On", "5 minutes ago"]) expect(card?.textContent).toContain(text);
+    for (const text of ["Battery 80%", "Engine On", "5 min ago"]) expect(card?.textContent).toContain(text);
     expect(card?.querySelector<HTMLElement>(".fp-speed-ring")?.style.getPropertyValue("--part")).toBe("0.5");
   });
 
@@ -124,6 +124,9 @@ describe("LiveMapView", () => {
     expect(screen.queryByText("Map legend")).toBeNull();
     expect(screen.getByText("Online").closest(".fp-marker__state")?.className).toContain("fp-glass");
     expect(screen.queryByText("Parked")).toBeNull();
+    cleanup();
+    render(<LiveMapView connected rows={[{ ...online, movement: { moving: true } }]} selectedId={online.id} />);
+    expect(document.querySelector(".fp-marker__state")?.textContent).toContain("Moving");
   });
 
   it("selects the vehicle of the marker that is clicked", () => {
@@ -173,6 +176,11 @@ describe("LiveMapView", () => {
     expect(icon(offline.position)).not.toContain("fp-pin--selected");
   });
 
+  it("draws the vehicle with an open SOS in red (FTW-187)", () => {
+    render(<LiveMapView connected rows={[{ ...online, sos: true }]} />);
+    expect(screen.getByTestId(String(online.position)).dataset.icon).toContain("fp-pin--sos");
+  });
+
   it("shows every vehicle once, when the first positions arrive", () => {
     const { rerender } = render(<LiveMapView connected rows={[]} />);
     expect(map.fitBounds).not.toHaveBeenCalled();
@@ -201,6 +209,7 @@ describe("LiveMapView", () => {
     rerender(<LiveMapView connected rows={[{ ...online, speed: "45 km/h", position: [-0.25, -78.55] }, offline]} onSelect={onSelect} />);
 
     expect(renders.get(unchanged)).toBe(1);
-    expect(renders.get("-0.25,-78.55")).toBe(1);
+    // React keeps the first place of the marker: useSlide moves it from there (FTW-223).
+    expect(renders.get(String(online.position))).toBe(2);
   });
 });

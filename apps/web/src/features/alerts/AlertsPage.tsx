@@ -1,83 +1,147 @@
-import { useState } from "react";
-import { Button, GlassPicker } from "@fleetpulse/ui";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { Loader } from "@fleetpulse/ui";
+import bellIcon from "../../assets/bell.svg";
 import type { Alert } from "../../model/alert";
+import type { Role } from "../../model/user";
+import type { Navigate } from "../../shell/menu";
 import { TopBar } from "../../shell/TopBar";
-import { useAlerts, type AlertFilter } from "./useAlerts";
-
-const TYPES: Record<Alert["type"], string> = {
-  SOS: "Emergency SOS",
-  OFF_ROUTE: "Off route",
-  OVER_SPEED: "Speed limit exceeded",
-  LOW_BATTERY: "Low battery",
-  NO_SIGNAL: "No signal",
-  ENGINE_ON: "Engine turned on",
-};
-
-const FILTERS: { value: AlertFilter; label: string }[] = [
-  { value: "open", label: "Open" },
-  { value: "all", label: "All" },
-];
-
-const dates = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-const time = (value: string) => dates.format(new Date(value));
-
-/** The position can be older than the SOS, so its time is always shown with it. */
-function location({ lat, lon, positionAt }: Alert) {
-  if (lat == null || lon == null) return "Unknown";
-  return `${lat.toFixed(5)}, ${lon.toFixed(5)}${positionAt ? ` (${time(positionAt)})` : ""}`;
-}
+import { usePhone } from "../../shell/usePhone";
+import { EmptyState, ErrorState } from "../shared/ListStates";
+import { MapSheet } from "../shared/MapSheet";
+import { useMinute } from "../shared/useMinute";
+import { AlertDetail } from "./AlertDetail";
+import { AlertFilterBar } from "./AlertFilterBar";
+import { groupAlerts, NO_FILTERS, type AlertFilters } from "./alertList";
+import { AlertRow } from "./AlertRow";
+import { AlertsMap } from "./AlertsMap";
+import { useAlerts } from "./useAlerts";
 
 export interface AlertsPageProps {
   accessToken: string;
+  role: Role;
   /** The driver app has its own title: the phone shell shows it. */
   phone: boolean;
+  /** The vehicle that another screen chose, if any. */
+  vehicleId?: string;
+  onNavigate: Navigate;
   onSignIn: () => void;
 }
 
-export function AlertsPage({ accessToken, phone, onSignIn }: AlertsPageProps) {
-  const [filter, setFilter] = useState<AlertFilter>("open");
-  const alerts = useAlerts(accessToken, filter);
+function NoAlerts({ filters, onChange }: { filters: AlertFilters; onChange: (filters: AlertFilters) => void }) {
+  if (filters.vehicleId || filters.type || filters.day) {
+    return (
+      <EmptyState
+        icon={bellIcon}
+        title="No alerts with these filters."
+        action={{ label: "Clear filters", onClick: () => onChange({ ...NO_FILTERS, open: filters.open }) }}
+      >
+        Try another vehicle, type or day.
+      </EmptyState>
+    );
+  }
+  if (filters.open) {
+    return (
+      <EmptyState
+        icon={bellIcon}
+        title="No open alerts."
+        action={{ label: "See all alerts", onClick: () => onChange({ ...NO_FILTERS, open: false }) }}
+      >
+        The closed alerts are in All.
+      </EmptyState>
+    );
+  }
+  return (
+    <EmptyState icon={bellIcon} title="No alerts yet.">
+      A new alert appears here by itself, for example when a vehicle loses its signal.
+    </EmptyState>
+  );
+}
+
+// View: the map fills the screen, and the list floats over it (FTW-279).
+export function AlertsPage({ accessToken, role, phone, vehicleId = "", onNavigate, onSignIn }: AlertsPageProps) {
+  const [filters, setFilters] = useState({ ...NO_FILTERS, vehicleId, open: vehicleId === "" });
+  const [selected, setSelected] = useState<Alert | null>(null);
+  const { loading, error, rows, vehicles, retry } = useAlerts(accessToken, filters);
+  const small = usePhone() || phone;
+  const view = useRef<HTMLDivElement>(null);
+  useMinute();
+
+  // The focus goes back to the row, so a person with a keyboard continues there.
+  const close = () => {
+    const row = view.current?.querySelector<HTMLElement>("li [aria-pressed=true]");
+    flushSync(() => setSelected(null));
+    row?.focus();
+  };
+
+  useEffect(() => {
+    if (!selected) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) close();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [selected]);
+
+  // The row of the list is newer than the one that was touched: it can be closed now.
+  const chosen = rows.find(({ id }) => id === selected?.id) ?? selected;
+  const vehicleOf = (alert: Alert) => vehicles.find(({ id }) => id === alert.vehicleId);
+  const list = (
+    <>
+      <AlertFilterBar
+        filters={filters}
+        vehicles={vehicles}
+        count={rows.length}
+        small={small}
+        onChange={(next) => {
+          setSelected(null);
+          setFilters(next);
+        }}
+      />
+      {loading && <Loader label="Loading alerts…" />}
+      {error && <ErrorState message={error.text} action={error.expired ? "Sign in" : undefined} onRetry={error.expired ? onSignIn : retry} />}
+      {!loading && !error && rows.length === 0 && <NoAlerts filters={filters} onChange={setFilters} />}
+      {groupAlerts(rows).map(({ title, alerts }) => (
+        <section className={title === "Emergency" ? "fp-alerts__group fp-alerts__group--sos" : "fp-alerts__group"} key={title}>
+          <h2>{title}</h2>
+          <ul>
+            {alerts.map((alert) => (
+              <AlertRow key={alert.id} alert={alert} plate={vehicleOf(alert)?.plate} selected={alert.id === chosen?.id} onSelect={setSelected} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
+  const map = <AlertsMap alerts={rows} selectedId={chosen?.id} filterKey={JSON.stringify(filters)} small={small} onSelect={setSelected} />;
   return (
     <>
       {!phone && <TopBar title="Alerts" />}
-      <div className="fp-content fp-alerts">
-        <div className="fp-alerts__filters">
-          <GlassPicker label="Alert filter" options={FILTERS} value={filter} onChange={setFilter} />
-        </div>
-        {alerts.state === "loading" && <p role="status">Loading alerts…</p>}
-        {alerts.state === "unauthorized" && (
-          <div className="fp-alerts__message">
-            <p role="alert">Your session has expired.</p>
-            <Button type="button" onClick={onSignIn}>Sign in</Button>
-          </div>
+      <div className={`fp-alerts ${small ? "fp-under-sheet fp-alerts--small" : "fp-map-page"}${chosen ? " fp-alerts--chosen" : ""}`} ref={view}>
+        {small ? (
+          <MapSheet label="Alert list" view="list" map={map}>
+            {list}
+          </MapSheet>
+        ) : (
+          <>
+            {map}
+            <div className="fp-map-page__scroll">
+              <section className="fp-map-page__panel" aria-label="Alert list">
+                {list}
+              </section>
+            </div>
+          </>
         )}
-        {alerts.state === "error" && (
-          <div className="fp-alerts__message">
-            <p role="alert">Could not load alerts.</p>
-            <Button type="button" onClick={alerts.retry}>Try again</Button>
-          </div>
-        )}
-        {alerts.state === "empty" && <p className="fp-alerts__empty">No alerts found.</p>}
-        {alerts.state === "ready" && (
-          <ul className="fp-alerts__list">
-            {alerts.rows.map((alert) => (
-              <li className="fp-alerts__item" key={alert.id}>
-                <div className="fp-alerts__heading">
-                  <strong>{alerts.plateFor(alert)}</strong>
-                  <span>{TYPES[alert.type]}</span>
-                  <span className={alert.closedAt ? "fp-alerts__closed" : "fp-alerts__open"}>
-                    {alert.closedAt ? "Closed" : "Open"}
-                  </span>
-                </div>
-                {alert.value != null && <p className="fp-alerts__value">{alert.value}</p>}
-                <dl>
-                  <div><dt>Started</dt><dd>{time(alert.startedAt)}</dd></div>
-                  {alert.type === "SOS" && <div><dt>Location</dt><dd>{location(alert)}</dd></div>}
-                  {alert.closedAt && <div><dt>Ended</dt><dd>{time(alert.closedAt)}</dd></div>}
-                </dl>
-              </li>
-            ))}
-          </ul>
+        {chosen && (
+          <AlertDetail
+            key={chosen.id}
+            accessToken={accessToken}
+            alert={chosen}
+            vehicle={vehicleOf(chosen)}
+            role={role}
+            onNavigate={onNavigate}
+            onClose={close}
+          />
         )}
       </div>
     </>

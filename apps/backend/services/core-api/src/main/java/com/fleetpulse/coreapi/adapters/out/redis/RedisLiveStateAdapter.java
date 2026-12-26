@@ -2,8 +2,9 @@ package com.fleetpulse.coreapi.adapters.out.redis;
 
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
+import com.fleetpulse.coreapi.domain.vehicle.Movement;
+import com.fleetpulse.coreapi.domain.vehicle.Signal;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
@@ -13,7 +14,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class RedisLiveStateAdapter implements LiveStatePort {
-    private static final Duration ONLINE_WINDOW = Duration.ofSeconds(30);
 
     private final StringRedisTemplate redis;
 
@@ -40,26 +40,42 @@ public class RedisLiveStateAdapter implements LiveStatePort {
         // Time of the last engine packet (FTW-195): it can be newer than the last position.
         String lastData = hash.get("last_data");
         Instant engineAt = lastData == null ? recordedAt : Instant.parse(lastData);
-        VehicleStatus status = VehicleStatus.of(recordedAt, engineAt, stoppedAt, ignition, now);
+        Double speed = optionalNumber(hash.get("speed"));
+        Movement movement = movement(hash);
+        VehicleStatus status = VehicleStatus.of(recordedAt, engineAt, stoppedAt, ignition, speed,
+                movement != null && movement.moving(), now);
         boolean stopped = status == VehicleStatus.TRACKING_STOPPED;
         String battery = hash.get("battery");
         return Optional.of(new LiveState(
                 Double.parseDouble(hash.get("lat")),
                 Double.parseDouble(hash.get("lng")),
-                optionalNumber(hash.get("speed")),
+                speed,
                 optionalNumber(hash.get("heading")),
                 ignition,
                 recordedAt,
-                !stopped && recordedAt.isAfter(now.minus(ONLINE_WINDOW)),
+                !stopped && VehicleStatus.isRecent(recordedAt, speed, now),
                 status,
                 stopped ? stoppedAt : null,
                 engineAt.isAfter(recordedAt) ? engineAt : recordedAt,
                 battery == null ? null : Integer.valueOf(battery),
-                optionalBoolean(hash.get("powered"))));
+                optionalBoolean(hash.get("powered")),
+                optionalSignal(hash.get("gps_signal")),
+                optionalSignal(hash.get("mobile_signal")),
+                status == VehicleStatus.ONLINE ? movement : null));
+    }
+
+    /** Absent until the first position after FTW-314. */
+    private static Movement movement(Map<String, String> hash) {
+        String since = hash.get("moving_since");
+        return since == null ? null : new Movement(Boolean.parseBoolean(hash.get("moving")), Instant.parse(since));
     }
 
     private static Double optionalNumber(String value) {
         return value == null ? null : Double.valueOf(value);
+    }
+
+    private static Signal optionalSignal(String value) {
+        return value == null ? null : Signal.valueOf(value);
     }
 
     private static Boolean optionalBoolean(String value) {

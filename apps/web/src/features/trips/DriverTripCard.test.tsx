@@ -17,12 +17,12 @@ const listMock = vi.mocked(fetchTrips);
 const startMock = vi.mocked(startTrip);
 const arriveMock = vi.mocked(arriveTrip);
 
-function renderCard(trips: Trip[], position: [number, number] = [-0.18, -78.47]) {
+function renderCard(trips: Trip[], position: [number, number] = [-0.18, -78.47], canAddTrips = false) {
   listMock.mockResolvedValue(trips);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <DriverTripCard accessToken="t" vehicleId="v1" plate="PBA-1234" position={position} />
+      <DriverTripCard accessToken="t" vehicleId="v1" plate="PBA-1234" position={position} canAddTrips={canAddTrips} />
     </QueryClientProvider>,
   );
 }
@@ -44,7 +44,7 @@ describe("DriverTripCard", () => {
     expect(screen.getByText("Guayaquil")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Start trip" }));
 
-    expect(screen.getByText("Start the route to Guayaquil?")).toBeTruthy();
+    expect(screen.getByText("Start the trip to Guayaquil?")).toBeTruthy();
     expect(startMock).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
@@ -58,13 +58,23 @@ describe("DriverTripCard", () => {
     confirm.mockRestore();
   });
 
+  it("offers a new trip only when the admin allows it", async () => {
+    renderCard([planned]);
+    await screen.findByText("Ana Torres");
+    expect(screen.queryByRole("button", { name: "Add trip" })).toBeNull();
+    cleanup();
+    renderCard([], undefined, true);
+    fireEvent.click(await screen.findByRole("button", { name: "Add trip" }));
+    expect(screen.getByRole("dialog", { name: "New trip" })).toBeTruthy();
+  });
+
   it("reports arrival from an active trip after confirmation", async () => {
     arriveMock.mockResolvedValue({ ...arrived, id: active.id });
     renderCard([active], [-2.17, -79.92]);
 
     fireEvent.click(await screen.findByRole("button", { name: "I have arrived" }));
     expect(screen.queryByText(/from the destination/)).toBeNull();
-    expect(screen.getByText("Mark this route as arrived?")).toBeTruthy();
+    expect(screen.getByText("Mark this trip as arrived?")).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Confirm" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
@@ -84,23 +94,24 @@ describe("DriverTripCard", () => {
     await waitFor(() => expect(arriveMock).toHaveBeenCalledWith("t", "t2", "leg1"));
   });
 
-  it("starts the next route between stops", async () => {
+  it("starts the next trip", async () => {
     startMock.mockResolvedValue(active);
     renderCard([{ ...active, routes: [{ ...route, status: "ARRIVED" }, second] }]);
-    expect(await screen.findByText("Route 2 of 2")).toBeTruthy();
-    expect(screen.getByText("It starts alone when you leave Quito.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Start route" }));
+    expect(await screen.findByText("It starts alone when you leave Quito.")).toBeTruthy();
+    expect(screen.queryByText(/^Next:/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Start trip" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(startMock).toHaveBeenCalledWith("t", "t2"));
   });
 
-  it("loads the trip again when the vehicle was already on another route", async () => {
+  it("loads the trip again when the vehicle was already on the next one", async () => {
     arriveMock.mockRejectedValue(new ApiError(409, "INVALID_TRIP_STATUS"));
     renderCard([{ ...active, routes: [route, second].map((leg, index) => ({ ...leg, status: index ? "PLANNED" : "ACTIVE" })) }]);
-    fireEvent.click(await screen.findByRole("button", { name: "I have arrived" }));
+    expect(await screen.findByText("Next: Quito → Guayaquil")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "I have arrived" }));
     vi.mocked(fetchTrips).mockResolvedValue([{ ...active, routes: [{ ...route, status: "ARRIVED" }, { ...second, status: "ACTIVE" }] }]);
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(await screen.findByText("Route 2 of 2")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(/^Next:/)).toBeNull());
     expect(screen.getByRole("button", { name: "I have arrived" })).toBeTruthy();
   });
 

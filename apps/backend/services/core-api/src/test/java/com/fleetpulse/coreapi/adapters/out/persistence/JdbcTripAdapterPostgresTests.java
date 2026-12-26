@@ -3,7 +3,10 @@ package com.fleetpulse.coreapi.adapters.out.persistence;
 import static org.assertj.core.api.Assertions.*;
 
 import com.fleetpulse.coreapi.application.usecase.TripRejected;
+import com.fleetpulse.coreapi.domain.trip.RouteStatus;
+import com.fleetpulse.coreapi.domain.trip.Trip;
 import com.fleetpulse.coreapi.domain.trip.TripRoute;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -31,9 +34,9 @@ class JdbcTripAdapterPostgresTests extends TripPostgresFixture {
     @Test
     void endsOnlyOldArrivals() {
         var old = plan(leg()).id();
-        var recent = plan(leg()).id();
         trips.change(old, t -> t.start(now.minusDays(2)));
         trips.change(old, t -> t.arrive(null, now.minusDays(1)));
+        var recent = plan(leg()).id();
         trips.change(recent, t -> t.start(now));
         trips.change(recent, t -> t.arrive(null, now));
         trips.endOldArrivals(now.minusDays(1));
@@ -41,11 +44,38 @@ class JdbcTripAdapterPostgresTests extends TripPostgresFixture {
         assertThat(trips.get("admin-a", recent).status().name()).isEqualTo("ARRIVED");
     }
 
+    @Test
+    void listsEveryTripThatStartedInTheRangeForEachUser() {
+        var from = now.minusDays(1);
+        var first = started(f.vehicleA1, from);
+        started(f.vehicleA1, from.minusSeconds(1));
+        started(f.vehicleA1, now);
+        plan(leg());
+        for (int i = 0; i < 100; i++) started(f.vehicleA2, from.plusMinutes(1));
+
+        assertThat(trips.listBetween("admin-a", null, from.toInstant(), now.toInstant())).hasSize(101)
+                .last().extracting(Trip::id).isEqualTo(first);
+        assertThat(trips.listBetween("owner-a", null, from.toInstant(), now.toInstant()))
+                .extracting(Trip::id).containsExactly(first);
+        assertThat(trips.listBetween("admin-a", "ACTIVE", from.toInstant(), now.toInstant())).isEmpty();
+        assertThat(trips.listBetween("admin-b", null, from.toInstant(), now.toInstant())).isEmpty();
+    }
+
+    private UUID started(UUID vehicle, OffsetDateTime at) {
+        var id = trips.plan(f.accountA, vehicle, List.of(leg())).id();
+        trips.change(id, trip -> trip.start(at));
+        trips.change(id, trip -> trip.end(at));
+        return id;
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void simultaneousStartsHaveOneWinner(boolean sameTrip) throws Exception {
         var first = plan(leg()).id();
-        var second = sameTrip ? first : plan(leg()).id();
+        var second = sameTrip ? first : jdbc.sql("""
+                INSERT INTO trip (vehicle_id, status) VALUES (?, 'PLANNED') RETURNING id
+                """).param(f.vehicleA1).query(UUID.class).single();
+        if (!sameTrip) trips.change(second, trip -> trip.add(List.of(leg())));
         var barrier = new CyclicBarrier(2);
         try (var pool = Executors.newFixedThreadPool(2)) {
             var one = pool.submit(startTogether(first, barrier));
@@ -101,6 +131,41 @@ class JdbcTripAdapterPostgresTests extends TripPostgresFixture {
                 SELECT planned_geometry->'coordinates'->0 = geometry->'coordinates'-> -1
                 FROM trip_route t JOIN saved_route s ON s.id = t.saved_route_id WHERE t.id = ?
                 """).param(reversed.id()).query(Boolean.class).single()).isTrue();
+    }
+
+    @Test
+    void aNewOneGoesToTheEndOfWhatTheVehicleHasOpen() {
+        var first = plan(leg());
+        assertThat(plan(leg()).id()).isEqualTo(first.id());
+        trips.change(first.id(), t -> t.start(now));
+        assertThat(plan(leg()).routes()).hasSize(3).last().extracting(TripRoute::status).isEqualTo(RouteStatus.PLANNED);
+        trips.change(first.id(), t -> t.end(now));
+        assertThat(plan(leg()).id()).isNotEqualTo(first.id());
+    }
+
+    @Test
+    void aDayHasTheOneThatStartedOnItAlsoWhenTheVehicleLeftTheDayBefore() {
+        var id = plan(leg(), leg()).id();
+        trips.change(id, t -> t.start(now.minusDays(1)));
+        trips.change(id, t -> t.arrive(null, now.minusDays(1)));
+        var second = trips.change(id, t -> t.start(now)).routes().getLast();
+        assertThat(trips.listBetween("admin-a", null, now.minusHours(1).toInstant(), now.plusHours(1).toInstant()))
+                .flatExtracting(Trip::routes).extracting(TripRoute::id).containsExactly(second.id());
+    }
+
+    @Test
+    void theLineOfALongRoadHasFewerPointsAndItsTwoEnds() {
+        jdbc.sql("""
+                UPDATE saved_route SET geometry = jsonb_build_object('type', 'LineString', 'coordinates',
+                    (SELECT jsonb_agg(jsonb_build_array(n, 0)) FROM generate_series(1, 4000) n))
+                """).update();
+        var leg = plan(leg()).routes().getFirst().id();
+        var points = trips.lines("admin-a", List.of(leg), 500).getFirst().geometry().coordinates();
+        assertThat(points).hasSizeBetween(400, 502);
+        assertThat(points.getFirst().getFirst()).isEqualTo(1);
+        assertThat(points.getLast().getFirst()).isEqualTo(4000);
+        assertThat(trips.lines("admin-a", List.of(leg), 5000).getFirst().geometry().coordinates()).hasSize(4000);
+        assertThat(trips.lines("admin-b", List.of(leg), 500)).isEmpty();
     }
 
     @Test

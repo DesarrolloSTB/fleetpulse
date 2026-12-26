@@ -25,6 +25,12 @@ class LocationPointTest {
     }
 
     @Test
+    fun sendsTheErrorOfThePositionInWholeMeters() {
+        assertEquals(9, LocationPoint.toPoint(4.6, -74.07, 1_700_000_000_000, null, null, null, 8.6f).accuracy)
+        assertNull(LocationPoint.toPoint(4.6, -74.07, 1_700_000_000_000, null, null, null).accuracy)
+    }
+
+    @Test
     fun leavesTheBatteryEmptyWhenAndroidDoesNotKnowIt() {
         assertNull(LocationPoint.toPoint(4.6, -74.07, 1_700_000_000_000, null, null, Int.MIN_VALUE).battery)
         assertEquals(0, LocationPoint.toPoint(4.6, -74.07, 1_700_000_000_000, null, null, 0).battery)

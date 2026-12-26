@@ -30,7 +30,8 @@ class IngestOsmandPositionUseCaseTest {
                         lookups.add(imei);
                         return "111".equals(imei) ? Optional.of(DEVICE) : Optional.empty();
                     },
-                    (device, position) -> published.add(position),
+                    vehicleId -> null,
+                    (device, position, movement) -> published.add(position),
                     (device, status) -> { },
                     (device, position, expiresAt) -> { },
                     new InMemoryGpsTraces(),

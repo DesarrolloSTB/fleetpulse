@@ -4,16 +4,15 @@ import { simplifyRoute } from "@fleetpulse/wasm";
 import type { Me } from "../../model/user";
 import { fetchHistory } from "../../services/historyService";
 import { fetchVehicles } from "../../services/vehicleService";
+import { DAY_MS, localDay } from "../map/lastWeek";
 
-export const zone = "America/Guayaquil";
-const localDay = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
 const days = { PERSONAL: 7, FLEET: 30, BUSINESS: 90 };
 
-export function useHistory(token: string, plan: Me["plan"], initial?: string) {
-  const now = Date.now();
+export function useHistory(token: string, plan: Me["plan"], initial?: string, initialDay?: string) {
+  const now = new Date();
   const max = localDay.format(now);
-  const min = localDay.format(now - (days[plan] - 1) * 86_400_000);
-  const [day, setDay] = useState(max);
+  const min = localDay.format(now.getTime() - (days[plan] - 1) * DAY_MS);
+  const [day, setDay] = useState(initialDay ?? max);
   const [selected, setSelected] = useState(initial);
   const vehicles = useQuery({ queryKey: ["vehicles"], queryFn: () => fetchVehicles(token) });
   const vehicle = vehicles.data?.find(v => v.id === selected)?.id ?? vehicles.data?.[0]?.id ?? "";

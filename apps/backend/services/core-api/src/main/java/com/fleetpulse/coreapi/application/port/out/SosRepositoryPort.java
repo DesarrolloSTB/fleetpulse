@@ -18,6 +18,9 @@ public interface SosRepositoryPort {
     SavedSos saveSos(UUID accountId, UUID vehicleId, @Nullable UUID clientId,
                      @Nullable Double lat, @Nullable Double lon, @Nullable Instant positionAt, Instant sentAt, Instant receivedAt);
 
+    /** Opens the alert of each SOS that gps-gateway saved, and returns how many it opened (FTW-287). */
+    int openWaitingSos(int limit);
+
     Optional<UUID> findAdminUserId(String subject, UUID accountId);
 
     Optional<SosAlert> findAlertInAccount(UUID accountId, UUID alertId);

@@ -12,6 +12,7 @@
   },
   "devDependencies": {
     "@fleetpulse/typescript-config": "workspace:*",
+    "@fleetpulse/web": "workspace:*",
     "@playwright/test": "^1.65.2",
     "@types/node": "^22.0.0",
     "typescript": "7.0.2"

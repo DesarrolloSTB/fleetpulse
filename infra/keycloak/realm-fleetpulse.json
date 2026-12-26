@@ -91,6 +91,17 @@
             "claim.name": "can_stop_engine_directly",
             "jsonType.label": "boolean"
           }
+        },
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "fleetpulse-web",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
         }
       ]
     },
@@ -170,6 +181,17 @@
             "claim.name": "can_stop_engine_directly",
             "jsonType.label": "boolean"
           }
+        },
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "fleetpulse-app",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
         }
       ]
     },
@@ -207,6 +229,17 @@
             "access.token.claim": "true",
             "claim.name": "can_stop_engine_directly",
             "jsonType.label": "boolean"
+          }
+        },
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "fleetpulse-postman",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
           }
         }
       ]

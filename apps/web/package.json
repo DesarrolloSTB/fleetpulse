@@ -28,13 +28,16 @@
     "@stomp/stompjs": "^7.5.0",
     "@tanstack/react-query": "^5.90.0",
     "@tauri-apps/api": "~2.13.0",
+    "@tauri-apps/plugin-dialog": "~2.9.0",
+    "@tauri-apps/plugin-fs": "~2.8.0",
     "leaflet": "^1.9.4",
     "oidc-client-ts": "^3.5.0",
     "qrcode.react": "^4.2.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-leaflet": "^5.0.0",
-    "react-oidc-context": "^3.3.1"
+    "react-oidc-context": "^3.3.1",
+    "write-excel-file": "^4.1.23"
   },
   "devDependencies": {
     "@fleetpulse/eslint-config": "workspace:*",

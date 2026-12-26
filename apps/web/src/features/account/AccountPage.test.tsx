@@ -21,7 +21,7 @@ const session: Session = {
   changePassword: vi.fn(),
   signOut: vi.fn(),
 };
-const personal: Me = { userId: "u1", name: "Ana Torres", role: "ACCOUNT_ADMIN", plan: "PERSONAL", accountStatus: "ACTIVE", canShareLinks: true };
+const personal: Me = { userId: "u1", accountId: "a1", name: "Ana Torres", role: "ACCOUNT_ADMIN", plan: "PERSONAL", accountStatus: "ACTIVE", canShareLinks: true };
 const contact = { name: "Luis", phone: "0990000000", email: "luis@example.com" };
 
 function renderPage(me: Me = personal) {
@@ -42,8 +42,9 @@ describe("AccountPage", () => {
     fetchMock.mockResolvedValue(null);
     renderPage();
     expect(screen.getByText("ana@example.com")).toBeTruthy();
-    expect(screen.getByText("Account admin · Personal")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Change password/ }));
+    expect(screen.getByText("Account admin")).toBeTruthy();
+    expect(screen.getByText("Personal plan")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Change password" }));
     expect(session.changePassword).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "Log out" }));
     expect(session.signOut).toHaveBeenCalledOnce();

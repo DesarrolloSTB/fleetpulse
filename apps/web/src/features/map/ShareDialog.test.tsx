@@ -19,6 +19,7 @@ const link: ShareLink = {
   url: "https://fleetpulse.app/t/tok",
   expiresAt: "2026-12-18T10:00:00.000Z",
   revoked: false,
+  customerId: null,
 };
 
 function renderDialog(links: () => Promise<ShareLink[]>) {
@@ -46,18 +47,47 @@ describe("ShareDialog", () => {
     vi.clearAllMocks();
   });
 
-  it("lists the active links with their expiry and a Revoke button", async () => {
+  it("shows the QR code of an old link again, until the link is revoked", async () => {
+    vi.mocked(revokeShareLink).mockResolvedValue(undefined);
     renderDialog(() => Promise.resolve([link]));
 
-    const item = await screen.findByText("https://fleetpulse.app/t/tok").then((el) => el.closest("li"));
-    expect(item?.textContent).toContain("Expires");
-    expect(within(item as HTMLElement).getByRole("button", { name: "Revoke" })).toBeTruthy();
+    const item = within(await screen.findByRole("listitem"));
+    expect(item.getByText(/^Ends .*2026/)).toBeTruthy();
+    expect(screen.queryByRole("img")).toBeNull();
+
+    fireEvent.click(item.getByRole("button", { name: "See QR" }));
+    expect(screen.getByRole("img", { name: "QR code of the link to PBA-1234" })).toBeTruthy();
+
+    fireEvent.click(item.getByRole("button", { name: "Revoke" }));
+    await waitFor(() => expect(screen.queryByRole("img")).toBeNull());
   });
 
-  it("shows the empty state when the vehicle has no active links", async () => {
+  it("opens the share menu of the system when there is one", async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { value: share, configurable: true });
+    renderDialog(() => Promise.resolve([link]));
+
+    fireEvent.click(await screen.findByRole("button", { name: "See QR" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    Reflect.deleteProperty(navigator, "share");
+
+    expect(share).toHaveBeenCalledWith({ url: link.url });
+  });
+
+  it("shows the loading state, and then the empty state without active links", async () => {
     renderDialog(() => Promise.resolve([]));
 
+    expect(screen.getByRole("status").textContent).toBe("Loading links…");
     expect(await screen.findByText("No active links.")).toBeTruthy();
+  });
+
+  it("shows the error state and tries again", async () => {
+    let calls = 0;
+    renderDialog(() => (calls++ === 0 ? Promise.reject(new Error("network")) : Promise.resolve([link])));
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Could not load the share links.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: "Revoke" })).toBeTruthy();
   });
 
   it("creates a link with the default 1 hour expiry and shows its QR and copy button", async () => {
@@ -86,7 +116,7 @@ describe("ShareDialog", () => {
     renderDialog(() => Promise.resolve([]));
 
     const before = Date.now();
-    fireEvent.click(screen.getByRole("radio", { name: "24 hours" }));
+    fireEvent.click(screen.getByRole("button", { name: "24 hours" }));
     fireEvent.click(screen.getByRole("button", { name: "Create link" }));
 
     await waitFor(() => expect(createShareLink).toHaveBeenCalledOnce());
@@ -99,14 +129,14 @@ describe("ShareDialog", () => {
     vi.mocked(createShareLink).mockResolvedValue(link);
     renderDialog(() => Promise.resolve([]));
 
-    fireEvent.click(screen.getByRole("radio", { name: "Pick a date" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pick a date" }));
     expect(screen.getByRole("button", { name: "Create link" }).hasAttribute("disabled")).toBe(true);
     fireEvent.change(screen.getByLabelText("Expiry date"), { target: { value: "2026-12-20T18:30" } });
     fireEvent.click(screen.getByRole("button", { name: "Create link" }));
 
-    // The input is local time: the same Date the component builds, on any machine timezone.
+    // The input is in the time of Ecuador, on any machine timezone.
     await waitFor(() =>
-      expect(createShareLink).toHaveBeenCalledWith("t", "v1", { expiresAt: new Date("2026-12-20T18:30").toISOString() }),
+      expect(createShareLink).toHaveBeenCalledWith("t", "v1", { expiresAt: "2026-12-20T23:30:00.000Z" }),
     );
   });
 

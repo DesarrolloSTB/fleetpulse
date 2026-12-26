@@ -1,0 +1,55 @@
+/* The alerts of today, under the bell (FTW-279). */
+.fp-bell {
+  position: relative;
+}
+
+.fp-bell__count {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  box-sizing: border-box;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--fp-sos-red);
+  color: #fff;
+  font: 600 0.6875rem/18px var(--font-body);
+}
+
+.fp-bell-list {
+  box-sizing: border-box;
+  width: 360px;
+  max-height: 70vh;
+  margin: 0;
+  inset: 80px 12px auto auto;
+  padding: 16px;
+  overflow: auto;
+  border: 1px solid var(--color-border-default);
+  border-radius: 20px;
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-primary);
+}
+
+.fp-bell-list h2 {
+  margin: 0 0 12px;
+  font: 700 1rem/1.5rem var(--font-display);
+}
+
+.fp-bell-list > .fp-button {
+  width: 100%;
+  margin-top: 12px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fp-bell-list:popover-open {
+    animation: fp-bell-in 0.2s ease-out;
+  }
+}
+
+@keyframes fp-bell-in {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}

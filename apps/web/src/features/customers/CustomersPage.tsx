@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, Loader } from "@fleetpulse/ui";
 import buildingIcon from "../../assets/building.svg";
 import type { Customer } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
 import { deleteCustomer, fetchCustomers } from "../../services/customerService";
 import { TopBar } from "../../shell/TopBar";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
-import { EmptyState, ErrorState, LoadingRows } from "../shared/ListStates";
+import { EmptyState, ErrorState } from "../shared/ListStates";
 import { CustomerForm } from "./CustomerForm";
+import { CustomerList } from "./CustomerList";
 
 function deleteError(error: unknown): string {
   return error instanceof ApiError && error.code === "CUSTOMER_HAS_TRIPS"
@@ -32,52 +33,21 @@ export function CustomersPage({ accessToken }: { accessToken: string }) {
 
   let content;
   if (customers.isPending) {
-    content = <LoadingRows label="Loading customers…" />;
+    content = <Loader label="Loading customers…" />;
   } else if (customers.isError && !customers.data) {
     content = <ErrorState message="Could not load the customers." onRetry={() => void customers.refetch()} />;
   } else if (customers.data?.length === 0) {
     content = (
-      <EmptyState icon={buildingIcon} title="No customers yet.">
+      <EmptyState
+        icon={buildingIcon}
+        title="No customers yet."
+        action={{ label: "Add your first customer", onClick: () => setEditing("new") }}
+      >
         Add the recipients of your deliveries here.
       </EmptyState>
     );
   } else {
-    content = (
-      <table className="fp-table">
-        <caption className="fp-sr-only">Customers</caption>
-        <thead>
-          <tr>
-            {["Name", "Email", "Phone"].map((column) => (
-              <th key={column} scope="col">
-                {column}
-              </th>
-            ))}
-            <th scope="col">
-              <span className="fp-sr-only">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {customers.data?.map((customer) => (
-            <tr key={customer.id}>
-              <td data-label="Name">{customer.name}</td>
-              <td data-label="Email">{customer.email ?? "—"}</td>
-              <td data-label="Phone">{customer.phone ?? "—"}</td>
-              <td>
-                <div className="fp-actions">
-                  <Button type="button" variant="secondary" onClick={() => setEditing(customer)}>
-                    Edit
-                  </Button>
-                  <Button type="button" variant="secondary" onClick={() => setDeleting(customer)}>
-                    Delete
-                  </Button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    );
+    content = <CustomerList customers={customers.data ?? []} onEdit={setEditing} onDelete={setDeleting} />;
   }
 
   return (
@@ -102,6 +72,7 @@ export function CustomersPage({ accessToken }: { accessToken: string }) {
           title="Delete customer"
           message={`Delete ${deleting.name ?? "this customer"}?`}
           confirmLabel="Delete"
+          danger
           busy={remove.isPending}
           error={remove.error ? deleteError(remove.error) : null}
           onCancel={() => setDeleting(null)}

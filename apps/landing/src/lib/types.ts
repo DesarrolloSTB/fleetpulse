@@ -112,10 +112,10 @@ export type Platform = Ordered & {
 export type Plan = Ordered & {
   name: string;
   slug: string;
-  /** With a phone and with a GPS device. */
-  pricePerVehicle: number | string;
-  gpsPricePerVehicle: number | string;
-  maxVehicles: number;
+  /** With a phone and with a GPS device. A plan saved before these fields existed has null. */
+  pricePerVehicle: number | string | null;
+  gpsPricePerVehicle: number | string | null;
+  maxVehicles: number | null;
   currency?: string | null;
   features: TextItem[];
   highlighted?: boolean | null;

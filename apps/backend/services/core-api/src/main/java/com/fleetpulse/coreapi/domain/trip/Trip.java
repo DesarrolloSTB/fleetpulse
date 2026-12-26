@@ -1,6 +1,7 @@
 package com.fleetpulse.coreapi.domain.trip;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -9,7 +10,10 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
-/** A trip of a vehicle with its routes in order (FTW-242). A change that is not allowed returns the same trip. */
+/**
+ * The list of a vehicle: what it drives, in order (FTW-242). For the person who uses the app, each route of the list is a
+ * trip (FTW-330). A change that is not allowed returns the same list.
+ */
 public record Trip(UUID id, UUID vehicleId, String vehiclePlate, TripStatus status, OffsetDateTime createdAt,
                    @Nullable OffsetDateTime startedAt, @Nullable OffsetDateTime arrivedAt,
                    @Nullable OffsetDateTime endedAt, List<TripRoute> routes) {
@@ -39,9 +43,21 @@ public record Trip(UUID id, UUID vehicleId, String vehiclePlate, TripStatus stat
         }).orElse(this);
     }
 
-    public Trip cancelRoute(OffsetDateTime now) {
-        return first(RouteStatus.ACTIVE)
-                .map(route -> with(change(route, route.progress().cancel())).finishIfDone(now)).orElse(this);
+    /** Cancels the current route, or the wanted one, which can still wait. The others stay. */
+    public Trip cancelRoute(@Nullable UUID wanted, OffsetDateTime now) {
+        var found = wanted == null ? first(RouteStatus.ACTIVE) : routes.stream().filter(route -> route.id().equals(wanted))
+                .filter(route -> route.status() == RouteStatus.ACTIVE || route.status() == RouteStatus.PLANNED).findFirst();
+        return found.map(route -> with(change(route, route.progress().cancel())).finishIfDone(now)).orElse(this);
+    }
+
+    /** New routes go to the end. */
+    public Trip add(List<TripRoute> more) {
+        return with(Stream.concat(routes.stream(), more.stream()).toList());
+    }
+
+    /** Only the routes that started in this time: a list can take many days. */
+    public Trip startedBetween(Instant from, Instant to) {
+        return with(routes.stream().filter(route -> isBetween(route.progress().startedAt(), from, to)).toList());
     }
 
     /** Replaces the routes that did not start. */
@@ -97,6 +113,10 @@ public record Trip(UUID id, UUID vehicleId, String vehiclePlate, TripStatus stat
 
     private static boolean stayed(@Nullable OffsetDateTime since, OffsetDateTime now) {
         return since != null && !since.isAfter(now.minus(STAY));
+    }
+
+    private static boolean isBetween(@Nullable OffsetDateTime time, Instant from, Instant to) {
+        return time != null && !time.toInstant().isBefore(from) && time.toInstant().isBefore(to);
     }
 
     private static boolean near(Place one, Place other) {

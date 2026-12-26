@@ -14,4 +14,4 @@ k6 run apps/e2e/load/live.js
 
 The workflow offers QA, one scenario and smoke/full size. Set `K6_LINUX_AMD64_SHA256` to the official k6 v2.4.0 Linux archive checksum and configure QA secrets and variables. The realm disables password grants for `fleetpulse-web`; use a QA test client. The workflow saves `k6-summary.json` as an artifact.
 
-Gateway limits are 60 requests per fixed 60-second bucket per tracker (`X-IMEI`), 60 per user on `/api/**`, and 60 WebSocket handshakes per client IP on `/ws/**` (default 20 on other routes). These prevent full profiles; raise QA limits first and prepare 500 test trackers.
+Gateway limits are 60 requests per fixed 60-second bucket per tracker (`X-IMEI`), 120 per user on `/api/**`, and 60 WebSocket handshakes per client IP on `/ws/**` (default 20 on other routes). These prevent full profiles; raise QA limits first and prepare 500 test trackers.

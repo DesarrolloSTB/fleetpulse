@@ -1,0 +1,67 @@
+/* The shared window (FTW-285): as high as its content, in the center. */
+.fp-dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+
+/* Only the map to choose a route needs a big window. */
+.fp-dialog:has(.fp-map) {
+  width: min(640px, calc(100vw - 32px));
+}
+
+/* The name goes first, also on a phone, where the pages put their map on top. */
+.fp-dialog .fp-map.fp-history__map {
+  flex: none;
+  order: 0;
+  height: min(34dvh, 340px);
+  min-height: 0;
+}
+
+.fp-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.fp-dialog .fp-panel {
+  position: static;
+  width: auto;
+  max-height: calc(100dvh - 96px);
+  overflow: hidden;
+}
+
+/* Only the content scrolls. The padding leaves space for the shadow of the glass and for the focus ring. */
+.fp-dialog__content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: -14px -24px;
+  padding: 14px 24px;
+  overflow-y: auto;
+}
+
+/* Smaller states: the window has less space than a page. */
+.fp-dialog .fp-loader {
+  padding: 32px 16px;
+}
+
+.fp-dialog .fp-state {
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.fp-dialog .fp-picker {
+  width: 100%;
+}
+
+/* On a phone it is a sheet at the bottom, near the thumb. */
+@media (max-width: 600px) {
+  .fp-dialog,
+  .fp-dialog:has(.fp-map) {
+    width: auto;
+    margin: auto 8px calc(8px + env(safe-area-inset-bottom));
+  }
+}

@@ -6,10 +6,15 @@ import static com.fleetpulse.coreapi.application.usecase.TripRejected.Reason.VEH
 
 import com.fleetpulse.coreapi.application.port.out.TripPort;
 import com.fleetpulse.coreapi.application.usecase.TripRejected;
+import com.fleetpulse.coreapi.domain.trip.FinishedRoute;
 import com.fleetpulse.coreapi.domain.trip.Trip;
+import com.fleetpulse.coreapi.domain.trip.TripLine;
 import com.fleetpulse.coreapi.domain.trip.TripLink;
 import com.fleetpulse.coreapi.domain.trip.TripRoute;
+import java.sql.Types;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
@@ -59,6 +64,18 @@ public class JdbcTripAdapter implements TripPort {
     }
 
     @Override
+    public List<Trip> listBetween(String subject, @Nullable String status, Instant from, Instant to) {
+        return rows.read(jdbc.sql(SELECT + VISIBLE + """
+                 AND (CAST(:status AS text) IS NULL OR t.status = :status)
+                 AND EXISTS (SELECT FROM trip_route r
+                             WHERE r.trip_id = t.id AND r.started_at >= :from AND r.started_at < :to)
+                ORDER BY t.started_at DESC, t.id
+                """).param("subject", subject).param("status", status)
+                .param("from", from.atOffset(ZoneOffset.UTC)).param("to", to.atOffset(ZoneOffset.UTC)))
+                .stream().map(trip -> trip.startedBetween(from, to)).toList();
+    }
+
+    @Override
     public List<Trip> active() {
         return rows.read(jdbc.sql(SELECT + " WHERE t.status = 'ACTIVE'"));
     }
@@ -67,7 +84,7 @@ public class JdbcTripAdapter implements TripPort {
     public List<TripLink> links(String subject, UUID id) {
         get(subject, id);
         return jdbc.sql("""
-                SELECT l.id, l.token, l.expires_at, l.revoked, c.name AS customer_name
+                SELECT l.id, l.token, l.expires_at, l.revoked, c.id AS customer_id, c.name AS customer_name
                 FROM share_link l JOIN customer c ON c.id = l.customer_id
                 WHERE l.trip_id = :id AND l.kind = 'TRIP' AND EXISTS (
                     SELECT FROM trip_route r WHERE r.trip_id = l.trip_id AND r.customer_id = c.id AND r.status <> 'CANCELED')
@@ -76,18 +93,36 @@ public class JdbcTripAdapter implements TripPort {
     }
 
     @Override
+    public List<TripLine> lines(String subject, List<UUID> routes, int points) {
+        return jdbc.sql("""
+                SELECT r.id, jsonb_build_object('type', 'LineString', 'coordinates', (
+                    SELECT jsonb_agg(point ORDER BY n)
+                    FROM jsonb_array_elements(r.planned_geometry->'coordinates') WITH ORDINALITY AS line (point, n)
+                    WHERE n = 1 OR n = size OR n % (1 + size / :points) = 0)) AS geometry
+                FROM trip_route r JOIN trip t ON t.id = r.trip_id JOIN vehicle v ON v.id = t.vehicle_id
+                CROSS JOIN LATERAL jsonb_array_length(r.planned_geometry->'coordinates') AS size
+                """ + VISIBLE + " AND r.id IN (:routes)").param("subject", subject).param("routes", routes).param("points", points)
+                .query((row, n) -> new TripLine(row.getObject("id", UUID.class), RouteJson.readGeometry(row.getString("geometry"))))
+                .list();
+    }
+
+    @Override
     @Transactional
     public Trip plan(UUID account, UUID vehicle, List<TripRoute> routes) {
-        UUID id = UUID.randomUUID();
         // Archiving holds this account row: wait for it, so an archived vehicle never gets a new trip.
         jdbc.sql("SELECT id FROM account WHERE id = :account FOR SHARE")
                 .param("account", account).query(UUID.class).optional();
-        int planned = jdbc.sql("""
-                INSERT INTO trip (id, vehicle_id, status)
-                SELECT :id, id, 'PLANNED' FROM vehicle
-                WHERE id = :vehicle AND account_id = :account AND state = 'ACTIVE'
-                """).param("id", id).param("vehicle", vehicle).param("account", account).update();
-        if (planned == 0) throw new TripRejected(VEHICLE_NOT_FOUND);
+        // Two plans for the same vehicle wait for each other: the second one goes to the end of the first.
+        jdbc.sql("SELECT id FROM vehicle WHERE id = :vehicle AND account_id = :account AND state = 'ACTIVE' FOR UPDATE")
+                .param("vehicle", vehicle).param("account", account).query(UUID.class).optional()
+                .orElseThrow(() -> new TripRejected(VEHICLE_NOT_FOUND));
+        var open = jdbc.sql("""
+                SELECT id FROM trip WHERE vehicle_id = ? AND status IN ('ACTIVE', 'PLANNED')
+                ORDER BY status DESC, created_at DESC LIMIT 1 FOR UPDATE
+                """).param(vehicle).query(UUID.class).optional();
+        if (open.isPresent()) return change(open.get(), trip -> trip.add(routes));
+        UUID id = UUID.randomUUID();
+        jdbc.sql("INSERT INTO trip (id, vehicle_id, status) VALUES (?, ?, 'PLANNED')").params(id, vehicle).update();
         rows.saveRoutes(id, List.of(), routes);
         return only(jdbc.sql(SELECT + " WHERE t.id = :id").param("id", id));
     }
@@ -103,13 +138,32 @@ public class JdbcTripAdapter implements TripPort {
         } catch (DuplicateKeyException conflict) {
             throw new TripRejected(VEHICLE_HAS_ACTIVE_TRIP);
         }
-        return after;
+        return only(jdbc.sql(SELECT + " WHERE t.id = :id").param("id", id));
     }
 
     @Override
     public void endOldArrivals(OffsetDateTime cutoff) {
         jdbc.sql("UPDATE trip SET status = 'ENDED', ended_at = now() WHERE status = 'ARRIVED' AND arrived_at <= ?")
                 .param(cutoff).update();
+    }
+
+    @Override
+    public List<FinishedRoute> toMeasure(OffsetDateTime arrivedBefore) {
+        return jdbc.sql("""
+                SELECT r.id, v.account_id, t.vehicle_id, r.started_at, r.arrived_at, r.reversed,
+                       CASE WHEN s.listed AND NOT r.arrived_far THEN s.id END AS route_id
+                FROM trip_route r JOIN trip t ON t.id = r.trip_id JOIN vehicle v ON v.id = t.vehicle_id
+                LEFT JOIN saved_route s ON s.id = r.saved_route_id
+                WHERE r.status = 'ARRIVED' AND NOT r.measured AND r.arrived_at <= ? ORDER BY r.arrived_at
+                """).param(arrivedBefore).query(FinishedRoute.class).list();
+    }
+
+    @Override
+    public void measured(UUID route, @Nullable Double distanceKm, @Nullable Double movingMinutes) {
+        jdbc.sql("""
+                UPDATE trip_route SET distance_km = :km, moving_minutes = :minutes, measured = TRUE WHERE id = :id
+                """).param("id", route).param("km", distanceKm, Types.DOUBLE).param("minutes", movingMinutes, Types.DOUBLE)
+                .update();
     }
 
     private Trip only(JdbcClient.StatementSpec query) {

@@ -13,8 +13,8 @@ import userIcon from "../assets/user.svg";
 
 export type Page =
   | "map" | "trips" | "vehicles" | "routes" | "customers" | "users" | "alerts" | "history" | "subscription" | "account";
-/** The vehicle is only for the pages that open with one chosen, like the route history. */
-export type Navigate = (page: Page, vehicleId?: string) => void;
+/** The vehicle and the day (year-month-day) are only for the pages that open with them chosen, like the route history. */
+export type Navigate = (page: Page, vehicleId?: string, day?: string) => void;
 
 export interface MenuItem {
   id: Page;

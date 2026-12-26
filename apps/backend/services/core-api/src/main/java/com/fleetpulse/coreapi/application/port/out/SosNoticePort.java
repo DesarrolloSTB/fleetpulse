@@ -10,7 +10,7 @@ public interface SosNoticePort {
 
     void markPublished(UUID alertId, Instant publishedAt);
 
-    List<SosAlert> findUndeliveredOpenAppSos(int limit);
+    List<SosAlert> findUndeliveredOpenSos(int limit);
 
     int escalateUnattended(int limit);
 

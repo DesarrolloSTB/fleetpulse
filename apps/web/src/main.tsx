@@ -6,16 +6,57 @@ import { isTauri } from "@tauri-apps/api/core";
 import { ErrorBoundary } from "@sentry/react";
 import "@fleetpulse/ui/styles.css";
 import "./app.css";
+import "./shell/shell.css";
+import "./shell/topBar.css";
+import "./shell/phoneShell.css";
+import "./features/shared/state.css";
+import "./features/shared/table.css";
+import "./features/shared/panel.css";
+import "./features/shared/share.css";
+import "./features/shared/mapSheet.css";
+import "./features/shared/mapPage.css";
+import "./features/shared/mapCards.css";
+import "./features/map/map.css";
+import "./features/map/liveMap.css";
+import "./features/map/pins.css";
+import "./features/map/vehiclePanel.css";
+import "./features/vehicles/vehicleIcon.css";
+import "./features/vehicles/vehicleCards.css";
+import "./features/vehicles/vehicleRows.css";
+import "./features/vehicles/myVehicle.css";
+import "./features/sos/sos.css";
+import "./features/sos/sosBand.css";
+import "./features/trips/driverTrip.css";
+import "./features/history/history.css";
+import "./features/routes/routes.css";
+import "./features/alerts/alerts.css";
+import "./features/alerts/alertSheet.css";
+import "./features/alerts/alertRow.css";
+import "./features/alerts/bell.css";
+import "./features/shared/people.css";
+import "./features/customers/customers.css";
+import "./features/users/users.css";
+import "./features/account/account.css";
+import "./features/signup/signup.css";
+import "./features/signup/signupCard.css";
+import "./features/subscription/subscription.css";
 import "./shell/tabbar.css";
 import "./shell/sideMenu.css";
 import "./shell/glassSurfaces.css";
 import "./features/shared/compactTable.css";
+import "./features/shared/dialog.css";
 import "./features/trips/trips.css";
-import "./features/trips/stops.css";
+import "./features/trips/ways.css";
 import "./features/map/mapGlass.css";
 import "./features/map/vehicleCard.css";
+import "./features/opening/opening.css";
+import "./features/opening/openingLogo.css";
+import "./features/welcome/welcome.css";
+import "./features/welcome/stepCard.css";
 import { App } from "./App";
-import { PLANS_URL, SignupPage, planFrom } from "./features/signup/SignupPage";
+import { Entrance } from "./features/welcome/Entrance";
+import { PLANS_URL } from "./features/signup/plans";
+import { SignupPage, planFrom } from "./features/signup/SignupPage";
 import { oidcConfig } from "./auth/oidcConfig";
 import { loadConfig } from "./config/runtimeConfig";
 import { initSentry } from "./observability/sentry";
@@ -50,7 +91,9 @@ async function start() {
             <SignupPage plan={plan} />
           ) : (
             <AuthProvider {...oidcConfig(config, window.location.origin, import.meta.env.BASE_URL)}>
-              <App />
+              <Entrance>
+                <App />
+              </Entrance>
             </AuthProvider>
           )}
         </QueryClientProvider>

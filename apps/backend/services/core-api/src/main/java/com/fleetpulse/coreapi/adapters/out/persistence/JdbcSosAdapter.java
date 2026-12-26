@@ -10,6 +10,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -102,6 +103,31 @@ public class JdbcSosAdapter implements SosRepositoryPort {
                 .param("id", vehicleId).query(UUID.class).optional().orElse(null);
         return new SavedSos(new SosAlert(alertId, accountId, vehicleId, ownerId,
                 sentAt, sentAt, receivedAt, null, lat, lon, positionAt, null, null), true, false, false);
+    }
+
+    @Override
+    @Transactional
+    public int openWaitingSos(int limit) {
+        List<UUID> opened = jdbc.sql("""
+                WITH due AS (
+                    SELECT id, vehicle_id, sent_at, gen_random_uuid() AS alert_id
+                    FROM sos_event
+                    WHERE alert_id IS NULL
+                    ORDER BY received_at
+                    LIMIT :limit
+                    FOR UPDATE SKIP LOCKED
+                ), opened AS (
+                    INSERT INTO alert (id, vehicle_id, type, started_at)
+                    SELECT alert_id, vehicle_id, 'SOS', sent_at FROM due
+                )
+                UPDATE sos_event s SET alert_id = due.alert_id
+                FROM due WHERE s.id = due.id
+                RETURNING s.alert_id
+                """)
+                .param("limit", limit)
+                .query(UUID.class).list();
+        opened.forEach(this::saveSosEvent);
+        return opened.size();
     }
 
     /** A Personal account has no event: its emergency contact gets an email (FTW-186). */

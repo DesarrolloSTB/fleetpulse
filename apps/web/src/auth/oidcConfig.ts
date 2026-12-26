@@ -19,6 +19,8 @@ export function oidcConfig(
     client_id: config.keycloakClientId,
     redirect_uri: `${returnUrl}callback`,
     post_logout_redirect_uri: returnUrl,
+    // The sign-in page opens with the theme of the app (FTW-294).
+    extraQueryParams: { fp_theme: document.documentElement.dataset.theme ?? "light" },
     scope: isAndroid ? "openid profile email offline_access" : "openid profile email",
     // After the login, drop ?code=&state= from the address bar and go back to /app/.
     onSigninCallback: () => window.history.replaceState({}, document.title, appUrl),

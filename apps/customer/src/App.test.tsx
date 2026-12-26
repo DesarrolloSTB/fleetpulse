@@ -1,9 +1,15 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { timeAgo, timeLabel } from "@fleetpulse/ui";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, POLL_MS } from "./App";
 
-const map = vi.hoisted(() => ({ panTo: vi.fn(), drag: () => {} }));
+const map = vi.hoisted(() => ({
+  panTo: vi.fn(),
+  drag: () => {},
+  getContainer: () => document.body,
+  getPane: () => undefined,
+}));
 
 // jsdom cannot draw Leaflet layers: the map pieces only render their children here.
 vi.mock("react-leaflet", () => {
@@ -53,12 +59,12 @@ describe("App", () => {
   it("follows the vehicle until the customer drags the map", async () => {
     const moved = reply(200, { plate: "PBA-1234", live: { ...live, lat: -0.3 } });
     await openLink("/track/abc", reply(200, { plate: "PBA-1234", live }), moved, moved);
-    expect(map.panTo).toHaveBeenLastCalledWith([-0.2, -78.5]);
+    expect(map.panTo).toHaveBeenLastCalledWith([-0.2, -78.5], expect.anything());
     act(() => map.drag());
     await act(async () => vi.advanceTimersByTime(POLL_MS));
-    expect(map.panTo).toHaveBeenLastCalledWith([-0.2, -78.5]);
+    expect(map.panTo).toHaveBeenLastCalledWith([-0.2, -78.5], expect.anything());
     fireEvent.click(screen.getByRole("button", { name: "Follow vehicle" }));
-    expect(map.panTo).toHaveBeenLastCalledWith([-0.3, -78.5]);
+    expect(map.panTo).toHaveBeenLastCalledWith([-0.3, -78.5], { animate: false });
   });
 
   it("shows the vehicle and refreshes it every 5 s", async () => {
@@ -90,13 +96,13 @@ describe("App", () => {
     expect(status()).toContain("Online");
 
     await act(async () => vi.advanceTimersByTime(POLL_MS));
-    expect(status()).toContain(`Tracking stopped · ${new Date(stoppedAt).toLocaleString()}`);
-    expect(status()).toContain(`Last position · ${new Date(live.recordedAt).toLocaleString()}`);
+    expect(status()).toContain(`Tracking stopped · ${timeLabel(stoppedAt)}`);
+    expect(status()).toContain(`Last position · ${timeAgo(live.recordedAt)} (${timeLabel(live.recordedAt)})`);
     expect(screen.getByText("PBA-1234").closest(".fp-map-state--stopped")).not.toBeNull();
 
     await act(async () => vi.advanceTimersByTime(POLL_MS));
     expect(status()).toContain("Online");
-    expect(status()).not.toContain(new Date(stoppedAt).toLocaleString());
+    expect(status()).not.toContain(timeLabel(stoppedAt));
     expect(screen.getByText("PBA-1234").closest(".fp-map-state--normal")).not.toBeNull();
   });
 
@@ -176,7 +182,7 @@ describe("App", () => {
       reply(200, { kind: "TRIP", plate: "PBA-1234", tripStatus: "ARRIVED", arrivedAt, live }),
       reply(410),
     );
-    expect(screen.getByRole("status").textContent).toBe(`Arrived · ${new Date(arrivedAt).toLocaleString()}`);
+    expect(screen.getByRole("status").textContent).toBe(`Arrived · ${timeLabel(arrivedAt)}`);
     expect(screen.queryByText("PBA-1234")).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 

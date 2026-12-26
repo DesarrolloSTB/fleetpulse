@@ -25,6 +25,7 @@ class Gt06LocationTest {
         assertThat(location.lon()).isCloseTo(-78.467834, within(0.000001));
         assertThat(location.speedKmh()).isEqualTo(36);
         assertThat(location.course()).isEqualTo(49);
+        assertThat(location.satellites()).isEqualTo(13);
     }
 
     @Test

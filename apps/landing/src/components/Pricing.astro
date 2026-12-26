@@ -1,5 +1,6 @@
 ---
-import { formatGpsPrice, formatMoney, planUrl } from "../lib/format";
+import { hasPrices } from "../lib/estimate";
+import { formatGpsPrice, formatMoney, planItems, planUrl } from "../lib/format";
 import type { GpsOption, Plan, SectionHeader as Header } from "../lib/types";
 import Icon from "./Icon.astro";
 import Photo from "./Photo.astro";
@@ -16,11 +17,6 @@ interface Props {
 const { header, plans, note, gpsTitle, gpsOptions } = Astro.props;
 const gpsIcon = (o: GpsOption) => (o.billing === "free" ? "smartphone" : "shield");
 const gpsDevicePrice = Number(gpsOptions.find((o) => o.billing === "once")?.price ?? 0);
-const planItems = (p: Plan) => [
-  `Up to ${p.maxVehicles} vehicles`,
-  `Phone ${formatMoney(p.pricePerVehicle)} or GPS ${formatMoney(p.gpsPricePerVehicle)} per vehicle per month`,
-  ...p.features.map((f) => f.text),
-];
 ---
 
 {
@@ -37,8 +33,12 @@ const planItems = (p: Plan) => [
                 {p.badge && <span class="plan__badge">{p.badge}</span>}
               </div>
               <p class="plan__price">
-                <strong>{formatMoney(p.pricePerVehicle, p.currency)}</strong>
-                <span>/ vehicle / month</span>
+                {Number(p.pricePerVehicle) > 0 && (
+                  <>
+                    <strong>{formatMoney(p.pricePerVehicle, p.currency)}</strong>
+                    <span>/ vehicle / month</span>
+                  </>
+                )}
               </p>
               <ul class="check-list">
                 {planItems(p).map((text) => (
@@ -82,7 +82,7 @@ const planItems = (p: Plan) => [
           </div>
         )}
 
-        {plans.length > 0 && (
+        {plans.length > 0 && plans.every(hasPrices) && (
           <div class="estimate">
             <Photo class="map-image" name="hero-map" alt="" sizes="1250px" />
             <div class="estimate__panel glass">

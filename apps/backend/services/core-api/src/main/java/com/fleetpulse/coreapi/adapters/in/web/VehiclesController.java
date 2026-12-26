@@ -10,7 +10,6 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleState;
 import com.fleetpulse.coreapi.application.usecase.ArchiveVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.ArchiveVehicleUseCase.VehicleHasTripsException;
 import com.fleetpulse.coreapi.application.usecase.GetVehicleHistoryUseCase;
-import com.fleetpulse.coreapi.application.usecase.GetVehicleHistoryUseCase.HistoryRejected;
 import com.fleetpulse.coreapi.application.usecase.GetVehicleStatsUseCase;
 import com.fleetpulse.coreapi.application.usecase.GetVehicleStatsUseCase.StatsRejected;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleUpdateInput;
@@ -127,18 +126,6 @@ class VehiclesController implements VehiclesApi {
         return ResponseEntity.badRequest().body(new ErrorResponse("INVALID_HISTORY_RANGE", "Invalid history range"));
     }
 
-    @ExceptionHandler
-    ResponseEntity<ErrorResponse> historyRejected(HistoryRejected error) {
-        String code = error.reason.name();
-        return switch (error.reason) {
-            case INVALID_HISTORY_RANGE -> invalidRange();
-            case HISTORY_RANGE_TOO_LARGE -> ResponseEntity.badRequest().body(new ErrorResponse(code, "Split the interval"));
-            case VEHICLE_NOT_FOUND -> vehicleNotFound();
-            case NO_ACCOUNT, HISTORY_FORBIDDEN, HISTORY_OUTSIDE_PLAN -> ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(new ErrorResponse(code, "You cannot read this history"));
-        };
-    }
-
     @Override
     @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<List<Vehicle>> listVehicles(VehicleState state) {
@@ -225,7 +212,6 @@ class VehiclesController implements VehiclesApi {
                     "No paid slot left for another vehicle; change the plan or increase paid vehicles");
             case PLATE_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The plate is already registered");
             case IMEI_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The IMEI is already registered");
-            case WATCH_NEEDS_GPS -> error(HttpStatus.BAD_REQUEST, rejection, "Watch requires a GT06 device");
         };
     }
 

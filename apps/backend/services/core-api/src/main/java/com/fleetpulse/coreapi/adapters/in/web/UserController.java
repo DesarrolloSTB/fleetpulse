@@ -95,11 +95,12 @@ class UserController implements AccountApi {
                 .orElseThrow(UserNotFoundException::new);
         return ResponseEntity.ok(new Me(
                 profile.userId(),
+                profile.accountId(),
                 profile.name(),
                 Role.fromValue(profile.role()),
                 PlanCode.fromValue(profile.plan().name()),
                 AccountStatus.fromValue(profile.accountStatus().name()),
-                profile.canShareLinks()));
+                profile.canShareLinks()).canAddTrips(profile.canAddTrips()));
     }
 
     @Override

@@ -7,7 +7,6 @@ import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationReje
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.PLAN_LIMIT_REACHED;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.UNKNOWN_USER;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.VEHICLE_NOT_FOUND;
-import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.WATCH_NEEDS_GPS;
 
 import com.fleetpulse.coreapi.application.port.out.AccountPort;
 import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
@@ -59,9 +58,6 @@ public class UpdateVehicleUseCase {
             }
             if (vehicle.hasImei() && registry.imeiExists(vehicle.imei(), vehicleId)) {
                 throw new VehicleRegistrationRejected(IMEI_TAKEN);
-            }
-            if (Boolean.TRUE.equals(vehicle.watch()) && !"GT06".equals(vehicle.deviceType())) {
-                throw new VehicleRegistrationRejected(WATCH_NEEDS_GPS);
             }
             return registry.update(account.id(), vehicleId, vehicle);
         });

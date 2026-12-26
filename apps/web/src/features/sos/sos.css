@@ -1,0 +1,177 @@
+/* The same red in light and dark mode: an emergency must always look the same. White on it is 5.6:1 (WCAG AA). */
+:root {
+  --fp-sos-red: #c62828;
+}
+
+.fp-sos {
+  position: absolute;
+  right: 12px;
+  bottom: calc(100% + 32px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fp-sos-red);
+  box-shadow: 0 8px 20px rgba(198, 40, 40, 0.35);
+  color: #fff;
+  font: 600 1rem/1.25rem var(--font-body);
+  cursor: pointer;
+  transition: scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.fp-sos:active {
+  scale: 0.94;
+}
+
+/* In the panel of a vehicle. */
+.fp-sos--wide {
+  position: static;
+  box-shadow: none;
+}
+
+/* A link that looks like a button. */
+.fp-call {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.fp-sos-sheet .fp-button--danger {
+  border-color: var(--fp-sos-red);
+  background: var(--fp-sos-red);
+  color: #fff;
+}
+
+.fp-sos-sheet {
+  box-sizing: border-box;
+  width: min(400px, calc(100vw - 32px));
+  padding: 28px 24px 24px;
+  border: 0;
+  border-top: 6px solid var(--fp-sos-red);
+  border-radius: 24px;
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  text-align: center;
+}
+
+.fp-sos-sheet--sent {
+  border-top-color: var(--color-map-normal);
+}
+
+.fp-sos-sheet::backdrop {
+  background: rgba(15, 23, 42, 0.6);
+}
+
+.fp-sos-sheet h2 {
+  margin: 0;
+  font: 1.5rem/2rem var(--font-display);
+}
+
+.fp-sos-sheet p {
+  margin: 6px 0 0;
+  color: var(--color-text-secondary);
+}
+
+/* A ring that empties in the 5 seconds of the count. */
+@property --fp-sos-left {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+
+.fp-sos-sheet .fp-sos-sheet__count {
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+  margin: 20px auto;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--color-surface-card) 86%, transparent 87%),
+    conic-gradient(var(--fp-sos-red) var(--fp-sos-left), var(--color-border-default) 0);
+  color: var(--color-text-primary);
+  font: 4rem/1 var(--font-display);
+}
+
+.fp-sos-sheet__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  margin: 20px 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-card);
+  background: var(--color-bg-subtle);
+  text-align: left;
+}
+
+.fp-sos-sheet__facts dt {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.fp-sos-sheet__facts dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+.fp-sos-sheet__actions {
+  display: grid;
+  gap: 10px;
+}
+
+.fp-sos-sheet__actions .fp-button {
+  min-height: 52px;
+  font-size: 1rem;
+}
+
+/* On a phone it comes from below, where the thumb is. */
+@media (max-width: 1023px) {
+  .fp-sos-sheet {
+    width: 100%;
+    max-width: 480px;
+    margin-bottom: 0;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fp-sos-sheet {
+    animation: fp-sos-rise 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  .fp-sos-sheet__count {
+    animation: fp-sos-empty 5s linear forwards;
+  }
+
+  .fp-sos-sheet__count span {
+    animation: fp-sos-tick 0.3s ease-out;
+  }
+}
+
+@keyframes fp-sos-rise {
+  from {
+    opacity: 0;
+    translate: 0 48px;
+  }
+}
+
+@keyframes fp-sos-empty {
+  to {
+    --fp-sos-left: 0%;
+  }
+}
+
+@keyframes fp-sos-tick {
+  from {
+    opacity: 0.3;
+    scale: 1.35;
+  }
+}

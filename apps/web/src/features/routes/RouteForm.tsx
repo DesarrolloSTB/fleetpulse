@@ -1,150 +1,69 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, liquidGlass } from "@fleetpulse/ui";
-import type { CalculationType, LineString, Place, RouteCalculation, RouteRequest, SavedRouteInput } from "../../model/trips";
-import { ApiError } from "../../services/apiClient";
-import { calculateRoute, createRoute } from "../../services/routeService";
-import { placeLabel } from "../shared/format";
-import { CALCULATION_LABELS as TYPES } from "./calculationLabels";
-import { RoutePickerMap } from "./RoutePickerMap";
-
-function toLatLngs(geometry: LineString): [number, number][] {
-  return (geometry.coordinates ?? []).map((pair): [number, number] => [pair[1] ?? 0, pair[0] ?? 0]);
-}
-
-function calculationError(error: unknown): string {
-  return error instanceof ApiError && error.status === 422
-    ? "There is no route between these places."
-    : "Could not calculate the route. Try again.";
-}
-
-interface Calculation {
-  requested: CalculationType;
-  result: RouteCalculation;
-  origin: Place;
-  destination: Place;
-}
+import { Button } from "@fleetpulse/ui";
+import type { SavedRoute, SavedRouteInput } from "../../model/trips";
+import { createRoute, updateRoute } from "../../services/routeService";
+import { Dialog } from "../shared/Dialog";
+import { draftOf, EMPTY_DRAFT, toRouteInput } from "./routeDraft";
+import { RouteFields } from "./RouteFields";
 
 export interface RouteFormProps {
   accessToken: string;
+  /** The route to change. Without it, the form makes a new one. */
+  route?: SavedRoute;
   onClose: () => void;
 }
 
-export function RouteForm({ accessToken, onClose }: RouteFormProps) {
+// View: window to make or change a saved route (FTW-331).
+export function RouteForm({ accessToken, route, onClose }: RouteFormProps) {
   const queryClient = useQueryClient();
-  const [type, setType] = useState<CalculationType>("TRUCK");
-  const [origin, setOrigin] = useState<Place | null>(null);
-  const [destination, setDestination] = useState<Place | null>(null);
-  const [lastCalculation, setCalculated] = useState<Calculation | null>(null);
-  const calculated = lastCalculation?.origin === origin && lastCalculation.destination === destination && lastCalculation.requested === type ? lastCalculation : null;
-  const calculate = useMutation({
-    mutationFn: (request: RouteRequest) => calculateRoute(accessToken, request),
-    onSuccess: (result, request) => setCalculated({ requested: request.calculationType, result, origin: request.origin, destination: request.destination }),
-  });
+  const [initial] = useState(() => (route ? draftOf(route) : EMPTY_DRAFT));
+  const [draft, setDraft] = useState(initial);
+  const input = toRouteInput(draft);
   const save = useMutation({
-    mutationFn: (input: SavedRouteInput) => createRoute(accessToken, input),
+    mutationFn: (values: SavedRouteInput) =>
+      route ? updateRoute(accessToken, route.id, values) : createRoute(accessToken, { ...values, listed: true }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["routes"] });
       onClose();
     },
   });
-
-  function pick(lat: number, lon: number) {
-    setCalculated(null);
-    // The first tap sets the origin, the second the destination; another tap starts over.
-    if (origin === null || destination !== null) {
-      setOrigin({ lat, lon });
-      setDestination(null);
-    } else {
-      setDestination({ lat, lon });
-    }
-  }
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!calculated) return;
-    const name = String(new FormData(event.currentTarget).get("name") ?? "").trim();
-    save.mutate({
-      name,
-      origin: calculated.origin,
-      destination: calculated.destination,
-      calculationType: calculated.result.calculationType,
-    });
-  }
-
-  const error = calculate.error ?? save.error;
-  const fallback = calculated && calculated.result.calculationType !== calculated.requested;
   return (
-    <form className="fp-panel fp-glass" ref={liquidGlass} aria-label="New route" onSubmit={submit}>
-      <h2 className="fp-panel__title">New route</h2>
-      <label>
-        Route name
-        <input name="name" required maxLength={120} />
-      </label>
-      <label>
-        Calculation type
-        <select value={type} onChange={(event) => { setType(event.target.value as CalculationType); setCalculated(null); }}>
-          {(Object.keys(TYPES) as CalculationType[]).map((value) => (
-            <option key={value} value={value}>
-              {TYPES[value]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <RoutePickerMap
-        origin={origin}
-        destination={destination}
-        line={calculated ? toLatLngs(calculated.result.geometry) : []}
-        onPick={pick}
-      />
-      <div>
-        <p>
-          Origin: <span>{placeLabel(origin)}</span>{" "}
-          <Button type="button" variant="secondary" disabled={!origin} onClick={() => { setOrigin(null); setDestination(null); setCalculated(null); }}>
-            Clear origin
+    <Dialog
+      title={route ? "Change route" : "New route"}
+      onClose={onClose}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (input) save.mutate(input);
+      }}
+      changed={draft !== initial}
+      actions={
+        <>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cancel
           </Button>
-        </p>
-        <p>
-          Destination: <span>{placeLabel(destination)}</span>{" "}
-          <Button type="button" variant="secondary" disabled={!destination} onClick={() => { setDestination(null); setCalculated(null); }}>
-            Clear destination
+          <Button type="submit" disabled={!input || save.isPending}>
+            Save route
           </Button>
-        </p>
-      </div>
-      <Button
-        type="button"
-        disabled={!origin || !destination || calculate.isPending}
-        onClick={() => {
-          if (origin && destination) calculate.mutate({ origin, destination, calculationType: type });
-        }}
-      >
-        Calculate
-      </Button>
-      {calculated && (
-        <div role="status">
-          <p>
-            {calculated.result.distanceKm.toFixed(1)} km · {calculated.result.durationMin.toFixed(0)} min
-          </p>
-          {fallback && (
-            <p>
-              The server used {TYPES[calculated.result.calculationType]} instead of {TYPES[calculated.requested]}.
-            </p>
-          )}
-        </div>
-      )}
-      {error && (
+        </>
+      }
+    >
+      {route && <p>The trips that already have this route do not change.</p>}
+      <RouteFields accessToken={accessToken} draft={draft} onChange={setDraft} />
+      <label>
+        Name (optional)
+        <input
+          value={draft.name}
+          maxLength={120}
+          placeholder={input?.name ?? "Tulcán → Quito"}
+          onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+        />
+      </label>
+      {save.isError && (
         <p className="fp-panel__error" role="alert">
-          {error === calculate.error ? calculationError(error) : "Could not save the route. Try again."}
+          Could not save the route. Try again.
         </p>
       )}
-      <div className="fp-panel__actions">
-        <Button type="button" variant="secondary" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={!calculated || save.isPending}>
-          Save route
-        </Button>
-      </div>
-    </form>
+    </Dialog>
   );
 }

@@ -8,6 +8,7 @@ import static java.util.stream.Collectors.toList;
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase;
 import com.fleetpulse.coreapi.application.usecase.TripRejected;
 import com.fleetpulse.coreapi.domain.trip.Place;
+import com.fleetpulse.coreapi.domain.trip.RouteFacts;
 import com.fleetpulse.coreapi.domain.trip.RouteProgress;
 import com.fleetpulse.coreapi.domain.trip.RouteStatus;
 import com.fleetpulse.coreapi.domain.trip.Trip;
@@ -31,7 +32,7 @@ record TripRows(JdbcClient jdbc, TripNotices notices) {
         Map<UUID, List<TripRoute>> routes = jdbc.sql("""
                 SELECT r.id, r.trip_id, r.saved_route_id, r.reversed, r.customer_id, c.name AS customer_name, r.origin,
                        r.destination, r.status, r.near_origin_since, r.started_at, r.near_destination_since, r.arrived_at,
-                       r.arrived_position, r.arrived_far
+                       r.arrived_position, r.arrived_far, r.driver_name, r.distance_km, r.moving_minutes, r.added_by
                 FROM trip_route r LEFT JOIN customer c ON c.id = r.customer_id
                 WHERE r.trip_id IN (:trips) ORDER BY r.position
                 """).param("trips", trips.stream().map(TripRow::id).toList()).query(RouteRow.class).list().stream()
@@ -46,10 +47,21 @@ record TripRows(JdbcClient jdbc, TripNotices notices) {
                 .param("arrived", after.arrivedAt()).param("ended", after.endedAt()).update();
         saveRoutes(after.id(), before.routes(), after.routes());
         var active = before.first(RouteStatus.ACTIVE);
-        if (active.isEmpty()) after.first(RouteStatus.ACTIVE).ifPresent(notices::routeStarted);
+        if (active.isEmpty()) after.first(RouteStatus.ACTIVE).ifPresent(route -> {
+            keepDriver(after, route);
+            notices.routeStarted(route);
+        });
         active.flatMap(current -> after.routes().stream()
                         .filter(route -> route.id().equals(current.id()) && route.progress().arrivedFar()).findFirst())
                 .ifPresent(route -> notices.arrivedFar(after, route));
+    }
+
+    /** A copy of the name: the vehicle can have another driver tomorrow. */
+    private void keepDriver(Trip trip, TripRoute route) {
+        jdbc.sql("""
+                UPDATE trip_route SET driver_name = (
+                    SELECT p.name FROM vehicle v JOIN user_profile p ON p.id = v.driver_id WHERE v.id = ?) WHERE id = ?
+                """).params(trip.vehicleId(), route.id()).update();
     }
 
     void saveRoutes(UUID trip, List<TripRoute> before, List<TripRoute> after) {
@@ -71,18 +83,18 @@ record TripRows(JdbcClient jdbc, TripNotices notices) {
     private void insert(UUID trip, TripRoute route, int position) {
         int inserted = jdbc.sql("""
                 INSERT INTO trip_route (id, trip_id, position, saved_route_id, reversed, customer_id, status,
-                                        origin, destination, planned_geometry)
+                                        origin, destination, planned_geometry, added_by)
                 SELECT :id, :trip, :position, r.id, :reversed, :customer, 'PLANNED',
                        CASE WHEN :reversed THEN r.destination ELSE r.origin END,
                        CASE WHEN :reversed THEN r.origin ELSE r.destination END,
                        CASE WHEN :reversed THEN jsonb_set(r.geometry, '{coordinates}', (
                            SELECT jsonb_agg(point ORDER BY n DESC)
                            FROM jsonb_array_elements(r.geometry->'coordinates') WITH ORDINALITY AS line (point, n)
-                       )) ELSE r.geometry END
+                       )) ELSE r.geometry END, :addedBy
                 FROM saved_route r WHERE r.id = :route
                 """).param("id", route.id()).param("trip", trip).param("position", position)
                 .param("reversed", route.reversed()).param("customer", route.customerId(), Types.OTHER)
-                .param("route", route.savedRouteId()).update();
+                .param("route", route.savedRouteId()).param("addedBy", route.facts().addedBy(), Types.VARCHAR).update();
         if (inserted == 0) throw new TripRejected(ROUTE_NOT_FOUND);
     }
 
@@ -111,11 +123,13 @@ record TripRows(JdbcClient jdbc, TripNotices notices) {
                     @Nullable String customerName, String origin, String destination, RouteStatus status,
                     @Nullable OffsetDateTime nearOriginSince, @Nullable OffsetDateTime startedAt,
                     @Nullable OffsetDateTime nearDestinationSince, @Nullable OffsetDateTime arrivedAt,
-                    @Nullable String arrivedPosition, boolean arrivedFar) {
+                    @Nullable String arrivedPosition, boolean arrivedFar, @Nullable String driverName,
+                    @Nullable Double distanceKm, @Nullable Double movingMinutes, @Nullable String addedBy) {
         TripRoute toRoute() {
             return new TripRoute(id, savedRouteId, reversed, customerId, customerName, RouteJson.readPlace(origin),
                     RouteJson.readPlace(destination), new RouteProgress(status, nearOriginSince, startedAt, nearDestinationSince,
-                    arrivedAt, arrivedPosition == null ? null : RouteJson.readPlace(arrivedPosition), arrivedFar));
+                    arrivedAt, arrivedPosition == null ? null : RouteJson.readPlace(arrivedPosition), arrivedFar),
+                    new RouteFacts(driverName, distanceKm, movingMinutes, addedBy));
         }
     }
 }

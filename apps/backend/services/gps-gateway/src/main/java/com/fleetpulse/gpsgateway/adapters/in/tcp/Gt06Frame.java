@@ -1,6 +1,7 @@
 package com.fleetpulse.gpsgateway.adapters.in.tcp;
 
 import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
+import com.fleetpulse.gpsgateway.domain.device.Signal;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.net.ProtocolException;
@@ -76,7 +77,7 @@ record Gt06Frame(int type, ByteBuffer content, int serial) {
         return HexFormat.of().formatHex(digits).substring(1);
     }
 
-    /** Engine, battery and power. In an alarm they come after the location and the cell. */
+    /** Engine, battery, power and mobile signal. In an alarm they come after the location and the cell. */
     DeviceStatus deviceStatus() throws ProtocolException {
         int at = type == ALARM ? STATUS_AT : 0;
         if (content.capacity() < at + 2) {
@@ -86,7 +87,8 @@ record Gt06Frame(int type, ByteBuffer content, int serial) {
         int level = content.get(at + 1);
         // An unknown level is not a reason to close the connection: the positions still arrive.
         Integer battery = level >= 0 && level < BATTERY_PERCENT.length ? BATTERY_PERCENT[level] : null;
-        return new DeviceStatus((flags & ACC_ON) != 0, battery, (flags & POWERED) != 0);
+        Signal mobile = content.capacity() > at + 2 ? Signal.ofMobile(content.get(at + 2)) : null;
+        return new DeviceStatus((flags & ACC_ON) != 0, battery, (flags & POWERED) != 0, mobile, null);
     }
 
     /** Flags and code of an alarm, only for the log: the GS10G has no published list of codes (FTW-278). */

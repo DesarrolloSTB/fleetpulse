@@ -35,7 +35,8 @@ class BackupPhoneTest {
     private final InMemoryGpsTraces traces = new InMemoryGpsTraces();
     private final IngestTrackerDataUseCase tracker = new IngestTrackerDataUseCase(
             imei -> Optional.of(GPS),
-            (device, position) -> { },
+            vehicleId -> null,
+            (device, position, movement) -> { },
             (device, status) -> {
                 if (device.equals(PHONE)) {
                     phoneStatuses.add(status);

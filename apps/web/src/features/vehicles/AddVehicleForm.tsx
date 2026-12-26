@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, liquidGlass } from "@fleetpulse/ui";
+import { Button } from "@fleetpulse/ui";
 import type { Vehicle, VehicleInput, VehicleUpdateInput } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
 import { archiveVehicle, createVehicle, updateVehicle } from "../../services/vehicleService";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
+import { Dialog } from "../shared/Dialog";
 
 export interface AddVehicleFormProps {
   accessToken: string;
@@ -36,7 +37,7 @@ function errorMessage(error: unknown): string {
     case "PLAN_LIMIT_REACHED": {
       const { maxVehicles, maxGpsVehicles } = (error as ApiError).details ?? {};
       return maxGpsVehicles === undefined
-        ? `Your plan allows ${String(maxVehicles)} vehicles. Change your plan to add more.`
+        ? `You reached your limit of ${String(maxVehicles)} vehicles. Pay for more in Subscription.`
         : `You paid for ${String(maxGpsVehicles)} GPS vehicles. Pay for one more or use a phone.`;
     }
     case "ACCOUNT_READ_ONLY":
@@ -53,11 +54,10 @@ function archiveErrorMessage(error: unknown): string {
   return "Could not archive the vehicle. Try again.";
 }
 
-// View: side panel of Figma screen 11b, to add or edit (FTW-193). On success it refreshes the list and closes.
+// View: window of Figma screen 11b, to add or edit (FTW-193). On success it refreshes the list and closes.
 export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleFormProps) {
   const queryClient = useQueryClient();
   const [type, setType] = useState(vehicle?.device.type ?? "GT06");
-  const [watch, setWatch] = useState(vehicle?.watch ?? false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const mutation = useMutation({
     mutationFn: (input: VehicleUpdateInput) =>
@@ -95,103 +95,107 @@ export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleForm
     if (vehicle) {
       const speedLimit = value("speedLimit");
       if (speedLimit !== "") input.speedLimit = Number(speedLimit);
-      if (type === "GT06") input.watch = watch;
     }
     mutation.mutate(input);
   }
 
   const title = vehicle ? "Edit vehicle" : "Add vehicle";
-  if (confirmArchive && vehicle) {
-    return (
-      <ConfirmDialog
-        title="Archive vehicle"
-        message={`Archive ${vehicle.plate}? Its history, alerts and past trips stay, and its GPS is freed. This frees a vehicle slot in your plan; if you want to lower your paid count, change it in Subscription.`}
-        confirmLabel="Archive"
-        busy={archiveMutation.isPending}
-        error={archiveMutation.isError ? archiveErrorMessage(archiveMutation.error) : null}
-        onConfirm={() => archiveMutation.mutate()}
-        onCancel={() => {
-          archiveMutation.reset();
-          setConfirmArchive(false);
-        }}
-      />
-    );
-  }
   return (
-    <form className="fp-panel fp-glass" ref={liquidGlass} aria-label={title} onSubmit={submit}>
-      <h2 className="fp-panel__title">{title}</h2>
-      <label>
-        Plate
-        <input name="plate" required maxLength={20} defaultValue={vehicle?.plate} />
-      </label>
-      <label>
-        Type
-        <select name="vehicleType" defaultValue={vehicle?.type}>
-          {VEHICLE_TYPES.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Model
-        <input name="model" required maxLength={100} defaultValue={vehicle?.model} />
-      </label>
-      <label>
-        GPS device
-        <select value={type} onChange={(event) => setType(event.target.value as typeof type)}>
-          {DEVICE_TYPES.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      {type === "PHONE" ? (
-        <small>Log in to the Android app on that phone and press Use this phone as GPS.</small>
-      ) : (
-        <label>
-          IMEI of the GPS device (optional)
-          <input
-            name="imei"
-            maxLength={20}
-            inputMode="numeric"
-            defaultValue={vehicle?.device.type === "GT06" ? (vehicle.device.imei ?? "") : ""}
-          />
-        </label>
-      )}
-      {type !== "PHONE" && <small>Leave it empty until the technician installs the GPS.</small>}
-      {vehicle && (
-        <label>
-          Speed limit (km/h)
-          <input name="speedLimit" type="number" min={1} max={200} defaultValue={vehicle.speedLimit} />
-        </label>
-      )}
-      {vehicle && type === "GT06" && (
-        <label className="fp-panel__check">
-          <input type="checkbox" checked={watch} onChange={(event) => setWatch(event.target.checked)} />
-          Tell me if the engine is turned on
-        </label>
-      )}
-      {mutation.isError && (
-        <p className="fp-panel__error" role="alert">
-          {errorMessage(mutation.error)}
-        </p>
-      )}
-      <div className="fp-panel__actions">
-        <Button type="button" variant="secondary" onClick={onClose}>
-          Cancel
-        </Button>
+    <>
+      <Dialog
+        title={title}
+        onClose={onClose}
+        onSubmit={submit}
+        actions={
+          <>
+            <Button type="button" variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={mutation.isPending}>
+              {vehicle ? "Save" : "Add vehicle"}
+            </Button>
+          </>
+        }
+      >
+        <fieldset>
+          <legend>Vehicle</legend>
+          <label>
+            Plate
+            <input name="plate" required maxLength={20} defaultValue={vehicle?.plate} />
+          </label>
+          <label>
+            Type
+            <select name="vehicleType" defaultValue={vehicle?.type}>
+              {VEHICLE_TYPES.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Model
+            <input name="model" required maxLength={100} defaultValue={vehicle?.model} />
+          </label>
+          {vehicle && (
+            <label>
+              Speed limit (km/h)
+              <input name="speedLimit" type="number" min={1} max={200} defaultValue={vehicle.speedLimit} />
+            </label>
+          )}
+        </fieldset>
+        <fieldset>
+          <legend>GPS</legend>
+          <label>
+            GPS device
+            <select value={type} onChange={(event) => setType(event.target.value as typeof type)}>
+              {DEVICE_TYPES.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {type === "PHONE" ? (
+            <small>Log in to the Android app on that phone and press Use this phone as GPS.</small>
+          ) : (
+            <label>
+              IMEI of the GPS device (optional)
+              <input
+                name="imei"
+                maxLength={20}
+                inputMode="numeric"
+                defaultValue={vehicle?.device.type === "GT06" ? (vehicle.device.imei ?? "") : ""}
+              />
+            </label>
+          )}
+          {type !== "PHONE" && <small>Leave it empty until the technician installs the GPS.</small>}
+        </fieldset>
         {vehicle?.id && (
           <Button type="button" variant="secondary" onClick={() => setConfirmArchive(true)}>
             Archive vehicle
           </Button>
         )}
-        <Button type="submit" disabled={mutation.isPending}>
-          {vehicle ? "Save" : "Add vehicle"}
-        </Button>
-      </div>
-    </form>
+        {mutation.isError && (
+          <p className="fp-panel__error" role="alert">
+            {errorMessage(mutation.error)}
+          </p>
+        )}
+      </Dialog>
+      {confirmArchive && vehicle && (
+        <ConfirmDialog
+          title="Archive vehicle"
+          message={`Archive ${vehicle.plate}? Its history, alerts and past trips stay, and its GPS is freed. This frees a vehicle slot in your plan; if you want to lower your paid count, change it in Subscription.`}
+          confirmLabel="Archive"
+          busy={archiveMutation.isPending}
+          error={archiveMutation.isError ? archiveErrorMessage(archiveMutation.error) : null}
+          onConfirm={() => archiveMutation.mutate()}
+          onCancel={() => {
+            archiveMutation.reset();
+            setConfirmArchive(false);
+          }}
+        />
+      )}
+    </>
   );
 }

@@ -1,5 +1,6 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -92,7 +93,8 @@ class TripFlowIntegrationTests {
                 .andExpect(jsonPath("$.code").value("ROUTE_IN_USE"));
         driver(put(path + "/arrive")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_TRIP_STATUS"));
-        driver(put(path + "/start")).andExpect(jsonPath("$.routes[0].status").value("ACTIVE"));
+        driver(put(path + "/start")).andExpect(jsonPath("$.routes[0].status").value("ACTIVE"))
+                .andExpect(jsonPath("$.routes[0].driverName").value("driver-a"));
         driver(put(path + "/arrive")).andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.routes[0].arrivedFar").value(true));
         admin(put(path + "/routes"), "{\"routes\":[%s,%s]}".formatted(second, first))
@@ -113,9 +115,59 @@ class TripFlowIntegrationTests {
                 .andExpect(jsonPath("$[0].kind").value("TRIP"));
         admin(put("/api/v1/trips/{id}/end", trip), "").andExpect(jsonPath("$.status").value("ENDED"));
         driver(get("/api/v1/trips/{id}", trip)).andExpect(jsonPath("$.vehiclePlate").value("A-001"));
-        admin(get("/api/v1/trips"), "").andExpect(jsonPath("$.length()").value(1));
+        jdbc.sql("UPDATE trip_route SET distance_km = 12.5, moving_minutes = 0 WHERE position = 1").update();
+        admin(get("/api/v1/trips"), "").andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].routes[0].distanceKm").value(12.5))
+                .andExpect(jsonPath("$[0].routes[0].stoppedMinutes").isNumber())
+                .andExpect(jsonPath("$[0].routes[2].distanceKm").doesNotExist());
         admin(delete("/api/v1/customers/{id}", customer), "").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CUSTOMER_HAS_TRIPS"));
+    }
+
+    @Test
+    void aRouteForOneTripIsNotInTheListAndAWaitingTripKeepsItsPlace() throws Exception {
+        UUID once = created("/api/v1/routes", ROUTE.formatted("Once").replaceFirst("\\{", "{\"listed\":false,"));
+        admin(get("/api/v1/routes"), "").andExpect(jsonPath("$.length()").value(0));
+        String plan = "{\"vehicleId\":\"%s\",\"routes\":[{\"routeId\":\"%s\"}]}".formatted(fixtures.vehicleA1, once);
+        UUID trip = created("/api/v1/trips", plan);
+        assertThat(created("/api/v1/trips", plan)).isEqualTo(trip);
+        String path = "/api/v1/trips/" + trip;
+        String json = admin(get(path), "").andReturn().getResponse().getContentAsString();
+        String first = JsonPath.read(json, "$.routes[0].id");
+        String second = JsonPath.read(json, "$.routes[1].id");
+        String order = "{\"routes\":[{\"tripRouteId\":\"%s\"},{\"tripRouteId\":\"%s\"}]}".formatted(second, first);
+        admin(put(path + "/routes"), order).andExpect(jsonPath("$.routes[0].id").value(second));
+        driver(get("/api/v1/trip-lines").param("tripRouteId", first, second)).andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].geometry.coordinates.length()").value(2));
+        driver(put(path + "/start")).andExpect(jsonPath("$.routes[0].status").value("ACTIVE"));
+        admin(put(path + "/routes"), order).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_TRIP_STATUS"));
+        admin(put(path + "/cancel-route").param("tripRouteId", first), "")
+                .andExpect(jsonPath("$.routes[1].status").value("CANCELED")).andExpect(jsonPath("$.status").value("ACTIVE"));
+    }
+
+    @Test
+    void driverAddsATripOnlyWhenTheAdminAllowsIt() throws Exception {
+        UUID route = created("/api/v1/routes", ROUTE.formatted("North"));
+        String plan = "{\"vehicleId\":\"%s\",\"routes\":[{\"routeId\":\"%s\",\"reverse\":false%s}]}";
+        String own = plan.formatted(fixtures.vehicleA1, route, "");
+        driver(post("/api/v1/trips"), own).andExpect(status().isForbidden());
+        driver(get("/api/v1/routes")).andExpect(status().isForbidden());
+        driver(post("/api/v1/routes"), ROUTE.formatted("Mine")).andExpect(status().isForbidden());
+
+        jdbc.sql("UPDATE user_profile SET can_add_trips = TRUE WHERE keycloak_id = 'driver-a'").update();
+        driver(get("/api/v1/routes")).andExpect(jsonPath("$[0].name").value("North"));
+        driver(post("/api/v1/routes"), ROUTE.formatted("Mine")).andExpect(status().isCreated());
+        admin(get("/api/v1/routes"), "").andExpect(jsonPath("$.length()").value(1));
+        driver(post("/api/v1/trips"), own).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.routes[0].addedBy").value("driver-a"));
+        admin(post("/api/v1/trips"), own).andExpect(jsonPath("$.routes[1].addedBy").doesNotExist());
+
+        UUID customer = created("/api/v1/customers", "{\"name\":\"Client\"}");
+        String other = plan.formatted(fixtures.vehicleA2, route, "");
+        driver(post("/api/v1/trips"), other).andExpect(status().isNotFound());
+        driver(post("/api/v1/trips"), plan.formatted(fixtures.vehicleA1, route, ",\"customerId\":\"" + customer + "\""))
+                .andExpect(status().isForbidden());
     }
 
     private UUID created(String path, String body) throws Exception {
@@ -129,6 +181,10 @@ class TripFlowIntegrationTests {
 
     private ResultActions driver(MockHttpServletRequestBuilder request) throws Exception {
         return as("driver-a", "DRIVER", request);
+    }
+
+    private ResultActions driver(MockHttpServletRequestBuilder request, String body) throws Exception {
+        return driver(request.contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private ResultActions as(String subject, String role, MockHttpServletRequestBuilder request) throws Exception {

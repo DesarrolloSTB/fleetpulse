@@ -49,8 +49,6 @@ else
     "${admin[@]}" -X PUT --json @- "$realm/users/$subject/reset-password"
 fi
 [[ -n $subject ]] || { echo "Signup profile missing." >&2; exit 1; }
-# Signup supplies only the first name. Complete the profile for password login.
-"${admin[@]}" -X PUT --json "{\"firstName\":\"Local\",\"lastName\":\"Admin\",\"email\":\"$username\"}" "$realm/users/$subject"
 db -c "UPDATE account SET status='ACTIVE' WHERE status='PENDING_PAYMENT'
   AND id IN (SELECT p.account_id $profile)"
 

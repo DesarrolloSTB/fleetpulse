@@ -32,7 +32,13 @@ describe("useSession", () => {
 
   it("returns the error message", () => {
     auth.error = new Error("boom");
-    expect(session()).toMatchObject({ status: "error", error: "boom" });
+    expect(session()).toMatchObject({ status: "error", error: "Sign in failed: boom" });
+    auth.error = undefined;
+  });
+
+  it.each([new TypeError("Failed to fetch"), new Error("Bad Gateway (502)")])("says that there is no connection: %s", (error) => {
+    auth.error = error;
+    expect(session().error).toContain("There is no connection with FleetPulse.");
     auth.error = undefined;
   });
 

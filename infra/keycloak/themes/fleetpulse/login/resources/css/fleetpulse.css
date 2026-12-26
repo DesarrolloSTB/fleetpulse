@@ -11,6 +11,8 @@
 }
 
 :root {
+  /* A browser with forced dark must not change these colors. */
+  color-scheme: only light;
   --fp-brand: #3b62ad;
   --fp-brand-hover: #30528f;
   --fp-link: #3b62ad;
@@ -25,6 +27,7 @@
 }
 
 html.pf-v5-theme-dark {
+  color-scheme: dark;
   --fp-brand: #56709b;
   --fp-brand-hover: #6e84a8;
   --fp-link: #9fb0cc;
@@ -39,14 +42,125 @@ html.pf-v5-theme-dark {
 }
 
 .login-pf body {
-  /* Lanes of the logo behind the card, like the sign-up page (FTW-243). */
-  background:
-    radial-gradient(45rem 32rem at 18% 20%, rgba(47, 102, 224, 0.55), transparent),
-    radial-gradient(40rem 30rem at 84% 82%, rgba(58, 166, 163, 0.45), transparent),
-    repeating-linear-gradient(118deg, transparent 0 110px, rgba(156, 192, 255, 0.1) 110px 150px),
-    #1a1f26;
-  background-attachment: fixed;
+  background: #e3ebf7;
   font-family: "Inter", system-ui, sans-serif;
+}
+
+html.pf-v5-theme-dark body {
+  background: #1f2b3d;
+}
+
+/* The city of the app, in the same place, so the change from the app is not seen (FTW-294).
+   Its avenues lean 38 degrees: turned, they are straight on the screen (FTW-301). */
+:root {
+  --unit: max(0.0607vw + 0.0474vh, 0.0363vw + 0.0464vh);
+}
+
+html::before,
+#fp-trucks {
+  position: fixed;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: calc(1300 * var(--unit));
+  height: calc(1700 * var(--unit));
+  transform: translate(-50%, -50%) rotate(38deg);
+}
+
+html::before {
+  content: "";
+  background:
+    radial-gradient(circle 75vmax, rgba(227, 235, 247, 0.3), rgba(227, 235, 247, 0.8)),
+    url("../img/city-light.webp") center / 100% 100%;
+}
+
+html.pf-v5-theme-dark::before {
+  background-image:
+    radial-gradient(circle 75vmax, rgba(16, 24, 38, 0.3), rgba(16, 24, 38, 0.8)),
+    url("../img/city-dark.webp");
+}
+
+/* js/trucks.js moves them. Only transform and opacity change, so nothing is drawn again. */
+#fp-trucks i {
+  position: absolute;
+  width: calc(68 * var(--unit));
+  height: calc(24 * var(--unit));
+  margin: calc(-12 * var(--unit)) calc(-34 * var(--unit));
+}
+
+#fp-trucks i::before,
+#fp-trucks i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("../img/truck.svg") center / 100% 100%;
+}
+
+#fp-trucks i::before {
+  inset: calc(-46 * var(--unit)) calc(-24 * var(--unit));
+  border-radius: 50%;
+  background: #3fb0aa;
+  opacity: 0;
+}
+
+.login-pf body::after {
+  content: "© OpenStreetMap";
+  position: fixed;
+  right: 12px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  color: var(--fp-text-2);
+  font-size: 10px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pf-v5-c-login__container {
+    animation: fp-card 0.5s cubic-bezier(0.2, 0.9, 0.2, 1);
+    transition:
+      transform 0.34s cubic-bezier(0.5, 0, 0.9, 0.5),
+      opacity 0.34s;
+  }
+
+  #fp-trucks,
+  #fp-theme-toggle {
+    transition: opacity 0.34s;
+  }
+
+  #fp-trucks i::before {
+    animation: fp-signal 2s linear infinite;
+  }
+
+  /* After "Sign in" only the city stays: the app opens over the same one (FTW-301). */
+  .fp-leaving .pf-v5-c-login__container {
+    opacity: 0;
+    transform: translateY(48px) scale(0.96);
+  }
+
+  .fp-leaving #fp-trucks,
+  .fp-leaving #fp-theme-toggle {
+    opacity: 0;
+  }
+}
+
+@keyframes fp-signal {
+  from {
+    opacity: 0.45;
+    transform: scale(0.42);
+  }
+}
+
+@keyframes fp-card {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+@keyframes fp-sheet {
+  from {
+    /* Hidden, so its field cannot take the focus down there: the page would jump. */
+    visibility: hidden;
+    transform: translateY(100%);
+  }
 }
 
 /* The whole container is the card: logo (header) + form (main). */
@@ -67,6 +181,47 @@ html.pf-v5-theme-dark {
     inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.55),
     inset -1px -1px 1px rgba(255, 255, 255, 0.25),
     0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+/* On a phone the card is at the bottom, and the map has its own place over it (FTW-301). */
+@media (max-width: 600px) {
+  .pf-v5-c-login {
+    /* The bars of the browser do not cover the button. */
+    min-height: 100svh;
+    padding-block: 0;
+    /* The card starts outside, and the focus of its field must not move the page. */
+    overflow: clip;
+  }
+
+  .pf-v5-c-login__container {
+    position: relative;
+    width: 100%;
+    margin: auto 0 0;
+    padding: 26px 24px calc(22px + env(safe-area-inset-bottom));
+    border-radius: 28px 28px 0 0;
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.4),
+      0 -12px 40px rgba(0, 0, 0, 0.25);
+    animation-name: fp-sheet;
+  }
+
+  .fp-leaving .pf-v5-c-login__container {
+    opacity: 1;
+    transform: translateY(105%);
+  }
+
+  .login-pf body::after {
+    display: none;
+  }
+
+  .pf-v5-c-login__container::before {
+    content: "© OpenStreetMap";
+    position: absolute;
+    left: 24px;
+    bottom: calc(100% + 8px);
+    color: var(--fp-text-2);
+    font-size: 10px;
+  }
 }
 
 /* Solid for people who ask for less transparency. Safari does not know "not (...)" here (FTW-263). */
@@ -134,7 +289,8 @@ html.pf-v5-theme-dark #kc-header-wrapper {
   font-weight: 600;
 }
 
-/* Inputs: one rounded border, also around the password and its eye button. */
+/* Inputs: one rounded border, also around the password and its eye button.
+   The page "Update Account Information" has one more div around each input (FTW-303). */
 .pf-v5-c-form-control::before,
 .pf-v5-c-form-control::after,
 .pf-v5-c-button.pf-m-control::after,
@@ -150,6 +306,7 @@ html.pf-v5-theme-dark #kc-header-wrapper {
 }
 
 .pf-v5-c-form__group > .pf-v5-c-form-control,
+.pf-v5-c-form__group > div > .pf-v5-c-form-control,
 .pf-v5-c-input-group {
   border: 1px solid var(--fp-border);
   border-radius: 10px;
@@ -163,6 +320,7 @@ html.pf-v5-theme-dark #kc-header-wrapper {
 }
 
 .pf-v5-c-form__group > .pf-v5-c-form-control:focus-within,
+.pf-v5-c-form__group > div > .pf-v5-c-form-control:focus-within,
 .pf-v5-c-input-group:focus-within {
   border-color: var(--fp-brand);
 }
@@ -230,6 +388,12 @@ html.pf-v5-theme-dark #kc-header-wrapper {
   background: var(--fp-brand-hover);
 }
 
+/* "Back to Login" of the other pages. */
+.pf-v5-c-button.pf-m-secondary::after {
+  border-color: var(--fp-border);
+  border-radius: 10px;
+}
+
 #kc-info {
   margin: 0;
   padding: 10px 12px;
@@ -258,7 +422,7 @@ html.pf-v5-theme-dark #kc-header-wrapper {
   padding: 0;
   border: 0;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #f3f5f8;
+  background: color-mix(in srgb, var(--fp-card) 60%, transparent);
+  color: var(--fp-text);
   cursor: pointer;
 }

@@ -200,7 +200,7 @@ class SosControllerIntegrationTests {
     }
 
     @Test
-    void scheduledJobPublishesUndeliveredOpenAppSosAndSkipsDeliveredAttendedAndGt06() throws Exception {
+    void scheduledJobPublishesTheOpenSosThatWaitsAndSkipsDeliveredAndAttended() throws Exception {
         // 1. APP SOS where Redis fails on initial send
         doThrow(new IllegalStateException("Redis down")).doCallRealMethod()
                 .when(alertPublisher).publishSos(any());
@@ -215,7 +215,7 @@ class SosControllerIntegrationTests {
         assertThat(jdbc.sql("SELECT COUNT(*) FROM sos_event WHERE alert_id = ? AND published_at IS NULL")
                 .param(pendingAlertId).query(Integer.class).single()).isEqualTo(1);
 
-        // 2. Non-eligible rows: already delivered APP, attended APP, GT06, and alertless sos_event
+        // 2. Rows that need nothing: already delivered, and attended
         UUID deliveredAlertId = UUID.randomUUID();
         jdbc.sql("INSERT INTO alert (id, vehicle_id, type) VALUES (?, ?, 'SOS')")
                 .params(deliveredAlertId, fixtures.vehicleA2).update();
@@ -232,28 +232,13 @@ class SosControllerIntegrationTests {
                 VALUES (?, ?, 'APP', '{"lat":0,"lon":0}'::jsonb)
                 """).params(attendedAlertId, fixtures.vehicleA2).update();
 
-        UUID gt06AlertId = UUID.randomUUID();
-        jdbc.sql("INSERT INTO alert (id, vehicle_id, type) VALUES (?, ?, 'SOS')")
-                .params(gt06AlertId, fixtures.vehicleA2).update();
-        jdbc.sql("""
-                INSERT INTO sos_event (alert_id, vehicle_id, source, position)
-                VALUES (?, ?, 'GT06', '{"lat":0,"lon":0}'::jsonb)
-                """).params(gt06AlertId, fixtures.vehicleA2).update();
-
-        jdbc.sql("""
-                INSERT INTO sos_event (alert_id, vehicle_id, source, position)
-                VALUES (NULL, ?, 'APP', '{"lat":0,"lon":0}'::jsonb)
-                """).param(fixtures.vehicleA2).update();
-
-        // 3. Scheduled job runs: publishes only the undelivered open APP SOS
+        // 3. Scheduled job runs: publishes only the open SOS that waits
         int published = sendSosUseCase.publishPendingAlerts(50);
         assertThat(published).isEqualTo(1);
         assertThat(jdbc.sql("SELECT COUNT(*) FROM sos_event WHERE alert_id = ? AND published_at IS NOT NULL")
                 .param(pendingAlertId).query(Integer.class).single()).isEqualTo(1);
         assertThat(jdbc.sql("SELECT COUNT(*) FROM sos_event WHERE alert_id = ? AND published_at IS NULL")
                 .param(attendedAlertId).query(Integer.class).single()).isEqualTo(1);
-        assertThat(jdbc.sql("SELECT COUNT(*) FROM sos_event WHERE alert_id = ? AND published_at IS NULL")
-                .param(gt06AlertId).query(Integer.class).single()).isEqualTo(1);
         verify(alertPublisher, never()).publishSos(org.mockito.ArgumentMatchers.argThat(
                 alert -> !alert.id().equals(pendingAlertId)));
     }

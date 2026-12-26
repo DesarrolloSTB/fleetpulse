@@ -19,6 +19,11 @@ The production-ready realm definition lives in `infra/keycloak/realm-fleetpulse.
   - `passwordPolicy`: min 8 characters, upper/lower/digit, not username, password history 3
   - `bruteForceProtected`: max 5 failures, 60s increment, 15m max lockout, 12h reset
   - Short-lived tokens: Access Token `300s` (5m), SSO Idle `1800s` (30m), SSO Max `36000s` (10h), refresh token rotation enabled (`revokeRefreshToken: true`, `refreshTokenMaxReuse: 0`)
+- **User profile (FTW-303):** `infra/keycloak/profile/user-profile.json` is the default of Keycloak with an optional last
+  name, because FleetPulse has one name for each user. Keycloak reads it at each start
+  (`KC_SPI_USER_PROFILE_DECLARATIVE_USER_PROFILE_CONFIG_FILE` in the compose files), so it also works in a realm that
+  already exists. Do not press Save in **Realm settings -> User profile** of the console: Keycloak would keep that copy in
+  the database and stop reading the file
 - **No static users or `admin123`:** bootstrap admin uses `KC_BOOTSTRAP_ADMIN_PASSWORD` only; application users are never stored in `realm-fleetpulse.json`.
 
 ## QA / Production Compose configuration

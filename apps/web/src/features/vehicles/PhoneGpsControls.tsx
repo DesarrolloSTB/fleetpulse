@@ -29,11 +29,14 @@ export function PhoneGpsControls({ vehicleId, plate, hasGps }: Props) {
   }
 
   return (
-    <div role="group" aria-label="Phone GPS">
+    <div role="group" aria-label="Phone GPS" className="fp-phone-gps">
       {status?.linked && !linkedHere && <p>This phone is linked to {status.plate}</p>}
       {collecting && <p>Tracking {plate} on this phone</p>}
       {linkedHere && status.needsAutostart && (
-        <p>To keep tracking, turn on Autostart for FleetPulse in the settings of this phone.</p>
+        <>
+          <p>This phone closes apps to save battery. Open the setting and turn on FleetPulse to keep tracking.</p>
+          <Button type="button" variant="secondary" disabled={busy} onClick={gps.openAutostart}>Open the setting</Button>
+        </>
       )}
       {error && <p role="alert">{error.replace(/^[A-Z_]+:\s*/, "")}</p>}
       {status && (confirmation === action ? (

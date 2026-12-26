@@ -6,6 +6,8 @@ permissions = [
     "allow-unlink",
     "allow-start",
     "allow-stop",
+    "allow-ask-battery",
+    "allow-open-autostart",
     "allow-clear-session",
     "allow-check-permissions",
     "allow-request-permissions",

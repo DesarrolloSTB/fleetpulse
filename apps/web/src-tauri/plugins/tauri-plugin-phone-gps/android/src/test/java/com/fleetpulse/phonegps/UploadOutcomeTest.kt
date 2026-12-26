@@ -11,6 +11,14 @@ class UploadOutcomeTest {
     }
 
     @Test
+    fun aRefusedSosDoesNotStopThePositionsBehindIt() {
+        assertEquals(UploadOutcome.REMOVE, UploadOutcome.decide(RowKind.SOS, 202))
+        assertEquals(UploadOutcome.REVOKED, UploadOutcome.decide(RowKind.SOS, 401))
+        for (status in listOf(400, 404)) assertEquals(UploadOutcome.REFUSED, UploadOutcome.decide(RowKind.SOS, status))
+        for (status in listOf(null, 429, 503)) assertEquals(UploadOutcome.RETRY, UploadOutcome.decide(RowKind.SOS, status))
+    }
+
+    @Test
     fun badDataIsRefused() {
         assertEquals(UploadOutcome.REFUSED, UploadOutcome.decide(RowKind.POINT, 400))
         assertEquals(UploadOutcome.REFUSED, UploadOutcome.decide(RowKind.STOP, 400))

@@ -45,7 +45,7 @@ class AlertRecipientsPostgresTests {
     }
 
     @ParameterizedTest
-    @EnumSource(names = {"OFF_ROUTE", "LOW_BATTERY"})
+    @EnumSource(names = {"OFF_ROUTE", "LOW_BATTERY", "POWER_CUT"})
     void startAndEndGoToTheAdminsAndTheOwner(AlertType type) {
         apply(fixtures.vehicleA1, type, new Change(Action.OPEN, null, Instant.now()));
         apply(fixtures.vehicleA1, type, new Change(Action.CLOSE, null, null));
@@ -91,7 +91,7 @@ class AlertRecipientsPostgresTests {
 
     private void apply(UUID vehicleId, AlertType type, Change change) {
         var vehicle = new MonitoredVehicle(vehicleId, fixtures.accountA, false, false, 70, Set.of(), null);
-        new JdbcAlertAdapter(jdbc, event -> { }).apply(vehicle,
+        new JdbcAlertAdapter(jdbc, event -> { }).apply(vehicle, null,
                 new AlertPolicy.Decision(Map.of(type, change), false, false));
     }
 

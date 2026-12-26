@@ -21,6 +21,12 @@ describe("Button", () => {
     expect(screen.getByRole("button")).toHaveProperty("className", "fp-button fp-button--primary");
   });
 
+  it("uses the danger variant for an action that deletes", () => {
+    render(<Button variant="danger">Delete</Button>);
+
+    expect(screen.getByRole("button").className).toContain("fp-button--danger");
+  });
+
   it("uses the secondary variant and keeps the caller class", () => {
     render(
       <Button variant="secondary" className="wide">

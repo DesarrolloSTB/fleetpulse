@@ -1,0 +1,162 @@
+.fp-topbar__meta:empty {
+  display: none;
+}
+
+.fp-topbar__theme {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.fp-topbar__meta:not(:empty) + .fp-topbar__theme {
+  margin-left: 0;
+}
+
+.fp-topbar .fp-topbar__search {
+  flex: 0 1 340px;
+  min-width: 80px;
+  margin-right: auto;
+  background: var(--color-bg-subtle);
+}
+
+.fp-topbar {
+  box-sizing: border-box;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 12px 12px 24px;
+}
+
+/* The side menu of a computer already has the name. */
+.fp-topbar > .fp-logo {
+  display: none;
+}
+
+.fp-topbar__title {
+  margin: 0;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+}
+
+.fp-topbar__meta {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.fp-counter {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  white-space: nowrap;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
+  color: var(--color-text-secondary);
+}
+
+.fp-counter strong {
+  margin-right: 2px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--color-text-primary);
+}
+
+.fp-counter--trip strong {
+  color: var(--color-text-brand);
+}
+
+.fp-counter--alert strong {
+  color: var(--color-status-danger);
+}
+
+.fp-bell {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+}
+
+.fp-counter--online strong {
+  color: var(--color-status-success-text);
+}
+
+@media (max-width: 1023px) {
+  .fp-topbar {
+    padding: 8px 10px 8px 14px;
+  }
+
+  .fp-topbar > .fp-logo {
+    display: block;
+    margin-right: -4px;
+  }
+
+  .fp-counter {
+    padding: 4px 10px;
+    font-size: 0.75rem;
+  }
+
+  /* The bottom bar already opens the alerts. */
+  .fp-bell {
+    display: none;
+  }
+}
+
+/* The search and the counters take their own lines on a phone. */
+@media (max-width: 640px) {
+  .fp-topbar {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .fp-topbar .fp-button {
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
+
+  .fp-topbar__meta {
+    flex-wrap: wrap;
+  }
+
+  .fp-topbar__meta:has(.fp-topbar__search) {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .fp-topbar__meta:has(.fp-topbar__search) + .fp-topbar__theme {
+    margin-left: auto;
+  }
+
+  .fp-topbar .fp-topbar__search {
+    flex-basis: 100%;
+  }
+
+  /* The page shows the vehicles, and the button needs the space. */
+  .fp-topbar__count {
+    display: none;
+  }
+
+  .fp-counter {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 4px 0;
+    text-align: center;
+  }
+}
+
+/* The title and the button of the page need the space of the logo. */
+@media (max-width: 359px) {
+  .fp-topbar:has(.fp-button) > .fp-logo {
+    display: none;
+  }
+}

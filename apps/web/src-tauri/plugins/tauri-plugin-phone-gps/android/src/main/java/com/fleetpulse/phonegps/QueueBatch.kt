@@ -9,6 +9,7 @@ data class Point(
     val speed: Double? = null,
     val heading: Double? = null,
     val battery: Int? = null,
+    val accuracy: Int? = null,
 ) {
     fun toJson(): String {
         return JSONObject().apply {
@@ -18,11 +19,12 @@ data class Point(
             if (speed != null) put("speed", speed)
             if (heading != null) put("heading", heading)
             if (battery != null) put("battery", battery)
+            if (accuracy != null) put("accuracy", accuracy)
         }.toString()
     }
 }
 
-enum class RowKind { POINT, STOP }
+enum class RowKind { POINT, STOP, SOS }
 
 data class QueueRow(
     val seq: Long,
@@ -35,10 +37,10 @@ data class QueueRow(
 object QueueBatch {
     const val MAX_BATCH_SIZE = 500
 
-    // The head of the queue decides what is sent: points in capture order, or a stop alone.
+    // The head of the queue decides what is sent: points in capture order, or a stop or an SOS alone.
     fun select(rows: List<QueueRow>): List<QueueRow> {
         val head = rows.firstOrNull() ?: return emptyList()
-        if (head.kind == RowKind.STOP) return listOf(head)
+        if (head.kind != RowKind.POINT) return listOf(head)
         return rows.takeWhile { it.kind == RowKind.POINT }.take(MAX_BATCH_SIZE)
     }
 }

@@ -1,0 +1,68 @@
+.fp-livemap {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.fp-livemap__list {
+  width: 360px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 16px;
+  border-right: 1px solid var(--color-border-default);
+  background: var(--color-bg-page);
+}
+
+.fp-livemap__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.fp-livemap__heading h2 {
+  margin: 0;
+  font: 700 1rem/1.5rem var(--font-display);
+}
+
+/* "All statuses ▾" of Figma screen 4: a plain select styled as a link. */
+.fp-livemap__filter {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-brand);
+  font: 500 0.75rem/1rem var(--font-body);
+  cursor: pointer;
+}
+
+/* A phone: the map is under the card of mapSheet.css, so its controls stay at the top (FTW-328). */
+.fp-livemap.fp-under-sheet {
+  --under-bar: calc(var(--bar) + 12px);
+}
+
+.fp-under-sheet .leaflet-top.leaflet-left {
+  top: calc(var(--under-bar) + 12px);
+}
+
+.fp-livemap.fp-under-sheet .fp-map__status {
+  top: calc(var(--under-bar) + 20px);
+}
+
+.fp-under-sheet .fp-map__follow {
+  top: calc(var(--under-bar) + 64px);
+  right: 12px;
+  bottom: auto;
+  left: auto;
+  translate: none;
+}
+
+.fp-sheet .fp-vehicle-panel {
+  width: auto;
+  overflow: visible;
+  padding: 4px 6px;
+}
+
+/* The SOS goes before the data, so the person sees it without moving the card. */
+.fp-sheet :is(.fp-vehicle-panel__head, .fp-sos--wide) {
+  order: -1;
+}

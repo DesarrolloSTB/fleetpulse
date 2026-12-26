@@ -2,6 +2,8 @@ package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.model.GpsDevice;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.LiveState;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.Movement;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.Signal;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleState;
@@ -31,7 +33,8 @@ final class VehicleMapper {
                 .driverName(vehicle.driverName())
                 .driverPhone(vehicle.driverPhone())
                 .ownerId(vehicle.ownerId())
-                .watch(vehicle.watch())
+                .watch(vehicle.watchSince() != null)
+                .watchSince(vehicle.watchSince() == null ? null : vehicle.watchSince().atOffset(ZoneOffset.UTC))
                 .speedLimit(vehicle.speedLimit())
                 .live(toLiveState(item.live()));
     }
@@ -44,9 +47,17 @@ final class VehicleMapper {
                 .ignition(live.ignition())
                 .battery(live.battery())
                 .powered(live.powered())
+                .gpsSignal(signal(live.gpsSignal()))
+                .mobileSignal(signal(live.mobileSignal()))
+                .movement(movement(live.movement()))
                 .online(live.online())
                 .stoppedAt(live.stoppedAt() == null ? null : live.stoppedAt().atOffset(ZoneOffset.UTC))
                 .status(LiveState.StatusEnum.fromValue(live.status().name()));
+    }
+
+    private static @Nullable Movement movement(com.fleetpulse.coreapi.domain.vehicle.@Nullable Movement movement) {
+        return movement == null ? null
+                : new Movement(movement.moving()).since(movement.since().atOffset(ZoneOffset.UTC));
     }
 
     static NewVehicle toNewVehicle(VehicleInput input) {
@@ -71,7 +82,6 @@ final class VehicleMapper {
                 input.getOwnerId(),
                 device.getImei(),
                 device.getType().getValue(),
-                input.getWatch(),
                 input.getSpeedLimit());
     }
 
@@ -79,6 +89,10 @@ final class VehicleMapper {
         return new GpsDevice(GpsDevice.TypeEnum.fromValue(device.type()))
                 .imei(device.imei())
                 .installationStatus(GpsDevice.InstallationStatusEnum.fromValue(device.installationStatus()));
+    }
+
+    private static @Nullable Signal signal(com.fleetpulse.coreapi.domain.vehicle.@Nullable Signal signal) {
+        return signal == null ? null : Signal.fromValue(signal.name());
     }
 
     private static @Nullable BigDecimal decimal(@Nullable Double value) {

@@ -57,12 +57,13 @@ class VehicleShareLinksTests {
                 .update();
         jdbc.sql("""
                 CREATE TABLE user_profile (id UUID, account_id UUID, keycloak_id VARCHAR,
-                                           role VARCHAR, name VARCHAR, phone VARCHAR, can_share_links BOOLEAN)
+                                           role VARCHAR, name VARCHAR, phone VARCHAR, can_share_links BOOLEAN,
+                                           can_add_trips BOOLEAN)
                 """).update();
         jdbc.sql("""
                 CREATE TABLE vehicle (id UUID, account_id UUID, plate VARCHAR, type VARCHAR, model VARCHAR,
                                       driver_id UUID, owner_id UUID,
-                                      watch BOOLEAN, speed_limit SMALLINT,
+                                      watch BOOLEAN, watch_since TIMESTAMP WITH TIME ZONE, speed_limit SMALLINT,
                                       state VARCHAR DEFAULT 'ACTIVE', archived_at TIMESTAMP WITH TIME ZONE)
                 """).update();
         jdbc.sql("""
@@ -84,13 +85,13 @@ class VehicleShareLinksTests {
         jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE', 25, 0)").param(ACCOUNT_B).update();
         jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'READ_ONLY', 25, 0)").param(ACCOUNT_RO).update();
 
-        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'admin-a', 'ACCOUNT_ADMIN', 'Admin A', NULL, TRUE)")
+        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'admin-a', 'ACCOUNT_ADMIN', 'Admin A', NULL, TRUE, FALSE)")
                 .params(UUID.randomUUID(), ACCOUNT_A).update();
-        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-ok', 'DRIVER', 'Driver OK', NULL, TRUE)")
+        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-ok', 'DRIVER', 'Driver OK', NULL, TRUE, FALSE)")
                 .params(DRIVER_OK, ACCOUNT_A).update();
-        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-no', 'DRIVER', 'Driver No', NULL, FALSE)")
+        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-no', 'DRIVER', 'Driver No', NULL, FALSE, FALSE)")
                 .params(DRIVER_NO, ACCOUNT_A).update();
-        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'admin-ro', 'ACCOUNT_ADMIN', 'Admin RO', NULL, TRUE)")
+        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'admin-ro', 'ACCOUNT_ADMIN', 'Admin RO', NULL, TRUE, FALSE)")
                 .params(UUID.randomUUID(), ACCOUNT_RO).update();
 
         jdbc.sql("INSERT INTO vehicle (id, account_id, plate, type, model, driver_id, owner_id, watch, speed_limit) VALUES (?, ?, 'A-001', 'TRUCK', 'Hino', ?, NULL, FALSE, NULL)")

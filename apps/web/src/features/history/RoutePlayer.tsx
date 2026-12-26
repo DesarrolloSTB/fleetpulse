@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Button, GlassPicker, GlassSlider, liquidGlass } from "@fleetpulse/ui";
 import type { Position } from "../../services/historyService";
-import { zone } from "./useHistory";
+import { clockLabel } from "../shared/format";
 
 const RouteMap = lazy(() => import("./RouteMap").then(({ RouteMap }) => ({ default: RouteMap })));
 
@@ -9,8 +9,6 @@ const RouteMap = lazy(() => import("./RouteMap").then(({ RouteMap }) => ({ defau
 const TRIP_SECONDS_PER_SECOND = 60;
 const MAX_WAIT_MILLIS = 1000;
 const RATES = [1, 4, 16].map((value) => ({ value, label: `${value}x` }));
-
-const clock = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeStyle: "medium" });
 
 export interface RoutePlayerProps {
   points: Position[];
@@ -67,7 +65,7 @@ export function RoutePlayer({ points, line }: RoutePlayerProps) {
           }}
         />
         <output>
-          {clock.format(new Date(point.recordedAt))} · {point.speed == null ? "Speed unavailable" : `${Math.round(point.speed)} km/h`}
+          {clockLabel(point.recordedAt)} · {point.speed == null ? "Speed unavailable" : `${Math.round(point.speed)} km/h`}
         </output>
       </div>
     </div>

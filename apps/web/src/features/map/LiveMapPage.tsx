@@ -2,26 +2,20 @@ import { useEffect, useMemo, useState } from "react";
 import { liquidGlass } from "@fleetpulse/ui";
 import chevronIcon from "../../assets/chevron.svg";
 import type { Role } from "../../model/user";
-import { VehicleListView } from "../vehicles/VehicleListView";
+import { MapSheet } from "../shared/MapSheet";
+import { LiveTripCard, LiveTripLine, useLiveTrips } from "../trips/LiveTrip";
+import { useDetailedLine } from "../trips/useTrips";
+import { useOpenSos } from "../sos/useOpenSos";
 import type { VehicleListState } from "../vehicles/useVehicleList";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import type { Navigate } from "../../shell/menu";
 import { useCollapsed } from "../../shell/useCollapsed";
 import { usePhone } from "../../shell/usePhone";
 import { LiveMapView } from "./LiveMapView";
+import { LiveVehicleList, type SignalFilter } from "./LiveVehicleList";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
 
-export type SignalFilter = "all" | "online" | "parked" | "stopped" | "no-signal";
-
-const FILTERS: readonly { id: SignalFilter; label: string }[] = [
-  { id: "all", label: "All statuses" },
-  { id: "online", label: "Online" },
-  { id: "parked", label: "Parked" },
-  { id: "stopped", label: "Tracking stopped" },
-  { id: "no-signal", label: "No signal" },
-];
-
-/** Vehicle panel and its margin, in pixels. On a phone it is under the map. */
+/** Vehicle panel and its margin, in pixels. On a phone it is in the card over the map. */
 const PANEL_WIDTH = 332;
 
 /** "No signal" includes the vehicles that never reported. */
@@ -38,7 +32,10 @@ export interface LiveMapPageProps {
   role: Role | null;
   /** From GET /v1/me (FTW-180): gates the Share button of the detail panel (FTW-181). */
   canShareLinks: boolean;
-  canUsePhoneGps: boolean;
+  /** The Personal plan has no trips. */
+  hasTrips: boolean;
+  /** The user travels in the vehicle: the panel has the SOS button and the phone GPS. */
+  aboard: boolean;
   accessToken: string;
   onNavigate: Navigate;
   /** Plate search of the top bar (Figma screen 4). */
@@ -48,61 +45,79 @@ export interface LiveMapPageProps {
 }
 
 // View model of the live map screen: the selected vehicle, and what the list shows (FTW-178).
-export function LiveMapPage({ state, rows, connected, role, canShareLinks, canUsePhoneGps, accessToken, query, onNavigate, onRetry, onSignIn }: LiveMapPageProps) {
+export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTrips, aboard, accessToken, query, onNavigate, onRetry, onSignIn }: LiveMapPageProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<SignalFilter>("all");
   const phone = usePhone();
   const [collapsed, toggle] = useCollapsed("vehicles");
-  const showList = phone || !collapsed;
+  const showList = !phone && !collapsed;
 
-  // Escape closes the panel wherever the focus is.
+  // Escape closes the panel wherever the focus is, but first the window that is over it.
   useEffect(() => {
     if (selectedId === null) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedId(null);
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) setSelectedId(null);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [selectedId]);
 
+  const sos = useOpenSos(accessToken);
   const visible = useMemo(() => {
     const text = query.trim().toLowerCase();
-    return rows.filter(
-      (row) => (text === "" || row.plate.toLowerCase().includes(text)) && matchesSignal(row, filter),
-    );
-  }, [rows, query, filter]);
+    // A vehicle with an SOS is first, and no filter hides it.
+    const inDanger = new Set(sos.map((alert) => alert.vehicleId));
+    return [
+      ...rows.filter((row) => inDanger.has(row.id)).map((row) => ({ ...row, sos: true })),
+      ...rows.filter((row) => !inDanger.has(row.id) && row.plate.toLowerCase().includes(text) && matchesSignal(row, filter)),
+    ];
+  }, [rows, sos, query, filter]);
 
   // From rows and not from visible: the panel stays open when a filter hides its vehicle.
   const selected = rows.find((row) => row.id === selectedId) ?? null;
 
+  const trips = useLiveTrips(accessToken, hasTrips);
+  const trip = selected ? trips.get(selected.id) : undefined;
+  const detail = useDetailedLine(accessToken, trip?.now.trip.id);
+
+  const list = (
+    <LiveVehicleList
+      filter={filter}
+      onFilter={setFilter}
+      state={state}
+      rows={visible}
+      onRetry={onRetry}
+      onSignIn={onSignIn}
+      selectedId={selectedId}
+      onSelect={setSelectedId}
+      note={(row) => {
+        const going = trips.get(row.id);
+        return going && <LiveTripLine trip={going} position={row.position} />;
+      }}
+    />
+  );
+  const panel = selected && (
+    <VehicleDetailPanel
+      row={selected}
+      role={role}
+      canShareLinks={canShareLinks}
+      hasTrips={hasTrips}
+      trip={trip && <LiveTripCard trip={trip} position={selected.position} />}
+      aboard={aboard}
+      floating={!phone}
+      accessToken={accessToken}
+      onNavigate={onNavigate}
+      onClose={() => setSelectedId(null)}
+    />
+  );
+  const map = (
+    <LiveMapView rows={visible} connected={connected} selectedId={selectedId} onSelect={setSelectedId} route={trip?.line} detail={detail} covered={phone ? 0 : PANEL_WIDTH} />
+  );
   return (
-    <div className="fp-livemap">
+    <div className={phone ? "fp-livemap fp-under-sheet" : "fp-livemap"}>
       {showList && (
         <aside className="fp-livemap__list" aria-label="Vehicle list">
-          <div className="fp-livemap__heading">
-            <h2>Vehicles</h2>
-            <select
-              className="fp-livemap__filter"
-              aria-label="Signal filter"
-              value={filter}
-              onChange={(event) => setFilter(event.target.value as SignalFilter)}
-            >
-              {FILTERS.map(({ id, label }) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <VehicleListView
-            variant="cards"
-            state={state}
-            rows={visible}
-            onRetry={onRetry}
-            onSignIn={onSignIn}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-          />
+          {list}
         </aside>
       )}
       {!phone && (
@@ -122,18 +137,15 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, canUs
           <span className="fp-icon fp-icon--chevron" style={{ maskImage: `url("${chevronIcon}")` }} aria-hidden="true" />
         </button>
       )}
-      <LiveMapView rows={visible} connected={connected} selectedId={selectedId} onSelect={setSelectedId} covered={phone ? 0 : PANEL_WIDTH} />
-      {selected !== null && (
-        <VehicleDetailPanel
-          row={selected}
-          role={role}
-          canShareLinks={canShareLinks}
-          canUsePhoneGps={canUsePhoneGps}
-          floating={!phone}
-          accessToken={accessToken}
-          onNavigate={onNavigate}
-          onClose={() => setSelectedId(null)}
-        />
+      {phone ? (
+        <MapSheet label={selected ? "Vehicle" : "Vehicle list"} view={selected?.id ?? "list"} map={map}>
+          {panel ?? list}
+        </MapSheet>
+      ) : (
+        <>
+          {map}
+          {panel}
+        </>
       )}
     </div>
   );

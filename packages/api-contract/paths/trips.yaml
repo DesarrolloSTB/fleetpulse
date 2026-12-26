@@ -3,22 +3,30 @@ trips:
     tags: [Trips]
     operationId: listTrips
     summary: "Trips of the account"
-    description: Limited to vehicles visible to the caller.
+    description: >
+      Limited to vehicles visible to the caller. Without dates, only the newest 100 ENDED trips.
+      With from and to, only the routes that started on those days, inside their trips. A DRIVER cannot send dates.
+      Days before the last 7, 30 or 90 of the plan return 403 HISTORY_OUTSIDE_PLAN.
+      Invalid dates return 400 INVALID_HISTORY_RANGE.
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     parameters:
       - { name: status, in: query, schema: { type: string, enum: [PLANNED, ACTIVE, ARRIVED, ENDED] } }
+      - { $ref: '../components.yaml#/parameters/FromDay' }
+      - { $ref: '../components.yaml#/parameters/ToDay' }
     responses:
       '200':
         description: Trips
         content:
           application/json:
             schema: { type: array, items: { $ref: '../components.yaml#/schemas/Trip' } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
   post:
     tags: [Trips]
     operationId: planTrip
     summary: "Plan a trip"
-    x-roles: [ACCOUNT_ADMIN]
+    description: The routes go to the end of the trip that the vehicle has open. Without one, they make a new trip.
+    x-roles: [ACCOUNT_ADMIN, DRIVER]
     requestBody:
       required: true
       content: { application/json: { schema: { $ref: '../components.yaml#/schemas/TripInput' } } }
@@ -30,6 +38,31 @@ trips:
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
       '409': { $ref: '../components.yaml#/responses/Conflict' }
+
+tripLines:
+  get:
+    tags: [Trips]
+    operationId: listTripLines
+    summary: "Planned lines of the trips, to draw them on a map"
+    description: A route that the caller cannot see is not in the answer.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    parameters:
+      - name: tripRouteId
+        in: query
+        required: true
+        schema: { type: array, minItems: 1, maxItems: 100, items: { type: string, format: uuid } }
+      - name: points
+        in: query
+        description: The most points for each line. Few for all the country, many to see one street.
+        schema: { type: integer, minimum: 2, maximum: 5000, default: 500 }
+    responses:
+      '200':
+        description: Lines
+        content:
+          application/json:
+            schema: { type: array, items: { $ref: '../components.yaml#/schemas/TripLine' } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
 
 trip:
   parameters: [{ $ref: '../components.yaml#/parameters/TripId' }]
@@ -101,7 +134,7 @@ tripCancelRoute:
   put:
     tags: [Trips]
     operationId: cancelTripRoute
-    summary: "Cancel the current route; the trip goes on with the next one"
+    summary: "Cancel the current route, or one that waits; the others stay"
     x-roles: [ACCOUNT_ADMIN]
     parameters: [{ $ref: '../components.yaml#/parameters/TripRouteId' }]
     responses:
@@ -148,7 +181,7 @@ routes:
     tags: [Routes]
     operationId: listRoutes
     summary: "Saved routes"
-    x-roles: [ACCOUNT_ADMIN]
+    x-roles: [ACCOUNT_ADMIN, DRIVER]
     responses:
       '200':
         description: Routes
@@ -160,10 +193,10 @@ routes:
     tags: [Routes]
     operationId: createRoute
     summary: "Save a route (the server calculates the geometry)"
-    x-roles: [ACCOUNT_ADMIN]
+    x-roles: [ACCOUNT_ADMIN, DRIVER]
     requestBody:
       required: true
-      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/SavedRouteInput' } } }
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/NewRouteInput' } } }
     responses:
       '201':
         description: Created
@@ -199,12 +232,51 @@ route:
       '404': { $ref: '../components.yaml#/responses/NotFound' }
       '409': { $ref: '../components.yaml#/responses/Conflict' }
 
+routeWays:
+  get:
+    tags: [Routes]
+    operationId: listRouteWays
+    summary: "The other ways of the saved routes"
+    description: A way without a name was found on a trip and waits for the answer of the admin.
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: Ways of every saved route
+        content: { application/json: { schema: { type: array, items: { $ref: '../components.yaml#/schemas/RouteWay' } } } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+
+routeWay:
+  parameters: [{ name: wayId, in: path, required: true, schema: { type: string, format: uuid } }]
+  put:
+    tags: [Routes]
+    operationId: saveRouteWay
+    summary: "Keep a way with a name"
+    description: From then on, a vehicle on this way is not off route.
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/RouteWayInput' } } }
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+  delete:
+    tags: [Routes]
+    operationId: deleteRouteWay
+    summary: "Delete a way, or say that it was only that time"
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
 routeCalculate:
   post:
     tags: [Routes]
     operationId: calculateRoute
     summary: "Calculate a truck, car or straight line route without saving it"
-    x-roles: [ACCOUNT_ADMIN]
+    x-roles: [ACCOUNT_ADMIN, DRIVER]
     requestBody:
       required: true
       content: { application/json: { schema: { $ref: '../components.yaml#/schemas/RouteRequest' } } }
