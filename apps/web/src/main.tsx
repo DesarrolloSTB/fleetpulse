@@ -6,6 +6,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { ErrorBoundary } from "@sentry/react";
 import "@fleetpulse/ui/styles.css";
 import "./app.css";
+import "./shell/shell.css";
 import "./shell/tabbar.css";
 import "./shell/sideMenu.css";
 import "./shell/glassSurfaces.css";
