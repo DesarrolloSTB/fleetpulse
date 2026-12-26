@@ -51,9 +51,10 @@ class RedisLiveStatePublisher implements PublishPositionPort, PublishStatusPort,
         putIfReported(state, "speed", position.speedKmh());
         putIfReported(state, "heading", position.bearing());
         putIfReported(state, "ignition", position.ignition());
+        putIfReported(state, "gps_signal", position.gpsSignal());
         hashes.putAll(key, state);
-        // The speed and heading of the previous position are not valid for this one; the ignition is.
-        for (String field : List.of("speed", "heading")) {
+        // The speed, heading and signal of the previous position are not valid for this one; the ignition is.
+        for (String field : List.of("speed", "heading", "gps_signal")) {
             if (!state.containsKey(field)) {
                 hashes.delete(key, field);
             }
@@ -92,11 +93,13 @@ class RedisLiveStatePublisher implements PublishPositionPort, PublishStatusPort,
         putIfReported(reported, "ignition", status.ignition());
         putIfReported(reported, "battery", status.battery());
         putIfReported(reported, "powered", status.powered());
+        putIfReported(reported, "mobile_signal", status.mobileSignal());
+        putIfReported(reported, "gps_signal", status.gpsSignal());
         Map<String, String> updated = new HashMap<>(state);
         updated.putAll(reported);
         // A phone does not report the engine or the power: it must not keep those of the GPS that it replaces.
         if (status.ignition() == null && status.powered() == null) {
-            for (String field : List.of("ignition", "last_data", "powered")) {
+            for (String field : List.of("ignition", "last_data", "powered", "mobile_signal")) {
                 if (updated.remove(field) != null) {
                     hashes.delete(key, field);
                 }
@@ -124,6 +127,8 @@ class RedisLiveStatePublisher implements PublishPositionPort, PublishStatusPort,
                 ignition == null ? null : Boolean.valueOf(ignition),
                 battery == null ? null : Integer.valueOf(battery),
                 powered == null ? null : Boolean.valueOf(powered),
+                state.get("gps_signal"),
+                state.get("mobile_signal"),
                 time.isAfter(Instant.now().minus(ONLINE_WINDOW))));
         redis.convertAndSend("vehicle." + device.vehicleId() + ".position", message);
         redis.convertAndSend("account." + device.accountId() + ".positions", message);

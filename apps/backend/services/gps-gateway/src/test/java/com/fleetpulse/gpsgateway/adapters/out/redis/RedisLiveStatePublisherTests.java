@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
 import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
 import com.fleetpulse.gpsgateway.domain.device.Plan;
+import com.fleetpulse.gpsgateway.domain.device.Signal;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -143,6 +144,32 @@ class RedisLiveStatePublisherTests {
         assertThat(nextMessage()).contains("\"battery\":60", "\"powered\":false");
         nextMessage();
         assertThat(messages.poll(300, TimeUnit.MILLISECONDS)).isNull();
+    }
+
+    @Test
+    void theSignalsTravelWithTheStateOfTheVehicle() throws Exception {
+        publisher.publish(device, new Position("111", -0.18, -78.46, NOW, 36.0, 49.0, true, 5, null));
+        assertThat(nextMessage()).contains("\"gpsSignal\":\"WEAK\"");
+        nextMessage();
+
+        publisher.publishStatus(device, new DeviceStatus(true, 100, true, Signal.GOOD, null));
+        assertThat(nextMessage()).contains("\"mobileSignal\":\"GOOD\"", "\"gpsSignal\":\"WEAK\"");
+
+        publisher.publishStatus(device, new DeviceStatus(true, null, null, null, Signal.NONE));
+        assertThat(state()).containsEntry("gps_signal", "NONE").containsEntry("mobile_signal", "GOOD");
+    }
+
+    @Test
+    void aPhoneHasOnlyTheSignalOfItsGps() {
+        publisher.publish(device, new Position("111", -0.18, -78.46, NOW.minusSeconds(9), 36.0, 49.0, true, 13, null));
+        publisher.publishStatus(device, new DeviceStatus(true, 100, true, Signal.GOOD, null));
+
+        publisher.publish(device, new Position("222", -0.18, -78.46, NOW, 36.0, 49.0, null, null, 45.0));
+        publisher.publishStatus(device, new DeviceStatus(null, 14, null));
+        assertThat(state()).containsEntry("gps_signal", "WEAK").doesNotContainKey("mobile_signal");
+
+        publisher.publish(device, position(NOW.plusSeconds(9), 36.0, null));
+        assertThat(state()).doesNotContainKey("gps_signal");
     }
 
     /** last_data keeps a parked vehicle with signal, and a phone says nothing about the engine. */
