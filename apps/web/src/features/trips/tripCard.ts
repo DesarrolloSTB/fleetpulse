@@ -1,7 +1,7 @@
 import { ApiError } from "../../services/apiClient";
 import type { Trip, TripRoute, TripRouteInput } from "../../model/trips";
+import { distanceMeters } from "../map/lines";
 
-const EARTH_RADIUS_M = 6_371_000;
 const FAR_METERS = 200;
 
 export function errorMessage(error: unknown): string {
@@ -17,16 +17,6 @@ export function errorMessage(error: unknown): string {
     default:
       return "Could not update the trip. Try again.";
   }
-}
-
-/** Great-circle distance in meters between a live [lat, lon] and a place. */
-export function distanceMeters(from: [number, number], to: { lat: number; lon: number }): number {
-  const rad = (degrees: number) => (degrees * Math.PI) / 180;
-  const dLat = rad(to.lat - from[0]);
-  const dLon = rad(to.lon - from[1]);
-  const a =
-    Math.sin(dLat / 2) ** 2 + Math.cos(rad(from[0])) * Math.cos(rad(to.lat)) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(a));
 }
 
 /** The same 200 m of core-api. */

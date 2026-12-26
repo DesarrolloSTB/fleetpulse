@@ -1,0 +1,71 @@
+/* The cards of a list over a map: saved routes and trips (FTW-331). */
+.fp-map-cards {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fp-map-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 16px;
+  background: var(--color-surface-card);
+  font-size: 0.875rem;
+}
+
+.fp-map-card[data-open="true"] {
+  border-color: var(--color-brand-primary);
+  box-shadow: 0 0 0 1px var(--color-brand-primary);
+}
+
+/* On a phone the scroll also stops here. Without this it goes back to the middle and hides the open card. */
+.fp-sheet .fp-map-card[data-open="true"] {
+  scroll-snap-align: end;
+}
+
+.fp-map-card__open {
+  display: grid;
+  gap: 2px;
+  margin: -12px -14px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--color-text-primary);
+  font: 0.875rem/1.25rem var(--font-body);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.fp-map-card__open strong {
+  font: 700 1rem/1.375rem var(--font-display);
+}
+
+.fp-map-card small {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+/* The lines of the map. Each trip has the color of its vehicle. */
+.fp-line {
+  stroke: var(--trip, var(--color-map-no-signal));
+}
+
+.fp-line--on {
+  stroke: var(--trip, var(--color-map-engine-on));
+}
+
+.fp-stop-pin {
+  box-sizing: border-box;
+  border: 2px solid var(--trip, var(--color-map-engine-on));
+  border-radius: 50%;
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font: 700 0.75rem/20px var(--font-body);
+  text-align: center;
+}

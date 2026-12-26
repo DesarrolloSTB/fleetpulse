@@ -24,3 +24,13 @@ path.fp-place {
 .fp-route-line {
   stroke: var(--color-map-engine-on);
 }
+
+.fp-route-names {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.fp-path-warning {
+  color: var(--color-map-sos);
+}

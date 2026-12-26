@@ -462,6 +462,12 @@ schemas:
         properties:
           name: { type: string, maxLength: 120 }
       - $ref: '#/schemas/RouteRequest'
+  NewRouteInput:
+    allOf:
+      - $ref: '#/schemas/SavedRouteInput'
+      - type: object
+        properties:
+          listed: { type: boolean, default: true, description: False for a route that is only for one trip }
   SavedRoute:
     allOf:
       - type: object

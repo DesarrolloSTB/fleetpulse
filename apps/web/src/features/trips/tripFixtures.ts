@@ -21,6 +21,6 @@ export const arrived: Trip = {
 };
 export const savedRoute: SavedRoute = {
   id: "r1", name: "First", calculationType: "TRUCK", origin: route.origin, destination: route.destination,
-  geometry: { type: "LineString", coordinates: [] },
+  geometry: { type: "LineString", coordinates: [[-78.47, -0.18], [-79.92, -2.17]] },
 };
 export const savedRoutes = [savedRoute, { ...savedRoute, id: "r2", name: "Second" }];

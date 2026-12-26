@@ -14,6 +14,8 @@ import "./features/shared/table.css";
 import "./features/shared/panel.css";
 import "./features/shared/share.css";
 import "./features/shared/mapSheet.css";
+import "./features/shared/mapPage.css";
+import "./features/shared/mapCards.css";
 import "./features/map/map.css";
 import "./features/map/liveMap.css";
 import "./features/map/pins.css";

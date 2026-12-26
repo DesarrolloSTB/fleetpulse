@@ -28,13 +28,14 @@ public class ManageRoutesUseCase {
         return routes.findByAccount(profile.accountId());
     }
 
-    public SavedRoute create(String subject, String name, @Nullable Place origin,
-                             @Nullable Place destination, @Nullable CalculationType requested) {
+    /** A route that is not listed is only for one trip (FTW-331). */
+    public SavedRoute create(String subject, String name, @Nullable Place origin, @Nullable Place destination,
+                             @Nullable CalculationType requested, boolean listed) {
         UserProfile profile = access.requireAdminWrite(subject);
         validate(origin, destination, requested);
         RouteCalculation calculated = calculator.calculate(origin, destination, requested);
         return routes.create(profile.accountId(), name, origin, destination,
-                calculated.geometry(), calculated.calculationType());
+                calculated.geometry(), calculated.calculationType(), listed);
     }
 
     public SavedRoute update(String subject, UUID routeId, String name, @Nullable Place origin,

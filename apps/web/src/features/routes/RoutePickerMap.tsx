@@ -34,14 +34,14 @@ export function RoutePickerMap({ origin, destination, line, onPick }: RoutePicke
         {origin && (
           <CircleMarker center={[origin.lat, origin.lon]} radius={9} pane="markerPane" className="fp-place fp-place--origin">
             <Tooltip permanent opacity={1} direction="left" offset={[-8, 0]} className="fp-place fp-place--origin">
-              Origin
+              From
             </Tooltip>
           </CircleMarker>
         )}
         {destination && (
           <CircleMarker center={[destination.lat, destination.lon]} radius={9} pane="markerPane" className="fp-place fp-place--destination">
             <Tooltip permanent opacity={1} direction="right" offset={[8, 0]} className="fp-place fp-place--destination">
-              Destination
+              To
             </Tooltip>
           </CircleMarker>
         )}

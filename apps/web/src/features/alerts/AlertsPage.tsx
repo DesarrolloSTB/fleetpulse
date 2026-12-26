@@ -117,7 +117,7 @@ export function AlertsPage({ accessToken, role, phone, vehicleId = "", onNavigat
   return (
     <>
       {!phone && <TopBar title="Alerts" />}
-      <div className={`fp-alerts${small ? " fp-under-sheet fp-alerts--small" : ""}${chosen ? " fp-alerts--chosen" : ""}`} ref={view}>
+      <div className={`fp-alerts ${small ? "fp-under-sheet fp-alerts--small" : "fp-map-page"}${chosen ? " fp-alerts--chosen" : ""}`} ref={view}>
         {small ? (
           <MapSheet label="Alert list" view="list" map={map}>
             {list}
@@ -125,8 +125,8 @@ export function AlertsPage({ accessToken, role, phone, vehicleId = "", onNavigat
         ) : (
           <>
             {map}
-            <div className="fp-alerts__scroll">
-              <section className="fp-alerts__panel" aria-label="Alert list">
+            <div className="fp-map-page__scroll">
+              <section className="fp-map-page__panel" aria-label="Alert list">
                 {list}
               </section>
             </div>
