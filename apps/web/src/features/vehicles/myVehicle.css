@@ -33,22 +33,6 @@
   flex-direction: column;
 }
 
-.fp-sos {
-  position: absolute;
-  right: 12px;
-  bottom: calc(100% + 32px);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 18px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--color-status-danger);
-  box-shadow: 0 8px 20px rgba(198, 90, 84, 0.35);
-  color: #fff;
-  font: 600 1rem/1.25rem var(--font-body);
-}
-
 .fp-mycard {
   display: flex;
   flex: 1;

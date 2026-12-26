@@ -76,8 +76,8 @@ describe("MyVehiclePage", () => {
     expect(screen.getByText("On")).toBeTruthy();
     expect(screen.getByText("12/17/26, 10:05 AM")).toBeTruthy();
     expect(screen.getByText("map follows v1")).toBeTruthy();
-    // SOS keeps its place but does nothing until FTW-187.
-    expect((screen.getByRole("button", { name: "SOS" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "SOS" }));
+    expect(screen.getByRole("dialog", { name: "SOS" })).toBeTruthy();
   });
 
   it("says No vehicle assigned when the driver has no vehicle, and refreshes", () => {

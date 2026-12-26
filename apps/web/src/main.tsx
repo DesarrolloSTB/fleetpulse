@@ -20,6 +20,7 @@ import "./features/map/vehiclePanel.css";
 import "./features/vehicles/vehicleIcon.css";
 import "./features/vehicles/vehicleCards.css";
 import "./features/vehicles/myVehicle.css";
+import "./features/sos/sos.css";
 import "./features/trips/driverTrip.css";
 import "./features/trips/routePicker.css";
 import "./features/history/history.css";
