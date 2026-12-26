@@ -318,6 +318,16 @@ CREATE TABLE IF NOT EXISTS knowledge_chunk (
     embedding VECTOR(1536) NOT NULL
 );
 
+-- 15. The street and the near place of each position already asked to Photon (FTW-306)
+CREATE TABLE IF NOT EXISTS address (
+    lat NUMERIC(6, 4) NOT NULL,
+    lon NUMERIC(7, 4) NOT NULL,
+    street TEXT,
+    near_place TEXT,
+    city TEXT,
+    PRIMARY KEY (lat, lon)
+);
+
 -- Indexes on foreign keys and hot query paths
 CREATE INDEX IF NOT EXISTS idx_user_profile_account ON user_profile (account_id);
 CREATE INDEX IF NOT EXISTS idx_vehicle_account ON vehicle (account_id);
