@@ -173,6 +173,11 @@ describe("LiveMapView", () => {
     expect(icon(offline.position)).not.toContain("fp-pin--selected");
   });
 
+  it("draws the vehicle with an open SOS in red (FTW-187)", () => {
+    render(<LiveMapView connected rows={[{ ...online, sos: true }]} />);
+    expect(screen.getByTestId(String(online.position)).dataset.icon).toContain("fp-pin--sos");
+  });
+
   it("shows every vehicle once, when the first positions arrive", () => {
     const { rerender } = render(<LiveMapView connected rows={[]} />);
     expect(map.fitBounds).not.toHaveBeenCalled();

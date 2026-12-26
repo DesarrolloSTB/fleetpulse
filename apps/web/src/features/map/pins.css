@@ -19,9 +19,10 @@
   scale: 1.15;
 }
 
-/* A wave comes out of the marker that is selected or under the pointer. */
+/* A wave comes out of the marker that is selected, under the pointer or with an SOS. */
 @media (prefers-reduced-motion: no-preference) {
   .fp-pin:hover::before,
+  .fp-pin--sos::before,
   .fp-pin--selected::before {
     content: "";
     position: absolute;
@@ -61,6 +62,11 @@
 
 .fp-pin--no-signal {
   --fp-pin-color: var(--color-map-no-signal);
+}
+
+.fp-pin--sos {
+  --fp-pin-color: var(--fp-sos-red);
+  color: #fff;
 }
 
 .fp-pin__state {

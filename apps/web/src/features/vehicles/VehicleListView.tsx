@@ -1,7 +1,7 @@
-import { useEffect, useReducer } from "react";
-import { Button, Loader, StatusBadge } from "@fleetpulse/ui";
+import { Button, Loader, StatusBadge, VehicleMapState } from "@fleetpulse/ui";
 import truckIcon from "../../assets/truck.svg";
 import { timeAgo } from "../shared/format";
+import { useMinute } from "../shared/useMinute";
 import { VehicleIcon } from "./VehicleIcon";
 import type { VehicleListState } from "./useVehicleList";
 import type { VehicleRow } from "./vehicleRow";
@@ -43,12 +43,8 @@ export function VehicleListView({
   restoringId = null,
   restoreError = null,
 }: VehicleListViewProps) {
-  // Draws again each minute: a vehicle that stops reporting must not stay in "now".
-  const [, redraw] = useReducer((count: number) => count + 1, 0);
-  useEffect(() => {
-    const timer = setInterval(redraw, 60_000);
-    return () => clearInterval(timer);
-  }, []);
+  // A vehicle that stops reporting must not stay in "now".
+  useMinute();
 
   if (state === "loading") {
     return <Loader label="Loading vehicles…" />;
@@ -102,7 +98,7 @@ export function VehicleListView({
               <span className="fp-vehicle-card__line">
                 <VehicleIcon type={row.type} />
                 <strong>{row.plate}</strong>
-                <StatusBadge status={row.status} />
+                {row.sos ? <VehicleMapState state="sos" /> : <StatusBadge status={row.status} />}
               </span>
               <span className="fp-vehicle-card__line fp-vehicle-card__meta">
                 <span title={row.model}>

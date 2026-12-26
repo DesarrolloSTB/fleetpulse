@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { liquidGlass } from "@fleetpulse/ui";
 import chevronIcon from "../../assets/chevron.svg";
 import type { Role } from "../../model/user";
+import { useOpenSos } from "../sos/useOpenSos";
 import { VehicleListView } from "../vehicles/VehicleListView";
 import type { VehicleListState } from "../vehicles/useVehicleList";
 import type { VehicleRow } from "../vehicles/vehicleRow";
@@ -38,6 +39,7 @@ export interface LiveMapPageProps {
   role: Role | null;
   /** From GET /v1/me (FTW-180): gates the Share button of the detail panel (FTW-181). */
   canShareLinks: boolean;
+  /** The user travels in the vehicle: the panel has the SOS button and the phone GPS. */
   aboard: boolean;
   accessToken: string;
   onNavigate: Navigate;
@@ -65,12 +67,16 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, aboar
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [selectedId]);
 
+  const sos = useOpenSos(accessToken);
   const visible = useMemo(() => {
     const text = query.trim().toLowerCase();
-    return rows.filter(
-      (row) => (text === "" || row.plate.toLowerCase().includes(text)) && matchesSignal(row, filter),
-    );
-  }, [rows, query, filter]);
+    // A vehicle with an SOS is first, and no filter hides it.
+    const inDanger = new Set(sos.map((alert) => alert.vehicleId));
+    return [
+      ...rows.filter((row) => inDanger.has(row.id)).map((row) => ({ ...row, sos: true })),
+      ...rows.filter((row) => !inDanger.has(row.id) && row.plate.toLowerCase().includes(text) && matchesSignal(row, filter)),
+    ];
+  }, [rows, sos, query, filter]);
 
   // From rows and not from visible: the panel stays open when a filter hides its vehicle.
   const selected = rows.find((row) => row.id === selectedId) ?? null;
