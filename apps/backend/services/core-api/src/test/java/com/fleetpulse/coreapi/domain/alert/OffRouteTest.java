@@ -57,6 +57,15 @@ class OffRouteTest {
         assertThat(change(ROAD, live(0, -78.45, VehicleStatus.NO_SIGNAL), true).action()).isEqualTo(Action.KEEP);
     }
 
+    @Test
+    void aSavedWayOfTheRouteIsNotOffRoute() {
+        var coast = new LineString(List.of(List.of(-78.50, 0.5), List.of(-78.45, 0.5), List.of(-78.40, 0.5)));
+        var onTheCoast = live(0.5, -78.45, VehicleStatus.ONLINE);
+        assertThat(change(ROAD, onTheCoast, false).action()).isEqualTo(Action.OPEN);
+        var road = new PlannedRoad(UUID.randomUUID(), List.of(ROAD, coast), true);
+        assertThat(decide(road, onTheCoast, true).changes().get(AlertType.OFF_ROUTE).action()).isEqualTo(Action.CLOSE);
+    }
+
     /** The truck is in Quito and somebody starts its next route, which begins in another city (FTW-251). */
     @ParameterizedTest
     @CsvSource({
@@ -66,13 +75,13 @@ class OffRouteTest {
         "0.0046, ONLINE, true, OPEN, true"})
     void opensOnlyAfterTheVehicleWasOnTheRoad(double lat, VehicleStatus status, boolean reached, Action expected,
                                               boolean nowReached) {
-        var decision = decide(new PlannedRoad(UUID.randomUUID(), ROAD, reached), live(lat, -78.45, status), false);
+        var decision = decide(new PlannedRoad(UUID.randomUUID(), List.of(ROAD), reached), live(lat, -78.45, status), false);
         assertThat(decision.changes().get(AlertType.OFF_ROUTE).action()).isEqualTo(expected);
         assertThat(decision.reachedRoad()).isEqualTo(nowReached);
     }
 
     private static Change change(@Nullable LineString line, @Nullable LiveState live, boolean open) {
-        var road = line == null ? null : new PlannedRoad(UUID.randomUUID(), line, true);
+        var road = line == null ? null : new PlannedRoad(UUID.randomUUID(), List.of(line), true);
         return decide(road, live, open).changes().get(AlertType.OFF_ROUTE);
     }
 

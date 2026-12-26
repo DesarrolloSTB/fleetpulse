@@ -59,7 +59,7 @@ public final class AlertPolicy {
 
     private static @Nullable Long metresToRoad(@Nullable PlannedRoad road, @Nullable LiveState live) {
         if (road == null || live == null || live.status() != VehicleStatus.ONLINE) return null;
-        return Math.round(GeoDistance.metresToLine(live.lat(), live.lon(), road.line()));
+        return Math.round(GeoDistance.metresToNearest(live.lat(), live.lon(), road.lines()));
     }
 
     /**

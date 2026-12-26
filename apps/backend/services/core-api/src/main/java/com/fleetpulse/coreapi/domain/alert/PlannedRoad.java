@@ -1,8 +1,9 @@
 package com.fleetpulse.coreapi.domain.alert;
 
 import com.fleetpulse.coreapi.domain.trip.LineString;
+import java.util.List;
 import java.util.UUID;
 
-/** The planned road of the route in progress, and if the vehicle was already on it (FTW-251). */
-public record PlannedRoad(UUID routeId, LineString line, boolean reached) {
+/** The roads that the route in progress can take (FTW-335), and if the vehicle was already on one (FTW-251). */
+public record PlannedRoad(UUID routeId, List<LineString> lines, boolean reached) {
 }
