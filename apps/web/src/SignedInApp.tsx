@@ -57,7 +57,14 @@ export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
 
   const content =
     currentPage === "alerts" ? (
-      <AlertsPage accessToken={accessToken} phone={me.role === "DRIVER"} onSignIn={session.signIn} />
+      <AlertsPage
+        accessToken={accessToken}
+        role={me.role}
+        phone={me.role === "DRIVER"}
+        vehicleId={vehicleId}
+        onNavigate={setPage}
+        onSignIn={session.signIn}
+      />
     ) : currentPage === "history" ? (
       <HistoryPage token={accessToken} plan={me.plan} initial={vehicleId} initialDay={day} />
     ) : currentPage === "account" ? (
