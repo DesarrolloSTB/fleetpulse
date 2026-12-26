@@ -13,7 +13,7 @@ import { useHistory } from "./useHistory";
 
 export interface HistoryPageProps {
   token: string;
-  plan: Me["plan"];
+  me: Me;
   /** The vehicle of the panel that opened the page, if any. */
   initial?: string;
   /** The day of the alert that opened the page, if any. */
@@ -25,8 +25,8 @@ const errorText = (error: Error) =>
   error instanceof ApiError && error.code === "HISTORY_OUTSIDE_PLAN" ? OUTSIDE_PLAN : "Could not load the route history.";
 
 // View: route of one vehicle in one day (Figma "Web · 10 Route history", US-07).
-export function HistoryPage({ token, plan, initial, initialDay }: HistoryPageProps) {
-  const { vehicles, route, vehicle, setSelected, day, setDay, min, max } = useHistory(token, plan, initial, initialDay);
+export function HistoryPage({ token, me, initial, initialDay }: HistoryPageProps) {
+  const { vehicles, route, vehicle, setSelected, day, setDay, min, max } = useHistory(token, me.plan, initial, initialDay);
   const [downloading, setDownloading] = useState(false);
   const error = vehicles.error ?? route.error;
 
@@ -101,7 +101,7 @@ export function HistoryPage({ token, plan, initial, initialDay }: HistoryPagePro
           <DownloadDialog
             token={token}
             vehicles={vehicles.data}
-            hasTrips={plan !== "PERSONAL"}
+            me={me}
             min={min}
             max={max}
             onClose={() => setDownloading(false)}
