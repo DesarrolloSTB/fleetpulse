@@ -114,3 +114,25 @@ variable "api_jwt_audiences" {
   type        = list(string)
   default     = ["fleetpulse-web", "fleetpulse-app", "fleetpulse-scheduler"]
 }
+
+# Origins of the API Gateway CORS configuration (FTW-207). The proof of each
+# origin is in docs/specs/FTW-207.md section 3.2:
+# - grupo1qa.programacionwebuce.net: the QA web (compose.qa.yaml CORS_ALLOWED_ORIGINS).
+# - app.fleetpulse.systems: legacy web name, still in compose.qa.yaml.
+# - tauri.localhost: the Tauri apps on Windows and Android (docs/devops/tauri.md).
+#   tauri://localhost (Linux, macOS, iOS) is not here: API Gateway accepts only
+#   http(s) origins (docs/specs/FTW-207.md section 8.6).
+# - localhost:1420: the Tauri desktop dev server (compose.qa.yaml).
+# - localhost:5173: the local Vite web; kept only because the ticket asks for
+#   it (risk in docs/specs/FTW-207.md section 8.2). PROD lists no localhost.
+variable "api_cors_allowed_origins" {
+  description = "Browser origins allowed by the API Gateway CORS configuration in QA (FTW-207)."
+  type        = list(string)
+  default = [
+    "https://grupo1qa.programacionwebuce.net",
+    "https://app.fleetpulse.systems",
+    "http://tauri.localhost",
+    "http://localhost:1420",
+    "http://localhost:5173",
+  ]
+}
