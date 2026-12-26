@@ -19,7 +19,7 @@ const row: VehicleRow = {
 
 type Props = Parameters<typeof VehicleListView>[0];
 
-function renderView(state: Props["state"], rows: VehicleRow[] = [], variant: Props["variant"] = "table", selection: Pick<Props, "selectedId" | "onSelect"> = {}) {
+function renderView(state: Props["state"], rows: VehicleRow[] = [], variant: Props["variant"] = "rows", selection: Pick<Props, "selectedId" | "onSelect"> = {}) {
   const onRetry = vi.fn();
   const onSignIn = vi.fn();
   render(
@@ -44,7 +44,7 @@ describe("VehicleListView", () => {
 
   it("offers the first vehicle to the admin", () => {
     const onAdd = vi.fn();
-    render(<VehicleListView variant="table" state="empty" rows={[]} onRetry={vi.fn()} onSignIn={vi.fn()} onAdd={onAdd} />);
+    render(<VehicleListView variant="rows" state="empty" rows={[]} onRetry={vi.fn()} onSignIn={vi.fn()} onAdd={onAdd} />);
     fireEvent.click(screen.getByRole("button", { name: "Add your first vehicle" }));
     expect(onAdd).toHaveBeenCalledOnce();
   });
@@ -62,21 +62,15 @@ describe("VehicleListView", () => {
     expect(onSignIn).toHaveBeenCalledOnce();
   });
 
-  it("shows one row per vehicle with all the columns", () => {
-    renderView("ready", [row]);
-    expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
-      "Plate",
-      "Model",
-      "Device type",
-      "Status",
-      "Speed",
-      "Last position",
+  it("shows one row per vehicle, with its speed only when it moves", () => {
+    renderView("ready", [{ ...row, kmh: 43 }, { ...row, id: "2", plate: "GSK-0912", deviceType: "PHONE", status: "parked", speed: "0 km/h", kmh: 0 }]);
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "PBA-1234Toyota Hilux · GPS●Online43 km/h12/2/26, 10:30 AM",
+      "GSK-0912Toyota Hilux · Phone as GPS■Parked12/2/26, 10:30 AM",
     ]);
-    const cells = screen.getAllByRole("cell").map((td) => td.textContent);
-    expect(cells).toEqual(["PBA-1234", "Toyota Hilux", "GT06", "●Online", "43 km/h", "12/2/26, 10:30 AM"]);
   });
 
-  it.each(["table", "cards"] as const)("says how old the last position is in the %s (FTW-286)", (variant) => {
+  it.each(["rows", "cards"] as const)("says how old the last position is in the %s (FTW-286)", (variant) => {
     renderView("ready", [{ ...row, recordedAt: new Date(Date.now() - 5 * 60_000).toISOString() }], variant);
     expect(screen.getByText("5 min ago")).toBeTruthy();
   });
@@ -90,25 +84,25 @@ describe("VehicleListView", () => {
     vi.useRealTimers();
   });
 
-  it("shows the pending GPS beside the device type", () => {
+  it("shows the pending GPS", () => {
     renderView("ready", [{ ...row, pending: "GPS installation pending" }]);
-    expect(screen.getAllByRole("cell")[2]?.textContent).toBe("GT06GPS installation pending");
+    expect(screen.getByText("GPS installation pending")).toBeTruthy();
   });
 
   // FTW-193: the app gives onEdit only to the account admin, so a driver or an owner sees no Edit button.
   it("shows Edit only when the user can edit", () => {
     const onEdit = vi.fn();
-    render(<VehicleListView variant="table" state="ready" rows={[row]} onRetry={vi.fn()} onSignIn={vi.fn()} onEdit={onEdit} />);
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    render(<VehicleListView variant="rows" state="ready" rows={[row]} onRetry={vi.fn()} onSignIn={vi.fn()} onEdit={onEdit} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit PBA-1234" }));
     expect(onEdit).toHaveBeenCalledWith("1");
     cleanup();
 
     renderView("ready", [row]);
-    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("says that there are no archived vehicles", () => {
-    render(<VehicleListView variant="table" state="empty" rows={[]} onRetry={vi.fn()} onSignIn={vi.fn()} onRestore={vi.fn()} />);
+    render(<VehicleListView variant="rows" state="empty" rows={[]} onRetry={vi.fn()} onSignIn={vi.fn()} onRestore={vi.fn()} />);
     expect(screen.getByRole("status").textContent).toBe("No archived vehicles.");
   });
 
@@ -116,7 +110,7 @@ describe("VehicleListView", () => {
     const onRestore = vi.fn();
     render(
       <VehicleListView
-        variant="table"
+        variant="rows"
         state="ready"
         rows={[row]}
         onRetry={vi.fn()}
@@ -126,13 +120,12 @@ describe("VehicleListView", () => {
       />,
     );
     expect(screen.getByRole("alert").textContent).toBe("Your plan allows 2 vehicles.");
-    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+    fireEvent.click(screen.getByRole("button", { name: "Restore PBA-1234" }));
     expect(onRestore).toHaveBeenCalledWith("1");
   });
 
   it("shows one card per vehicle for the live map panel", () => {
     renderView("ready", [row], "cards");
-    expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getByRole("listitem").textContent).toBe("PBA-1234●Online43 km/h · Toyota Hilux12/2/26, 10:30 AM");
   });
 
