@@ -6,6 +6,7 @@ import type { User } from "../../model/user";
 import { ApiError } from "../../services/apiClient";
 import { fetchUsers } from "../../services/userService";
 import { TopBar } from "../../shell/TopBar";
+import { EmptyState, ErrorState } from "../shared/ListStates";
 import { useVehicleList } from "../vehicles/useVehicleList";
 import { UserForm } from "./UserForm";
 
@@ -30,24 +31,20 @@ export function UsersPage({ accessToken }: { accessToken: string }) {
     // A Personal account has no other users; FTW-182 will hide the menu entry for it.
     const personal = users.error instanceof ApiError && users.error.code === "PLAN_NOT_ALLOWED";
     content = (
-      <div className="fp-state" role="alert">
-        <p>{personal ? "Your plan has no other users." : "Could not load the users."}</p>
-        <Button type="button" onClick={() => void users.refetch()}>
-          Retry
-        </Button>
-      </div>
+      <ErrorState
+        message={personal ? "Your plan has no other users." : "Could not load the users."}
+        onRetry={() => void users.refetch()}
+      />
     );
   } else if (users.data.length === 0) {
     content = (
-      <div className="fp-state">
-        <span className="fp-state__icon" aria-hidden="true">
-          <span className="fp-icon" style={{ maskImage: `url("${usersIcon}")` }} />
-        </span>
-        <p className="fp-state__title" role="status">
-          No users yet.
-        </p>
-        <p>Add your drivers and vehicle owners. Each one gets a temporary password.</p>
-      </div>
+      <EmptyState
+        icon={usersIcon}
+        title="No users yet."
+        action={{ label: "Add your first user", onClick: () => setEditing("new") }}
+      >
+        Add your drivers and vehicle owners. Each one gets a temporary password.
+      </EmptyState>
     );
   } else {
     content = (

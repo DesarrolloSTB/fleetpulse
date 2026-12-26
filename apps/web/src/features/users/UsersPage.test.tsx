@@ -53,6 +53,16 @@ describe("UsersPage", () => {
   it("shows the empty state", async () => {
     renderPage(Promise.resolve([]));
     expect(await screen.findByText("No users yet.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add your first user" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("shows the error state and tries again", async () => {
+    renderPage(Promise.reject(new Error("network")));
+    expect((await screen.findByRole("alert")).textContent).toContain("Could not load the users.");
+    vi.mocked(fetchUsers).mockResolvedValue([luis]);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("luis@fleet.ec")).toBeTruthy();
   });
 
   it("explains that a Personal plan has no users", async () => {
