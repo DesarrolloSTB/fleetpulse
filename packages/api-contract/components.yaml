@@ -281,6 +281,10 @@ schemas:
             minimum: 0
             maximum: 100
             description: Battery of the phone in percent (FTW-238). The last point of the batch counts.
+          accuracy:
+            type: number
+            minimum: 0
+            description: Possible error of the position in meters (FTW-304).
   TrackerSos:
     type: object
     required: [clientId, sentAt]
@@ -296,6 +300,10 @@ schemas:
         type: string
         format: date-time
         description: Time of the position. Required when lat and lon are present.
+  Signal:
+    type: string
+    enum: [NONE, WEAK, GOOD]
+    description: Signal of the GPS or of the mobile network (FTW-304). Absent when the device does not report it.
   LiveState:
     description: Last known state from Redis. In Vehicle, `live` is absent when the device never reported.
     allOf:
@@ -323,6 +331,10 @@ schemas:
           powered:
             type: boolean
             description: False when the GPS receives no power from the vehicle (FTW-238). Absent for a phone.
+          gpsSignal:
+            $ref: '#/schemas/Signal'
+          mobileSignal:
+            $ref: '#/schemas/Signal'
       - $ref: '#/schemas/Position'
   ShareLinkInput:
     type: object

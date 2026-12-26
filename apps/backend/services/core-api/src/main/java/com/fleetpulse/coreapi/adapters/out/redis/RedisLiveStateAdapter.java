@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.adapters.out.redis;
 
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
+import com.fleetpulse.coreapi.domain.vehicle.Signal;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import java.time.Instant;
 import java.util.Map;
@@ -54,11 +55,17 @@ public class RedisLiveStateAdapter implements LiveStatePort {
                 stopped ? stoppedAt : null,
                 engineAt.isAfter(recordedAt) ? engineAt : recordedAt,
                 battery == null ? null : Integer.valueOf(battery),
-                optionalBoolean(hash.get("powered"))));
+                optionalBoolean(hash.get("powered")),
+                optionalSignal(hash.get("gps_signal")),
+                optionalSignal(hash.get("mobile_signal"))));
     }
 
     private static Double optionalNumber(String value) {
         return value == null ? null : Double.valueOf(value);
+    }
+
+    private static Signal optionalSignal(String value) {
+        return value == null ? null : Signal.valueOf(value);
     }
 
     private static Boolean optionalBoolean(String value) {

@@ -1,5 +1,5 @@
 import type { Status } from "@fleetpulse/ui";
-import type { Vehicle } from "../../model/vehicle";
+import type { Signal, Vehicle } from "../../model/vehicle";
 import { timeLabel } from "../shared/format";
 
 // One table row, already formatted for the view.
@@ -25,6 +25,9 @@ export interface VehicleRow {
   ignition: boolean | null;
   /** Battery of the GPS or the phone, or "No power" when the vehicle does not feed the GPS (FTW-238). */
   battery: string;
+  /** Last signals of the device (FTW-304). Not set when the device does not report them. */
+  gpsSignal?: Signal;
+  mobileSignal?: Signal;
   /** It has an open SOS (FTW-187). */
   sos?: boolean;
   /** Text while the GPS has no IMEI or phone id yet (FTW-193). */
@@ -55,6 +58,8 @@ export function toVehicleRow(vehicle: Vehicle): VehicleRow {
     position: live === null ? null : [live.lat, live.lon],
     ignition: live?.ignition ?? null,
     battery: live?.powered === false ? "No power" : live?.battery == null ? NO_VALUE : `${live.battery}%`,
+    gpsSignal: live?.gpsSignal,
+    mobileSignal: live?.mobileSignal,
     pending:
       vehicle.device.installationStatus === "PENDING"
         ? vehicle.device.type === "PHONE"
@@ -63,6 +68,10 @@ export function toVehicleRow(vehicle: Vehicle): VehicleRow {
         : undefined,
   };
 }
+
+const SIGNALS = { NONE: "None", WEAK: "Weak", GOOD: "Good" } as const;
+
+export const signalText = (signal?: Signal) => (signal ? SIGNALS[signal] : NO_VALUE);
 
 /** Engine text; the GPS only reports on or off, and says nothing on some devices (FTW-172). */
 export function engineText(ignition: boolean | null): string {

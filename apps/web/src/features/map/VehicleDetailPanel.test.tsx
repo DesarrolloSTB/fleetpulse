@@ -61,12 +61,18 @@ describe("VehicleDetailPanel", () => {
   });
 
   it("shows the vehicle with its status and its data", () => {
-    renderPanel();
+    renderPanel({ gpsSignal: "GOOD", mobileSignal: "WEAK" });
 
     expect(screen.getByRole("heading", { name: "PBA-1234" })).toBeTruthy();
     const facts = screen.getAllByRole("definition").map((dd) => dd.textContent);
-    expect(facts).toEqual(["Toyota Hilux", "GT06", "43 km/h", "10/12/26, 10:05 AM", "Not available", "—"]);
+    expect(facts).toEqual(["Toyota Hilux", "GT06", "43 km/h", "10/12/26, 10:05 AM", "Not available", "—", "Good", "Weak"]);
     expect(screen.getByText("Online").closest(".fp-badge--online")?.textContent).toBe("●Online");
+  });
+
+  it("does not show the mobile signal of a phone, which does not report it", () => {
+    renderPanel({ deviceType: "PHONE", gpsSignal: "WEAK" });
+    expect(screen.getByText("GPS signal").nextElementSibling?.textContent).toBe("Weak");
+    expect(screen.queryByText("Mobile signal")).toBeNull();
   });
 
   it("has the SOS button only for who travels in the vehicle (FTW-187)", () => {

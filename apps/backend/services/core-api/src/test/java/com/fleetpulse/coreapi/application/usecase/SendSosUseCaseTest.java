@@ -76,7 +76,7 @@ class SendSosUseCaseTest {
                 new VehicleSosContext(OWNER, ACCOUNT, "VEHICLE_OWNER", Plan.FLEET, VEHICLE, DRIVER, OWNER, "A-001")));
         when(liveState.findLiveState(VEHICLE, NOW)).thenReturn(Optional.of(
                 new LiveState(-0.18, -78.48, 40.0, 90.0, true, NOW, true, VehicleStatus.ONLINE, null, null,
-                        null, null)));
+                        null, null, null, null)));
         SosAlert expected = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
                 NOW, NOW, NOW, null, -0.18, -78.48, NOW, null, null);
         when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.18, -78.48, NOW, NOW, NOW))
@@ -114,7 +114,7 @@ class SendSosUseCaseTest {
         when(liveState.findLiveState(VEHICLE, NOW))
                 .thenReturn(Optional.of(new LiveState(
                         -0.18, -78.48, null, null, null, threeDaysAgo, false, VehicleStatus.NO_SIGNAL, null, null,
-                        null, null)))
+                        null, null, null, null)))
                 .thenReturn(Optional.empty())
                 .thenThrow(new IllegalStateException("Redis down"));
         SendSosCommand noPosition = new SendSosCommand(null, null, null, null);

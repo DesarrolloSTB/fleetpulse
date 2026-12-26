@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Vehicle } from "../../model/vehicle";
 import { timeLabel } from "../shared/format";
-import { toVehicleRow } from "./vehicleRow";
+import { signalText, toVehicleRow } from "./vehicleRow";
 
 const base: Vehicle = {
   id: "7f1c2b9e-0000-4000-8000-000000000001",
@@ -82,6 +82,13 @@ describe("toVehicleRow", () => {
   ])("shows the battery of %o as %s", (status, text) => {
     const live = { lat: 0, lon: 0, recordedAt: "2026-12-10T10:00:00Z", ...status };
     expect(toVehicleRow({ ...base, live }).battery).toBe(text);
+  });
+
+  it("keeps the signals of the device, and shows a dash for one that it does not report", () => {
+    const live = { lat: 0, lon: 0, recordedAt: "2026-12-10T10:00:00Z", gpsSignal: "NONE" } as const;
+    const row = toVehicleRow({ ...base, live });
+    expect(signalText(row.gpsSignal)).toBe("None");
+    expect(signalText(row.mobileSignal)).toBe("—");
   });
 
   it("maps the engine state, and leaves it empty when the device does not report it", () => {

@@ -62,11 +62,16 @@ public class TrackerController {
         if (input.battery() != null && (input.battery() < 0 || input.battery() > 100)) {
             throw new InvalidPositionException("battery must be between 0 and 100");
         }
-        return new Position(imei, input.lat(), input.lon(), input.recordedAt(), input.speed(), input.heading(), null);
+        if (input.accuracy() != null && input.accuracy() < 0) {
+            throw new InvalidPositionException("accuracy must not be negative");
+        }
+        return new Position(imei, input.lat(), input.lon(), input.recordedAt(), input.speed(), input.heading(), null,
+                null, input.accuracy());
     }
 
     record PositionRequest(@Nullable Double lat, @Nullable Double lon, @Nullable Double speed,
-                           @Nullable Double heading, @Nullable Instant recordedAt, @Nullable Integer battery) {
+                           @Nullable Double heading, @Nullable Instant recordedAt, @Nullable Integer battery,
+                           @Nullable Double accuracy) {
     }
 
     record StopRequest(@Nullable Instant stoppedAt) {

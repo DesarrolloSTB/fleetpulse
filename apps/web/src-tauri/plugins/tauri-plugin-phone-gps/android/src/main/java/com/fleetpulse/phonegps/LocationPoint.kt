@@ -1,6 +1,7 @@
 package com.fleetpulse.phonegps
 
 import java.time.Instant
+import kotlin.math.roundToInt
 
 // Turns a location fix into the point sent to the server, without Android dependencies.
 object LocationPoint {
@@ -16,6 +17,7 @@ object LocationPoint {
         speedMps: Float?,
         bearing: Float?,
         battery: Int?,
+        errorMeters: Float? = null,
     ): Point {
         return Point(
             lat = lat,
@@ -25,6 +27,7 @@ object LocationPoint {
             heading = bearing?.toDouble(),
             // Android answers a negative number when it does not know the level.
             battery = battery?.takeIf { it in 0..100 },
+            accuracy = errorMeters?.roundToInt(),
         )
     }
 }
