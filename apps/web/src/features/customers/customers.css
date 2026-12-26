@@ -1,46 +1,10 @@
 /* Customers as a list of contacts (FTW-281). */
-.fp-customers {
-  overflow: hidden;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--color-border-default);
-  border-radius: 16px;
-  background: var(--color-surface-card);
-  list-style: none;
-}
-
 .fp-customer {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.4fr) auto;
   align-items: center;
   gap: 12px;
   padding: 8px 10px 8px 16px;
-}
-
-.fp-customer + .fp-customer {
-  border-top: 1px solid var(--color-border-default);
-}
-
-.fp-customer__avatar {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--color-brand-primary-soft);
-  color: var(--color-text-brand);
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-.fp-customer__name {
-  display: grid;
-}
-
-.fp-customer__name strong {
-  overflow-wrap: anywhere;
-  font-size: 1.0625rem;
-  line-height: 1.375rem;
 }
 
 /* A computer has the phone and the email in their own columns. */
@@ -113,8 +77,6 @@
   .fp-customer__name small {
     display: block;
     overflow: hidden;
-    color: var(--color-text-muted);
-    font-size: 0.8125rem;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
