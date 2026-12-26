@@ -1,4 +1,4 @@
-/* Vehicles and saved routes on a small screen: the state next to the plate and no column names (FTW-247). */
+/* Saved routes on a small screen: the type next to the name and no column names (FTW-247). */
 @media (max-width: 1199px) {
   .fp-table--compact tr {
     display: grid;
@@ -21,45 +21,13 @@
     content: none;
   }
 
-  .fp-table--compact :is([data-label="Plate"], [data-label="Name"]) {
+  .fp-table--compact [data-label="Name"] {
     grid-area: 1 / 1 / auto / 3;
     font-size: 1rem;
   }
 
-  .fp-table--compact :is([data-label="Status"], [data-label="Type"]) {
+  .fp-table--compact [data-label="Type"] {
     grid-area: 1 / 3;
-    justify-self: end;
-  }
-
-  .fp-table--compact [data-label="Model"] {
-    grid-area: 2 / 1 / auto / 3;
-  }
-
-  .fp-table--compact [data-label="Last position"] {
-    grid-area: 2 / 3;
-    color: var(--color-text-muted);
-    font-size: 0.8125rem;
-    white-space: nowrap;
-  }
-
-  .fp-table--compact [data-label="Speed"] {
-    grid-area: 3 / 1;
-  }
-
-  .fp-table--compact [data-label="Device type"] {
-    display: flex;
-    grid-area: 3 / 2;
-    flex-wrap: wrap;
-    gap: 4px 6px;
-  }
-
-  .fp-table--compact [data-label="Device type"] .fp-tag {
-    margin: 0;
-    white-space: normal;
-  }
-
-  .fp-table--compact [data-label="Last position"] + td {
-    grid-area: 3 / 3;
     justify-self: end;
   }
 }
