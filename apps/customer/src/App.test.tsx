@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { timeLabel } from "@fleetpulse/ui";
+import { timeAgo, timeLabel } from "@fleetpulse/ui";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, POLL_MS } from "./App";
@@ -92,7 +92,7 @@ describe("App", () => {
 
     await act(async () => vi.advanceTimersByTime(POLL_MS));
     expect(status()).toContain(`Tracking stopped · ${timeLabel(stoppedAt)}`);
-    expect(status()).toContain(`Last position · ${timeLabel(live.recordedAt)}`);
+    expect(status()).toContain(`Last position · ${timeAgo(live.recordedAt)} (${timeLabel(live.recordedAt)})`);
     expect(screen.getByText("PBA-1234").closest(".fp-map-state--stopped")).not.toBeNull();
 
     await act(async () => vi.advanceTimersByTime(POLL_MS));
