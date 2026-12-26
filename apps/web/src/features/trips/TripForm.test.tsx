@@ -26,7 +26,7 @@ vi.mock("../routes/RouteFields", () => ({
 
 const onClose = vi.fn();
 
-function renderForm(start: Partial<TripStart> = {}, routes = savedRoutes) {
+function renderForm(start: Partial<TripStart> = {}, routes = savedRoutes, byDriver = false) {
   vi.mocked(fetchTrips).mockResolvedValue([active]);
   vi.mocked(fetchCustomers).mockResolvedValue([{ id: "c1", name: "Ana Torres" }]);
   vi.mocked(fetchRoutes).mockResolvedValue(routes);
@@ -34,7 +34,7 @@ function renderForm(start: Partial<TripStart> = {}, routes = savedRoutes) {
   vi.mocked(createRoute).mockResolvedValue({ ...savedRoute, id: "new" });
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <TripForm accessToken="t" start={{ title: "New trip", ...start }} onClose={onClose} />
+      <TripForm accessToken="t" start={{ title: "New trip", ...start }} byDriver={byDriver} onClose={onClose} />
     </QueryClientProvider>,
   );
 }
@@ -130,4 +130,27 @@ it("says why the trip was not added", async () => {
   vi.mocked(planTrip).mockRejectedValue(new ApiError(403, "PLAN_NOT_ALLOWED"));
   press("Add trip");
   expect((await screen.findByRole("alert")).textContent).toBe("Your account cannot plan trips.");
+});
+
+it("lets a driver add a trip to their own vehicle, without the customers", async () => {
+  renderForm({ vehicleId: "v1" }, savedRoutes, true);
+  expect(await screen.findByText("Quito → Guayaquil")).toBeTruthy();
+  expect(screen.queryByLabelText("Vehicle")).toBeNull();
+  expect(screen.queryByLabelText("Customer")).toBeNull();
+  expect(fetchCustomers).not.toHaveBeenCalled();
+  press("Draw a new route");
+  expect(screen.queryByLabelText("Save it to use it again")).toBeNull();
+  press("Draw");
+  press("Add trip");
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(createRoute).toHaveBeenCalledWith("t", expect.objectContaining({ listed: false }));
+  expect(planTrip).toHaveBeenCalledWith("t", { vehicleId: "v1", routes: [{ routeId: "new", reverse: false, customerId: null }] });
+});
+
+it("tells the driver when the admin turned the option off", async () => {
+  renderForm({ vehicleId: "v1" }, savedRoutes, true);
+  vi.mocked(planTrip).mockRejectedValue(new ApiError(403, "ROLE_NOT_ALLOWED"));
+  await screen.findByText("Quito → Guayaquil");
+  press("Add trip");
+  expect((await screen.findByRole("alert")).textContent).toBe("Your account admin does not let you add trips now.");
 });

@@ -46,9 +46,9 @@
   min-width: 0;
 }
 
-/* On a phone the buttons go under the route. */
+/* The buttons go under the route: there can be three. 34px is the icon and its gap. */
 .fp-driver-trip__row p {
-  flex-basis: 200px;
+  flex-basis: calc(100% - 34px);
   min-width: 0;
   overflow-wrap: anywhere;
 }
