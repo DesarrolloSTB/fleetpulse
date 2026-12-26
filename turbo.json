@@ -5,7 +5,7 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "env": ["VITE_*"],
+      "env": ["VITE_*", "TAURI_ENV_PLATFORM"],
       "outputs": ["dist/**", "src/generated/**", "build/**"]
     },
     "test": {
@@ -21,6 +21,7 @@
     },
     "dev": {
       "dependsOn": ["^build"],
+      "env": ["API_URL"],
       "cache": false,
       "persistent": true
     }

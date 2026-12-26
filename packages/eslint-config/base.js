@@ -22,6 +22,7 @@ export const config = [
         requireConfigFile: false,
         babelOptions: {
           presets: [require.resolve("@babel/preset-typescript")],
+          parserOpts: { plugins: ["jsx"] },
         },
       },
     },
@@ -31,6 +32,11 @@ export const config = [
     rules: {
       "turbo/no-undeclared-env-vars": "warn",
     },
+  },
+  {
+    // Without this entry ESLint reads only JavaScript files. The compiler checks names and unused code (FTW-316).
+    files: ["**/*.{ts,tsx}"],
+    rules: { "no-undef": "off", "no-unused-vars": "off" },
   },
   {
     plugins: {
