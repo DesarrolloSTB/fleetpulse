@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { Vehicle } from "../../model/vehicle";
+import type { Signal, Vehicle } from "../../model/vehicle";
 import { useLiveTopics } from "../shared/useLiveTopics";
 
 /** Message of the vehicle.{id}.position channel (FTW-60, Confluence 4.7). */
@@ -16,6 +16,8 @@ export interface PositionMessage {
   /** Battery percent and power of the GPS (FTW-238). A position does not bring them. */
   battery?: number;
   powered?: boolean;
+  gpsSignal?: Signal;
+  mobileSignal?: Signal;
 }
 
 export const POLL_MILLIS = 15_000;
@@ -44,6 +46,8 @@ function applyPosition(vehicles: Vehicle[] | undefined, message: PositionMessage
         ignition,
         battery: message.battery ?? vehicle.live?.battery,
         powered: message.powered ?? vehicle.live?.powered,
+        gpsSignal: message.gpsSignal ?? vehicle.live?.gpsSignal,
+        mobileSignal: message.mobileSignal ?? vehicle.live?.mobileSignal,
         ...(!online && stoppedAt && { stoppedAt }),
       },
     };

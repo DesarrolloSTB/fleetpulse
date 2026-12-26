@@ -8,7 +8,7 @@ import type { Role } from "../../model/user";
 import type { Navigate } from "../../shell/menu";
 import { SosButton } from "../sos/SosButton";
 import { PhoneGpsControls } from "../vehicles/PhoneGpsControls";
-import { engineText, type VehicleRow } from "../vehicles/vehicleRow";
+import { engineText, signalText, type VehicleRow } from "../vehicles/vehicleRow";
 import { ShareDialog } from "./ShareDialog";
 import { StatsDialog } from "./StatsDialog";
 
@@ -67,6 +67,16 @@ export function VehicleDetailPanel({ row, role, canShareLinks, aboard, floating,
             <dt>Battery</dt>
             <dd>{row.battery}</dd>
           </div>
+          <div>
+            <dt>GPS signal</dt>
+            <dd>{signalText(row.gpsSignal)}</dd>
+          </div>
+          {row.deviceType !== "PHONE" && (
+            <div>
+              <dt>Mobile signal</dt>
+              <dd>{signalText(row.mobileSignal)}</dd>
+            </div>
+          )}
         </dl>
         {aboard && <PhoneGpsControls key={row.id} vehicleId={row.id} plate={row.plate} hasGps={row.deviceType !== "PHONE"} />}
         {aboard && <SosButton key={`sos ${row.id}`} accessToken={accessToken} vehicle={row} className="fp-sos fp-sos--wide" />}
