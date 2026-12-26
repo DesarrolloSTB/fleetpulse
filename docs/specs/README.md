@@ -100,6 +100,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-304.md`](FTW-304.md) | GPS signal and mobile signal of each vehicle |
 | [`FTW-307.md`](FTW-307.md) | Each alert keeps the place where it started |
 | [`FTW-308.md`](FTW-308.md) | Driver, kilometers and time of each trip |
+| [`FTW-312.md`](FTW-312.md) | Vehicle panel with two tabs, Now and Today |
 | [`FTW-299.md`](FTW-299.md) | Local test of API Gateway with Floci and DynamoDB port fix |
 | [`FTW-119.md`](FTW-119.md) | Read-only MCP tools for the Business assistant (part 1) |
 | [`FTW-301.md`](FTW-301.md) | From the logo to the live map: sign-in, opening and loading icon |
