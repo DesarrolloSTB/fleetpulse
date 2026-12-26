@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SubscriptionUpdate } from "../../model/subscription";
 import { ApiError } from "../../services/apiClient";
-import { cameBackPaid, isCheckoutUrl, openCheckout } from "../../services/checkout";
+import { cameBackPaid, forgetPayment, isCheckoutUrl, openCheckout } from "../../services/checkout";
 import { fetchSubscription, updateSubscription } from "../../services/subscriptionService";
 
 export function useSubscription(accessToken: string) {
@@ -20,6 +20,7 @@ export function useUpdateSubscription(accessToken: string) {
   return useMutation({
     mutationFn: (update: SubscriptionUpdate) => updateSubscription(accessToken, update),
     onSuccess: (subscription) => {
+      forgetPayment();
       queryClient.setQueryData(["subscription"], subscription);
       void queryClient.invalidateQueries({ queryKey: ["me"] });
       if (isCheckoutUrl(subscription.checkoutUrl)) openCheckout(subscription.checkoutUrl);
