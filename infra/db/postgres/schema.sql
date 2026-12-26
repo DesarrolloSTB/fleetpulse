@@ -188,7 +188,10 @@ CREATE TABLE IF NOT EXISTS alert (
     type VARCHAR(30) NOT NULL CHECK (type IN ('SOS', 'OFF_ROUTE', 'OVER_SPEED', 'LOW_BATTERY', 'POWER_CUT', 'NO_SIGNAL', 'ENGINE_ON')),
     value VARCHAR(100),
     started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    closed_at TIMESTAMPTZ
+    closed_at TIMESTAMPTZ,
+    lat DOUBLE PRECISION, -- where the vehicle was at the start (FTW-307); an SOS has its place in sos_event
+    lon DOUBLE PRECISION,
+    position_at TIMESTAMPTZ
 );
 
 -- Domain events are retained until delivered; account_id intentionally has no foreign key.
