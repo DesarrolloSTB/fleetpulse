@@ -61,14 +61,16 @@ export function TripItem({ trip, vehicle, children }: TripItemProps) {
             <span key={stop.id} className={`fp-stop__way${stop.free ? " fp-stop__way--free" : ""}`} data-state={stop.state} />
           ))}
         </div>
+        <StopLine stops={stops} vehicleType={type} />
+      </div>
+      <div className="fp-actions">
         {stops.length > 2 && (
           <button type="button" className="fp-trip__toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
             {open ? "Hide the stops" : `See the ${stops.length} stops`}
           </button>
         )}
-        <StopLine stops={stops} vehicleType={type} />
+        {children}
       </div>
-      <div className="fp-actions">{children}</div>
     </article>
   );
 }
