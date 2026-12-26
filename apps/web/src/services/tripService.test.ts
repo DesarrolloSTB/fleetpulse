@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setApiBaseUrl } from "./apiClient";
-import { arriveTrip, cancelTripRoute, changeTripRoutes, fetchTripShareLinks, fetchTrips, planTrip, startTrip } from "./tripService";
+import { arriveTrip, cancelTripRoute, changeTripRoutes, fetchTripShareLinks, fetchTrips, fetchTripsBetween, planTrip, startTrip } from "./tripService";
 
 const auth = { Accept: "application/json", Authorization: "Bearer t" };
 const trip = { id: "t1", vehicleId: "v1", status: "PLANNED" };
@@ -55,5 +55,11 @@ describe("tripService", () => {
   it("gives the customer link with its full address", async () => {
     mockFetch([{ id: "l1", url: "/track/tok" }, { id: "l2", url: "/track/two" }]);
     await expect(fetchTripShareLinks("t", "t1")).resolves.toMatchObject([{ url: "http://localhost:8000/track/tok" }, { url: "http://localhost:8000/track/two" }]);
+  });
+
+  it("lists the trips of a range of days", async () => {
+    const fetchMock = mockFetch([trip]);
+    await expect(fetchTripsBetween("t", "2026-12-01", "2026-12-25")).resolves.toEqual([trip]);
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/trips?from=2026-12-01&to=2026-12-25", expect.anything());
   });
 });

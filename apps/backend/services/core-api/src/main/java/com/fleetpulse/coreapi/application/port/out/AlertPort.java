@@ -20,6 +20,9 @@ public interface AlertPort {
     /** The newest 200 alerts of the vehicles this user can see. */
     List<Alert> findVisible(String subject, boolean onlyActive);
 
+    /** Every alert of those vehicles that started in the range, newest first. */
+    List<Alert> findVisibleBetween(String subject, boolean onlyActive, Instant from, Instant to);
+
     /** Counts alerts of one vehicle in one account grouped by local date of {@code started_at}. */
     Map<LocalDate, Integer> countByVehiclePerDay(
             UUID accountId, UUID vehicleId, Instant from, Instant to, ZoneId zone);

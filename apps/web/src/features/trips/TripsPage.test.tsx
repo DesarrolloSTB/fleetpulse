@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Me } from "../../model/user";
 import type { Customer } from "../../model/trips";
@@ -73,7 +73,7 @@ describe("TripsPage", () => {
     fireEvent.change(screen.getAllByLabelText("Saved route")[1]!, { target: { value: "r2" } });
     fireEvent.click(screen.getByRole("button", { name: "Plan trip" }));
     await vi.waitFor(() => expect(planTrip).toHaveBeenCalledWith("t", { vehicleId: "v1", routes: [{ routeId: "r1", customerId: "c1", reverse: false }, { routeId: "r2", reverse: false }] }));
-    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "Plan a trip" })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Plan a trip" })).toBeNull());
   });
 
   it("confirms once for start, arrive, cancel and end, and shares the link with a QR", async () => {
@@ -126,7 +126,7 @@ describe("TripsPage", () => {
     const finished = within(await screen.findByRole("article", { name: /PBC-9012/ }));
     fireEvent.click(finished.getByText("More"));
     fireEvent.click(finished.getByRole("button", { name: "Return trip" }));
-    const form = within(screen.getByRole("form", { name: "Return trip" }));
+    const form = within(screen.getByRole("dialog", { name: "Return trip" }));
     expect(form.getAllByLabelText<HTMLSelectElement>("Saved route").map(el => el.value)).toEqual(["r2", "r1"]);
     expect(form.getAllByLabelText<HTMLInputElement>("Opposite direction").map(el => el.checked)).toEqual([false, true]);
     fireEvent.click(form.getByRole("button", { name: "Cancel" }));
@@ -137,7 +137,7 @@ describe("TripsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await vi.waitFor(() => expect(changeTripRoutes).toHaveBeenCalledWith("t", active.id,
       [{ routeId: "r2", customerId: null, reverse: true }]));
-    await vi.waitFor(() => expect(screen.queryByRole("form")).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     fireEvent.click(running.getByText("More"));
     fireEvent.click(running.getByRole("button", { name: "Cancel route" }));
     expect(screen.getByText("Cancel the route Quito → Guayaquil for PBB-5678?")).toBeTruthy();
@@ -158,6 +158,9 @@ describe("TripsPage", () => {
     expect(screen.getByLabelText<HTMLSelectElement>("Saved route").value).toBe("r1");
     fireEvent.click(screen.getByRole("button", { name: "Remove route 1" }));
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save changes" }).disabled).toBe(true);
+
+    act(() => screen.getByRole<HTMLDialogElement>("dialog").close());
+    expect(await screen.findByRole("dialog", { name: "Discard changes?" })).toBeTruthy();
   });
 
   it("closes the question when the vehicle already changed its route", async () => {

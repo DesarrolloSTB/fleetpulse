@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appLink, blocksToHtml, formatGpsPrice, formatMoney, isExternal, planUrl, safeUrl, signInUrl } from "../src/lib/format";
+import { appLink, blocksToHtml, formatGpsPrice, formatMoney, isExternal, planItems, planUrl, safeUrl, signInUrl } from "../src/lib/format";
 
 describe("prices", () => {
   it("formats plan prices", () => {
@@ -12,6 +12,18 @@ describe("prices", () => {
     expect(formatGpsPrice({ price: 0, billing: "free" })).toBe("$0");
     expect(formatGpsPrice({ price: 79, billing: "once" })).toBe("$79 once");
     expect(formatGpsPrice({ price: "6", billing: "monthly" })).toBe("$6 / month");
+  });
+});
+
+describe("planItems", () => {
+  const plan = { pricePerVehicle: 8, gpsPricePerVehicle: 12, maxVehicles: 25, features: [{ text: "Trips" }] };
+
+  it("starts with the maximum and the two prices", () => {
+    expect(planItems(plan)).toEqual(["Up to 25 vehicles", "Phone $8 or GPS $12 per vehicle per month", "Trips"]);
+  });
+
+  it("leaves out the lines without data", () => {
+    expect(planItems({ ...plan, gpsPricePerVehicle: null, maxVehicles: null })).toEqual(["Trips"]);
   });
 });
 

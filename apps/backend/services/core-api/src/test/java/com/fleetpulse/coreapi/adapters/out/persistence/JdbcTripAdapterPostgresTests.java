@@ -3,7 +3,9 @@ package com.fleetpulse.coreapi.adapters.out.persistence;
 import static org.assertj.core.api.Assertions.*;
 
 import com.fleetpulse.coreapi.application.usecase.TripRejected;
+import com.fleetpulse.coreapi.domain.trip.Trip;
 import com.fleetpulse.coreapi.domain.trip.TripRoute;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -39,6 +41,30 @@ class JdbcTripAdapterPostgresTests extends TripPostgresFixture {
         trips.endOldArrivals(now.minusDays(1));
         assertThat(trips.get("admin-a", old).status().name()).isEqualTo("ENDED");
         assertThat(trips.get("admin-a", recent).status().name()).isEqualTo("ARRIVED");
+    }
+
+    @Test
+    void listsEveryTripThatStartedInTheRangeForEachUser() {
+        var from = now.minusDays(1);
+        var first = started(f.vehicleA1, from);
+        started(f.vehicleA1, from.minusSeconds(1));
+        started(f.vehicleA1, now);
+        plan(leg());
+        for (int i = 0; i < 100; i++) started(f.vehicleA2, from.plusMinutes(1));
+
+        assertThat(trips.listBetween("admin-a", null, from.toInstant(), now.toInstant())).hasSize(101)
+                .last().extracting(Trip::id).isEqualTo(first);
+        assertThat(trips.listBetween("owner-a", null, from.toInstant(), now.toInstant()))
+                .extracting(Trip::id).containsExactly(first);
+        assertThat(trips.listBetween("admin-a", "ACTIVE", from.toInstant(), now.toInstant())).isEmpty();
+        assertThat(trips.listBetween("admin-b", null, from.toInstant(), now.toInstant())).isEmpty();
+    }
+
+    private UUID started(UUID vehicle, OffsetDateTime at) {
+        var id = trips.plan(f.accountA, vehicle, List.of(leg())).id();
+        trips.change(id, trip -> trip.start(at));
+        trips.change(id, trip -> trip.end(at));
+        return id;
     }
 
     @ParameterizedTest

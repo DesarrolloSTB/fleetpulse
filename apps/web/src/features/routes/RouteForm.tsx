@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, liquidGlass } from "@fleetpulse/ui";
+import { Button } from "@fleetpulse/ui";
 import type { CalculationType, LineString, Place, RouteCalculation, RouteRequest, SavedRouteInput } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
 import { calculateRoute, createRoute } from "../../services/routeService";
 import { placeLabel } from "../shared/format";
+import { Dialog } from "../shared/Dialog";
 import { CALCULATION_LABELS as TYPES } from "./calculationLabels";
 import { RoutePickerMap } from "./RoutePickerMap";
 
@@ -75,8 +76,35 @@ export function RouteForm({ accessToken, onClose }: RouteFormProps) {
   const error = calculate.error ?? save.error;
   const fallback = calculated && calculated.result.calculationType !== calculated.requested;
   return (
-    <form className="fp-panel fp-glass" ref={liquidGlass} aria-label="New route" onSubmit={submit}>
-      <h2 className="fp-panel__title">New route</h2>
+    <Dialog
+      title="New route"
+      onClose={onClose}
+      onSubmit={submit}
+      changed={origin !== null}
+      actions={
+        <>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          {/* One main button: first the route is calculated, then it is saved. */}
+          {calculated ? (
+            <Button type="submit" disabled={save.isPending}>
+              Save route
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              disabled={!origin || !destination || calculate.isPending}
+              onClick={() => {
+                if (origin && destination) calculate.mutate({ origin, destination, calculationType: type });
+              }}
+            >
+              Calculate
+            </Button>
+          )}
+        </>
+      }
+    >
       <label>
         Route name
         <input name="name" required maxLength={120} />
@@ -97,29 +125,6 @@ export function RouteForm({ accessToken, onClose }: RouteFormProps) {
         line={calculated ? toLatLngs(calculated.result.geometry) : []}
         onPick={pick}
       />
-      <div>
-        <p>
-          Origin: <span>{placeLabel(origin)}</span>{" "}
-          <Button type="button" variant="secondary" disabled={!origin} onClick={() => { setOrigin(null); setDestination(null); setCalculated(null); }}>
-            Clear origin
-          </Button>
-        </p>
-        <p>
-          Destination: <span>{placeLabel(destination)}</span>{" "}
-          <Button type="button" variant="secondary" disabled={!destination} onClick={() => { setDestination(null); setCalculated(null); }}>
-            Clear destination
-          </Button>
-        </p>
-      </div>
-      <Button
-        type="button"
-        disabled={!origin || !destination || calculate.isPending}
-        onClick={() => {
-          if (origin && destination) calculate.mutate({ origin, destination, calculationType: type });
-        }}
-      >
-        Calculate
-      </Button>
       {calculated && (
         <div role="status">
           <p>
@@ -137,14 +142,20 @@ export function RouteForm({ accessToken, onClose }: RouteFormProps) {
           {error === calculate.error ? calculationError(error) : "Could not save the route. Try again."}
         </p>
       )}
-      <div className="fp-panel__actions">
-        <Button type="button" variant="secondary" onClick={onClose}>
-          Cancel
+      <div className="fp-route-places">
+        <p>
+          Origin: <span>{placeLabel(origin)}</span>
+        </p>
+        <Button type="button" variant="secondary" disabled={!origin} onClick={() => { setOrigin(null); setDestination(null); setCalculated(null); }}>
+          Clear origin
         </Button>
-        <Button type="submit" disabled={!calculated || save.isPending}>
-          Save route
+        <p>
+          Destination: <span>{placeLabel(destination)}</span>
+        </p>
+        <Button type="button" variant="secondary" disabled={!destination} onClick={() => { setDestination(null); setCalculated(null); }}>
+          Clear destination
         </Button>
       </div>
-    </form>
+    </Dialog>
   );
 }

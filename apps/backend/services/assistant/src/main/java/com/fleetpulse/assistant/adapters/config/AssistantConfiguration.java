@@ -8,9 +8,11 @@ import com.fleetpulse.assistant.application.port.out.ChatModelPort;
 import com.fleetpulse.assistant.application.port.out.ChatModelUnavailableException;
 import com.fleetpulse.assistant.application.port.out.ConversationMemoryPort;
 import com.fleetpulse.assistant.application.port.out.EmbeddingPort;
+import com.fleetpulse.assistant.application.port.out.FleetReadPort;
 import com.fleetpulse.assistant.application.port.out.KnowledgePort;
 import com.fleetpulse.assistant.application.usecase.AskAssistantUseCase;
 import com.fleetpulse.assistant.application.usecase.DailyReportText;
+import com.fleetpulse.assistant.application.usecase.FleetMcpToolsUseCase;
 import com.fleetpulse.assistant.application.usecase.IndexKnowledgeUseCase;
 import com.fleetpulse.assistant.application.usecase.SearchKnowledgeUseCase;
 import org.springframework.ai.chat.client.ChatClient;
@@ -107,5 +109,10 @@ class AssistantConfiguration {
     @Bean
     IndexKnowledgeUseCase indexKnowledgeUseCase(EmbeddingPort embeddings, KnowledgePort knowledge) {
         return new IndexKnowledgeUseCase(embeddings, knowledge);
+    }
+
+    @Bean
+    FleetMcpToolsUseCase fleetMcpToolsUseCase(FleetReadPort fleetReadPort) {
+        return new FleetMcpToolsUseCase(fleetReadPort);
     }
 }

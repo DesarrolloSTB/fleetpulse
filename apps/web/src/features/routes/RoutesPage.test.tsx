@@ -24,7 +24,7 @@ const leaflet = vi.hoisted(() => ({
 vi.mock("../map/BaseMap", () => ({ BaseMap: ({ children }: { children?: ReactNode }) => <div>{children}</div> }));
 // jsdom cannot draw Leaflet: capture the map click and line from the mocked layers.
 vi.mock("react-leaflet", () => {
-  const Box = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
+  const Box = ({ children, className }: { children?: ReactNode; className?: string }) => <div className={className}>{children}</div>;
   return {
     CircleMarker: Box,
     Tooltip: Box,
@@ -90,6 +90,8 @@ describe("RoutesPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Calculate" }));
     expect(await screen.findByText("The server used Straight line instead of Car.")).toBeTruthy();
     expect(screen.getByText("12.4 km · 25 min")).toBeTruthy();
+    expect(screen.getByText("Origin").className).toContain("fp-place--origin");
+    expect(screen.getByText("Destination").className).toContain("fp-place--destination");
     expect(screen.getByTestId("line").getAttribute("data-count")).toBe("2");
     expect(leaflet.fitBounds).toHaveBeenCalledWith([[-0.2, -78.5], [-0.25, -78.4]], expect.anything());
     expect(calculateRoute).toHaveBeenCalledWith("t", {
@@ -100,13 +102,24 @@ describe("RoutesPage", () => {
 
     fireEvent.change(screen.getByLabelText("Route name"), { target: { value: "Port to warehouse" } });
     fireEvent.click(screen.getByRole("button", { name: "Save route" }));
-    await vi.waitFor(() => expect(screen.queryByRole("form", { name: "New route" })).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "New route" })).toBeNull());
     expect(createRoute).toHaveBeenCalledWith("t", {
       name: "Port to warehouse",
       origin: { lat: -0.2, lon: -78.5 },
       destination: { lat: -0.25, lon: -78.4 },
       calculationType: "STRAIGHT_LINE",
     });
+  });
+
+  it("asks before it loses a place of the map", async () => {
+    vi.mocked(fetchRoutes).mockResolvedValue([route]);
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "New route" }));
+    tap(-0.2, -78.5);
+
+    act(() => screen.getByRole<HTMLDialogElement>("dialog").close());
+
+    expect(await screen.findByRole("dialog", { name: "Discard changes?" })).toBeTruthy();
   });
 
   it("deletes a route with one confirmation", async () => {

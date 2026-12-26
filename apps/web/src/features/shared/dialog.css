@@ -9,6 +9,26 @@
   background: none;
 }
 
+/* Only the map to choose a route needs a big window. */
+.fp-dialog:has(.fp-map) {
+  width: min(640px, calc(100vw - 32px));
+}
+
+/* The name goes first, also on a phone, where the pages put their map on top. */
+.fp-dialog .fp-map.fp-history__map {
+  flex: none;
+  order: 0;
+  height: min(34dvh, 340px);
+  min-height: 0;
+}
+
+.fp-route-places {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
 .fp-dialog::backdrop {
   background: rgba(15, 23, 42, 0.45);
 }
@@ -36,7 +56,8 @@
 
 /* On a phone it is a sheet at the bottom, near the thumb. */
 @media (max-width: 600px) {
-  .fp-dialog {
+  .fp-dialog,
+  .fp-dialog:has(.fp-map) {
     width: auto;
     margin: auto 8px calc(8px + env(safe-area-inset-bottom));
   }

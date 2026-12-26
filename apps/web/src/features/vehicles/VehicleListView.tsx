@@ -1,5 +1,7 @@
+import { useEffect, useReducer } from "react";
 import { Button, StatusBadge } from "@fleetpulse/ui";
 import truckIcon from "../../assets/truck.svg";
+import { timeAgo } from "../shared/format";
 import { VehicleIcon } from "./VehicleIcon";
 import type { VehicleListState } from "./useVehicleList";
 import type { VehicleRow } from "./vehicleRow";
@@ -24,6 +26,9 @@ export interface VehicleListViewProps {
 
 const COLUMNS = ["Plate", "Model", "Device type", "Status", "Speed", "Last position"];
 
+/** The complete date is in the detail of the vehicle (FTW-286). */
+const lastPosition = (row: VehicleRow) => (row.recordedAt ? timeAgo(row.recordedAt) : row.lastPosition);
+
 // View: only draws the state it receives from useVehicleList.
 export function VehicleListView({
   variant,
@@ -38,6 +43,13 @@ export function VehicleListView({
   restoringId = null,
   restoreError = null,
 }: VehicleListViewProps) {
+  // Draws again each minute: a vehicle that stops reporting must not stay in "now".
+  const [, redraw] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => {
+    const timer = setInterval(redraw, 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
   if (state === "loading") {
     // Skeleton rows instead of a spinner, as in the Figma loading state.
     return (
@@ -106,7 +118,7 @@ export function VehicleListView({
                 <span title={row.model}>
                   {row.speed} · {row.model}
                 </span>
-                <span>{row.lastPosition}</span>
+                <span>{lastPosition(row)}</span>
               </span>
             </button>
           </li>
@@ -153,7 +165,7 @@ export function VehicleListView({
                 <StatusBadge status={row.status} />
               </td>
               <td data-label="Speed">{row.speed}</td>
-              <td data-label="Last position">{row.lastPosition}</td>
+              <td data-label="Last position">{lastPosition(row)}</td>
               {hasActions && (
                 <td>
                   {onEdit && (
