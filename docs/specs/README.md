@@ -85,6 +85,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-251.md`](FTW-251.md) | Off-route alert only after the vehicle was on the road |
 | [`FTW-252.md`](FTW-252.md) | Split two of the three longest classes of core-api (move code only) |
 | [`FTW-257.md`](FTW-257.md) | Emails of the SOS and the alerts for the admins and the vehicle owner |
+| [`FTW-281.md`](FTW-281.md) | Clearer design of the web screens, one PR for each |
 | [`FTW-283.md`](FTW-283.md) | Review of the plans and the subscription with the Stripe sandbox |
 | [`FTW-284.md`](FTW-284.md) | The price calculator without the data of a plan |
 | [`FTW-259.md`](FTW-259.md) | The phone GPS plugin compiles for the Windows app |
