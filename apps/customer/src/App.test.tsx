@@ -33,6 +33,9 @@ vi.mock("react-leaflet", () => {
 
 const live = { lat: -0.2, lon: -78.5, speed: 42.4, recordedAt: "2026-12-10T18:00:00Z", status: "ONLINE" };
 const car = { kind: "VEHICLE", plate: "PBA-1234", vehicleType: "TRUCK", live };
+const trip = { ...car, kind: "TRIP", tripStatus: "ACTIVE" };
+/** From Ibarra to Quito: its end is 11 km from the vehicle. */
+const line = { type: "LineString", coordinates: [[-78.12, 0.35], [-78.5, -0.3]] };
 const reply = (status: number, body: unknown = {}) => ({ ok: status === 200, status, json: async () => body });
 
 type Reply = ReturnType<typeof reply> | Error;
@@ -58,6 +61,7 @@ async function openLink(path: string, server: Server) {
 const wait = (ms = POLL_MS) => act(async () => vi.advanceTimersByTimeAsync(ms));
 const title = () => screen.getByRole("heading").textContent;
 const icon = () => screen.getByTestId("vehicle").dataset.icon;
+const stepNow = () => document.querySelector('[aria-current="step"]')?.textContent;
 /** 6:05, 18:05 or 6:05 PM. */
 const HOUR = /\d:\d\d/;
 
@@ -145,6 +149,76 @@ describe("App", () => {
       await wait();
       expect(count("VEHICLE")).toBe(2);
       expect(screen.getByText("42 km/h")).toBeTruthy();
+    });
+  });
+
+  describe("link of a trip", () => {
+    const streets = { ORIGIN: reply(200, { street: "Calle Sucre" }), DESTINATION: reply(200, { city: "Quito" }) };
+
+    it("goes through its steps alone, without a reload", async () => {
+      const { server, count } = await openLink("/track/trip", { track: reply(200, { ...trip, tripStatus: "PLANNED", live: undefined }), route: reply(200, line), streets });
+      expect(title()).toBe("Your delivery has not started yet");
+      expect(stepNow()).toBeUndefined();
+      expect(count("/route")).toBe(0);
+
+      server.track = reply(200, { ...trip, live: undefined });
+      await wait();
+      expect(title()).toBe("Your delivery is on the way");
+      expect(stepNow()).toBe("Left the originCalle Sucre");
+
+      server.track = reply(200, trip);
+      await wait();
+      expect(stepNow()).toBe("On the way42 km/h");
+
+      // 890 m from the end of the route.
+      server.track = reply(200, { ...trip, live: { ...live, lat: -0.292 } });
+      await wait();
+      expect(title()).toBe("Your delivery is near you");
+      expect(stepNow()).toBe("Near you42 km/h");
+
+      server.track = reply(200, { ...trip, tripStatus: "ARRIVED", arrivedAt: "2026-12-11T09:30:00Z", live: undefined });
+      await wait();
+      expect(title()).toBe("Your delivery has arrived");
+      expect(stepNow()).toBe("DeliveredQuito");
+      expect(screen.queryByText("Less than 1 km away")).toBeNull();
+      expect(screen.queryByTestId("vehicle")).toBeNull();
+      expect(count("/route")).toBe(1);
+    });
+
+    it("stops asking after the delivery", async () => {
+      const { fetchMock } = await openLink("/track/trip", { track: reply(200, { ...trip, tripStatus: "ARRIVED", live: undefined }) });
+      await wait(STREET_MS);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("draws the planned route with its destination", async () => {
+      await openLink("/track/trip", { track: reply(200, trip), route: reply(200, line) });
+      expect(screen.getByTestId("route").textContent).toBe("0.35,-78.12 -0.3,-78.5");
+      expect(screen.getByTestId("destination").textContent).toBe("-0.3,-78.5");
+    });
+
+    it("reads the line again when another route of the customer starts", async () => {
+      const { server } = await openLink("/track/trip", { track: reply(200, trip), route: reply(200, line) });
+      server.track = reply(200, { ...trip, tripStatus: "PLANNED", live: undefined });
+      await wait();
+      expect(screen.queryByTestId("route")).toBeNull();
+      server.track = reply(200, trip);
+      server.route = reply(200, { ...line, coordinates: [[-78.5, 1], [-78.4, 2]] });
+      await wait();
+      expect(screen.getByTestId("destination").textContent).toBe("2,-78.4");
+    });
+
+    it("never shows a position when the trip is not active", async () => {
+      await openLink("/track/trip", { track: reply(200, { ...trip, tripStatus: "PLANNED" }) });
+      expect(screen.queryByTestId("vehicle")).toBeNull();
+      expect(screen.queryByText("Live")).toBeNull();
+    });
+
+    it("keeps the vehicle when the route fails", async () => {
+      await openLink("/track/trip", { track: reply(200, trip), route: new Error("route") });
+      expect(screen.getByTestId("vehicle")).toBeTruthy();
+      expect(stepNow()).toBe("On the way42 km/h");
+      expect(screen.queryByTestId("route")).toBeNull();
     });
   });
 });
