@@ -2,7 +2,7 @@ import type { Row } from "write-excel-file/universal-single-thread";
 import type { Alert } from "../../model/alert";
 import type { Trip } from "../../model/trips";
 import type { DailyStats } from "../../services/statsService";
-import { TYPES } from "../alerts/AlertsPage";
+import { ALERT_TYPES } from "../alerts/alertTypes";
 import { placeLabel } from "../shared/format";
 import { STATES } from "../trips/StopLine";
 
@@ -58,7 +58,7 @@ export function historySheets({ trips, days, alerts }: History) {
     sheet("Alerts", ["Vehicle", "Type", "Value", "Start", "End"], [12, 24, 28, 18, 18],
       alerts.map(({ plate, alert }) => [
         text(plate),
-        text(TYPES[alert.type]),
+        text(ALERT_TYPES[alert.type].label),
         text(alert.value),
         time(alert.startedAt),
         time(alert.closedAt),

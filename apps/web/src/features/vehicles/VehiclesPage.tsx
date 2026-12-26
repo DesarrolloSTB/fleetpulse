@@ -7,6 +7,7 @@ import { ApiError } from "../../services/apiClient";
 import { restoreVehicle } from "../../services/vehicleService";
 import { TopBar } from "../../shell/TopBar";
 import type { Navigate, Page } from "../../shell/menu";
+import { AlertsBell } from "../alerts/AlertsBell";
 import { FleetCounters } from "../map/FleetCounters";
 import { LiveMapPage } from "../map/LiveMapPage";
 import { useLivePositions } from "../map/useLivePositions";
@@ -146,7 +147,8 @@ export function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigat
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        {withCounters && <FleetCounters accessToken={accessToken} onAlerts={() => onNavigate("alerts")} />}
+        {withCounters && <FleetCounters accessToken={accessToken} />}
+        <AlertsBell accessToken={accessToken} onNavigate={onNavigate} />
       </TopBar>
       <LiveMapPage
         state={vehicles.state}

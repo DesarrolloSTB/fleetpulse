@@ -1,44 +1,34 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "../../services/apiClient";
-import { fetchAlerts } from "../../services/alertService";
+import { fetchAlerts, fetchAlertsBetween } from "../../services/alertService";
 import { fetchVehicles } from "../../services/vehicleService";
-import type { Alert } from "../../model/alert";
-
-export type AlertFilter = "open" | "all";
-export type AlertListState = "loading" | "error" | "unauthorized" | "empty" | "ready";
+import { matchesFilters, type AlertFilters } from "./alertList";
 
 const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401;
+const retry = (failures: number, error: Error) => !isUnauthorized(error) && failures < 2;
 
-export function useAlerts(accessToken: string, filter: AlertFilter) {
-  const active = filter === "open" ? true : undefined;
+function messageOf(error: Error) {
+  if (isUnauthorized(error)) return "Your session has expired.";
+  if (error instanceof ApiError && error.code === "HISTORY_OUTSIDE_PLAN") return "This data is no longer available.";
+  return "Could not load alerts.";
+}
+
+/** The alerts of the filters. "All" has the last 200; with a day, the server gives every alert of that day. */
+export function useAlerts(accessToken: string, filters: AlertFilters) {
+  const { open, day } = filters;
   const alerts = useQuery({
-    queryKey: ["alerts", active],
-    queryFn: () => fetchAlerts(accessToken, active),
+    queryKey: ["alerts", open || day],
+    queryFn: () => (open || !day ? fetchAlerts(accessToken, open || undefined) : fetchAlertsBetween(accessToken, day, day)),
     refetchInterval: 15_000,
-    retry: (failures, error) => !isUnauthorized(error) && failures < 2,
+    retry,
   });
-  const vehicles = useQuery({
-    queryKey: ["vehicles"],
-    queryFn: () => fetchVehicles(accessToken),
-    retry: (failures, error) => !isUnauthorized(error) && failures < 2,
-  });
-
-  const error = alerts.error ?? vehicles.error;
-  let state: AlertListState = "ready";
-  if (alerts.isPending || vehicles.isPending) state = "loading";
-  else if (isUnauthorized(error)) state = "unauthorized";
-  else if (alerts.isLoadingError || vehicles.isLoadingError) state = "error";
-  else if ((alerts.data ?? []).length === 0) state = "empty";
-
-  const plates = new Map((vehicles.data ?? []).map((vehicle) => [vehicle.id, vehicle.plate]));
-  const rows = [...(alerts.data ?? [])].sort((a, b) => {
-    const closedOrder = Number(a.closedAt != null) - Number(b.closedAt != null);
-    return closedOrder || Date.parse(b.startedAt) - Date.parse(a.startedAt);
-  });
+  const vehicles = useQuery({ queryKey: ["vehicles"], queryFn: () => fetchVehicles(accessToken), retry });
+  const error = alerts.isLoadingError ? alerts.error : vehicles.isLoadingError ? vehicles.error : null;
   return {
-    state,
-    rows,
-    plateFor: (alert: Alert) => plates.get(alert.vehicleId) ?? "—",
+    loading: !error && (alerts.isPending || vehicles.isPending),
+    error: error && { text: messageOf(error), expired: isUnauthorized(error) },
+    rows: (alerts.data ?? []).filter((alert) => matchesFilters(alert, filters)),
+    vehicles: vehicles.data ?? [],
     retry: () => {
       void alerts.refetch();
       void vehicles.refetch();

@@ -33,7 +33,7 @@ interface SignedInAppProps {
 
 /** The app of a signed-in user, with the menu of the role and the plan. */
 export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
-  const [page, setPage, vehicleId] = usePage();
+  const [page, setPage, vehicleId, day] = usePage();
 
   // Unpaid account (FTW-184): no menu and no map, only the payment screen (FTW-185).
   if (me.accountStatus === "PENDING_PAYMENT") {
@@ -57,9 +57,16 @@ export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
 
   const content =
     currentPage === "alerts" ? (
-      <AlertsPage accessToken={accessToken} phone={me.role === "DRIVER"} onSignIn={session.signIn} />
+      <AlertsPage
+        accessToken={accessToken}
+        role={me.role}
+        phone={me.role === "DRIVER"}
+        vehicleId={vehicleId}
+        onNavigate={setPage}
+        onSignIn={session.signIn}
+      />
     ) : currentPage === "history" ? (
-      <HistoryPage token={accessToken} plan={me.plan} initial={vehicleId} />
+      <HistoryPage token={accessToken} plan={me.plan} initial={vehicleId} initialDay={day} />
     ) : currentPage === "account" ? (
       <AccountPage session={session} me={me} detail={detail} />
     ) : currentPage === "users" ? (

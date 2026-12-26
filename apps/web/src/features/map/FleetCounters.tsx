@@ -1,13 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchFleetSummary } from "../../services/fleetSummaryService";
-import bellIcon from "../../assets/bell.svg";
 
-interface FleetCountersProps {
-  accessToken: string;
-  onAlerts: () => void;
-}
-
-export function FleetCounters({ accessToken, onAlerts }: FleetCountersProps) {
+export function FleetCounters({ accessToken }: { accessToken: string }) {
   // The four counters come from the GraphQL endpoint (FTW-44), refreshed about every 15 s
   // (the gateway allows 60 requests per minute). A failed refresh keeps the last numbers:
   // TanStack Query keeps the data of the query when the refetch fails.
@@ -30,9 +24,6 @@ export function FleetCounters({ accessToken, onAlerts }: FleetCountersProps) {
       <span className="fp-counter fp-counter--alert">
         <strong>{summary.data?.activeAlerts ?? "—"}</strong> alerts
       </span>
-      <button type="button" className="fp-bell" aria-label="Notifications" onClick={onAlerts}>
-        <span className="fp-icon" style={{ maskImage: `url("${bellIcon}")` }} aria-hidden="true" />
-      </button>
     </>
   );
 }

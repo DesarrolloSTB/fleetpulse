@@ -1,0 +1,119 @@
+/* One alert: its icon in the list and on the map, its row and its detail. The importance gives the color (FTW-279). */
+:is(.fp-alert-icon, .fp-pin)[class*="--critical"] {
+  --fp-pin-color: var(--fp-sos-red);
+  --level: var(--color-map-sos);
+}
+
+:is(.fp-alert-icon, .fp-pin)[class*="--warning"] {
+  --fp-pin-color: #c2410c;
+  --level: var(--color-map-speeding);
+}
+
+:is(.fp-alert-icon, .fp-pin)[class*="--notice"] {
+  --fp-pin-color: #475569;
+  --level: var(--color-map-no-signal);
+}
+
+.fp-pin:is(.fp-pin--critical, .fp-pin--warning, .fp-pin--notice) {
+  color: #fff;
+}
+
+.fp-alert-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--level) 14%, transparent);
+  color: var(--level);
+}
+
+.fp-alert {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px;
+  border: 0;
+  background: none;
+  color: var(--color-text-primary);
+  font: 0.875rem/1.25rem var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+li + li > .fp-alert {
+  border-top: 1px solid var(--color-border-default);
+}
+
+.fp-alert:hover {
+  background: var(--color-bg-subtle);
+}
+
+.fp-alert[aria-pressed="true"] {
+  background: var(--color-brand-primary-soft);
+  box-shadow: inset 3px 0 0 var(--color-text-brand);
+}
+
+.fp-alert:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: -2px;
+}
+
+.fp-alert__text,
+.fp-alert__side {
+  display: grid;
+  gap: 2px;
+}
+
+.fp-alert__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.fp-alert__side {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+.fp-alert__side b {
+  color: var(--color-text-primary);
+  font: 0.875rem/1.25rem var(--font-display);
+}
+
+.fp-alert__text > span {
+  color: var(--color-text-secondary);
+}
+
+.fp-alert-state--open {
+  color: var(--color-map-sos);
+  font-weight: 600;
+}
+
+.fp-alerts .fp-vehicle-panel__head p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.fp-alerts .fp-vehicle-panel__head {
+  font-size: 0.875rem;
+}
+
+.fp-alert-place {
+  grid-column: 1 / -1;
+}
+
+.fp-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fp-alert-actions > * {
+  flex: 1 0 auto;
+  min-height: 44px;
+  font-size: 0.875rem;
+}

@@ -40,7 +40,7 @@ vi.mock("./features/map/LiveMapView", () => ({ LiveMapView: () => null }));
 vi.mock("./features/welcome/CityMap", () => ({ CityMap: () => null }));
 vi.mock("./features/alerts/AlertsPage", () => ({ AlertsPage: () => <p>Alert list</p> }));
 vi.mock("./features/sos/SosBand", () => ({ SosBand: () => <p>Red band</p> }));
-vi.mock("./services/alertService", () => ({ fetchAlerts: vi.fn().mockResolvedValue([]) }));
+vi.mock("./services/alertService", () => ({ fetchAlerts: vi.fn().mockResolvedValue([]), fetchAlertsBetween: vi.fn().mockResolvedValue([]) }));
 const live = vi.hoisted(() => vi.fn((_token: string, _ids: string[]) => false));
 vi.mock("./features/map/useLivePositions", () => ({ useLivePositions: live }));
 vi.mock("./services/vehicleService", () => ({ restoreVehicle: vi.fn() }));
@@ -217,7 +217,11 @@ describe("App", () => {
     current = signedIn;
     renderApp();
     await home();
-    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    const bell = screen.getByRole("button", { name: "Alerts of today" });
+    // jsdom has no popover: say what the browser says when it opens.
+    const list = document.getElementById(bell.getAttribute("popovertarget")!)!;
+    fireEvent(list, Object.assign(new Event("toggle"), { newState: "open" }));
+    fireEvent.click(within(list).getByText("See all alerts"));
     expect(await screen.findByText("Alert list")).toBeTruthy();
     cleanup();
 

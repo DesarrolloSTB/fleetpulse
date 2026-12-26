@@ -89,7 +89,7 @@ export function VehicleDetailPanel({ row, role, canShareLinks, aboard, floating,
             </li>
           )}
           <li>
-            <button type="button" className="fp-vehicle-panel__action" onClick={() => onNavigate("alerts")}>
+            <button type="button" className="fp-vehicle-panel__action" onClick={() => onNavigate("alerts", row.id)}>
               <span className="fp-icon" style={{ maskImage: `url("${bellIcon}")` }} aria-hidden="true" />
               Alerts
             </button>
