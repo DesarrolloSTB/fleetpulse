@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { VehicleListView } from "./VehicleListView";
 import type { VehicleRow } from "./vehicleRow";
 
@@ -71,6 +71,15 @@ describe("VehicleListView", () => {
   it.each(["table", "cards"] as const)("says how old the last position is in the %s (FTW-286)", (variant) => {
     renderView("ready", [{ ...row, recordedAt: new Date(Date.now() - 5 * 60_000).toISOString() }], variant);
     expect(screen.getByText("5 min ago")).toBeTruthy();
+  });
+
+  it("updates the age of the last position without a new position (FTW-286)", () => {
+    vi.useFakeTimers();
+    renderView("ready", [{ ...row, recordedAt: new Date().toISOString() }]);
+    expect(screen.getByText("now")).toBeTruthy();
+    act(() => vi.advanceTimersByTime(2 * 60_000));
+    expect(screen.getByText("2 min ago")).toBeTruthy();
+    vi.useRealTimers();
   });
 
   it("shows the pending GPS beside the device type", () => {

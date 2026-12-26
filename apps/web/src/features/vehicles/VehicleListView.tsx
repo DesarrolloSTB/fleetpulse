@@ -1,3 +1,4 @@
+import { useEffect, useReducer } from "react";
 import { Button, StatusBadge } from "@fleetpulse/ui";
 import truckIcon from "../../assets/truck.svg";
 import { timeAgo } from "../shared/format";
@@ -42,6 +43,13 @@ export function VehicleListView({
   restoringId = null,
   restoreError = null,
 }: VehicleListViewProps) {
+  // Draws again each minute: a vehicle that stops reporting must not stay in "now".
+  const [, redraw] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => {
+    const timer = setInterval(redraw, 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
   if (state === "loading") {
     // Skeleton rows instead of a spinner, as in the Figma loading state.
     return (
