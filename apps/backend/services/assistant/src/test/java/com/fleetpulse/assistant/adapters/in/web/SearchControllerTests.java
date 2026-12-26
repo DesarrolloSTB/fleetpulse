@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fleetpulse.assistant.application.port.out.EmbeddingUnavailableException;
+import com.fleetpulse.assistant.application.usecase.FleetMcpToolsUseCase;
 import com.fleetpulse.assistant.application.usecase.SearchKnowledgeUseCase;
 import com.fleetpulse.assistant.domain.assistant.KnowledgeResult;
 import java.util.List;
@@ -30,6 +31,9 @@ class SearchControllerTests {
 
     @MockitoBean
     private SearchKnowledgeUseCase searchKnowledge;
+
+    @MockitoBean
+    private FleetMcpToolsUseCase fleet;
 
     @Test
     void returnsTheSourcesOfTheSignedInAccount() throws Exception {
