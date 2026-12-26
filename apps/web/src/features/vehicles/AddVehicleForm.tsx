@@ -37,7 +37,7 @@ function errorMessage(error: unknown): string {
     case "PLAN_LIMIT_REACHED": {
       const { maxVehicles, maxGpsVehicles } = (error as ApiError).details ?? {};
       return maxGpsVehicles === undefined
-        ? `Your plan allows ${String(maxVehicles)} vehicles. Change your plan to add more.`
+        ? `You reached your limit of ${String(maxVehicles)} vehicles. Pay for more in Subscription.`
         : `You paid for ${String(maxGpsVehicles)} GPS vehicles. Pay for one more or use a phone.`;
     }
     case "ACCOUNT_READ_ONLY":
