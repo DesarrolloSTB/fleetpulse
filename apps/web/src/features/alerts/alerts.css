@@ -52,6 +52,13 @@
   width: auto;
 }
 
+/* On a phone, the bottom bar would cover the button of a bigger card. */
+.fp-alerts .fp-state {
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 12px 16px;
+}
+
 .fp-alerts__group h2 {
   margin: 16px 4px 8px;
   color: var(--color-text-secondary);

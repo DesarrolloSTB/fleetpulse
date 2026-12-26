@@ -81,7 +81,7 @@ describe("AlertsPage", () => {
     filter("Vehicle", "v2");
     expect(screen.getByText("No alerts with these filters.")).toBeTruthy();
     expect(map()).toBe("");
-    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(rows()).toHaveLength(3);
   });
 
@@ -152,6 +152,8 @@ describe("AlertsPage", () => {
     vi.mocked(fetchAlerts).mockResolvedValue([]);
     renderPage();
     expect(await screen.findByText("No open alerts.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "See all alerts" }));
+    expect(await screen.findByText("No alerts yet.")).toBeTruthy();
   });
 
   it("uses a readable name for every type and a dash when a plate is unavailable", async () => {
