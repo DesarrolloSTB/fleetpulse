@@ -98,7 +98,7 @@ infra/terraform/
 │   ├── qa/                 # module "environment", env = qa   -> key fleetpulse/qa/...
 │   └── prod/               # module "environment", env = prod -> key fleetpulse/prod/...
 └── modules/
-    ├── api/                # HTTP API, JWT authorizer, VPC Link + SG, routes and throttling (FTW-206; QA only until FTW-208)
+    ├── api/                # HTTP API, JWT authorizer, CORS + OPTIONS preflight, VPC Link + SG, routes and throttling (FTW-206/207; QA only until FTW-208)
     ├── network/            # VPC, 3 public + 3 data subnets, IGW, endpoints, sg-alb
     ├── alb/                # ALB, :80 -> 301, :443 with 404 default
     └── environment/        # data.tf: SGs, RDS, ElastiCache, SQS, DynamoDB
@@ -219,6 +219,7 @@ terraform apply
 | `deletion_protection` | `false` | RDS protection + final snapshot (on for a real account) |
 | `api_jwt_issuer` | `https://grupo1qa.programacionwebuce.net/auth/realms/fleetpulse` (QA) | Keycloak issuer URL for API Gateway JWT authorizer (QA only until FTW-208) |
 | `api_jwt_audiences` | `["fleetpulse-web", "fleetpulse-app", "fleetpulse-scheduler"]` (QA) | Accepted JWT audiences for API Gateway (QA only until FTW-208) |
+| `api_cors_allowed_origins` | QA web, Tauri and localhost origins (QA) | Browser origins allowed by the API Gateway CORS configuration; the proof of each one is in `docs/specs/FTW-207.md` 3.2 (QA only until FTW-208) |
 
 ### 4.5 Secrets
 
