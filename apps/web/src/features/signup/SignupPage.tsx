@@ -1,73 +1,16 @@
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button, liquidGlass } from "@fleetpulse/ui";
-import { Brand } from "../../shell/Brand";
-import { ThemeButton } from "../../shell/ThemeButton";
 import { ApiError } from "../../services/apiClient";
 import { signup } from "../../services/userService";
-import { cameBackPaid } from "../../services/checkout";
-import { PendingPaymentAction } from "../subscription/PendingPaymentAction";
-import { GPS_INSTALL, money, PLANS, totals, type PlanSlug } from "./plans";
-
-const STEPS = ["Account", "GPS device", "Summary", "Payment"];
-const SIGN_IN_URL = import.meta.env.BASE_URL;
-export const PLANS_URL = "/#plans";
+import { PaymentPending } from "./PaymentPending";
+import { SignupLayout } from "./SignupLayout";
+import { GPS_INSTALL, money, PLANS, PLANS_URL, SIGN_IN_URL, totals, type PlanSlug } from "./plans";
 
 /** Plan of ?plan=fleet, or null when it is missing or wrong (then there is no sign-up). */
 export function planFrom(search: string): PlanSlug | null {
   const plan = new URLSearchParams(search).get("plan") ?? "";
   return Object.keys(PLANS).includes(plan) ? (plan as PlanSlug) : null;
-}
-
-// Header and stepper of the Figma landing page "Sign up flow" (D1-D4, M1-M4).
-export function SignupLayout({ step, signIn = false, children }: { step: number; signIn?: boolean; children: ReactNode }) {
-  return (
-    <div className="fp-signup">
-      <header className="fp-signup__header">
-        <Brand />
-        <span>
-          <ThemeButton />
-          {signIn && (
-            <>
-              <small>Already have an account?</small>
-              <a href={SIGN_IN_URL}>Sign in</a>
-            </>
-          )}
-        </span>
-      </header>
-      <ol className="fp-stepper" aria-label="Sign up steps">
-        {STEPS.map((label, i) => (
-          <li key={label} className={i < step ? "is-done" : i === step ? "is-current" : undefined} aria-current={i === step ? "step" : undefined}>
-            <span aria-hidden="true">{i < step ? "✓" : i + 1}</span>
-            {label}
-          </li>
-        ))}
-      </ol>
-      {children}
-    </div>
-  );
-}
-
-/** Last step of the sign-up, and the only screen of an account in PENDING_PAYMENT after login. */
-export function PaymentPending({ accessToken, children }: { accessToken?: string; children: ReactNode }) {
-  if (cameBackPaid()) {
-    return (
-      <section className="fp-signup__card fp-glass" ref={liquidGlass} aria-label="Payment received">
-        <h1>Payment received</h1>
-        <p role="status">Your account opens in a few seconds.</p>
-        {children}
-      </section>
-    );
-  }
-  return (
-    <section className="fp-signup__card fp-glass" ref={liquidGlass} aria-label="Complete your payment">
-      <h1>Complete your payment</h1>
-      <p>Your account is created. It starts working when the payment is made.</p>
-      <p className="fp-signup__note">Accounts without payment are deleted after 7 days.</p>
-      {accessToken && <PendingPaymentAction accessToken={accessToken} />}
-      {children}
-    </section>
-  );
 }
 
 export function SignupPage({ plan: slug }: { plan: PlanSlug }) {
