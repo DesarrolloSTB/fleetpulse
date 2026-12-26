@@ -28,7 +28,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.clearA
 
 it.each([["PERSONAL", "2026-11-25"], ["FLEET", "2026-11-02"], ["BUSINESS", "2026-09-03"]] as const)(
   "limits the picker to local dates for %s", async (plan, min) => {
-    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T04:59:00Z"));
+    vi.useFakeTimers({ now: Date.parse("2026-12-02T04:59:00Z"), toFake: ["Date"] });
     vi.mocked(fetchVehicles).mockResolvedValue([]);
     open(plan);
     expect(await screen.findByText("No vehicles yet.")).toBeTruthy();
@@ -39,7 +39,7 @@ it.each([["PERSONAL", "2026-11-25"], ["FLEET", "2026-11-02"], ["BUSINESS", "2026
 );
 
 it("opens the day of an alert, but does not wait for a day that the plan does not keep", async () => {
-  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T04:59:00Z"));
+  vi.useFakeTimers({ now: Date.parse("2026-12-02T04:59:00Z"), toFake: ["Date"] });
   vi.mocked(fetchVehicles).mockResolvedValue([vehicle]);
   vi.mocked(fetchHistory).mockResolvedValue([]);
   open("PERSONAL", "2026-11-28");
