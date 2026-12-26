@@ -31,7 +31,7 @@ object TrackerUploader {
             val batch = queue.next().take(limit)
             if (batch.isEmpty()) return DrainResult.DONE
             val head = batch.first()
-            val answer = try {
+            val status = try {
                 when (head.kind) {
                     RowKind.POINT -> TrackerClient.postPositions(link, positionsBody(batch))
                     RowKind.STOP -> TrackerClient.postStop(link, head.body)
@@ -40,8 +40,7 @@ object TrackerUploader {
             } catch (_: IOException) {
                 null
             }
-            if (answer != null && head.kind == RowKind.POINT) LiveUpload.pace.standby = answer.standby
-            when (UploadOutcome.decide(head.kind, answer?.status)) {
+            when (UploadOutcome.decide(head.kind, status)) {
                 UploadOutcome.REMOVE -> {
                     queue.remove(batch.map { it.seq })
                     if (head.kind == RowKind.SOS) SosNotification.showSent(context, sosPlace(link.plate, head.body))
