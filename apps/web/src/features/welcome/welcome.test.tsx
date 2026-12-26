@@ -89,7 +89,7 @@ describe("welcome of a user", () => {
     expect(title()).toBe("You are ready");
     await press("Go to my vehicle");
     expect(onDone).not.toHaveBeenCalled();
-    await pass(800);
+    await pass(1_300);
     expect(onDone).toHaveBeenCalledOnce();
   });
 

@@ -1,4 +1,4 @@
-import { Button } from "@fleetpulse/ui";
+import { Button, Loader } from "@fleetpulse/ui";
 import { ApiError } from "../../services/apiClient";
 import { cameBackPaid } from "../../services/checkout";
 import { TopBar } from "../../shell/TopBar";
@@ -28,14 +28,7 @@ export function SubscriptionPage({ accessToken }: { accessToken: string }) {
       </div>
     );
   } else if (subscription.isPending || vehicles.state === "loading") {
-    content = (
-      <div className="fp-skeleton" aria-busy="true">
-        <p className="fp-sr-only" role="status">Loading subscription…</p>
-        {[0, 1, 2].map((index) => (
-          <span key={index} className="fp-skeleton__row" />
-        ))}
-      </div>
-    );
+    content = <Loader label="Loading subscription…" />;
   } else if (vehiclesFailed) {
     content = (
       <div className="fp-state">

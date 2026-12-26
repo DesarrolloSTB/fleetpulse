@@ -37,12 +37,7 @@
   backdrop-filter: blur(var(--fp-glass-blur)) saturate(150%);
 }
 
-/* Sign-up: the glass needs something behind it, so the page has the city of the sign-in (FTW-294). */
-.fp-signup {
-  background: var(--fp-city);
-  background-attachment: fixed;
-}
-
+/* Sign-up: the glass needs something behind it, so the page has the city of the sign-in (FTW-294), from index.html. */
 .fp-signup::after {
   content: "© OpenStreetMap";
   position: fixed;

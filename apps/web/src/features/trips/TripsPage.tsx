@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, Loader } from "@fleetpulse/ui";
 import routeIcon from "../../assets/route.svg";
 import type { Trip, TripStatus } from "../../model/trips";
 import { fetchCustomers } from "../../services/customerService";
@@ -9,7 +9,7 @@ import { arriveTrip, cancelTripRoute, endTrip, fetchTrips, startTrip } from "../
 import { TopBar } from "../../shell/TopBar";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { placeLabel } from "../shared/format";
-import { EmptyState, ErrorState, LoadingRows } from "../shared/ListStates";
+import { EmptyState, ErrorState } from "../shared/ListStates";
 import { useVehicleList } from "../vehicles/useVehicleList";
 import { STATUS_LABELS } from "./TripItem";
 import { currentRoute, errorMessage as transitionError, farWarning, nextRoute } from "./tripCard";
@@ -69,7 +69,7 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
 
   let content;
   if (trips.isPending) {
-    content = <LoadingRows label="Loading trips…" />;
+    content = <Loader label="Loading trips…" />;
   } else if (trips.isError && !trips.data) {
     content = <ErrorState message="Could not load the trips." onRetry={() => void trips.refetch()} />;
   } else if (trips.data?.length === 0) {

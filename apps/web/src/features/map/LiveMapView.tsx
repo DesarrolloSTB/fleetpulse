@@ -5,6 +5,7 @@ import { liquidGlass } from "@fleetpulse/ui";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { BaseMap } from "./BaseMap";
 import { FollowVehicle } from "./FollowVehicle";
+import { liveMap } from "./liveMap";
 import { barBottom } from "./placeCard";
 import { VehicleMarker } from "./VehicleMarker";
 
@@ -31,6 +32,10 @@ function FitVehicles({ rows }: { rows: PlacedRow[] }) {
   const map = useMap();
   const done = useRef(false);
   useEffect(() => {
+    liveMap.current = map;
+    return () => void Object.assign(liveMap, { current: null, placed: false });
+  }, [map]);
+  useEffect(() => {
     if (done.current || rows.length === 0) return;
     done.current = true;
     map.fitBounds(rows.map((row) => row.position), {
@@ -39,6 +44,7 @@ function FitVehicles({ rows }: { rows: PlacedRow[] }) {
       maxZoom: 14,
       animate: false,
     });
+    liveMap.placed = true;
   }, [map, rows]);
   return null;
 }

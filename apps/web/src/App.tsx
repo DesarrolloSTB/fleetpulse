@@ -29,14 +29,16 @@ import { useVehicleList } from "./features/vehicles/useVehicleList";
 import { CustomersPage } from "./features/customers/CustomersPage";
 import { RoutesPage } from "./features/routes/RoutesPage";
 import { TripsPage } from "./features/trips/TripsPage";
+import { Opening } from "./features/opening/Opening";
+import type { OpeningKind } from "./features/opening/playOpening";
 import { isPhoneApp, remember, wasSeen } from "./features/welcome/memory";
-import { Opening } from "./features/welcome/Opening";
 import { RoleWelcome } from "./features/welcome/RoleWelcome";
-import { useLeaving } from "./features/welcome/useLeaving";
 
-/** The logo of the opening is complete. A computer does not wait for it. */
-const LOGO_MILLIS = 1000;
-const OPENING_LEAVES_MILLIS = 450;
+/** The opening is for each time that the app opens, not for a page that is loaded again. */
+const OPENED = "fleetpulse-opened";
+// index.html says if the user comes from the sign-in page.
+const firstOpening = (): OpeningKind =>
+  document.documentElement.hasAttribute("data-city") ? "login" : sessionStorage.getItem(OPENED) ? "again" : "start";
 
 interface VehiclesPageProps {
   page: Page;
@@ -226,6 +228,7 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigate }: Ve
 export function App() {
   const session = useSession();
   const [welcomed, setWelcomed] = useState(false);
+  const [opening, setOpening] = useState<OpeningKind | null>(firstOpening);
   // Role, plan and account status are read once after login (FTW-182).
   const me = useQuery({
     queryKey: ["me"],
@@ -239,7 +242,6 @@ export function App() {
 
   // The login page is Keycloak's (FTW-136); the app only waits for the redirect and for /v1/me.
   const user = session.status === "signedIn" ? me.data : undefined;
-  const opening = useLeaving(user === undefined, isPhoneApp() ? LOGO_MILLIS : 0, OPENING_LEAVES_MILLIS);
 
   if (session.status === "error") {
     return (
@@ -284,10 +286,21 @@ export function App() {
           onDone={() => {
             remember(user.userId);
             setWelcomed(true);
+            setOpening("login");
           }}
         />
       )}
-      {opening !== "gone" && <Opening leaving={opening === "leaving"} />}
+      {opening && (
+        <Opening
+          kind={opening}
+          ready={user !== undefined}
+          flies={!welcome && user?.accountStatus !== "PENDING_PAYMENT"}
+          onDone={() => {
+            sessionStorage.setItem(OPENED, "yes");
+            setOpening(null);
+          }}
+        />
+      )}
     </>
   );
 }

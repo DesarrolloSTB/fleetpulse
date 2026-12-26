@@ -2,6 +2,7 @@ package com.fleetpulse.phonegps
 
 import android.Manifest.permission
 import android.app.Activity
+import android.graphics.Color
 import android.os.Build
 import android.view.View
 import android.webkit.WebView
@@ -36,7 +37,8 @@ class PermissionArgs {
     Permission(alias = "location", strings = [permission.ACCESS_FINE_LOCATION, permission.ACCESS_COARSE_LOCATION]),
     Permission(alias = "notifications", strings = [permission.POST_NOTIFICATIONS]),
 ])
-class PhoneGpsPlugin(activity: Activity) : Plugin(activity) {
+class PhoneGpsPlugin(private val activity: Activity) : Plugin(activity) {
+    private var page: WebView? = null
     private val context = activity.applicationContext
     private val tracking = TrackingControl(context)
     private val settings = PhoneSettings(activity)
@@ -47,7 +49,14 @@ class PhoneGpsPlugin(activity: Activity) : Plugin(activity) {
         // Like a native app: no scroll bar, and the bottom bar does not move when the page ends (FTW-298).
         webView.isVerticalScrollBarEnabled = false
         webView.overScrollMode = View.OVER_SCROLL_NEVER
+        page = webView
+        // The F of the window is seen until the first drawing of the page (FTW-301).
+        webView.setBackgroundColor(Color.TRANSPARENT)
         executor.execute { runCatching { tracking.status() } }
+    }
+
+    override fun onPause() {
+        page?.let { rememberTheme(activity, it) }
     }
 
     override fun getPermissionStates(): Map<String, PermissionState> {

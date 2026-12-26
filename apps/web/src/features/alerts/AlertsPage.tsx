@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, GlassPicker } from "@fleetpulse/ui";
+import { Button, GlassPicker, Loader } from "@fleetpulse/ui";
 import type { Alert } from "../../model/alert";
 import { TopBar } from "../../shell/TopBar";
 import { timeLabel } from "../shared/format";
@@ -43,7 +43,7 @@ export function AlertsPage({ accessToken, phone, onSignIn }: AlertsPageProps) {
         <div className="fp-alerts__filters">
           <GlassPicker label="Alert filter" options={FILTERS} value={filter} onChange={setFilter} />
         </div>
-        {alerts.state === "loading" && <p role="status">Loading alerts…</p>}
+        {alerts.state === "loading" && <Loader label="Loading alerts…" />}
         {alerts.state === "unauthorized" && (
           <div className="fp-alerts__message">
             <p role="alert">Your session has expired.</p>

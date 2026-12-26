@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, Loader } from "@fleetpulse/ui";
 import usersIcon from "../../assets/users.svg";
 import type { User } from "../../model/user";
 import { ApiError } from "../../services/apiClient";
@@ -25,16 +25,7 @@ export function UsersPage({ accessToken }: { accessToken: string }) {
 
   let content;
   if (users.isPending) {
-    content = (
-      <div className="fp-skeleton" aria-busy="true">
-        <p className="fp-sr-only" role="status">
-          Loading users…
-        </p>
-        {[0, 1, 2].map((index) => (
-          <span key={index} className="fp-skeleton__row" />
-        ))}
-      </div>
-    );
+    content = <Loader label="Loading users…" />;
   } else if (users.isError) {
     // A Personal account has no other users; FTW-182 will hide the menu entry for it.
     const personal = users.error instanceof ApiError && users.error.code === "PLAN_NOT_ALLOWED";

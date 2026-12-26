@@ -1,20 +1,7 @@
 import { Button } from "@fleetpulse/ui";
 import type { ReactNode } from "react";
 
-// Loading, empty and error states of the admin lists, with the same classes as UsersPage and VehicleListView.
-
-export function LoadingRows({ label }: { label: string }) {
-  return (
-    <div className="fp-skeleton" aria-busy="true">
-      <p className="fp-sr-only" role="status">
-        {label}
-      </p>
-      {[0, 1, 2].map((index) => (
-        <span key={index} className="fp-skeleton__row" />
-      ))}
-    </div>
-  );
-}
+// Empty and error states of the admin lists, with the same classes as UsersPage and VehicleListView.
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (

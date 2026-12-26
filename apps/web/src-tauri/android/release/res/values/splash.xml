@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- While Android opens the app: the same color as index.html, so nothing blinks (FTW-301). -->
+<resources>
+    <color name="splash_land">#E3EBF7</color>
+    <color name="splash_lanes">#2F66E0</color>
+    <color name="splash_dot">#3AA6A3</color>
+    <style name="Theme.fleetpulse_fleet" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash_window</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_land</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+    </style>
+</resources>

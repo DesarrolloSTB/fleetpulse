@@ -1,0 +1,107 @@
+/* The logo of the opening (FTW-301). After the sign-in it builds itself: the lanes arrive like vehicles and the letters open. */
+.fp-opening[data-kind="login"][data-phase="wait"] .fp-wordmark {
+  visibility: hidden;
+}
+
+.fp-opening[data-kind="login"]:not([data-phase="wait"]) .fp-wordmark > g > path {
+  animation: fp-arrive 0.6s cubic-bezier(0.1, 0.9, 0.2, 1) both;
+}
+
+.fp-opening[data-kind="login"]:not([data-phase="wait"]) .fp-wordmark > g > path:nth-child(2) {
+  animation-delay: 0.07s;
+}
+
+.fp-opening[data-kind="login"]:not([data-phase="wait"]) .fp-wordmark > g > path:nth-child(3) {
+  animation-delay: 0.14s;
+}
+
+.fp-opening[data-kind="login"]:not([data-phase="wait"]) .fp-wordmark > g > path:last-child {
+  animation: fp-letters 0.6s 0.45s cubic-bezier(0.5, 0, 0.1, 1) both;
+}
+
+@keyframes fp-arrive {
+  from {
+    transform: translateX(-900px) scaleX(2.6);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+@keyframes fp-letters {
+  from {
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-160px);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* When the app opens, only the F is there, big and in the middle, where Android leaves it. Its lanes run only on a slow network. */
+.fp-opening:is([data-kind="start"], [data-kind="again"]) .fp-wordmark {
+  transform-origin: 16.2px 16px;
+  transition: transform 0.6s cubic-bezier(0.7, 0, 0.1, 1);
+}
+
+.fp-opening:is([data-kind="start"], [data-kind="again"]) .fp-wordmark > g > path:last-child {
+  clip-path: inset(0);
+  transition:
+    clip-path 0.5s 0.28s cubic-bezier(0.2, 0.9, 0.2, 1),
+    transform 0.5s 0.28s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.fp-opening:is([data-kind="start"], [data-kind="again"])[data-phase="wait"] .fp-wordmark {
+  transform: translate(122.6px, 0) scale(2.66);
+}
+
+.fp-opening:is([data-kind="start"], [data-kind="again"])[data-phase="wait"] .fp-wordmark > g > path:last-child {
+  clip-path: inset(0 100% 0 0);
+  transform: translateX(-160px);
+}
+
+.fp-opening[data-kind="start"][data-phase="wait"] .fp-wordmark > g > path:not(:last-child) {
+  animation: fp-lane 1.25s 2.2s infinite;
+}
+
+.fp-opening[data-kind="start"][data-phase="wait"] .fp-wordmark > g > path:nth-child(2) {
+  animation-delay: 2.26s;
+}
+
+.fp-opening[data-kind="start"][data-phase="wait"] .fp-wordmark > g > path:nth-child(3) {
+  animation-delay: 2.32s;
+}
+
+@keyframes fp-lane {
+  0%,
+  16% {
+    transform: none;
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4);
+  }
+  46% {
+    transform: translateX(800px) scaleX(2.2);
+    opacity: 0;
+    animation-timing-function: step-end;
+  }
+  50% {
+    transform: translateX(-900px) scaleX(2.6);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.1, 0.8, 0.2, 1);
+  }
+  84%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-opening,
+  .fp-opening .fp-wordmark,
+  .fp-opening .fp-wordmark > g > path {
+    animation: none !important;
+    transition: none !important;
+  }
+}

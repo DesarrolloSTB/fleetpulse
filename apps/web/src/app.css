@@ -1,10 +1,21 @@
 /* The tiles take the blue greys of the brand and follow the theme (FTW-236). */
-.fp-map .leaflet-tile-pane {
-  filter: grayscale(1) sepia(0.35) hue-rotate(180deg) saturate(1.1) brightness(1.04) contrast(0.9);
+:root {
+  --fp-map-colors: grayscale(1) sepia(0.35) hue-rotate(180deg) saturate(1.1) brightness(1.04) contrast(0.9);
 }
 
-:root[data-theme="dark"] .fp-map .leaflet-tile-pane {
-  filter: grayscale(1) invert(1) contrast(0.75) sepia(0.5) hue-rotate(180deg) saturate(1.3) brightness(0.9);
+:root[data-theme="dark"] {
+  --fp-map-colors: grayscale(1) invert(1) contrast(0.75) sepia(0.5) hue-rotate(180deg) saturate(1.3) brightness(0.9);
+}
+
+.fp-map .leaflet-tile-pane {
+  filter: var(--fp-map-colors);
+}
+
+/* Its tiles already have the colors: PaintedTiles.ts. */
+@supports (-moz-appearance: none) {
+  .fp-map .leaflet-tile-pane {
+    filter: none;
+  }
 }
 
 /* Behind the tiles, so their joints and the ones that still load have the color of the theme. */
@@ -594,31 +605,6 @@ body {
   font-family: var(--font-display);
   font-size: 1.125rem;
   font-weight: 600;
-}
-
-.fp-skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.fp-skeleton__row {
-  height: 64px;
-  border-radius: var(--radius-card);
-  background: var(--color-border-default);
-  animation: fp-pulse 1.2s ease-in-out infinite alternate;
-}
-
-@keyframes fp-pulse {
-  to {
-    opacity: 0.4;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fp-skeleton__row {
-    animation: none;
-  }
 }
 
 .fp-splash {

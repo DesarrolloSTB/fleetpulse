@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from "react";
-import { Button, StatusBadge } from "@fleetpulse/ui";
+import { Button, Loader, StatusBadge } from "@fleetpulse/ui";
 import truckIcon from "../../assets/truck.svg";
 import { timeAgo } from "../shared/format";
 import { VehicleIcon } from "./VehicleIcon";
@@ -51,17 +51,7 @@ export function VehicleListView({
   }, []);
 
   if (state === "loading") {
-    // Skeleton rows instead of a spinner, as in the Figma loading state.
-    return (
-      <div className="fp-skeleton" aria-busy="true">
-        <p className="fp-sr-only" role="status">
-          Loading vehicles…
-        </p>
-        {[0, 1, 2, 3].map((index) => (
-          <span key={index} className="fp-skeleton__row" />
-        ))}
-      </div>
-    );
+    return <Loader label="Loading vehicles…" />;
   }
   if (state === "unauthorized") {
     return (
