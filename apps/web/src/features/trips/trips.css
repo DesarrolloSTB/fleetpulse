@@ -1,103 +1,124 @@
-/* Trips as a line of stops (FTW-249). On a phone the line goes down and opens with a button. */
-.fp-trips {
-  container-type: inline-size;
-  display: grid;
-  gap: 10px;
+/* The colors of the trips (FTW-330): four that color blind people can also tell apart. The plate is always beside them. */
+.fp-trip-1 { --trip: #2563eb; }
+.fp-trip-2 { --trip: #b45309; }
+.fp-trip-3 { --trip: #0b8f7c; }
+.fp-trip-4 { --trip: #9333ea; }
+
+[data-theme="dark"] {
+  .fp-trip-1 { --trip: #5b8def; }
+  .fp-trip-2 { --trip: #c8701f; }
+  .fp-trip-3 { --trip: #1f9d88; }
+  .fp-trip-4 { --trip: #a66bf0; }
 }
 
-.fp-trip {
+.fp-trips__tabs {
+  margin-bottom: 12px;
+}
+
+.fp-trip-route {
   display: grid;
-  gap: 12px;
-  padding: 14px 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
   border: 1px solid var(--color-border-default);
   border-radius: 16px;
-  background: var(--color-surface-card);
+}
+
+.fp-trip-route legend {
+  padding: 0 4px;
   font-size: 0.875rem;
+  font-weight: 700;
 }
 
-.fp-trip small,
-.fp-stop small {
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
+.fp-map-card progress {
+  width: 100%;
+  height: 6px;
+  margin-top: 6px;
+  accent-color: var(--trip);
 }
 
-.fp-trip__head {
+.fp-map-card .fp-map-card__warning {
+  color: var(--color-map-sos);
+}
+
+.fp-map-card > .fp-actions .fp-button:first-child {
+  flex: 1;
+}
+
+.fp-next-trips {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px dashed var(--color-border-strong);
+  list-style: none;
+  counter-reset: trip;
+}
+
+.fp-next-trips li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: 8px;
+  counter-increment: trip;
 }
 
-.fp-trip__head h2 {
-  margin: 0;
-  font: 700 1.0625rem/1.5rem var(--font-display);
+/* The same number is on the map, at the end of the trip. */
+.fp-next-trips li::before {
+  content: counter(trip);
+  width: 20px;
+  border: 2px solid var(--trip);
+  border-radius: 50%;
+  font: 700 0.75rem/20px var(--font-body);
+  text-align: center;
 }
 
-.fp-trip__head small {
-  margin-left: auto;
-}
-
-.fp-trip__now {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.fp-trip__now p {
+.fp-next-trips__path {
   display: grid;
-  flex: 1;
-  margin: 0;
+  flex: 1 1 140px;
+  overflow-wrap: anywhere;
 }
 
-.fp-trip__now strong {
-  font-size: 1rem;
+.fp-marker__plate {
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--color-surface-card);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+  color: var(--color-text-primary);
+  font: 700 0.75rem/1.125rem var(--font-display);
 }
 
-.fp-trip__count {
-  white-space: nowrap;
+/* What else can be done with a trip: a popover is over the cards and the bar of the phone, next to its button. */
+.fp-menu {
+  position-area: bottom span-left;
+  position-try-fallbacks: flip-block;
+  min-width: 170px;
+  margin: 6px 0;
+  padding: 6px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 16px;
+  background: var(--color-surface-card);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
 }
 
-.fp-trip__bar {
-  display: flex;
-  gap: 5px;
+.fp-menu:popover-open {
+  display: grid;
 }
 
-.fp-trip__toggle {
-  padding: 12px 0;
+.fp-menu button {
+  min-height: 40px;
+  padding: 0 12px;
   border: 0;
+  border-radius: 12px;
   background: none;
-  color: var(--color-text-brand);
-  font: 600 0.8125rem/1.25rem var(--font-body);
+  color: var(--color-text-primary);
+  font: 600 0.8125rem/1rem var(--font-body);
+  text-align: left;
   cursor: pointer;
 }
 
-.fp-trip__line > .fp-stops {
-  margin-top: 8px;
-}
-
-.fp-trip__line:not([data-open="true"]) > .fp-stops {
-  display: none;
-}
-
-/* On a computer the line is always open, with the names under it. */
-@container (min-width: 760px) {
-  .fp-trip {
-    grid-template-columns: 170px 1fr auto;
-    align-items: center;
-    gap: 14px 24px;
-  }
-
-  .fp-trip__head small {
-    flex-basis: 100%;
-    margin: 0;
-  }
-
-  .fp-trip__line {
-    grid-row: 2;
-    grid-column: 1 / -1;
-  }
-
-  .fp-trip:not(.fp-trip--long) :is(.fp-trip__now > .fp-stop__vehicle, .fp-trip__bar, .fp-trip__toggle) {
-    display: none;
-  }
+.fp-menu button:hover {
+  background: var(--color-brand-primary-soft);
 }

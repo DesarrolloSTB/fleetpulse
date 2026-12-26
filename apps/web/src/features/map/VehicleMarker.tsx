@@ -10,6 +10,8 @@ export interface VehicleMarkerProps {
   row: VehicleRow & { position: [number, number] };
   state: MapState;
   selected: boolean;
+  /** Its plate is always beside it. */
+  named?: boolean;
   onSelect: (id: string) => void;
 }
 
@@ -27,7 +29,7 @@ function pinIcon(type: VehicleRow["type"], state: MapState, selected: boolean) {
 const hasMouse = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 /** One marker: the mouse over it, or a long press on a phone, opens its card; a click selects it and leaves the state on the map (FTW-240). It renders again only when its own row changes (FTW-223). */
-export const VehicleMarker = memo(function VehicleMarker({ row, state, selected, onSelect }: VehicleMarkerProps) {
+export const VehicleMarker = memo(function VehicleMarker({ row, state, selected, named = false, onSelect }: VehicleMarkerProps) {
   const icon = useMemo(() => pinIcon(row.type, state, selected), [row.type, state, selected]);
   const map = useMap();
   const marker = useRef<LeafletMarker>(null);
@@ -59,6 +61,11 @@ export const VehicleMarker = memo(function VehicleMarker({ row, state, selected,
           <span className="fp-marker__state fp-glass" ref={liquidGlass}>
             <VehicleMapState state={state} label={state === "normal" ? movementText(row) : undefined} />
           </span>
+        </Tooltip>
+      )}
+      {named && !open && (
+        <Tooltip key="plate" permanent direction="right" offset={[20, 0]} opacity={1} className="fp-marker__label">
+          <span className="fp-marker__plate">{row.plate}</span>
         </Tooltip>
       )}
       {open && !selected && (
