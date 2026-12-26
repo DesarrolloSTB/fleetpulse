@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, GlassPicker } from "@fleetpulse/ui";
 import type { Me } from "../../model/user";
 import type { Vehicle, VehicleState } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
@@ -62,7 +62,7 @@ export function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigat
   const total = vehicles.rows.length;
   const list = (
     <VehicleListView
-      variant="table"
+      variant="rows"
       state={vehicles.state}
       rows={vehicles.rows}
       onRetry={vehicles.retry}
@@ -95,36 +95,30 @@ export function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigat
           <span className="fp-topbar__count">{total} vehicles</span>
           {/* Only the account admin can add, edit and archive vehicles (FTW-175, FTW-193, FTW-203); the API checks it again. */}
           {isAdmin && (
-            <>
-              <Button
-                type="button"
-                variant={vehicleState === "ACTIVE" ? "primary" : "secondary"}
-                aria-pressed={vehicleState === "ACTIVE"}
-                onClick={() => {
-                  restoreMutation.reset();
-                  setVehicleState("ACTIVE");
-                }}
-              >
-                Active
-              </Button>
-              <Button
-                type="button"
-                variant={vehicleState === "ARCHIVED" ? "primary" : "secondary"}
-                aria-pressed={vehicleState === "ARCHIVED"}
-                onClick={() => {
-                  restoreMutation.reset();
-                  setVehicleState("ARCHIVED");
-                }}
-              >
-                Archived
-              </Button>
-              <Button type="button" onClick={() => setEditing("new")}>
-                Add vehicle
-              </Button>
-            </>
+            <Button type="button" onClick={() => setEditing("new")}>
+              Add vehicle
+            </Button>
           )}
         </TopBar>
-        <div className="fp-content">{list}</div>
+        <div className="fp-content">
+          {isAdmin && (
+            <div className="fp-vehicles__filter">
+              <GlassPicker
+                label="Vehicle filter"
+                options={[
+                  { value: "ACTIVE", label: "Active" },
+                  { value: "ARCHIVED", label: "Archived" },
+                ]}
+                value={vehicleState}
+                onChange={(value) => {
+                  restoreMutation.reset();
+                  setVehicleState(value);
+                }}
+              />
+            </div>
+          )}
+          {list}
+        </div>
         {editing && (
           <AddVehicleForm
             // A new key resets the form when another vehicle is opened.
