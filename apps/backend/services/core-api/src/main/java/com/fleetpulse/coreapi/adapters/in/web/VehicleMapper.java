@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.model.GpsDevice;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.LiveState;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.Signal;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleState;
@@ -44,6 +45,8 @@ final class VehicleMapper {
                 .ignition(live.ignition())
                 .battery(live.battery())
                 .powered(live.powered())
+                .gpsSignal(signal(live.gpsSignal()))
+                .mobileSignal(signal(live.mobileSignal()))
                 .online(live.online())
                 .stoppedAt(live.stoppedAt() == null ? null : live.stoppedAt().atOffset(ZoneOffset.UTC))
                 .status(LiveState.StatusEnum.fromValue(live.status().name()));
@@ -79,6 +82,10 @@ final class VehicleMapper {
         return new GpsDevice(GpsDevice.TypeEnum.fromValue(device.type()))
                 .imei(device.imei())
                 .installationStatus(GpsDevice.InstallationStatusEnum.fromValue(device.installationStatus()));
+    }
+
+    private static @Nullable Signal signal(com.fleetpulse.coreapi.domain.vehicle.@Nullable Signal signal) {
+        return signal == null ? null : Signal.fromValue(signal.name());
     }
 
     private static @Nullable BigDecimal decimal(@Nullable Double value) {

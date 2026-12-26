@@ -33,7 +33,7 @@ class AlertPolicyTest {
     @Test
     void enginePacketCountsAsSignalWhenThePositionIsOld() {
         var idling = new LiveState(0, 0, 0.0, null, true, NOW.minusSeconds(3600), false, VehicleStatus.NO_SIGNAL,
-                null, NOW.minusSeconds(60), null, null);
+                null, NOW.minusSeconds(60), null, null, null, null);
         assertThat(change(idling, AlertType.NO_SIGNAL, false).action()).isEqualTo(KEEP);
     }
 
@@ -89,6 +89,6 @@ class AlertPolicyTest {
 
     private LiveState state(long minutesOld, Double speed, VehicleStatus status, Boolean ignition) {
         Instant at = NOW.minusSeconds(minutesOld * 60);
-        return new LiveState(0, 0, speed, null, ignition, at, false, status, null, at, null, null);
+        return new LiveState(0, 0, speed, null, ignition, at, false, status, null, at, null, null, null, null);
     }
 }

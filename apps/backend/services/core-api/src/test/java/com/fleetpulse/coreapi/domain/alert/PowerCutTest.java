@@ -28,7 +28,7 @@ class PowerCutTest {
                                                   Action expected) {
         var vehicle = new MonitoredVehicle(UUID.randomUUID(), UUID.randomUUID(), false, false, 90,
                 open ? Set.of(AlertType.POWER_CUT) : Set.of(), null);
-        var live = new LiveState(0, 0, 0.0, null, null, NOW, true, status, null, NOW, 100, powered);
+        var live = new LiveState(0, 0, 0.0, null, null, NOW, true, status, null, NOW, 100, powered, null, null);
         var changes = new AlertPolicy().evaluate(vehicle, live, NOW).changes();
         assertThat(changes.get(AlertType.POWER_CUT).action()).isEqualTo(expected);
         assertThat(changes.get(AlertType.LOW_BATTERY).action()).isEqualTo(Action.KEEP);

@@ -74,7 +74,7 @@ class MonitorTripsUseCaseTest {
     private void report(Trip trip, VehicleStatus status, int ageMinutes, double lat) {
         var recorded = now.minusMinutes(ageMinutes).toInstant();
         var point = new LiveState(lat, 0, null, null, null, recorded, status != VehicleStatus.PARKED, status,
-                null, recorded, null, null);
+                null, recorded, null, null, null, null);
         when(positions.findLiveState(trip.vehicleId(), now.toInstant())).thenReturn(Optional.of(point));
         when(trips.change(eq(trip.id()), any())).thenAnswer(call -> call.<UnaryOperator<Trip>>getArgument(1).apply(trip));
     }

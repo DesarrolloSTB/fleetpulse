@@ -3,6 +3,7 @@ package com.fleetpulse.coreapi.adapters.out.redis;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
+import com.fleetpulse.coreapi.domain.vehicle.Signal;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.RedisFixtures;
@@ -68,13 +69,15 @@ class RedisLiveStateAdapterRedisTests {
         writeState(vehicle, Map.of(
                 "lat", "-0.224167", "lng", "-78.493333", "speed", "47.2",
                 "heading", "180", "ignition", "true", "battery", "60", "powered", "false",
-                "last_seen", "2026-12-10T11:59:45Z"));
+                "last_seen", "2026-12-10T11:59:45Z", "mobile_signal", "WEAK"));
+        writeState(vehicle, Map.of("gps_signal", "GOOD"));
 
         Optional<LiveState> state = adapter.findLiveState(vehicle, NOW);
 
         assertThat(state).contains(new LiveState(
                 -0.224167, -78.493333, 47.2, 180.0, true, Instant.parse("2026-12-10T11:59:45Z"), true,
-                VehicleStatus.ONLINE, null, Instant.parse("2026-12-10T11:59:45Z"), 60, false));
+                VehicleStatus.ONLINE, null, Instant.parse("2026-12-10T11:59:45Z"), 60, false,
+                Signal.GOOD, Signal.WEAK));
     }
 
     @Test
@@ -86,12 +89,12 @@ class RedisLiveStateAdapterRedisTests {
                 "stopped_at", stop.toString(), "last_data", NOW.toString()));
 
         assertThat(adapter.findLiveState(vehicle, NOW)).contains(new LiveState(
-                1, 2, null, null, null, position, false, VehicleStatus.TRACKING_STOPPED, stop, NOW, null, null));
+                1, 2, null, null, null, position, false, VehicleStatus.TRACKING_STOPPED, stop, NOW, null, null, null, null));
 
         for (Instant resumed : new Instant[] {stop, NOW}) {
             writeState(vehicle, Map.of("last_seen", resumed.toString()));
             assertThat(adapter.findLiveState(vehicle, NOW)).contains(new LiveState(
-                    1, 2, null, null, null, resumed, true, VehicleStatus.ONLINE, null, NOW, null, null));
+                    1, 2, null, null, null, resumed, true, VehicleStatus.ONLINE, null, NOW, null, null, null, null));
         }
     }
 
