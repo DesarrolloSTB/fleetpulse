@@ -9,6 +9,7 @@ export type RouteCalculation = components["schemas"]["RouteCalculation"];
 export type SavedRouteInput = components["schemas"]["SavedRouteInput"];
 export type NewRouteInput = components["schemas"]["NewRouteInput"];
 export type SavedRoute = components["schemas"]["SavedRoute"];
+export type RouteWay = components["schemas"]["RouteWay"];
 export type Customer = components["schemas"]["Customer"];
 export type CustomerInput = components["schemas"]["CustomerInput"];
 export type TripInput = components["schemas"]["TripInput"];

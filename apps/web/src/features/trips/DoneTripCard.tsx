@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { RouteWay } from "../../model/trips";
 import { duration } from "../map/lastWeek";
 import { pathLabel } from "../routes/routeDraft";
 import { timeLabel } from "../shared/format";
@@ -11,12 +12,14 @@ export interface DoneTripCardProps {
   color: string;
   open: boolean;
   onToggle: () => void;
+  /** The road that it drove, when it was not the known one. Without a name it waits for an answer. */
+  way?: RouteWay;
   /** Its buttons, only in the open card. */
   children: ReactNode;
 }
 
 // View: one trip that ended, with what really happened (FTW-308, FTW-330).
-export function DoneTripCard({ step, color, open, onToggle, children }: DoneTripCardProps) {
+export function DoneTripCard({ step, color, open, onToggle, way, children }: DoneTripCardProps) {
   const { list, trip } = step;
   const facts = [
     trip.distanceKm != null && `${trip.distanceKm.toFixed(0)} km`,
@@ -38,11 +41,12 @@ export function DoneTripCard({ step, color, open, onToggle, children }: DoneTrip
             {TRIP_STATES[trip.status]} · {timeLabel(trip.arrivedAt ?? trip.startedAt ?? list.createdAt)}
           </small>
           {facts.length > 0 && <small>{facts.join(" · ")}</small>}
+          {way && <small className={way.name ? undefined : "fp-way__new"}>{way.name ? `It took: ${way.name}` : "It took another way"}</small>}
           {trip.arrivedFar && <small className="fp-map-card__warning">It arrived far from the destination</small>}
         </>
       }
     >
-      <div className="fp-actions">{children}</div>
+      {children}
     </OpenCard>
   );
 }

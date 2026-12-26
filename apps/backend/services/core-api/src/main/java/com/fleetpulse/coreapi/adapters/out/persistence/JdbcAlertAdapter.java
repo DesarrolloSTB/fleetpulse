@@ -27,6 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -85,7 +86,9 @@ public class JdbcAlertAdapter implements AlertPort {
                 SELECT v.id, v.account_id, v.type, v.watch, v.watch_armed, v.speed_limit,
                        ARRAY(SELECT a.type FROM alert a
                              WHERE a.vehicle_id = v.id AND a.closed_at IS NULL) AS open_types,
-                       r.id AS route_id, r.planned_geometry, r.reached_road
+                       r.id AS route_id, r.planned_geometry, r.reached_road,
+                       ARRAY(SELECT CAST(w.geometry AS TEXT) FROM route_way w
+                             WHERE w.route_id = r.saved_route_id AND w.name IS NOT NULL) AS ways
                 FROM vehicle v
                 LEFT JOIN trip t ON t.vehicle_id = v.id AND t.status = 'ACTIVE'
                 LEFT JOIN trip_route r ON r.trip_id = t.id AND r.status = 'ACTIVE'
@@ -208,8 +211,10 @@ public class JdbcAlertAdapter implements AlertPort {
     private static @Nullable PlannedRoad toRoad(ResultSet rs) throws SQLException {
         String geometry = rs.getString("planned_geometry");
         LineString line = geometry == null ? null : RouteJson.readGeometry(geometry);
-        return line == null || !line.isRoad() ? null
-                : new PlannedRoad(rs.getObject("route_id", UUID.class), line, rs.getBoolean("reached_road"));
+        if (line == null || !line.isRoad()) return null;
+        var ways = Arrays.stream((String[]) rs.getArray("ways").getArray()).map(RouteJson::readGeometry);
+        return new PlannedRoad(rs.getObject("route_id", UUID.class), Stream.concat(Stream.of(line), ways).toList(),
+                rs.getBoolean("reached_road"));
     }
 
     private static Alert toAlert(ResultSet rs) throws SQLException {

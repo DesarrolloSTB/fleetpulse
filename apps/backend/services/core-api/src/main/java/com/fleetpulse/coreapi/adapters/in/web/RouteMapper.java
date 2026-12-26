@@ -4,6 +4,7 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.CalculationType;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.LineString;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Place;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.RouteCalculation;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.RouteWay;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.SavedRoute;
 import com.fleetpulse.coreapi.application.usecase.TripRejected;
 import java.math.BigDecimal;
@@ -38,6 +39,11 @@ final class RouteMapper {
                 .destination(toPlaceModel(route.destination()))
                 .calculationType(CalculationType.fromValue(route.calculationType().name()))
                 .geometry(toLineString(route.geometry()));
+    }
+
+    static RouteWay toRouteWay(com.fleetpulse.coreapi.domain.trip.RouteWay way) {
+        return new RouteWay().id(way.id()).routeId(way.routeId()).tripRouteId(way.tripRouteId()).name(way.name())
+                .geometry(toLineString(way.geometry())).distanceKm(BigDecimal.valueOf(way.distanceKm()));
     }
 
     static RouteCalculation toRouteCalculation(com.fleetpulse.coreapi.domain.trip.RouteCalculation route) {

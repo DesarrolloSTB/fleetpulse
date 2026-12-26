@@ -46,6 +46,7 @@ import "./shell/glassSurfaces.css";
 import "./features/shared/compactTable.css";
 import "./features/shared/dialog.css";
 import "./features/trips/trips.css";
+import "./features/trips/ways.css";
 import "./features/map/mapGlass.css";
 import "./features/map/vehicleCard.css";
 import "./features/opening/opening.css";

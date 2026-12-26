@@ -1,3 +1,4 @@
+import { Polyline } from "react-leaflet";
 import { BaseMap } from "../map/BaseMap";
 import type { Line } from "../map/lines";
 import { ECUADOR, ShowLines } from "../map/ShowLines";
@@ -14,6 +15,8 @@ export interface DrawnTrip {
   color: string;
   /** Place in the list of the vehicle, for a trip that waits. */
   number?: number;
+  /** The road that it drove, when it was not the planned one (FTW-335). */
+  driven?: Line;
 }
 
 export interface TripsMapProps {
@@ -37,16 +40,20 @@ export function TripsMap({ trips, lines, rows, selectedId, view, onSelect }: Tri
   });
   const chosen = drawn.filter(({ id }) => id === selectedId);
   const shown = chosen.length > 0 ? chosen : drawn;
+  const planned = chosen.filter(({ driven }) => driven);
   const positionOf = (vehicleId: string) => rows.find(({ id }) => id === vehicleId)?.position ?? null;
   return (
     <section className="fp-map" aria-label="Map of the trips">
       <BaseMap center={ECUADOR} zoom={7}>
         {/* The lines of the next trips can come after the person selects the vehicle. */}
-        <ShowLines lines={shown.map(({ line }) => line)} view={`${view} ${shown.length}`} />
-        {drawn.map(({ id, step: { list, trip }, line, color, number }) => (
+        <ShowLines lines={shown.flatMap(({ line, driven }) => (driven ? [line, driven] : [line]))} view={`${view} ${shown.length}`} />
+        {planned.map(({ id, line }) => (
+          <Polyline key={`${id}-planned`} positions={line} className="fp-line" pathOptions={{ weight: 4, dashArray: "2 10" }} interactive={false} />
+        ))}
+        {drawn.map(({ id, step: { list, trip }, line, driven, color, number }) => (
           <TripLine
             key={trip.id}
-            line={line}
+            line={driven ?? line}
             status={trip.status}
             position={trip.status === "ACTIVE" ? positionOf(list.vehicleId) : null}
             color={color}

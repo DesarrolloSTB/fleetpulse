@@ -31,7 +31,7 @@ class TripFactsPostgresTests extends TripPostgresFixture {
         var utc = now.withOffsetSameInstant(ZoneOffset.UTC);
         assertThat(trips.toMeasure(now.minusSeconds(1))).isEmpty();
         assertThat(trips.toMeasure(now)).containsExactly(
-                new FinishedRoute(route.id(), f.accountA, f.vehicleA1, utc.minusHours(1), utc));
+                new FinishedRoute(route.id(), f.accountA, f.vehicleA1, utc.minusHours(1), utc, null, false));
         trips.measured(route.id(), 44.5, 40.0);
         assertThat(trips.toMeasure(now)).isEmpty();
         TripRoute saved = trips.list("admin-a", null).getFirst().routes().getFirst();

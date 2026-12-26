@@ -150,8 +150,10 @@ public class JdbcTripAdapter implements TripPort {
     @Override
     public List<FinishedRoute> toMeasure(OffsetDateTime arrivedBefore) {
         return jdbc.sql("""
-                SELECT r.id, v.account_id, t.vehicle_id, r.started_at, r.arrived_at
+                SELECT r.id, v.account_id, t.vehicle_id, r.started_at, r.arrived_at, r.reversed,
+                       CASE WHEN s.listed AND NOT r.arrived_far THEN s.id END AS route_id
                 FROM trip_route r JOIN trip t ON t.id = r.trip_id JOIN vehicle v ON v.id = t.vehicle_id
+                LEFT JOIN saved_route s ON s.id = r.saved_route_id
                 WHERE r.status = 'ARRIVED' AND NOT r.measured AND r.arrived_at <= ? ORDER BY r.arrived_at
                 """).param(arrivedBefore).query(FinishedRoute.class).list();
     }

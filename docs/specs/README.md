@@ -124,6 +124,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-331.md`](FTW-331.md) | Saved routes on a map, with the names of their places |
 | [`FTW-333.md`](FTW-333.md) | The live map shows the route of the selected vehicle |
 | [`FTW-334.md`](FTW-334.md) | A driver can add a trip when the admin allows it |
+| [`FTW-335.md`](FTW-335.md) | Save the other ways of a route |
 
 ## How to use it
 

@@ -161,6 +161,10 @@ paths:
     $ref: paths/trips.yaml#/route
   /v1/routes/calculate:
     $ref: paths/trips.yaml#/routeCalculate
+  /v1/routes/ways:
+    $ref: paths/trips.yaml#/routeWays
+  /v1/routes/ways/{wayId}:
+    $ref: paths/trips.yaml#/routeWay
   /v1/customers:
     $ref: paths/trips.yaml#/customers
   /v1/customers/{customerId}:
