@@ -571,8 +571,9 @@ Checklist to close the deployment:
 
 ### 9.6 Check and go back (planned — Amazon API Gateway, FTW-208)
 
-> **Planned:** run this section only after `FTW-209`, `FTW-207`, `FTW-210`, and `FTW-211` land in QA.
-> See [ADR-033](../adr/ADR-033-amazon-api-gateway.md) and [FTW-208](../specs/FTW-208.md).
+> **Planned:** run this section only after `FTW-207`, `FTW-210`, `FTW-211`, and AWS apply for
+> `FTW-206`/`FTW-209` land in QA. See [ADR-033](../adr/ADR-033-amazon-api-gateway.md) and
+> [FTW-208](../specs/FTW-208.md).
 
 1. **Check the API Gateway path** (replace `<api-base-url>` and `<web-origin>` with QA values;
    optionally export `API_GATEWAY_ACCESS_TOKEN` from a browser session to also check `GET /api/v1/me`):
@@ -588,7 +589,8 @@ Checklist to close the deployment:
 
 2. **Go back (rollback before `FTW-212` removes Spring `api-gateway`):**
    - Point frontend/app API base configuration back to the web hostname (`https://<host>`) and/or
-     restore Caddy `reverse_proxy {$GATEWAY_UPSTREAM}` for `/api/*` and `/assistant/*`.
+     set `CORE_API_UPSTREAM: api-gateway:8080` and `GPS_GATEWAY_UPSTREAM: api-gateway:8080` for
+     Caddy in `infra/compose.qa.yaml` (matching `infra/compose.prod.yaml`).
    - Disable `module.api` in Terraform (`count = 0` or remove `internal_listener_arn` wiring) and
      apply so API traffic returns through ALB -> Caddy -> `api-gateway` without downtime.
 
