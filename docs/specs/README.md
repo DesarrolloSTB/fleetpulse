@@ -106,6 +106,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-306.md`](FTW-306.md) | The street and a near place of a position |
 | [`FTW-307.md`](FTW-307.md) | Each alert keeps the place where it started |
 | [`FTW-308.md`](FTW-308.md) | Driver, kilometers and time of each trip |
+| [`FTW-311.md`](FTW-311.md) | Customer page with the steps of the delivery |
 | [`FTW-312.md`](FTW-312.md) | Vehicle panel with two tabs, Now and Today |
 | [`FTW-313.md`](FTW-313.md) | Watch a parked vehicle with one button |
 | [`FTW-314.md`](FTW-314.md) | Moving or Stopped, also when the phone is the GPS |

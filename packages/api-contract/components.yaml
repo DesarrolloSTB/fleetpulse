@@ -424,6 +424,7 @@ schemas:
     properties:
       kind: { type: string, enum: [TRIP, VEHICLE] }
       plate: { type: string }
+      vehicleType: { $ref: '#/schemas/VehicleType' }
       tripStatus: { type: string, enum: [PLANNED, ACTIVE, ARRIVED, ENDED], nullable: true }
       arrivedAt: { type: string, format: date-time, nullable: true }
       expiresAt: { type: string, format: date-time }

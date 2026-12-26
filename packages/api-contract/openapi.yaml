@@ -81,6 +81,8 @@ paths:
     $ref: paths/public.yaml#/trackPositions
   /public/track/{token}/route:
     $ref: paths/public.yaml#/trackRoute
+  /public/track/{token}/address:
+    $ref: paths/public.yaml#/trackAddress
 
   # Devices: position ingestion
   /v1/tracker/{imei}/positions:

@@ -4,6 +4,7 @@ import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase.ShareLinkRejected;
 import com.fleetpulse.coreapi.domain.tracking.ShareLink;
 import com.fleetpulse.coreapi.domain.tracking.VehicleShareLink;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -32,7 +33,8 @@ public class JdbcShareLinkAdapter implements ShareLinkPort {
     @Override
     public Optional<ShareLink> findByToken(String token) {
         return jdbc.sql("""
-                SELECT l.kind, v.id AS vehicle_id, v.plate, l.expires_at, l.revoked, r.started_at, r.arrived_at,
+                SELECT l.kind, v.id AS vehicle_id, v.plate, v.type AS vehicle_type, l.expires_at, l.revoked,
+                       r.started_at, r.arrived_at,
                        CASE WHEN l.kind = 'TRIP' AND (t.status = 'ENDED' OR r.id IS NULL
                             OR r.status = 'ARRIVED' AND r.arrived_at <= now() - interval '1' day) THEN 'ENDED'
                             ELSE r.status END AS trip_status,
@@ -48,9 +50,9 @@ public class JdbcShareLinkAdapter implements ShareLinkPort {
                 JOIN vehicle v ON v.id = COALESCE(l.vehicle_id, t.vehicle_id)
                 WHERE l.token = :token
                 """).param("token", token).query(LinkRow.class).optional()
-                .map(row -> new ShareLink(row.kind(), row.vehicleId(), row.plate(), row.tripStatus(),
-                        row.expiresAt().toInstant(), row.revoked(), instant(row.startedAt()), instant(row.arrivedAt()),
-                        row.activeRoute()));
+                .map(row -> new ShareLink(row.kind(), row.vehicleId(), row.plate(), VehicleType.valueOf(row.vehicleType()),
+                        row.tripStatus(), row.expiresAt().toInstant(), row.revoked(), instant(row.startedAt()),
+                        instant(row.arrivedAt()), row.activeRoute()));
     }
 
     @Override
@@ -197,7 +199,7 @@ public class JdbcShareLinkAdapter implements ShareLinkPort {
         return time == null ? null : time.toInstant();
     }
 
-    record LinkRow(String kind, UUID vehicleId, String plate, String tripStatus,
+    record LinkRow(String kind, UUID vehicleId, String plate, String vehicleType, String tripStatus,
                    OffsetDateTime expiresAt, boolean revoked, @Nullable OffsetDateTime startedAt,
                    @Nullable OffsetDateTime arrivedAt, @Nullable String activeRoute) {
     }

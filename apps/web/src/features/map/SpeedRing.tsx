@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
+import { VehicleIcon } from "@fleetpulse/ui";
 import type { Vehicle } from "../../model/vehicle";
-import { VehicleIcon } from "../vehicles/VehicleIcon";
 
 /** The ring is full at this speed. */
 const FULL_KMH = 120;

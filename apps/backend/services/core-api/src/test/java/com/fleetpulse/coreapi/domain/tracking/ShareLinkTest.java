@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.domain.tracking;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -10,7 +11,7 @@ class ShareLinkTest {
     private static final Instant EXPIRES = Instant.parse("2026-12-10T18:00:00Z");
 
     private static ShareLink link(String tripStatus, boolean revoked) {
-        return new ShareLink("TRIP", UUID.randomUUID(), "A-001", tripStatus, EXPIRES, revoked);
+        return new ShareLink("TRIP", UUID.randomUUID(), "A-001", VehicleType.TRUCK, tripStatus, EXPIRES, revoked);
     }
 
     @Test
@@ -37,7 +38,7 @@ class ShareLinkTest {
 
     @Test
     void aVehicleLinkHasNoTripStatus() {
-        ShareLink vehicleLink = new ShareLink("VEHICLE", UUID.randomUUID(), "A-001", null, EXPIRES, false);
+        ShareLink vehicleLink = new ShareLink("VEHICLE", UUID.randomUUID(), "A-001", VehicleType.TRUCK, null, EXPIRES, false);
         assertThat(vehicleLink.unavailableAt(EXPIRES.minusSeconds(60))).isNull();
     }
 }

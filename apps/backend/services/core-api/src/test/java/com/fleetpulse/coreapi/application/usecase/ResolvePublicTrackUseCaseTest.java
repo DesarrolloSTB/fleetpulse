@@ -8,6 +8,7 @@ import com.fleetpulse.coreapi.application.usecase.ResolvePublicTrackUseCase.Link
 import com.fleetpulse.coreapi.domain.tracking.ShareLink;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -31,7 +32,7 @@ class ResolvePublicTrackUseCaseTest {
 
     @Test
     void returnsTheLinkAndTheLiveStateOfAValidLink() {
-        ShareLink link = new ShareLink("VEHICLE", VEHICLE, "A-001", null, NOW.plusSeconds(3600), false);
+        ShareLink link = new ShareLink("VEHICLE", VEHICLE, "A-001", VehicleType.TRUCK, null, NOW.plusSeconds(3600), false);
 
         ResolvePublicTrackUseCase.PublicTrack track = useCase(link).execute("known");
 
@@ -46,7 +47,7 @@ class ResolvePublicTrackUseCaseTest {
     }
 
     private static ResolvePublicTrackUseCase.PublicTrack trackOfRouteStartedAt(Instant start) {
-        return useCase(new ShareLink("TRIP", VEHICLE, "A-001", "ACTIVE", NOW.plusSeconds(3600), false, start, null, "{}"))
+        return useCase(new ShareLink("TRIP", VEHICLE, "A-001", VehicleType.TRUCK, "ACTIVE", NOW.plusSeconds(3600), false, start, null, "{}"))
                 .execute("known");
     }
 
@@ -57,7 +58,7 @@ class ResolvePublicTrackUseCaseTest {
 
     @Test
     void expiredLinkIsGoneAndNeverReadsTheLiveState() {
-        ShareLink link = new ShareLink("VEHICLE", VEHICLE, "A-001", null, NOW, false);
+        ShareLink link = new ShareLink("VEHICLE", VEHICLE, "A-001", VehicleType.TRUCK, null, NOW, false);
         ResolvePublicTrackUseCase useCase = new ResolvePublicTrackUseCase(
                 token -> Optional.of(link),
                 (id, now) -> {

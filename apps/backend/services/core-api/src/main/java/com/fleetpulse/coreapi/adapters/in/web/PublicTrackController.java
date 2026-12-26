@@ -1,6 +1,7 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.PublicApi;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.Address;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.LineString;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.PaymentEvent;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Plan;
@@ -8,6 +9,8 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.PlanCode;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.PublicTrack;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.SignupInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.SignupResult;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleType;
+import com.fleetpulse.coreapi.application.port.out.AddressPort;
 import com.fleetpulse.coreapi.application.usecase.HandlePaymentEventUseCase;
 import com.fleetpulse.coreapi.application.usecase.PaymentWebhookRejected;
 import com.fleetpulse.coreapi.application.usecase.ResolvePublicTrackUseCase;
@@ -24,6 +27,7 @@ import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
@@ -49,13 +53,15 @@ class PublicTrackController implements PublicApi {
     private final ResolvePublicTrackUseCase resolvePublicTrack;
     private final SignupUseCase signupUseCase;
     private final HandlePaymentEventUseCase handlePaymentEvent;
+    private final AddressPort addresses;
 
     PublicTrackController(ResolvePublicTrackUseCase resolvePublicTrack, SignupUseCase signupUseCase,
-                          HandlePaymentEventUseCase handlePaymentEvent, JsonMapper json) {
+                          HandlePaymentEventUseCase handlePaymentEvent, AddressPort addresses, JsonMapper json) {
         this.json = json;
         this.resolvePublicTrack = resolvePublicTrack;
         this.signupUseCase = signupUseCase;
         this.handlePaymentEvent = handlePaymentEvent;
+        this.addresses = addresses;
     }
 
     @Override
@@ -105,6 +111,7 @@ class PublicTrackController implements PublicApi {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new PublicTrack()
                 .kind(PublicTrack.KindEnum.fromValue(link.kind()))
                 .plate(link.plate())
+                .vehicleType(VehicleType.fromValue(link.vehicleType().name()))
                 .tripStatus(link.tripStatus() == null ? null : PublicTrack.TripStatusEnum.fromValue(link.tripStatus()))
                 .expiresAt(link.expiresAt().atOffset(ZoneOffset.UTC))
                 .arrivedAt("ARRIVED".equals(link.tripStatus()) && link.arrivedAt() != null ? link.arrivedAt().atOffset(ZoneOffset.UTC) : null)
@@ -116,6 +123,29 @@ class PublicTrackController implements PublicApi {
     public ResponseEntity<LineString> getPublicTrackRoute(String token) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(json.readValue(resolvePublicTrack.route(token), LineString.class));
+    }
+
+    /** The customer does not send a position: a link only gives the streets of what it already shows (FTW-311). */
+    @Override
+    @PreAuthorize("permitAll()")
+    public ResponseEntity<Address> getPublicTrackAddress(String token, String of) {
+        var answer = new Address();
+        double[] place = place(token, of);
+        if (place != null) {
+            var found = addresses.find(place[0], place[1]);
+            answer.street(found.street()).nearPlace(found.nearPlace()).city(found.city());
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(answer);
+    }
+
+    private double @Nullable [] place(String token, String of) {
+        if ("VEHICLE".equals(of)) {
+            var live = resolvePublicTrack.execute(token).live();
+            return live == null ? null : new double[] {live.lat(), live.lon()};
+        }
+        var points = json.readValue(resolvePublicTrack.route(token), LineString.class).getCoordinates();
+        var end = "ORIGIN".equals(of) ? points.getFirst() : points.getLast();
+        return new double[] {end.get(1).doubleValue(), end.get(0).doubleValue()};
     }
 
     /** The body is already bound for the contract but never trusted: Stripe verifies the raw bytes. */
