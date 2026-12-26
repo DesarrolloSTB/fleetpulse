@@ -33,7 +33,7 @@ const clock = (minutes: number) => `${Math.floor(minutes / 60)}:${String(Math.ro
 
 /** What the vehicle did today (FTW-312). It is asked when the tab opens, and kept for one minute. */
 export function TodayTab({ row, hasTrips, accessToken }: TodayTabProps) {
-  const today = localDay.format(Date.now());
+  const today = localDay.format(new Date());
   const day = useQuery({
     queryKey: ["vehicle-day", row.id, today],
     queryFn: () => fetchDay(accessToken, row.id, today, hasTrips),

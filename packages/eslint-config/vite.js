@@ -15,6 +15,8 @@ export const config = [
         ...globals.browser,
       },
     },
+    // Constants that Vite writes in the code, not variables of the computer.
+    rules: { "turbo/no-undeclared-env-vars": ["warn", { allowList: ["^BASE_URL$", "^MODE$", "^TAURI_ANDROID$"] }] },
   },
   pluginReactHooks.configs.flat.recommended,
 ];
