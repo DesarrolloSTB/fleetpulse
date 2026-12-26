@@ -64,12 +64,3 @@
 .fp-map .fp-marker__label::before {
   display: none;
 }
-
-@media (max-width: 1023px) {
-  /* It starts under the glass of the top bar. */
-  .fp-map {
-    flex: none;
-    order: -1;
-    height: calc(55svh + var(--bar, 0px));
-  }
-}

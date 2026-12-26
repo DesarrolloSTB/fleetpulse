@@ -29,7 +29,8 @@ vi.mock("./LiveMapView", () => ({
   ),
 }));
 
-vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+let phone = false;
+vi.stubGlobal("matchMedia", () => ({ matches: phone, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 
 const row = (id: string, plate: string, status: VehicleRow["status"]): VehicleRow => ({
   id,
@@ -183,5 +184,18 @@ describe("LiveMapPage", () => {
 
     expect(screen.queryByRole("button", { name: "History" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Statistics" })).toBeNull();
+  });
+
+  it("shows the list of a phone, and then the vehicle, in the card over the map (FTW-328)", () => {
+    phone = true;
+    renderPage();
+    fireEvent.click(within(screen.getByRole("region", { name: "Vehicle list" })).getByText("PBA-1234"));
+    const card = screen.getByRole("region", { name: "Vehicle" });
+    expect(within(card).getByRole("heading", { name: "PBA-1234" })).toBeTruthy();
+    expect(within(card).queryByText("PBB-5678")).toBeNull();
+
+    fireEvent.click(within(card).getByRole("button", { name: "Close" }));
+    expect(within(screen.getByRole("region", { name: "Vehicle list" })).getByText("PBB-5678")).toBeTruthy();
+    phone = false;
   });
 });

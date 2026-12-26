@@ -10,12 +10,13 @@ import java.util.UUID;
 
 /** Saved routes of an account; every operation is filtered by the account id. */
 public interface SavedRoutePort {
+    /** Without the ones that are only for one trip. */
     List<SavedRoute> findByAccount(UUID accountId);
 
     Optional<SavedRoute> findById(UUID accountId, UUID routeId);
 
     SavedRoute create(UUID accountId, String name, Place origin, Place destination,
-                      LineString geometry, CalculationType calculationType);
+                      LineString geometry, CalculationType calculationType, boolean listed);
 
     Optional<SavedRoute> update(UUID accountId, UUID routeId, String name, Place origin,
                                 Place destination, LineString geometry, CalculationType calculationType);

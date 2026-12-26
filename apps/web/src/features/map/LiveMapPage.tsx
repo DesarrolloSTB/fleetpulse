@@ -2,27 +2,18 @@ import { useEffect, useMemo, useState } from "react";
 import { liquidGlass } from "@fleetpulse/ui";
 import chevronIcon from "../../assets/chevron.svg";
 import type { Role } from "../../model/user";
+import { MapSheet } from "../shared/MapSheet";
 import { useOpenSos } from "../sos/useOpenSos";
-import { VehicleListView } from "../vehicles/VehicleListView";
 import type { VehicleListState } from "../vehicles/useVehicleList";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import type { Navigate } from "../../shell/menu";
 import { useCollapsed } from "../../shell/useCollapsed";
 import { usePhone } from "../../shell/usePhone";
 import { LiveMapView } from "./LiveMapView";
+import { LiveVehicleList, type SignalFilter } from "./LiveVehicleList";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
 
-export type SignalFilter = "all" | "online" | "parked" | "stopped" | "no-signal";
-
-const FILTERS: readonly { id: SignalFilter; label: string }[] = [
-  { id: "all", label: "All statuses" },
-  { id: "online", label: "Online" },
-  { id: "parked", label: "Parked" },
-  { id: "stopped", label: "Tracking stopped" },
-  { id: "no-signal", label: "No signal" },
-];
-
-/** Vehicle panel and its margin, in pixels. On a phone it is under the map. */
+/** Vehicle panel and its margin, in pixels. On a phone it is in the card over the map. */
 const PANEL_WIDTH = 332;
 
 /** "No signal" includes the vehicles that never reported. */
@@ -57,7 +48,7 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTr
   const [filter, setFilter] = useState<SignalFilter>("all");
   const phone = usePhone();
   const [collapsed, toggle] = useCollapsed("vehicles");
-  const showList = phone || !collapsed;
+  const showList = !phone && !collapsed;
 
   // Escape closes the panel wherever the focus is, but first the window that is over it.
   useEffect(() => {
@@ -83,34 +74,39 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTr
   // From rows and not from visible: the panel stays open when a filter hides its vehicle.
   const selected = rows.find((row) => row.id === selectedId) ?? null;
 
+  const list = (
+    <LiveVehicleList
+      filter={filter}
+      onFilter={setFilter}
+      state={state}
+      rows={visible}
+      onRetry={onRetry}
+      onSignIn={onSignIn}
+      selectedId={selectedId}
+      onSelect={setSelectedId}
+    />
+  );
+  const panel = selected && (
+    <VehicleDetailPanel
+      row={selected}
+      role={role}
+      canShareLinks={canShareLinks}
+      hasTrips={hasTrips}
+      aboard={aboard}
+      floating={!phone}
+      accessToken={accessToken}
+      onNavigate={onNavigate}
+      onClose={() => setSelectedId(null)}
+    />
+  );
+  const map = (
+    <LiveMapView rows={visible} connected={connected} selectedId={selectedId} onSelect={setSelectedId} covered={phone ? 0 : PANEL_WIDTH} />
+  );
   return (
-    <div className="fp-livemap">
+    <div className={phone ? "fp-livemap fp-under-sheet" : "fp-livemap"}>
       {showList && (
         <aside className="fp-livemap__list" aria-label="Vehicle list">
-          <div className="fp-livemap__heading">
-            <h2>Vehicles</h2>
-            <select
-              className="fp-livemap__filter"
-              aria-label="Signal filter"
-              value={filter}
-              onChange={(event) => setFilter(event.target.value as SignalFilter)}
-            >
-              {FILTERS.map(({ id, label }) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <VehicleListView
-            variant="cards"
-            state={state}
-            rows={visible}
-            onRetry={onRetry}
-            onSignIn={onSignIn}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-          />
+          {list}
         </aside>
       )}
       {!phone && (
@@ -130,19 +126,15 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTr
           <span className="fp-icon fp-icon--chevron" style={{ maskImage: `url("${chevronIcon}")` }} aria-hidden="true" />
         </button>
       )}
-      <LiveMapView rows={visible} connected={connected} selectedId={selectedId} onSelect={setSelectedId} covered={phone ? 0 : PANEL_WIDTH} />
-      {selected !== null && (
-        <VehicleDetailPanel
-          row={selected}
-          role={role}
-          canShareLinks={canShareLinks}
-          hasTrips={hasTrips}
-          aboard={aboard}
-          floating={!phone}
-          accessToken={accessToken}
-          onNavigate={onNavigate}
-          onClose={() => setSelectedId(null)}
-        />
+      {phone ? (
+        <MapSheet label={selected ? "Vehicle" : "Vehicle list"} view={selected?.id ?? "list"} map={map}>
+          {panel ?? list}
+        </MapSheet>
+      ) : (
+        <>
+          {map}
+          {panel}
+        </>
       )}
     </div>
   );

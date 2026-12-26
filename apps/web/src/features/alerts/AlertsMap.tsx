@@ -1,15 +1,13 @@
-import { divIcon, type Map } from "leaflet";
+import { divIcon } from "leaflet";
 import { memo, useEffect, useMemo, useRef } from "react";
 import { Marker, useMap } from "react-leaflet";
 import type { Alert } from "../../model/alert";
 import { BaseMap } from "../map/BaseMap";
-import { freeArea } from "../map/placeCard";
+import { showPlaces } from "../map/showPlaces";
 import { ALERT_TYPES } from "./alertTypes";
 
 const QUITO: [number, number] = [-0.18, -78.47];
-const EDGE = 40;
-/** What the list and the detail cover on a computer, and the detail with the bottom bar on a phone. In pixels. */
-const LIST = 424;
+/** What the detail covers on a computer, and with the bottom bar on a phone. In pixels. */
 const DETAIL = 340;
 const DETAIL_BELOW = 400;
 const CLOSE_ZOOM = 16;
@@ -66,33 +64,16 @@ function MoveMap({ alerts, selected, filterKey, small }: MoveMapProps) {
     if (shown.current === filterKey || alerts.length === 0) return;
     const animate = shown.current !== "";
     shown.current = filterKey;
-    move(map, alerts, { right: 0, below: small ? map.getSize().y / 2 : 0, small, animate });
+    const places = alerts.map((alert): [number, number] => [alert.lat, alert.lon]);
+    showPlaces(map, places, { below: small ? map.getSize().y / 2 : 0, maxZoom: Math.max(map.getZoom(), CLOSE_ZOOM), small, animate });
   }, [map, alerts, filterKey, small]);
 
   useEffect(() => {
     if (lat === undefined || lon === undefined) return;
-    move(map, [{ lat, lon }], { right: small ? 0 : DETAIL, below: small ? DETAIL_BELOW : 0, small, animate: true });
+    const covered = small ? { below: DETAIL_BELOW } : { right: DETAIL };
+    showPlaces(map, [[lat, lon]], { ...covered, maxZoom: Math.max(map.getZoom(), CLOSE_ZOOM), small, animate: true });
   }, [map, lat, lon, small]);
   return null;
-}
-
-/** Puts the places in the part of the map that the list and the detail leave free. */
-function move(map: Map, places: { lat: number; lon: number }[], { right, below, small, animate }: { right: number; below: number; small: boolean; animate: boolean }) {
-  const top = freeArea(map).top + EDGE;
-  const size = map.getSize();
-  // On a small computer the detail hides the list.
-  const left = small || size.x < LIST + right + 4 * EDGE ? 0 : LIST;
-  map.flyToBounds(
-    places.map(({ lat, lon }) => [lat, lon]),
-    {
-      paddingTopLeft: [left + EDGE, top],
-      // On a small screen some map must stay.
-      paddingBottomRight: [right + EDGE, Math.max(0, Math.min(below, size.y - top - 2 * EDGE)) + EDGE],
-      maxZoom: Math.max(map.getZoom(), CLOSE_ZOOM),
-      duration: 0.9,
-      animate: animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    },
-  );
 }
 
 export interface AlertsMapProps {

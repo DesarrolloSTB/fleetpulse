@@ -1,5 +1,5 @@
-import type { RouteCalculation, RouteRequest, SavedRoute, SavedRouteInput } from "../model/trips";
-import { apiDelete, apiGet, apiPost } from "./apiClient";
+import type { NewRouteInput, RouteCalculation, RouteRequest, SavedRoute, SavedRouteInput } from "../model/trips";
+import { apiDelete, apiGet, apiPost, apiPut } from "./apiClient";
 
 // Saved routes and route calculation (FTW-199, ADR-013). Only the account admin can call them.
 
@@ -14,8 +14,13 @@ export function calculateRoute(accessToken: string, request: RouteRequest): Prom
 }
 
 /** POST /api/v1/routes: the server calculates and stores the geometry. */
-export function createRoute(accessToken: string, input: SavedRouteInput): Promise<SavedRoute> {
+export function createRoute(accessToken: string, input: NewRouteInput): Promise<SavedRoute> {
   return apiPost<SavedRoute>("/v1/routes", accessToken, input);
+}
+
+/** PUT /api/v1/routes/{routeId}. The trips that already have it keep their copy. */
+export function updateRoute(accessToken: string, id: string, input: SavedRouteInput): Promise<SavedRoute> {
+  return apiPut<SavedRoute>(`/v1/routes/${id}`, accessToken, input);
 }
 
 /** DELETE /api/v1/routes/{routeId}. */

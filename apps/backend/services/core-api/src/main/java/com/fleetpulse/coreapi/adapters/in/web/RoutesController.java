@@ -1,6 +1,7 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.RoutesApi;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.NewRouteInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.RouteCalculation;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.RouteRequest;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.SavedRoute;
@@ -31,10 +32,10 @@ class RoutesController implements RoutesApi {
 
     @Override
     @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
-    public ResponseEntity<SavedRoute> createRoute(SavedRouteInput input) {
+    public ResponseEntity<SavedRoute> createRoute(NewRouteInput input) {
         var created = routes.create(CurrentUser.subject(), input.getName(),
                 RouteMapper.toPlace(input.getOrigin()), RouteMapper.toPlace(input.getDestination()),
-                RouteMapper.toType(input.getCalculationType()));
+                RouteMapper.toType(input.getCalculationType()), input.getListed());
         return ResponseEntity.status(HttpStatus.CREATED).body(RouteMapper.toSavedRoute(created));
     }
 
