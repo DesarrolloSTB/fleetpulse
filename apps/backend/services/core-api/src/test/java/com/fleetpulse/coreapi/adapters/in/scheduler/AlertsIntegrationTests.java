@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.adapters.in.scheduler;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.times;
@@ -147,10 +148,46 @@ class AlertsIntegrationTests {
         var vehicle = alerts.findMonitored().stream().filter(v -> v.id().equals(fixtures.vehicleA1)).findFirst().orElseThrow();
         var open = new AlertPolicy.Change(AlertPolicy.Action.OPEN, "600 m from the route", Instant.now());
         var decision = new AlertPolicy.Decision(Map.of(AlertType.OFF_ROUTE, open, AlertType.LOW_BATTERY, open), false, false);
-        alerts.apply(vehicle, decision);
-        alerts.apply(vehicle, decision);
+        alerts.apply(vehicle, null, decision);
+        alerts.apply(vehicle, null, decision);
         assertThat(jdbc.sql("SELECT type FROM alert WHERE vehicle_id = ? ORDER BY type").param(fixtures.vehicleA1)
                 .query(String.class).list()).containsExactly("LOW_BATTERY", "OFF_ROUTE");
+    }
+
+    @Test
+    void anAlertKeepsThePlaceWhereItOpened() throws Exception {
+        jdbc.sql("UPDATE vehicle SET speed_limit = 30 WHERE id = ?").param(fixtures.vehicleA1).update();
+        var monitor = new MonitorAlertsUseCase(alerts, liveStates, new AlertPolicy());
+        reportPosition("-0.22", "-78.51");
+        monitor.execute();
+        reportPosition("-0.30", "-78.60");
+        monitor.execute();
+        verify(redis).convertAndSend(eq("account." + fixtures.accountA + ".alerts"), contains("\"lat\":-0.22"));
+
+        jdbc.sql("UPDATE vehicle SET speed_limit = 90 WHERE id = ?").param(fixtures.vehicleA1).update();
+        monitor.execute();
+        mvc.perform(get("/api/v1/alerts").header("Authorization", "Bearer admin-a"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].closedAt").isNotEmpty())
+                .andExpect(jsonPath("$[0].lat").value(-0.22))
+                .andExpect(jsonPath("$[0].lon").value(-78.51))
+                .andExpect(jsonPath("$[0].positionAt").isNotEmpty());
+    }
+
+    @Test
+    void anSosKeepsItsOwnPlaceAndAnOldAlertHasNone() throws Exception {
+        jdbc.sql("""
+                WITH a AS (INSERT INTO alert (vehicle_id, type) VALUES (:vehicle, 'SOS') RETURNING id)
+                INSERT INTO sos_event (vehicle_id, alert_id, source, position)
+                SELECT :vehicle, id, 'APP', '{"lat":-0.1,"lon":-78.4,"at":"2026-12-26T10:00:00Z"}' FROM a
+                """).param("vehicle", fixtures.vehicleA1).update();
+        jdbc.sql("INSERT INTO alert (vehicle_id, type, started_at) VALUES (?, 'LOW_BATTERY', NOW() - INTERVAL '1 day')")
+                .param(fixtures.vehicleA1).update();
+        mvc.perform(get("/api/v1/alerts").header("Authorization", "Bearer admin-a"))
+                .andExpect(jsonPath("$[0].lat").value(-0.1))
+                .andExpect(jsonPath("$[0].positionAt").value("2026-12-26T10:00:00Z"))
+                .andExpect(jsonPath("$[1].type").value("LOW_BATTERY"))
+                .andExpect(jsonPath("$[1].lat").doesNotExist());
     }
 
     @Test

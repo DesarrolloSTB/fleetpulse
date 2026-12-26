@@ -98,6 +98,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-287.md`](FTW-287.md) | SOS from the notification of the phone GPS |
 | [`FTW-288.md`](FTW-288.md) | "Can share links" in the user form |
 | [`FTW-296.md`](FTW-296.md) | More positions of the phone GPS on the road, fewer when it is parked |
+| [`FTW-307.md`](FTW-307.md) | Each alert keeps the place where it started |
 | [`FTW-299.md`](FTW-299.md) | Local test of API Gateway with Floci and DynamoDB port fix |
 | [`FTW-119.md`](FTW-119.md) | Read-only MCP tools for the Business assistant (part 1) |
 | [`FTW-301.md`](FTW-301.md) | From the logo to the live map: sign-in, opening and loading icon |

@@ -91,7 +91,7 @@ class AlertRecipientsPostgresTests {
 
     private void apply(UUID vehicleId, AlertType type, Change change) {
         var vehicle = new MonitoredVehicle(vehicleId, fixtures.accountA, false, false, 70, Set.of(), null);
-        new JdbcAlertAdapter(jdbc, event -> { }).apply(vehicle,
+        new JdbcAlertAdapter(jdbc, event -> { }).apply(vehicle, null,
                 new AlertPolicy.Decision(Map.of(type, change), false, false));
     }
 

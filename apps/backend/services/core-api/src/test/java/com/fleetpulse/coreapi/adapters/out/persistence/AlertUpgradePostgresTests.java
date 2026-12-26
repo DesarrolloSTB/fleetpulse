@@ -34,7 +34,9 @@ class AlertUpgradePostgresTests {
                              ('SOS', 'one', 2), ('SOS', 'two', 1)) AS repeated (type, value, minutes)
                 """).param("vehicle", vehicle).update();
 
-        for (int version : List.of(197, 251, 278, 197, 251, 278)) {
+        jdbc.sql("ALTER TABLE alert DROP COLUMN lat, DROP COLUMN lon, DROP COLUMN position_at").update();
+
+        for (int version : List.of(197, 251, 278, 307, 197, 251, 278, 307)) {
             var file = FleetPulseContainers.schemaSql().resolveSibling("upgrade-ftw-" + version + ".sql");
             new ResourceDatabasePopulator(new FileSystemResource(file)).execute(database);
         }
@@ -45,6 +47,8 @@ class AlertUpgradePostgresTests {
                 INSERT INTO alert (vehicle_id, type) VALUES (?, 'OFF_ROUTE') ON CONFLICT DO NOTHING
                 """).param(vehicle).update()).isZero();
         assertThat(jdbc.sql("INSERT INTO alert (vehicle_id, type) VALUES (?, 'POWER_CUT')").param(vehicle).update()).isOne();
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM alert WHERE lat IS NULL AND lon IS NULL AND position_at IS NULL")
+                .query(Integer.class).single()).isEqualTo(6);
         assertThat(jdbc.sql("SELECT COUNT(*) FROM trip_route WHERE reached_road").query(Integer.class).single()).isZero();
     }
 }

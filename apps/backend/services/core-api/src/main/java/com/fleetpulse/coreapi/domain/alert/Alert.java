@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** Only an SOS has lat, lon and positionAt; they are null when its position is unknown. */
+/** The place is where the vehicle was when the alert started. It is null when nobody knew it (FTW-307). */
 public record Alert(UUID id, UUID vehicleId, AlertType type, @Nullable String value, Instant startedAt,
                     @Nullable Instant closedAt, @Nullable Double lat, @Nullable Double lon,
                     @Nullable Instant positionAt) {
