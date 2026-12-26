@@ -2,6 +2,7 @@ package com.fleetpulse.assistant.adapters.in.web;
 
 import com.fleetpulse.assistant.application.port.out.ChatModelUnavailableException;
 import com.fleetpulse.assistant.application.port.out.EmbeddingUnavailableException;
+import com.fleetpulse.assistant.domain.mcp.FleetToolException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -44,6 +45,12 @@ class ApiExceptionHandler {
         }
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(errorBody("ASSISTANT_UNAVAILABLE", ex.getMessage()));
+    }
+
+    /** The plan or the status of the account does not include the assistant. */
+    @ExceptionHandler(FleetToolException.class)
+    ResponseEntity<Map<String, String>> handleNotAllowed(FleetToolException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(errorBody(ex.reason().name(), ex.getMessage()));
     }
 
     private static Map<String, String> errorBody(String code, String message) {

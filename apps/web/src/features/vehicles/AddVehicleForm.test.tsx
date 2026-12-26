@@ -60,7 +60,7 @@ describe("AddVehicleForm", () => {
   it.each([
     [new ApiError(409, "IMEI_TAKEN"), "This IMEI is already registered. Check the digits on the device label."],
     [new ApiError(409, "PLATE_TAKEN"), "This plate is already registered."],
-    [new ApiError(402, "PLAN_LIMIT_REACHED", { maxVehicles: 25 }), "Your plan allows 25 vehicles. Change your plan to add more."],
+    [new ApiError(402, "PLAN_LIMIT_REACHED", { maxVehicles: 25 }), "You reached your limit of 25 vehicles. Pay for more in Subscription."],
     [new ApiError(402, "PLAN_LIMIT_REACHED", { maxGpsVehicles: 4 }), "You paid for 4 GPS vehicles. Pay for one more or use a phone."],
     [new ApiError(403, "ACCOUNT_READ_ONLY"), "Your account is read-only until the payment is made."],
     [new Error("network"), "Could not save the vehicle. Try again."],

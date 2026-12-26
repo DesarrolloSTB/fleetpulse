@@ -87,7 +87,8 @@ public class FleetMcpToolsUseCase {
         }
     }
 
-    private CallerContext authorizeBusinessCaller(String subject, Collection<String> tokenRoles) {
+    /** The Business plan and an active account: the same rule for the tools, the questions and the search. */
+    public CallerContext authorizeBusinessCaller(String subject, Collection<String> tokenRoles) {
         CallerContext caller = fleet.findCallerBySubject(subject)
                 .orElseThrow(() -> new FleetToolException(Reason.ACCOUNT_NOT_FOUND, "User has no account"));
         if (!tokenRoles.contains(caller.role().name())) {

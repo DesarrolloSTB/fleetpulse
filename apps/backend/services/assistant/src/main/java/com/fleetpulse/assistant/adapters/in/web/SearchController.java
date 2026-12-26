@@ -1,6 +1,7 @@
 package com.fleetpulse.assistant.adapters.in.web;
 
 import com.fleetpulse.assistant.adapters.config.AssistantRagProperties;
+import com.fleetpulse.assistant.application.usecase.FleetMcpToolsUseCase;
 import com.fleetpulse.assistant.application.usecase.SearchKnowledgeUseCase;
 import com.fleetpulse.assistant.domain.assistant.KnowledgeResult;
 import java.util.List;
@@ -20,10 +21,13 @@ public class SearchController {
     private static final int MAX_QUERY_LENGTH = 200;
     private final SearchKnowledgeUseCase searchKnowledge;
     private final AssistantRagProperties rag;
+    private final FleetMcpToolsUseCase fleet;
 
-    public SearchController(SearchKnowledgeUseCase searchKnowledge, AssistantRagProperties rag) {
+    public SearchController(SearchKnowledgeUseCase searchKnowledge, AssistantRagProperties rag,
+                            FleetMcpToolsUseCase fleet) {
         this.searchKnowledge = searchKnowledge;
         this.rag = rag;
+        this.fleet = fleet;
     }
 
     @PostMapping(PATH)
@@ -42,6 +46,7 @@ public class SearchController {
         if (limit < 1 || limit > 20) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "limit must be between 1 and 20");
         }
+        fleet.authorizeBusinessCaller(subject, List.of("ACCOUNT_ADMIN"));
         List<SearchItem> items = searchKnowledge.execute(subject, request.query(), limit).stream()
                 .map(SearchController::toItem)
                 .toList();
