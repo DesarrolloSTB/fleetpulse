@@ -289,7 +289,8 @@ html.pf-v5-theme-dark #kc-header-wrapper {
   font-weight: 600;
 }
 
-/* Inputs: one rounded border, also around the password and its eye button. */
+/* Inputs: one rounded border, also around the password and its eye button.
+   The page "Update Account Information" has one more div around each input (FTW-303). */
 .pf-v5-c-form-control::before,
 .pf-v5-c-form-control::after,
 .pf-v5-c-button.pf-m-control::after,
@@ -305,6 +306,7 @@ html.pf-v5-theme-dark #kc-header-wrapper {
 }
 
 .pf-v5-c-form__group > .pf-v5-c-form-control,
+.pf-v5-c-form__group > div > .pf-v5-c-form-control,
 .pf-v5-c-input-group {
   border: 1px solid var(--fp-border);
   border-radius: 10px;
@@ -318,6 +320,7 @@ html.pf-v5-theme-dark #kc-header-wrapper {
 }
 
 .pf-v5-c-form__group > .pf-v5-c-form-control:focus-within,
+.pf-v5-c-form__group > div > .pf-v5-c-form-control:focus-within,
 .pf-v5-c-input-group:focus-within {
   border-color: var(--fp-brand);
 }
