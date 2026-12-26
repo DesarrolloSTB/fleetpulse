@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.adapters.out.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fleetpulse.coreapi.domain.alert.Alert;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatsCalculator;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
@@ -57,6 +58,27 @@ class JdbcAlertStatsPostgresTests {
                 Instant.parse("2026-12-19T05:00:00Z"),
                 Instant.parse("2026-12-21T05:00:00Z"),
                 VehicleStatsCalculator.ZONE)).isEmpty();
+    }
+
+    @Test
+    void listsEveryAlertThatStartedInTheRangeForEachUser() {
+        var jdbc = JdbcClient.create(new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+        var f = VehicleFixtures.seed(jdbc);
+        var adapter = new JdbcAlertAdapter(jdbc, mockPublisher());
+        var from = Instant.parse("2026-12-20T05:00:00Z");
+        var to = Instant.parse("2026-12-21T05:00:00Z");
+        insertAlert(jdbc, f.vehicleA1, from.minusSeconds(1));
+        insertAlert(jdbc, f.vehicleA1, from);
+        insertAlert(jdbc, f.vehicleA1, to);
+        for (int i = 1; i <= 200; i++) insertAlert(jdbc, f.vehicleA2, from.plusSeconds(i));
+
+        assertThat(adapter.findVisibleBetween("admin-a", false, from, to)).hasSize(201)
+                .last().extracting(Alert::startedAt).isEqualTo(from);
+        assertThat(adapter.findVisibleBetween("owner-a", false, from, to))
+                .extracting(Alert::vehicleId).containsExactly(f.vehicleA1);
+        assertThat(adapter.findVisibleBetween("admin-b", false, from, to)).isEmpty();
+        assertThat(adapter.findVisibleBetween("admin-a", true, from, to)).isEmpty();
     }
 
     private static void insertAlert(JdbcClient jdbc, java.util.UUID vehicleId, Instant startedAt) {

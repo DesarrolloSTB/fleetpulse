@@ -9,7 +9,9 @@ import com.fleetpulse.coreapi.application.usecase.TripRejected;
 import com.fleetpulse.coreapi.domain.trip.Trip;
 import com.fleetpulse.coreapi.domain.trip.TripLink;
 import com.fleetpulse.coreapi.domain.trip.TripRoute;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
@@ -56,6 +58,16 @@ public class JdbcTripAdapter implements TripPort {
                 ORDER BY CASE status WHEN 'ACTIVE' THEN 0 WHEN 'PLANNED' THEN 1 WHEN 'ARRIVED' THEN 2 ELSE 3 END,
                          created_at DESC, id
                 """).param("subject", subject).param("status", status));
+    }
+
+    @Override
+    public List<Trip> listBetween(String subject, @Nullable String status, Instant from, Instant to) {
+        return rows.read(jdbc.sql(SELECT + VISIBLE + """
+                 AND (CAST(:status AS text) IS NULL OR t.status = :status)
+                 AND t.started_at >= :from AND t.started_at < :to
+                ORDER BY t.started_at DESC, t.id
+                """).param("subject", subject).param("status", status)
+                .param("from", from.atOffset(ZoneOffset.UTC)).param("to", to.atOffset(ZoneOffset.UTC)));
     }
 
     @Override

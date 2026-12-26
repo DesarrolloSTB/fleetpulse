@@ -3,6 +3,7 @@ package com.fleetpulse.coreapi.application.port.out;
 import com.fleetpulse.coreapi.domain.trip.Trip;
 import com.fleetpulse.coreapi.domain.trip.TripLink;
 import com.fleetpulse.coreapi.domain.trip.TripRoute;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -13,6 +14,8 @@ import org.jspecify.annotations.Nullable;
 public interface TripPort {
     Trip plan(UUID account, UUID vehicle, List<TripRoute> routes);
     List<Trip> list(String subject, @Nullable String status);
+    /** Every trip that started in the range, newest first. */
+    List<Trip> listBetween(String subject, @Nullable String status, Instant from, Instant to);
     Trip get(String subject, UUID id);
     List<TripLink> links(String subject, UUID id);
     List<Trip> active();
