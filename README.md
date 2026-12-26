@@ -87,7 +87,7 @@ docker compose -f infra/compose.yaml -f infra/compose.floci.yaml up -d --build
 bash infra/floci/check-api.sh
 ```
 
-`check-api.sh` reads `KEYCLOAK_ADMIN_PASSWORD` and `KEYCLOAK_SCHEDULER_SECRET` from your shell or
+`check-api.sh` reads `KEYCLOAK_SCHEDULER_SECRET` from your shell or
 `infra/.env` and verifies routing, JWT validation, Authorization Code + PKCE login, CORS preflights,
 and that `/ws` stays on the Spring gateway on port `8000` (HTTP APIs do not carry WebSocket).
 
