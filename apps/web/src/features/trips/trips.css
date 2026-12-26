@@ -5,6 +5,20 @@
   gap: 10px;
 }
 
+.fp-trips__filter {
+  display: flex;
+  margin-bottom: 14px;
+}
+
+/* The four options fit in a phone. */
+.fp-trips__filter .fp-picker {
+  width: min(100%, 420px);
+}
+
+.fp-trips__filter .fp-picker button {
+  padding: 0;
+}
+
 .fp-trip {
   display: grid;
   gap: 12px;
@@ -87,7 +101,7 @@
 /* On a computer the line is always open, with the names and the customers under it. */
 @container (min-width: 760px) {
   .fp-trip {
-    grid-template-columns: 170px 1fr auto;
+    grid-template-columns: 200px 1fr auto;
     align-items: center;
     gap: 14px 24px;
   }

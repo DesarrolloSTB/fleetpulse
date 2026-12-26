@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Loader } from "@fleetpulse/ui";
+import { Button, GlassPicker, Loader } from "@fleetpulse/ui";
 import routeIcon from "../../assets/route.svg";
 import type { Trip } from "../../model/trips";
 import { fetchCustomers } from "../../services/customerService";
@@ -16,6 +16,8 @@ import { currentRoute, errorMessage as transitionError, farWarning, nextRoute } 
 import { TripForm, type TripFormProps } from "./TripForm";
 import { TripList, type TripAction } from "./TripList";
 import { TripSharePanel } from "./TripSharePanel";
+
+const FILTERS = ["All", ...new Set(Object.values(STATUS_LABELS))].map((label) => ({ value: label, label }));
 
 /** Title and question of the confirmation; ending a planned trip cancels it. */
 function confirmation(trip: Trip, action: TripAction, position: [number, number] | null) {
@@ -41,7 +43,7 @@ function run(accessToken: string, trip: Trip, action: TripAction) {
 // Admin screen: trips of all account vehicles, refreshed every 15 seconds (FTW-199).
 export function TripsPage({ accessToken }: { accessToken: string }) {
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState("All");
   const [planning, setPlanning] = useState<(TripFormProps["start"] & { key: string }) | null>(null);
   const [confirming, setConfirming] = useState<{ trip: Trip; action: TripAction } | null>(null);
   const [sharing, setSharing] = useState<Trip | null>(null);
@@ -73,7 +75,8 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
       routes: (routes.data ?? []).slice(0, 1).map((route) => ({ routeId: route.id, reverse: false })),
     });
 
-  const shown = trips.data?.filter((trip) => !status || STATUS_LABELS[trip.status] === status);
+  const filtered = status !== "All";
+  const shown = trips.data?.filter((trip) => !filtered || STATUS_LABELS[trip.status] === status);
   let content;
   if (trips.isPending) {
     content = <Loader label="Loading trips…" />;
@@ -83,10 +86,10 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
     content = (
       <EmptyState
         icon={routeIcon}
-        title={status ? "No trips with this status." : "No trips yet."}
-        action={status ? { label: "See all trips", onClick: () => setStatus("") } : { label: "Plan your first trip", onClick: planTrip }}
+        title={filtered ? "No trips with this status." : "No trips yet."}
+        action={filtered ? { label: "See all trips", onClick: () => setStatus("All") } : { label: "Plan your first trip", onClick: planTrip }}
       >
-        {status ? "Try another status." : "Plan a trip to start tracking a delivery."}
+        {filtered ? "Try another status." : "Plan a trip to start tracking a delivery."}
       </EmptyState>
     );
   } else if (shown) {
@@ -118,20 +121,8 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
         </Button>
       </TopBar>
       <div className="fp-content">
-        <div className="fp-history__filters fp-filters">
-          <label>
-            Status
-            <select
-              className="fp-input"
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
-              <option value="">All statuses</option>
-              {[...new Set(Object.values(STATUS_LABELS))].map((label) => (
-                <option key={label}>{label}</option>
-              ))}
-            </select>
-          </label>
+        <div className="fp-trips__filter">
+          <GlassPicker label="Trip filter" options={FILTERS} value={status} onChange={setStatus} />
         </div>
         {content}
       </div>

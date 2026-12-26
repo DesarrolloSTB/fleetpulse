@@ -66,9 +66,9 @@ describe("TripsPage", () => {
     expect(plannedRow.getByText(/^Created .+/).title).toBe("Dec 20, 2026, 5:00 AM");
     expect(screen.getByText("Far from the destination")).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "Done" } });
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.getAllByRole("article").map((trip) => trip.getAttribute("aria-label"))).toEqual(["Trip of PBC-9012"]);
-    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "In progress" } });
+    fireEvent.click(screen.getByRole("button", { name: "In progress" }));
     expect(screen.getAllByRole("article").map((trip) => trip.getAttribute("aria-label"))).toEqual(["Trip of PBB-5678"]);
 
     fireEvent.click(screen.getByRole("button", { name: "Plan a trip" }));
