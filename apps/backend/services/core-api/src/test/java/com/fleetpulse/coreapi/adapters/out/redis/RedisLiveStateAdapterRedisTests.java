@@ -3,6 +3,8 @@ package com.fleetpulse.coreapi.adapters.out.redis;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
+import com.fleetpulse.coreapi.domain.vehicle.Movement;
+import com.fleetpulse.coreapi.domain.vehicle.Signal;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.RedisFixtures;
@@ -68,13 +70,15 @@ class RedisLiveStateAdapterRedisTests {
         writeState(vehicle, Map.of(
                 "lat", "-0.224167", "lng", "-78.493333", "speed", "47.2",
                 "heading", "180", "ignition", "true", "battery", "60", "powered", "false",
-                "last_seen", "2026-12-10T11:59:45Z"));
+                "last_seen", "2026-12-10T11:59:45Z", "mobile_signal", "WEAK"));
+        writeState(vehicle, Map.of("gps_signal", "GOOD", "moving", "true", "moving_since", "2026-12-10T11:40:00Z"));
 
         Optional<LiveState> state = adapter.findLiveState(vehicle, NOW);
 
         assertThat(state).contains(new LiveState(
                 -0.224167, -78.493333, 47.2, 180.0, true, Instant.parse("2026-12-10T11:59:45Z"), true,
-                VehicleStatus.ONLINE, null, Instant.parse("2026-12-10T11:59:45Z"), 60, false));
+                VehicleStatus.ONLINE, null, Instant.parse("2026-12-10T11:59:45Z"), 60, false,
+                Signal.GOOD, Signal.WEAK, new Movement(true, Instant.parse("2026-12-10T11:40:00Z"))));
     }
 
     @Test
@@ -86,25 +90,28 @@ class RedisLiveStateAdapterRedisTests {
                 "stopped_at", stop.toString(), "last_data", NOW.toString()));
 
         assertThat(adapter.findLiveState(vehicle, NOW)).contains(new LiveState(
-                1, 2, null, null, null, position, false, VehicleStatus.TRACKING_STOPPED, stop, NOW, null, null));
+                1, 2, null, null, null, position, false, VehicleStatus.TRACKING_STOPPED, stop, NOW,
+                null, null, null, null, null));
 
         for (Instant resumed : new Instant[] {stop, NOW}) {
             writeState(vehicle, Map.of("last_seen", resumed.toString()));
             assertThat(adapter.findLiveState(vehicle, NOW)).contains(new LiveState(
-                    1, 2, null, null, null, resumed, true, VehicleStatus.ONLINE, null, NOW, null, null));
+                    1, 2, null, null, null, resumed, true, VehicleStatus.ONLINE, null, NOW,
+                    null, null, null, null, null));
         }
     }
 
-    /** The adapter marks a vehicle online only when its last position is under 30 seconds old. */
-    @ParameterizedTest(name = "last position at {0} -> online = {1}")
+    /** A moving vehicle sends every 10 seconds and a still phone every 60 (FTW-296). */
+    @ParameterizedTest(name = "{0} km/h, last position at {1} -> online = {2}")
     @CsvSource({
-            "2026-12-10T11:59:45Z, true",   // 15 s before NOW
-            "2026-12-10T11:59:30Z, false",  // exactly 30 s: already offline
-            "2026-12-10T11:59:00Z, false",  // 60 s
+            "40, 2026-12-10T11:59:45Z, true",   // 15 s before NOW
+            "40, 2026-12-10T11:59:30Z, false",  // exactly 30 s: already offline
+            "0, 2026-12-10T11:59:00Z, true",    // 60 s
+            "0, 2026-12-10T11:58:30Z, false",   // exactly 90 s
     })
-    void onlineOnlyInsideThe30SecondWindow(String lastSeen, boolean expectedOnline) {
+    void onlineDependsOnTheAgeAndTheSpeedOfTheLastPosition(String speed, String lastSeen, boolean expectedOnline) {
         UUID vehicle = UUID.randomUUID();
-        writeState(vehicle, Map.of("lat", "1", "lng", "2", "last_seen", lastSeen));
+        writeState(vehicle, Map.of("lat", "1", "lng", "2", "speed", speed, "last_seen", lastSeen));
 
         assertThat(adapter.findLiveState(vehicle, NOW).orElseThrow().online()).isEqualTo(expectedOnline);
     }
@@ -113,9 +120,12 @@ class RedisLiveStateAdapterRedisTests {
     void anEnginePacketKeepsAVehicleWithAnOldPositionParked() {
         UUID vehicle = UUID.randomUUID();
         writeState(vehicle, Map.of("lat", "1", "lng", "2", "ignition", "false",
-                "last_seen", "2026-12-10T08:00:00Z", "last_data", "2026-12-10T11:57:00Z"));
+                "last_seen", "2026-12-10T08:00:00Z", "last_data", "2026-12-10T11:57:00Z",
+                "moving", "true", "moving_since", "2026-12-10T07:00:00Z"));
 
-        assertThat(adapter.findLiveState(vehicle, NOW).orElseThrow().status()).isEqualTo(VehicleStatus.PARKED);
+        LiveState state = adapter.findLiveState(vehicle, NOW).orElseThrow();
+        assertThat(state.status()).isEqualTo(VehicleStatus.PARKED);
+        assertThat(state.movement()).as("only while it reports positions").isNull();
     }
 
     @Test

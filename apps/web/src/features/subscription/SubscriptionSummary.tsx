@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Subscription } from "../../model/subscription";
 import { money, PLANS, planSlugFor, totals } from "../signup/plans";
 
@@ -13,29 +14,39 @@ export interface SubscriptionSummaryProps {
   subscription: Subscription;
   /** Vehicles currently registered in the account (GET /v1/vehicles). */
   usedVehicles: number;
+  /** The main button of the screen. */
+  children?: ReactNode;
 }
 
-export function SubscriptionSummary({ subscription, usedVehicles }: SubscriptionSummaryProps) {
+export function SubscriptionSummary({ subscription, usedVehicles, children }: SubscriptionSummaryProps) {
   const planSlug = planSlugFor(subscription.plan ?? "PERSONAL");
   const plan = PLANS[planSlug];
   const phone = subscription.phoneVehicles ?? 0;
   const gps = subscription.gpsVehicles ?? 0;
   const monthly = totals(planSlug, gps, phone).monthly;
   const status = subscription.status ? STATUS[subscription.status] : "Unknown";
+  const color = { ACTIVE: "arrived", CANCELED: "ended" }[subscription.status as string] ?? "pending";
   return (
-    <section className="fp-signup__card" aria-label="Current subscription">
-      <h2>Current subscription</h2>
-      <dl className="fp-signup__lines">
-        <div><dt>Plan</dt><dd>{plan.name}</dd></div>
-        <div><dt>Status</dt><dd>{status}</dd></div>
-        <div><dt>Vehicle limit</dt><dd>{subscription.maxVehicles ?? plan.max} vehicles</dd></div>
-        <div><dt>Paid phone vehicles</dt><dd>{phone}</dd></div>
-        <div><dt>Paid GPS vehicles</dt><dd>{gps}</dd></div>
-        <div><dt>Used vehicles</dt><dd>{usedVehicles}</dd></div>
-        <div><dt>History days</dt><dd>{subscription.historyDays ?? 0} days</dd></div>
-        <div className="fp-signup__total"><dt>Monthly price</dt><dd>{money(monthly)} / month</dd></div>
-      </dl>
-      <p className="fp-signup__note">Prices in USD without IVA.</p>
+    <section className="fp-plan" aria-label="Current subscription">
+      <h2>
+        {plan.name} <span className={`fp-tag fp-tag--${color}`}>{status}</span>
+      </h2>
+      <p className="fp-plan__price">
+        <strong>{money(monthly)}</strong> / month
+      </p>
+      <div className="fp-plan__used">
+        <p>
+          <strong>{usedVehicles}</strong> of {phone + gps} vehicles in use
+        </p>
+        <progress aria-label="Vehicles in use" max={phone + gps || 1} value={usedVehicles} />
+        <small>
+          {gps} GPS · {phone} {phone === 1 ? "phone" : "phones"} as GPS
+        </small>
+      </div>
+      <small>
+        Up to {subscription.maxVehicles ?? plan.max} vehicles · {subscription.historyDays ?? 0} days of history · USD without IVA
+      </small>
+      {children}
     </section>
   );
 }

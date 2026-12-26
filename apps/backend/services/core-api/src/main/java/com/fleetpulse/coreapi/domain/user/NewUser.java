@@ -6,7 +6,12 @@ import org.jspecify.annotations.Nullable;
 
 /** A user as the account admin creates or updates them (FTW-117, FTW-179, FTW-201, US-04). */
 public record NewUser(String name, String email, ManagedRole role, @Nullable String phone,
-                      boolean canStopEngine, boolean canShareLinks, List<UUID> vehicleIds) {
+                      boolean canStopEngine, boolean canShareLinks, boolean canAddTrips, List<UUID> vehicleIds) {
+
+    public NewUser(String name, String email, ManagedRole role, @Nullable String phone, boolean canStopEngine,
+                   boolean canShareLinks, List<UUID> vehicleIds) {
+        this(name, email, role, phone, canStopEngine, canShareLinks, false, vehicleIds);
+    }
 
     public NewUser(String name, String email, ManagedRole role, boolean canStopEngine,
                    boolean canShareLinks, List<UUID> vehicleIds) {

@@ -23,12 +23,16 @@ tags:
     description: Position ingestion from trackers
   - name: Vehicles
     description: Vehicles, live state and history
+  - name: Watch
+    description: Alerts of a parked vehicle that somebody takes
   - name: ShareLinks
     description: Links that share the position of a vehicle
   - name: Sos
     description: SOS of a vehicle and its attention
   - name: Alerts
     description: No signal, speed and engine alerts of the vehicles
+  - name: Addresses
+    description: The street and the near place of a position
   - name: Audit
     description: Sensitive account actions
   - name: Account
@@ -97,6 +101,8 @@ paths:
     $ref: paths/vehicles.yaml#/vehicleRestore
   /v1/vehicles/{vehicleId}/phone:
     $ref: paths/vehicles.yaml#/phone
+  /v1/vehicles/{vehicleId}/watch:
+    $ref: paths/vehicles.yaml#/watch
   /v1/vehicles/{vehicleId}/live:
     $ref: paths/vehicles.yaml#/live
   /v1/vehicles/{vehicleId}/history:
@@ -113,6 +119,10 @@ paths:
     $ref: paths/vehicles.yaml#/sosAttend
   /v1/alerts:
     $ref: paths/vehicles.yaml#/alerts
+  /v1/alerts/{alertId}/answer:
+    $ref: paths/vehicles.yaml#/alertAnswer
+  /v1/addresses:
+    $ref: paths/vehicles.yaml#/addresses
 
   # Account: subscription and users
   /v1/audit-events:
@@ -133,6 +143,8 @@ paths:
   # Trips, saved routes and customers
   /v1/trips:
     $ref: paths/trips.yaml#/trips
+  /v1/trip-lines:
+    $ref: paths/trips.yaml#/tripLines
   /v1/trips/{tripId}:
     $ref: paths/trips.yaml#/trip
   /v1/trips/{tripId}/start:
@@ -153,6 +165,10 @@ paths:
     $ref: paths/trips.yaml#/route
   /v1/routes/calculate:
     $ref: paths/trips.yaml#/routeCalculate
+  /v1/routes/ways:
+    $ref: paths/trips.yaml#/routeWays
+  /v1/routes/ways/{wayId}:
+    $ref: paths/trips.yaml#/routeWay
   /v1/customers:
     $ref: paths/trips.yaml#/customers
   /v1/customers/{customerId}:

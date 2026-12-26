@@ -11,11 +11,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
+import com.fleetpulse.gpsgateway.domain.device.Signal;
 import java.io.IOException;
 import java.net.ProtocolException;
 import java.nio.ByteBuffer;
 import java.util.HexFormat;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class Gt06FrameTest {
 
@@ -64,9 +68,12 @@ class Gt06FrameTest {
 
     @Test
     void theStatusAndTheAlarmTellTheEngineTheBatteryAndThePower() throws IOException {
-        assertThat(read(ENGINE_ON).orElseThrow().deviceStatus()).isEqualTo(new DeviceStatus(true, 100, true));
-        assertThat(read(ENGINE_OFF).orElseThrow().deviceStatus()).isEqualTo(new DeviceStatus(false, 100, true));
-        assertThat(read(ALARM).orElseThrow().deviceStatus()).isEqualTo(new DeviceStatus(true, 100, true));
+        assertThat(read(ENGINE_ON).orElseThrow().deviceStatus())
+                .isEqualTo(new DeviceStatus(true, 100, true, Signal.GOOD, null));
+        assertThat(read(ENGINE_OFF).orElseThrow().deviceStatus())
+                .isEqualTo(new DeviceStatus(false, 100, true, Signal.GOOD, null));
+        assertThat(read(ALARM).orElseThrow().deviceStatus())
+                .isEqualTo(new DeviceStatus(true, 100, true, Signal.WEAK, null));
         assertThatThrownBy(read(LOGIN_ACK).orElseThrow()::deviceStatus).isInstanceOf(ProtocolException.class);
     }
 
@@ -75,6 +82,14 @@ class Gt06FrameTest {
         assertThat(status(0b010, 2)).isEqualTo(new DeviceStatus(true, 15, false));
         assertThat(status(0b100, 0)).isEqualTo(new DeviceStatus(false, 0, true));
         assertThat(status(0b100, 7)).isEqualTo(new DeviceStatus(false, null, true));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0, NONE", "1, WEAK", "2, WEAK", "3, GOOD", "4, GOOD", "9,"})
+    void readsTheLevelOfTheMobileSignal(int level, @Nullable Signal expected) throws IOException {
+        var frame = new Gt06Frame(Gt06Frame.STATUS, ByteBuffer.wrap(new byte[] {0, 6, (byte) level}), 1);
+
+        assertThat(frame.deviceStatus().mobileSignal()).isEqualTo(expected);
     }
 
     private static DeviceStatus status(int flags, int level) throws IOException {

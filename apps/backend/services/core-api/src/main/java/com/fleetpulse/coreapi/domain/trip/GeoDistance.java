@@ -19,6 +19,11 @@ public final class GeoDistance {
         return 2 * EARTH_RADIUS_METRES * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    /** Metres to the nearest of several roads. */
+    public static double metresToNearest(double lat, double lon, List<LineString> roads) {
+        return roads.stream().mapToDouble(road -> metresToLine(lat, lon, road)).min().orElse(Double.MAX_VALUE);
+    }
+
     /** Metres from a point to the nearest place of a line. Between two points of a road the Earth is flat enough. */
     public static double metresToLine(double lat, double lon, LineString line) {
         double nearest = Double.MAX_VALUE;

@@ -1,0 +1,139 @@
+/* The band is above the menu and the page. Without an SOS there is no band, and the page keeps its layout. */
+.fp-app:has(> .fp-sosband) {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.fp-app:has(> .fp-sosband) > .fp-shell {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.fp-sosband {
+  position: relative;
+  z-index: 6;
+  display: grid;
+  gap: 10px;
+  box-sizing: border-box;
+  max-height: 45vh;
+  padding: calc(10px + env(safe-area-inset-top)) 20px 10px;
+  overflow: auto;
+  background: var(--fp-sos-red);
+  color: #fff;
+}
+
+.fp-sosband__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fp-sosband__row > .fp-icon {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+}
+
+.fp-sosband p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.fp-sosband strong {
+  margin-right: 8px;
+  font: 1.125rem/1.5rem var(--font-display);
+}
+
+.fp-sosband__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.fp-sosband .fp-button--secondary {
+  border-color: #fff;
+  background: #fff;
+  color: #8e1b1b;
+}
+
+.fp-sosband__mute {
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 0.875rem/1.25rem var(--font-body);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.fp-sosband :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 1023px) {
+  .fp-sosband {
+    padding-inline: 16px;
+  }
+
+  .fp-sosband__row {
+    flex-wrap: wrap;
+  }
+
+  .fp-sosband__actions {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+  }
+
+  .fp-sosband__actions .fp-button {
+    min-height: 44px;
+  }
+
+  .fp-sosband__actions .fp-button {
+    flex: 1;
+    white-space: nowrap;
+  }
+
+  .fp-sosband strong {
+    display: block;
+  }
+
+  /* A phone calls with one touch: it does not need to show the number. */
+  .fp-sosband__phone {
+    display: none;
+  }
+
+  /* The band is already under the clock and the camera. */
+  .fp-app:has(> .fp-sosband) .fp-topbar.fp-glass {
+    top: 8px;
+    margin-top: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fp-sosband {
+    animation: fp-sosband-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  .fp-sosband__row > .fp-icon {
+    animation: fp-sosband-beat 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes fp-sosband-in {
+  from {
+    translate: 0 -100%;
+  }
+}
+
+@keyframes fp-sosband-beat {
+  50% {
+    opacity: 0.35;
+  }
+}

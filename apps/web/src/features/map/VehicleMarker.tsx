@@ -1,15 +1,17 @@
-import { divIcon } from "leaflet";
-import { memo, useMemo, useState } from "react";
+import { divIcon, type Marker as LeafletMarker } from "leaflet";
+import { memo, useMemo, useRef, useState } from "react";
 import { Marker, Tooltip, useMap } from "react-leaflet";
-import { MAP_STATES, VehicleMapState, type MapState, liquidGlass } from "@fleetpulse/ui";
+import { MAP_STATES, VehicleMapState, type MapState, liquidGlass, useSlide } from "@fleetpulse/ui";
 import { vehicleIconClass } from "../vehicles/VehicleIcon";
-import type { VehicleRow } from "../vehicles/vehicleRow";
+import { movementText, type VehicleRow } from "../vehicles/vehicleRow";
 import { VehicleCard } from "./VehicleCard";
 
 export interface VehicleMarkerProps {
   row: VehicleRow & { position: [number, number] };
   state: MapState;
   selected: boolean;
+  /** Its plate is always beside it. */
+  named?: boolean;
   onSelect: (id: string) => void;
 }
 
@@ -27,9 +29,13 @@ function pinIcon(type: VehicleRow["type"], state: MapState, selected: boolean) {
 const hasMouse = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 /** One marker: the mouse over it, or a long press on a phone, opens its card; a click selects it and leaves the state on the map (FTW-240). It renders again only when its own row changes (FTW-223). */
-export const VehicleMarker = memo(function VehicleMarker({ row, state, selected, onSelect }: VehicleMarkerProps) {
+export const VehicleMarker = memo(function VehicleMarker({ row, state, selected, named = false, onSelect }: VehicleMarkerProps) {
   const icon = useMemo(() => pinIcon(row.type, state, selected), [row.type, state, selected]);
   const map = useMap();
+  const marker = useRef<LeafletMarker>(null);
+  // Only the first place: useSlide moves the marker from there.
+  const [start] = useState(row.position);
+  useSlide(marker, row.position, row.recordedAt);
   const [open, setOpen] = useState(false);
   const handlers = useMemo(() => {
     const close = () => setOpen(false);
@@ -49,12 +55,17 @@ export const VehicleMarker = memo(function VehicleMarker({ row, state, selected,
     };
   }, [map, onSelect, row.id]);
   return (
-    <Marker position={row.position} icon={icon} zIndexOffset={selected ? 1000 : 0} eventHandlers={handlers}>
+    <Marker ref={marker} position={start} icon={icon} zIndexOffset={selected ? 1000 : state === "sos" ? 900 : 0} eventHandlers={handlers}>
       {selected && (
         <Tooltip key="state" permanent direction="bottom" offset={[0, 26]} opacity={1} className="fp-marker__label">
           <span className="fp-marker__state fp-glass" ref={liquidGlass}>
-            <VehicleMapState state={state} />
+            <VehicleMapState state={state} label={state === "normal" ? movementText(row) : undefined} />
           </span>
+        </Tooltip>
+      )}
+      {named && !open && (
+        <Tooltip key="plate" permanent direction="right" offset={[20, 0]} opacity={1} className="fp-marker__label">
+          <span className="fp-marker__plate">{row.plate}</span>
         </Tooltip>
       )}
       {open && !selected && (

@@ -4,6 +4,8 @@
 #   SITE_ADDRESS       public domain (e.g. fleetpulse.example.com) or ":80" behind ALB
 #   ACME_EMAIL         email for Let's Encrypt (unused when ALB terminates TLS)
 #   GATEWAY_UPSTREAM   api-gateway:8080
+#   CORE_API_UPSTREAM  core-api:8081 (PROD: api-gateway:8080 until FTW-208)
+#   GPS_GATEWAY_UPSTREAM gps-gateway:8082 (PROD: api-gateway:8080 until FTW-208)
 #   FLEET_APP_UPSTREAM fleet-app:4173
 #   LANDING_UPSTREAM   landing:4321
 #   KEYCLOAK_UPSTREAM  keycloak:8080
@@ -11,8 +13,10 @@
 # Rules:
 #   /auth/realms/* and /auth/resources/* -> Keycloak (OIDC login)
 #   /auth/*                              -> 404 (/auth/admin console is NOT exposed)
-#   /api/*, /ws and /ws/*                -> API Gateway (includes SSE/WebSocket)
-#   /actuator/health                     -> API Gateway status only (uptime check, FTW-121)
+#   /api/osmand and /api/v1/tracker/*    -> gps-gateway
+#   /api/*, /ws and /ws/*                -> core-api (includes SSE/WebSocket)
+#   /api/docs and /assistant/*           -> Spring gateway until FTW-212
+#   /actuator/health                     -> Spring gateway status only (uptime check, FTW-121)
 #   /track/* and customer assets         -> Customer tracking page
 #   /app/*                               -> Fleet web app (React SPA)
 #   fallback                             -> Landing (Astro)
@@ -31,6 +35,11 @@
 	# Without this Keycloak builds http:// addresses and the login fails.
 	request_header X-Forwarded-Proto https
 	request_header X-Forwarded-Port 443
+
+	# One id per request, for the service and for the answer. A strange value of the client is replaced.
+	@no_request_id not header_regexp X-Request-Id ^[A-Za-z0-9._-]{1,64}$
+	request_header @no_request_id X-Request-Id {http.request.uuid}
+	header >X-Request-Id {http.request.header.X-Request-Id}
 
 	@health path /healthz
 	handle @health {
@@ -57,22 +66,28 @@
 		reverse_proxy {$CUSTOMER_PAGE_UPSTREAM}
 	}
 
+	@gps path /api/osmand /api/osmand/* /api/v1/tracker/*
+	handle @gps {
+		reverse_proxy {$GPS_GATEWAY_UPSTREAM}
+	}
+
 	# SSE y WebSocket: no almacenar en buffer la respuesta.
 	@stream path /ws /ws/* /api/ws/* /api/stream/* /api/events/*
 	handle @stream {
-		reverse_proxy {$GATEWAY_UPSTREAM} {
+		reverse_proxy {$CORE_API_UPSTREAM} {
 			flush_interval -1
 		}
 	}
 
-	@api path /api/*
-	handle @api {
+	# Still in the Spring gateway (FTW-212): it serves the Swagger page, and the assistant has no CORS.
+	@spring path /api/docs /api/docs/* /assistant/*
+	handle @spring {
 		reverse_proxy {$GATEWAY_UPSTREAM}
 	}
 
-	@assistant path /assistant/*
-	handle @assistant {
-		reverse_proxy {$GATEWAY_UPSTREAM}
+	@api path /api/*
+	handle @api {
+		reverse_proxy {$CORE_API_UPSTREAM}
 	}
 
 	handle /app/* {
@@ -89,9 +104,12 @@
 		reverse_proxy {$LANDING_UPSTREAM}
 	}
 
+	# CSP of the API answers, the same one of the Spring gateway. "?" keeps the CSP of the service if it has one.
+	@backend path /api/* /ws /ws/*
+	header @backend ?Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' wss: https:"
+
 	# Security headers for every response (FTW-101, OWASP A05). The page CSP is set
-	# only on /app/* and the landing: Keycloak serves its own CSP, and the gateway
-	# already sends one for /api/*.
+	# only on /app/* and the landing: Keycloak and the Spring gateway serve their own CSP.
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"

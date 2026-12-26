@@ -34,6 +34,12 @@ struct UnlinkArgs {
     jwt: String,
 }
 
+#[cfg(target_os = "android")]
+#[derive(Serialize)]
+struct OpenLinkArgs {
+    url: String,
+}
+
 pub struct PhoneGps<R: Runtime> {
     #[cfg(target_os = "android")]
     handle: PluginHandle<R>,
@@ -146,12 +152,28 @@ async fn request_permissions<R: Runtime>(
         .await
 }
 
+/// The view of Android cannot open a phone (FTW-187) or an email link (FTW-281): the dialer or the email app does it.
+#[cfg(target_os = "android")]
+fn open_link<R: Runtime>(app: &AppHandle<R>, url: &str) {
+    let (app, args) = (app.clone(), OpenLinkArgs { url: url.into() });
+    tauri::async_runtime::spawn(async move { app.state::<PhoneGps<R>>().call::<Status>("openLink", args).await });
+}
+
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("phone-gps")
         .invoke_handler(tauri::generate_handler![
             status, link, unlink, start, stop, ask_battery, open_autostart, clear_session,
             check_permissions, request_permissions
         ])
+        .on_navigation(|_webview, url| {
+            let other_app = matches!(url.scheme(), "tel" | "mailto");
+            #[cfg(target_os = "android")]
+            if other_app {
+                open_link(_webview.app_handle(), url.as_str());
+            }
+            // Windows asks which app to use. On the others the link does nothing, because it would leave the app.
+            !other_app || cfg!(windows)
+        })
         .setup(|app, _api| {
             #[cfg(target_os = "android")]
             let phone_gps = PhoneGps {

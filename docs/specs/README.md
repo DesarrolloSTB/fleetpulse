@@ -85,20 +85,50 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-251.md`](FTW-251.md) | Off-route alert only after the vehicle was on the road |
 | [`FTW-252.md`](FTW-252.md) | Split two of the three longest classes of core-api (move code only) |
 | [`FTW-257.md`](FTW-257.md) | Emails of the SOS and the alerts for the admins and the vehicle owner |
+| [`FTW-281.md`](FTW-281.md) | Clearer design of the web screens, one PR for each |
+| [`FTW-283.md`](FTW-283.md) | Review of the plans and the subscription with the Stripe sandbox |
 | [`FTW-284.md`](FTW-284.md) | The price calculator without the data of a plan |
 | [`FTW-259.md`](FTW-259.md) | The phone GPS plugin compiles for the Windows app |
 | [`FTW-263.md`](FTW-263.md) | Liquid glass and the drop of the bar on the iPhone |
 | [`FTW-203.md`](FTW-203.md) | Archive a vehicle instead of deleting it |
+| [`FTW-209.md`](FTW-209.md) | Internal listener of the ALB and Caddy routes without the Spring gateway |
 | [`FTW-206.md`](FTW-206.md) | Terraform module for the API Gateway HTTP API (QA) |
 | [`FTW-207.md`](FTW-207.md) | CORS and the address of the API Gateway (QA) |
 | [`FTW-234.md`](FTW-234.md) | Keep the vehicle limit when a downgrade and a new vehicle happen at the same time |
+| [`FTW-232.md`](FTW-232.md) | The same loading, empty and error states on every screen |
 | [`FTW-285.md`](FTW-285.md) | One shared window for forms, questions, Share and QR |
 | [`FTW-280.md`](FTW-280.md) | Buttons of the vehicle panel, Share and QR windows |
 | [`FTW-287.md`](FTW-287.md) | SOS from the notification of the phone GPS |
 | [`FTW-288.md`](FTW-288.md) | "Can share links" in the user form |
 | [`FTW-208.md`](FTW-208.md) | API Gateway decision record, proposal and QA check (preparation) |
+| [`FTW-296.md`](FTW-296.md) | More positions of the phone GPS on the road, fewer when it is parked |
+| [`FTW-303.md`](FTW-303.md) | The first sign-in does not ask for the last name |
+| [`FTW-304.md`](FTW-304.md) | GPS signal and mobile signal of each vehicle |
+| [`FTW-306.md`](FTW-306.md) | The street and a near place of a position |
+| [`FTW-307.md`](FTW-307.md) | Each alert keeps the place where it started |
+| [`FTW-308.md`](FTW-308.md) | Driver, kilometers and time of each trip |
+| [`FTW-312.md`](FTW-312.md) | Vehicle panel with two tabs, Now and Today |
+| [`FTW-313.md`](FTW-313.md) | Watch a parked vehicle with one button |
+| [`FTW-314.md`](FTW-314.md) | Moving or Stopped, also when the phone is the GPS |
+| [`FTW-316.md`](FTW-316.md) | The lint check reads the TypeScript files |
+| [`FTW-317.md`](FTW-317.md) | The requests that one person can make in a minute |
 | [`FTW-299.md`](FTW-299.md) | Local test of API Gateway with Floci and DynamoDB port fix |
 | [`FTW-119.md`](FTW-119.md) | Read-only MCP tools for the Business assistant (part 1) |
+| [`FTW-301.md`](FTW-301.md) | From the logo to the live map: sign-in, opening and loading icon |
+| [`FTW-231.md`](FTW-231.md) | One style file per feature in the web app |
+| [`FTW-253.md`](FTW-253.md) | Split App.tsx and the sign-up page into short files |
+| [`FTW-187.md`](FTW-187.md) | Send, see and attend an SOS in the app |
+| [`FTW-279.md`](FTW-279.md) | Alerts with the map always visible, and the bell of today |
+| [`FTW-332.md`](FTW-332.md) | Checks that do not fail by chance (core-api tests, landing page, browser test) |
+| [`FTW-326.md`](FTW-326.md) | Back does not start the Android app again |
+| [`FTW-327.md`](FTW-327.md) | The live map on the phone works less |
+| [`FTW-328.md`](FTW-328.md) | The vehicles slide over the live map on a phone |
+| [`FTW-329.md`](FTW-329.md) | Windows installer with the look of FleetPulse |
+| [`FTW-330.md`](FTW-330.md) | Each load is a trip, and the trips are on a map |
+| [`FTW-331.md`](FTW-331.md) | Saved routes on a map, with the names of their places |
+| [`FTW-333.md`](FTW-333.md) | The live map shows the route of the selected vehicle |
+| [`FTW-334.md`](FTW-334.md) | A driver can add a trip when the admin allows it |
+| [`FTW-335.md`](FTW-335.md) | Save the other ways of a route |
 
 ## How to use it
 

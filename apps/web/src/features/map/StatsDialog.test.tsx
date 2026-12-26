@@ -60,6 +60,6 @@ it("shows zeros for the days without data", async () => {
 it("lets the user try again after an error", async () => {
   api.mockRejectedValueOnce(new Error("down")).mockResolvedValue([]);
   open();
-  fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
   expect(await screen.findByRole("heading", { name: "Today" })).toBeTruthy();
 });

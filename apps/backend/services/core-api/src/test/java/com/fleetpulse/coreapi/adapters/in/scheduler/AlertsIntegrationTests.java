@@ -2,12 +2,14 @@ package com.fleetpulse.coreapi.adapters.in.scheduler;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -22,6 +24,7 @@ import com.fleetpulse.coreapi.support.VehicleFixtures;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -32,12 +35,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -147,10 +152,78 @@ class AlertsIntegrationTests {
         var vehicle = alerts.findMonitored().stream().filter(v -> v.id().equals(fixtures.vehicleA1)).findFirst().orElseThrow();
         var open = new AlertPolicy.Change(AlertPolicy.Action.OPEN, "600 m from the route", Instant.now());
         var decision = new AlertPolicy.Decision(Map.of(AlertType.OFF_ROUTE, open, AlertType.LOW_BATTERY, open), false, false);
-        alerts.apply(vehicle, decision);
-        alerts.apply(vehicle, decision);
+        alerts.apply(vehicle, null, decision);
+        alerts.apply(vehicle, null, decision);
         assertThat(jdbc.sql("SELECT type FROM alert WHERE vehicle_id = ? ORDER BY type").param(fixtures.vehicleA1)
                 .query(String.class).list()).containsExactly("LOW_BATTERY", "OFF_ROUTE");
+    }
+
+    @Test
+    void anAlertKeepsThePlaceWhereItOpened() throws Exception {
+        jdbc.sql("UPDATE vehicle SET speed_limit = 30 WHERE id = ?").param(fixtures.vehicleA1).update();
+        var monitor = new MonitorAlertsUseCase(alerts, liveStates, new AlertPolicy());
+        reportPosition("-0.22", "-78.51");
+        monitor.execute();
+        reportPosition("-0.30", "-78.60");
+        monitor.execute();
+        verify(redis).convertAndSend(eq("account." + fixtures.accountA + ".alerts"), contains("\"lat\":-0.22"));
+
+        jdbc.sql("UPDATE vehicle SET speed_limit = 90 WHERE id = ?").param(fixtures.vehicleA1).update();
+        monitor.execute();
+        mvc.perform(get("/api/v1/alerts").header("Authorization", "Bearer admin-a"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].closedAt").isNotEmpty())
+                .andExpect(jsonPath("$[0].lat").value(-0.22))
+                .andExpect(jsonPath("$[0].lon").value(-78.51))
+                .andExpect(jsonPath("$[0].positionAt").isNotEmpty());
+    }
+
+    @Test
+    void anSosKeepsItsOwnPlaceAndAnOldAlertHasNone() throws Exception {
+        jdbc.sql("""
+                WITH a AS (INSERT INTO alert (vehicle_id, type) VALUES (:vehicle, 'SOS') RETURNING id)
+                INSERT INTO sos_event (vehicle_id, alert_id, source, position)
+                SELECT :vehicle, id, 'APP', '{"lat":-0.1,"lon":-78.4,"at":"2026-12-26T10:00:00Z"}' FROM a
+                """).param("vehicle", fixtures.vehicleA1).update();
+        jdbc.sql("INSERT INTO alert (vehicle_id, type, started_at) VALUES (?, 'LOW_BATTERY', NOW() - INTERVAL '1 day')")
+                .param(fixtures.vehicleA1).update();
+        mvc.perform(get("/api/v1/alerts").header("Authorization", "Bearer admin-a"))
+                .andExpect(jsonPath("$[0].lat").value(-0.1))
+                .andExpect(jsonPath("$[0].positionAt").value("2026-12-26T10:00:00Z"))
+                .andExpect(jsonPath("$[1].type").value("LOW_BATTERY"))
+                .andExpect(jsonPath("$[1].lat").doesNotExist());
+    }
+
+    /** FTW-278: the answer says who unplugged the GPS, and the alert does not close. */
+    @Test
+    void theDriverSaysItWasMeOnlyOnceAndTheAlertStaysOpen() throws Exception {
+        UUID alert = openAlert(fixtures.vehicleA1, "POWER_CUT");
+        answer("driver-a", alert, "I changed the battery").andExpect(status().isNoContent());
+        answer("admin-a", alert, "Another reason").andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/alerts").header("Authorization", "Bearer admin-a"))
+                .andExpect(jsonPath("$[0].answeredBy").value("driver-a"))
+                .andExpect(jsonPath("$[0].answer").value("I changed the battery"))
+                .andExpect(jsonPath("$[0].closedAt").doesNotExist());
+    }
+
+    @Test
+    void nobodyAnswersWithoutReasonNorAnAlertThatIsNotTheirs() throws Exception {
+        UUID alert = openAlert(fixtures.vehicleA2, "POWER_CUT");
+        answer("admin-a", alert, " ").andExpect(status().isBadRequest());
+        answer("driver-a", alert, "It has another driver").andExpect(status().isNotFound());
+        answer("admin-b", alert, "It has another account").andExpect(status().isNotFound());
+        answer("admin-a", openAlert(fixtures.vehicleA2, "OVER_SPEED"), "It is not the power").andExpect(status().isNotFound());
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM alert WHERE answer IS NOT NULL").query(Integer.class).single()).isZero();
+    }
+
+    private UUID openAlert(UUID vehicle, String type) {
+        return jdbc.sql("INSERT INTO alert (vehicle_id, type) VALUES (?, ?) RETURNING id").param(vehicle).param(type)
+                .query(UUID.class).single();
+    }
+
+    private ResultActions answer(String subject, UUID alert, String reason) throws Exception {
+        return mvc.perform(post("/api/v1/alerts/{id}/answer", alert).header("Authorization", "Bearer " + subject)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"" + reason + "\"}"));
     }
 
     @Test

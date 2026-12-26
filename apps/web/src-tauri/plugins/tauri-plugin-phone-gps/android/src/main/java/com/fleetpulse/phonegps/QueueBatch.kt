@@ -9,6 +9,7 @@ data class Point(
     val speed: Double? = null,
     val heading: Double? = null,
     val battery: Int? = null,
+    val accuracy: Int? = null,
 ) {
     fun toJson(): String {
         return JSONObject().apply {
@@ -18,6 +19,7 @@ data class Point(
             if (speed != null) put("speed", speed)
             if (heading != null) put("heading", heading)
             if (battery != null) put("battery", battery)
+            if (accuracy != null) put("accuracy", accuracy)
         }.toString()
     }
 }

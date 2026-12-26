@@ -76,8 +76,8 @@ describe("MyVehiclePage", () => {
     expect(screen.getByText("On")).toBeTruthy();
     expect(screen.getByText("12/17/26, 10:05 AM")).toBeTruthy();
     expect(screen.getByText("map follows v1")).toBeTruthy();
-    // SOS keeps its place but does nothing until FTW-187.
-    expect((screen.getByRole("button", { name: "SOS" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "SOS" }));
+    expect(screen.getByRole("dialog", { name: "SOS" })).toBeTruthy();
   });
 
   it("says No vehicle assigned when the driver has no vehicle, and refreshes", () => {
@@ -87,6 +87,12 @@ describe("MyVehiclePage", () => {
     expect(screen.queryByText(/map follows/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("says Moving with a phone, and not the engine, which a phone does not know", () => {
+    renderPage({ rows: [{ ...row, deviceType: "PHONE", ignition: null, movement: { moving: true } }] });
+    expect(screen.getByText("Moving")).toBeTruthy();
+    expect(screen.queryByText("Engine")).toBeNull();
   });
 
   it("shows the battery of the vehicle", () => {
@@ -102,6 +108,7 @@ describe("MyVehiclePage", () => {
       url: "https://fleetpulse.app/t/tok",
       expiresAt: "2026-12-26T10:00:00.000Z",
       revoked: false,
+      customerId: null,
     };
     vi.mocked(fetchShareLinks).mockResolvedValueOnce([]).mockResolvedValueOnce([link]).mockResolvedValue([]);
     vi.mocked(createShareLink).mockResolvedValue(link);

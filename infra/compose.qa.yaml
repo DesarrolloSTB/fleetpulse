@@ -128,12 +128,15 @@ services:
       KC_HOSTNAME: "${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}"
       KC_BOOTSTRAP_ADMIN_USERNAME: "${KEYCLOAK_ADMIN:-admin}"
       KC_BOOTSTRAP_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD:?Define KEYCLOAK_ADMIN_PASSWORD in .env}"
+      # The last name is optional, also in a realm that already exists (FTW-303).
+      KC_SPI_USER_PROFILE_DECLARATIVE_USER_PROFILE_CONFIG_FILE: /opt/keycloak/profile/user-profile.json
       KEYCLOAK_BACKEND_SECRET: "${KEYCLOAK_BACKEND_SECRET:?Define KEYCLOAK_BACKEND_SECRET in .env}"
       KEYCLOAK_SCHEDULER_SECRET: "${KEYCLOAK_SCHEDULER_SECRET:?Define KEYCLOAK_SCHEDULER_SECRET in .env}"
       PUBLIC_HOSTNAME: "${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}"
       TZ: "${TZ:-America/Guayaquil}"
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro
+      - ./keycloak/profile:/opt/keycloak/profile:ro
       - ./keycloak/themes/fleetpulse:/opt/keycloak/themes/fleetpulse:ro
     expose:
       - "8080"
@@ -504,6 +507,8 @@ services:
       SITE_ADDRESS: "${SITE_ADDRESS:?Define SITE_ADDRESS in .env}"
       ACME_EMAIL: "${ACME_EMAIL:?Define ACME_EMAIL in .env}"
       GATEWAY_UPSTREAM: api-gateway:8080
+      CORE_API_UPSTREAM: core-api:8081
+      GPS_GATEWAY_UPSTREAM: gps-gateway:8082
       LANDING_UPSTREAM: landing:4321
       FLEET_APP_UPSTREAM: fleet-app:4173
       CUSTOMER_PAGE_UPSTREAM: "${CUSTOMER_PAGE_UPSTREAM:-customer-page:4174}"

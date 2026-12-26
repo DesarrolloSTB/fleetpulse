@@ -3,12 +3,17 @@ package com.fleetpulse.coreapi.adapters.config;
 import com.fleetpulse.coreapi.application.port.out.CustomerPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.RouteCalculatorPort;
+import com.fleetpulse.coreapi.application.port.out.RouteWayPort;
 import com.fleetpulse.coreapi.application.port.out.SavedRoutePort;
 import com.fleetpulse.coreapi.application.port.out.TripPort;
 import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
+import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
+import com.fleetpulse.coreapi.application.port.out.VehicleHistoryPort;
 import com.fleetpulse.coreapi.application.usecase.ManageCustomersUseCase;
+import com.fleetpulse.coreapi.application.usecase.ManageRouteWaysUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageRoutesUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageTripsUseCase;
+import com.fleetpulse.coreapi.application.usecase.MeasureTripsUseCase;
 import com.fleetpulse.coreapi.application.usecase.MonitorTripsUseCase;
 import com.fleetpulse.coreapi.application.usecase.TripAccess;
 import java.time.Clock;
@@ -35,13 +40,24 @@ class TripConfiguration {
     }
 
     @Bean
+    ManageRouteWaysUseCase manageRouteWaysUseCase(TripAccess access, RouteWayPort ways) {
+        return new ManageRouteWaysUseCase(access, ways);
+    }
+
+    @Bean
     ManageTripsUseCase manageTripsUseCase(TripPort trips, SavedRoutePort routes, CustomerPort customers,
-                                          TripAccess access, UserProfilePort profiles, LiveStatePort positions) {
-        return new ManageTripsUseCase(trips, routes, customers, access, profiles, positions, Clock.systemUTC());
+                                          TripAccess access, UserProfilePort profiles, LiveStatePort positions,
+                                          VehicleCatalogPort vehicles) {
+        return new ManageTripsUseCase(trips, routes, customers, access, profiles, positions, vehicles, Clock.systemUTC());
     }
 
     @Bean
     MonitorTripsUseCase monitorTripsUseCase(TripPort trips, LiveStatePort positions) {
         return new MonitorTripsUseCase(trips, positions, Clock.systemUTC());
+    }
+
+    @Bean
+    MeasureTripsUseCase measureTripsUseCase(TripPort trips, VehicleHistoryPort history, RouteWayPort ways) {
+        return new MeasureTripsUseCase(trips, history, ways, Clock.systemUTC());
     }
 }

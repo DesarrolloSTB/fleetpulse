@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The F of the logo, in the size and the place where the opening of the app draws it (FTW-301). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group
+        android:scaleX="0.269"
+        android:scaleY="0.269"
+        android:translateX="93.8"
+        android:translateY="101.5">
+        <path android:fillColor="@color/splash_lanes" android:pathData="M67,0H373L332.3,88H48.3ZM42.8,114H254.8L214,202H24.1Z" />
+        <path android:fillColor="@color/splash_dot" android:pathData="M18.5,228H106.5L87.8,316H-0.2Z" />
+    </group>
+</vector>

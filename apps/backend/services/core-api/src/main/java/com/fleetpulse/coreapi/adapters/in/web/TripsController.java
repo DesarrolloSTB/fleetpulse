@@ -4,12 +4,14 @@ import com.fleetpulse.coreapi.adapters.in.web.api.TripsApi;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.ShareLink;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Trip;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripInput;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.TripLine;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRoute;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRouteInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRoutesInput;
 import com.fleetpulse.coreapi.application.usecase.ListHistoryUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageTripsUseCase;
 import com.fleetpulse.coreapi.domain.trip.PlannedRoute;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
@@ -48,7 +50,7 @@ public class TripsController implements TripsApi {
     }
 
     @Override
-    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    @PreAuthorize(OPERATE)
     public ResponseEntity<Trip> planTrip(TripInput input) {
         var trip = trips.plan(CurrentUser.subject(), input.getVehicleId(), toRoutes(input.getRoutes()));
         return ResponseEntity.status(HttpStatus.CREATED).body(map(trip));
@@ -89,13 +91,22 @@ public class TripsController implements TripsApi {
     public ResponseEntity<List<ShareLink>> listTripShareLinks(UUID tripId) {
         return ResponseEntity.ok(trips.links(CurrentUser.subject(), tripId).stream()
                 .map(link -> new ShareLink().kind(ShareLink.KindEnum.TRIP).id(link.id()).token(link.token())
-                        .expiresAt(link.expiresAt()).revoked(link.revoked()).customerName(link.customerName())
+                        .expiresAt(link.expiresAt()).revoked(link.revoked())
+                        .customerId(link.customerId()).customerName(link.customerName())
                         .url(URI.create("/track/" + link.token()))).toList());
+    }
+
+    @Override
+    @PreAuthorize(READ)
+    public ResponseEntity<List<TripLine>> listTripLines(List<UUID> tripRouteId, Integer points) {
+        return ResponseEntity.ok(trips.lines(CurrentUser.subject(), tripRouteId, points).stream()
+                .map(line -> new TripLine().tripRouteId(line.tripRouteId()).geometry(RouteMapper.toLineString(line.geometry())))
+                .toList());
     }
 
     private static List<PlannedRoute> toRoutes(List<TripRouteInput> routes) {
         return routes.stream()
-                .map(route -> new PlannedRoute(route.getRouteId(), route.getCustomerId(), route.getReverse())).toList();
+                .map(route -> new PlannedRoute(route.getTripRouteId(), route.getRouteId(), route.getCustomerId(), route.getReverse())).toList();
     }
 
     private static Trip map(com.fleetpulse.coreapi.domain.trip.Trip trip) {
@@ -110,6 +121,13 @@ public class TripsController implements TripsApi {
                 .customerId(route.customerId()).customerName(route.customerName())
                 .origin(RouteMapper.toPlaceModel(route.origin())).destination(RouteMapper.toPlaceModel(route.destination()))
                 .status(TripRoute.StatusEnum.fromValue(route.status().name())).startedAt(route.progress().startedAt())
-                .arrivedAt(route.progress().arrivedAt()).arrivedFar(route.progress().arrivedFar());
+                .arrivedAt(route.progress().arrivedAt()).arrivedFar(route.progress().arrivedFar())
+                .driverName(route.facts().driverName()).addedBy(route.facts().addedBy())
+                .distanceKm(decimal(route.facts().distanceKm()))
+                .movingMinutes(decimal(route.facts().movingMinutes())).stoppedMinutes(decimal(route.stoppedMinutes()));
+    }
+
+    private static @Nullable BigDecimal decimal(@Nullable Double value) {
+        return value == null ? null : BigDecimal.valueOf(value);
     }
 }

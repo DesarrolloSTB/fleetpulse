@@ -1,0 +1,140 @@
+/* A finger must not press "Unlink" in place of "Stop" (FTW-302). */
+.fp-phone-gps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.fp-phone-gps > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.fp-myvehicle {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.fp-myvehicle .fp-map {
+  /* Takes the free height. With the phone on its side the SOS button stays above the bottom bar. */
+  flex: 1 0 min(300px, calc(100dvh - 120px));
+}
+
+/* The SOS button is over the map, and the map control leaves its corner free (FTW-247). */
+.fp-myvehicle .fp-map__follow {
+  left: 12px;
+  translate: none;
+}
+
+.fp-myvehicle__side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.fp-mycard {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 16px 16px;
+  border-radius: 20px 20px 0 0;
+  background: var(--color-surface-card);
+}
+
+.fp-mycard__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fp-mycard__plate {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+}
+
+.fp-mycard__model,
+.fp-mycard__trip small {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.fp-mycard__facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+
+.fp-mycard__fact {
+  padding: 10px 12px;
+  border-radius: var(--radius-card);
+  background: var(--color-bg-subtle);
+}
+
+.fp-mycard__fact dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.fp-mycard__fact .fp-icon,
+.fp-mycard__trip .fp-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.fp-mycard__fact dd {
+  margin: 4px 0 0;
+  font: 700 1rem/1.375rem var(--font-display);
+}
+
+.fp-novehicle {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 16px 20px 24px;
+}
+
+.fp-novehicle__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.fp-novehicle__icon {
+  display: grid;
+  place-items: center;
+  width: 108px;
+  height: 108px;
+  border-radius: 28px;
+  background: var(--color-brand-primary-soft);
+  color: var(--color-text-secondary);
+}
+
+.fp-novehicle__icon .fp-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.fp-novehicle h2 {
+  margin: 0;
+  font: 700 1.375rem/1.75rem var(--font-display);
+}
+
+.fp-novehicle p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}

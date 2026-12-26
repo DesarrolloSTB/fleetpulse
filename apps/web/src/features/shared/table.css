@@ -1,0 +1,121 @@
+.fp-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-card);
+  font-size: 0.875rem;
+}
+
+.fp-table th {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.fp-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-border-default);
+  color: var(--color-text-secondary);
+}
+
+.fp-table tbody tr:hover td {
+  background: var(--color-bg-page);
+}
+
+.fp-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.fp-table td:first-child {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.fp-tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--color-brand-primary-soft);
+  color: var(--color-text-brand);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Amber as in Figma 11: the GPS has no IMEI or phone id yet (FTW-193). */
+.fp-tag--pending {
+  margin-left: 6px;
+  background: #fef3c7;
+  color: #92400e;
+}
+
+/* State of a trip (FTW-247). */
+.fp-tag--planned,
+.fp-tag--ended {
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+}
+
+.fp-tag--active {
+  background: var(--color-brand-primary);
+  color: var(--color-text-on-brand);
+}
+
+.fp-tag--arrived {
+  background: var(--color-status-success-bg);
+  color: var(--color-status-success-text);
+}
+
+.fp-table .fp-tag {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Each row of a table is a card when the columns do not fit. */
+@media (max-width: 1199px) {
+  .fp-table,
+  .fp-table tr {
+    display: block;
+  }
+
+  /* Two columns of cards on a tablet, one on a phone. */
+  .fp-table tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 8px 12px;
+  }
+
+  .fp-table {
+    border: 0;
+    background: none;
+  }
+
+  .fp-table thead {
+    display: none;
+  }
+
+  .fp-table tr {
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-card);
+    background: var(--color-surface-card);
+  }
+
+  .fp-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    text-align: right;
+  }
+
+  .fp-table td::before {
+    content: attr(data-label);
+    color: var(--color-text-muted);
+  }
+}

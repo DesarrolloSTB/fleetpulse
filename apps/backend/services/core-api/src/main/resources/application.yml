@@ -39,6 +39,9 @@ fleetpulse:
   routing:
     valhalla-url: ${VALHALLA_URL:https://valhalla1.openstreetmap.de}
     osrm-url: ${OSRM_URL:https://router.project-osrm.org}
+  # Photon turns a position into a street and a near place (FTW-306). No key.
+  places:
+    url: ${PLACES_URL:https://photon.komoot.io}
   # Keycloak Admin REST API used to create drivers and vehicle owners (FTW-117).
   keycloak:
     admin-url: ${KEYCLOAK_ADMIN_URL:http://localhost:8080}

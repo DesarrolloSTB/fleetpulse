@@ -1,10 +1,14 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.RoutesApi;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.NewRouteInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.RouteCalculation;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.RouteRequest;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.RouteWay;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.RouteWayInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.SavedRoute;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.SavedRouteInput;
+import com.fleetpulse.coreapi.application.usecase.ManageRouteWaysUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageRoutesUseCase;
 import java.util.List;
 import java.util.UUID;
@@ -15,14 +19,18 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 class RoutesController implements RoutesApi {
-    private final ManageRoutesUseCase routes;
+    private static final String PLANNERS = "hasAnyRole('ACCOUNT_ADMIN', 'DRIVER')";
 
-    RoutesController(ManageRoutesUseCase routes) {
+    private final ManageRoutesUseCase routes;
+    private final ManageRouteWaysUseCase ways;
+
+    RoutesController(ManageRoutesUseCase routes, ManageRouteWaysUseCase ways) {
         this.routes = routes;
+        this.ways = ways;
     }
 
     @Override
-    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    @PreAuthorize(PLANNERS)
     public ResponseEntity<List<SavedRoute>> listRoutes() {
         return ResponseEntity.ok(routes.list(CurrentUser.subject()).stream()
                 .map(RouteMapper::toSavedRoute)
@@ -30,11 +38,11 @@ class RoutesController implements RoutesApi {
     }
 
     @Override
-    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
-    public ResponseEntity<SavedRoute> createRoute(SavedRouteInput input) {
+    @PreAuthorize(PLANNERS)
+    public ResponseEntity<SavedRoute> createRoute(NewRouteInput input) {
         var created = routes.create(CurrentUser.subject(), input.getName(),
                 RouteMapper.toPlace(input.getOrigin()), RouteMapper.toPlace(input.getDestination()),
-                RouteMapper.toType(input.getCalculationType()));
+                RouteMapper.toType(input.getCalculationType()), input.getListed());
         return ResponseEntity.status(HttpStatus.CREATED).body(RouteMapper.toSavedRoute(created));
     }
 
@@ -55,11 +63,31 @@ class RoutesController implements RoutesApi {
     }
 
     @Override
-    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    @PreAuthorize(PLANNERS)
     public ResponseEntity<RouteCalculation> calculateRoute(RouteRequest request) {
         var calculated = routes.calculate(CurrentUser.subject(),
                 RouteMapper.toPlace(request.getOrigin()), RouteMapper.toPlace(request.getDestination()),
                 RouteMapper.toType(request.getCalculationType()));
         return ResponseEntity.ok(RouteMapper.toRouteCalculation(calculated));
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<List<RouteWay>> listRouteWays() {
+        return ResponseEntity.ok(ways.list(CurrentUser.subject()).stream().map(RouteMapper::toRouteWay).toList());
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<Void> saveRouteWay(UUID wayId, RouteWayInput input) {
+        ways.save(CurrentUser.subject(), wayId, input.getName());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<Void> deleteRouteWay(UUID wayId) {
+        ways.delete(CurrentUser.subject(), wayId);
+        return ResponseEntity.noContent().build();
     }
 }

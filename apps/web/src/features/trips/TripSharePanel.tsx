@@ -1,25 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
-import type { Trip } from "../../model/trips";
+import { Button, Loader } from "@fleetpulse/ui";
 import { fetchTripShareLinks } from "../../services/tripService";
 import { Dialog } from "../shared/Dialog";
 import { LinkQr } from "../shared/LinkQr";
+import { ErrorState } from "../shared/ListStates";
+import type { TripStep } from "./vehicleTrips";
 
 export interface TripSharePanelProps {
   accessToken: string;
-  trip: Trip;
+  step: TripStep;
   onClose: () => void;
 }
 
-// View: the links of GET /v1/trips/{id}/share, one per customer. They end with the trip, so there is no expiry to pick.
-export function TripSharePanel({ accessToken, trip, onClose }: TripSharePanelProps) {
+// View: the link of the customer of one trip. It ends one day after the arrival, so there is no expiry to pick.
+export function TripSharePanel({ accessToken, step: { list, trip }, onClose }: TripSharePanelProps) {
   const links = useQuery({
-    queryKey: ["trip-share", trip.id],
-    queryFn: () => fetchTripShareLinks(accessToken, trip.id),
+    queryKey: ["trip-share", list.id],
+    queryFn: () => fetchTripShareLinks(accessToken, list.id),
   });
   return (
     <Dialog
-      title={`Share trip ${trip.vehiclePlate}`}
+      title={`Share trip ${list.vehiclePlate}`}
       onClose={onClose}
       actions={
         <Button type="button" variant="secondary" onClick={onClose}>
@@ -27,18 +28,9 @@ export function TripSharePanel({ accessToken, trip, onClose }: TripSharePanelPro
         </Button>
       }
     >
-      {links.isPending && <p role="status">Loading link…</p>}
-      {links.isError && !links.data && (
-        <>
-          <p className="fp-panel__error" role="alert">
-            Could not load the trip link. Try again.
-          </p>
-          <Button type="button" onClick={() => void links.refetch()}>
-            Retry
-          </Button>
-        </>
-      )}
-      {links.data?.map(({ id, url, customerName }) => (
+      {links.isPending && <Loader label="Loading link…" />}
+      {links.isLoadingError && <ErrorState message="Could not load the trip link." onRetry={() => void links.refetch()} />}
+      {links.data?.filter(({ customerId }) => customerId === trip.customerId).map(({ id, url, customerName }) => (
         <LinkQr key={id} url={url} to={customerName ?? "the trip"} caption={customerName ?? "Trip link"} />
       ))}
     </Dialog>

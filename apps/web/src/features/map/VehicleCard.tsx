@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
 import { liquidGlass, VehicleMapState, type MapState } from "@fleetpulse/ui";
 import { timeAgo } from "../shared/format";
-import { engineText, type VehicleRow } from "../vehicles/vehicleRow";
+import { engineText, movementText, reportsNow, type VehicleRow } from "../vehicles/vehicleRow";
 import { freeArea, placeCard } from "./placeCard";
 import { SpeedRing } from "./SpeedRing";
 
@@ -29,7 +29,7 @@ export function VehicleCard({ row, state }: VehicleCardProps) {
   return (
     <span className={`fp-marker__card fp-marker__card--${state} fp-glass`} ref={card}>
       <span className="fp-marker__head">
-        <SpeedRing type={row.type} kmh={row.kmh ?? 0} />
+        <SpeedRing type={row.type} kmh={reportsNow(row) ? (row.kmh ?? 0) : 0} />
         <span>
           <strong>{row.plate}</strong>
           <small>{row.model}</small>
@@ -37,7 +37,7 @@ export function VehicleCard({ row, state }: VehicleCardProps) {
       </span>
       <span className="fp-marker__now">
         <b>{row.speed}</b>
-        <VehicleMapState state={state} />
+        <VehicleMapState state={state} label={state === "normal" ? movementText(row) : undefined} />
       </span>
       {row.stoppedAt && (
         <span className="fp-marker__fact">

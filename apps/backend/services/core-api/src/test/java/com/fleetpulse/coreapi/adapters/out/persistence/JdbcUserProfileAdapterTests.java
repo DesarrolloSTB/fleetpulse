@@ -29,10 +29,11 @@ class JdbcUserProfileAdapterTests {
         jdbc.sql("CREATE TABLE account (id UUID, plan VARCHAR, status VARCHAR)").update();
         jdbc.sql("""
                 CREATE TABLE user_profile (id UUID, account_id UUID, keycloak_id VARCHAR,
-                                           role VARCHAR, name VARCHAR, can_share_links BOOLEAN)
+                                           role VARCHAR, name VARCHAR, can_share_links BOOLEAN,
+                                           can_add_trips BOOLEAN)
                 """).update();
         jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE')").param(ACCOUNT_ID).update();
-        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-a', 'DRIVER', 'Ana', FALSE)")
+        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-a', 'DRIVER', 'Ana', FALSE, FALSE)")
                 .param(USER_ID).param(ACCOUNT_ID).update();
         adapter = new JdbcUserProfileAdapter(jdbc);
     }

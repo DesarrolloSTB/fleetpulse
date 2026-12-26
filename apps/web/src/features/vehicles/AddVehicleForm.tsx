@@ -37,7 +37,7 @@ function errorMessage(error: unknown): string {
     case "PLAN_LIMIT_REACHED": {
       const { maxVehicles, maxGpsVehicles } = (error as ApiError).details ?? {};
       return maxGpsVehicles === undefined
-        ? `Your plan allows ${String(maxVehicles)} vehicles. Change your plan to add more.`
+        ? `You reached your limit of ${String(maxVehicles)} vehicles. Pay for more in Subscription.`
         : `You paid for ${String(maxGpsVehicles)} GPS vehicles. Pay for one more or use a phone.`;
     }
     case "ACCOUNT_READ_ONLY":
@@ -58,7 +58,6 @@ function archiveErrorMessage(error: unknown): string {
 export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleFormProps) {
   const queryClient = useQueryClient();
   const [type, setType] = useState(vehicle?.device.type ?? "GT06");
-  const [watch, setWatch] = useState(vehicle?.watch ?? false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const mutation = useMutation({
     mutationFn: (input: VehicleUpdateInput) =>
@@ -96,7 +95,6 @@ export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleForm
     if (vehicle) {
       const speedLimit = value("speedLimit");
       if (speedLimit !== "") input.speedLimit = Number(speedLimit);
-      if (type === "GT06") input.watch = watch;
     }
     mutation.mutate(input);
   }
@@ -172,12 +170,6 @@ export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleForm
             </label>
           )}
           {type !== "PHONE" && <small>Leave it empty until the technician installs the GPS.</small>}
-          {vehicle && type === "GT06" && (
-            <label className="fp-panel__check">
-              <input type="checkbox" checked={watch} onChange={(event) => setWatch(event.target.checked)} />
-              Tell me if the engine is turned on
-            </label>
-          )}
         </fieldset>
         {vehicle?.id && (
           <Button type="button" variant="secondary" onClick={() => setConfirmArchive(true)}>

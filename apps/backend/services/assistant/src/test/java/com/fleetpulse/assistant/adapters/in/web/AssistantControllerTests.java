@@ -9,11 +9,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fleetpulse.assistant.application.port.out.FleetReadPort;
 import com.fleetpulse.assistant.application.usecase.AskAssistantUseCase;
 import com.fleetpulse.assistant.domain.assistant.AssistantAnswer;
 import com.fleetpulse.assistant.domain.assistant.AnswerSource;
+import com.fleetpulse.assistant.domain.mcp.CallerContext;
+import com.fleetpulse.assistant.domain.mcp.CallerRole;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -41,6 +47,14 @@ class AssistantControllerTests {
 
     @MockitoBean
     private AskAssistantUseCase askAssistant;
+
+    @MockitoBean
+    private FleetReadPort fleet;
+
+    @BeforeEach
+    void businessAccount() {
+        when(fleet.findCallerBySubject("admin-a")).thenReturn(caller("BUSINESS", "ACTIVE"));
+    }
 
     @Test
     void askReturnsAnswerAndConversationIdForAccountAdmin() throws Exception {
@@ -128,6 +142,29 @@ class AssistantControllerTests {
     }
 
     @Test
+    void askAndSearchNeedTheBusinessPlanAndAnActiveAccount() throws Exception {
+        when(decoder.decode("admin-token")).thenReturn(jwt("admin-a", "ACCOUNT_ADMIN"));
+        for (var account : Map.of(
+                "PERSONAL ACTIVE", "BUSINESS_PLAN_REQUIRED",
+                "FLEET ACTIVE", "BUSINESS_PLAN_REQUIRED",
+                "BUSINESS READ_ONLY", "ACCOUNT_NOT_ACTIVE").entrySet()) {
+            String[] planAndStatus = account.getKey().split(" ");
+            when(fleet.findCallerBySubject("admin-a")).thenReturn(caller(planAndStatus[0], planAndStatus[1]));
+            for (var request : Map.of(
+                    AssistantController.PATH, "{\"question\":\"hi\"}",
+                    SearchController.PATH, "{\"query\":\"hi\"}").entrySet()) {
+                mvc.perform(post(request.getKey())
+                                .header("Authorization", "Bearer admin-token")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(request.getValue()))
+                        .andExpect(status().isForbidden())
+                        .andExpect(jsonPath("$.code").value(account.getValue()));
+            }
+        }
+        verifyNoInteractions(askAssistant);
+    }
+
+    @Test
     void rejectsBlankOrTooLongQuestionWithErrorSchema() throws Exception {
         when(decoder.decode("admin-token")).thenReturn(jwt("admin-a", "ACCOUNT_ADMIN"));
 
@@ -160,6 +197,11 @@ class AssistantControllerTests {
                 .andExpect(jsonPath("$.code").value("MALFORMED_JSON"));
 
         verifyNoInteractions(askAssistant);
+    }
+
+    private static Optional<CallerContext> caller(String plan, String status) {
+        return Optional.of(new CallerContext(
+                UUID.randomUUID(), UUID.randomUUID(), CallerRole.ACCOUNT_ADMIN, plan, status));
     }
 
     private static Jwt jwt(String subject, String role) {

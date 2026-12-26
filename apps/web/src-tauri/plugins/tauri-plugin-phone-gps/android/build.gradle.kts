@@ -27,6 +27,7 @@ kotlin {
 
 dependencies {
     implementation(project(":tauri-android"))
+    implementation("androidx.activity:activity-ktx:1.10.1")
     implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("com.google.android.gms:play-services-location:21.4.0")

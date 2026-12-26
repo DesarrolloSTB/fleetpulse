@@ -11,3 +11,6 @@ HTMLDialogElement.prototype.close = function () {
   this.open = false;
   queueMicrotask(() => this.dispatchEvent(new Event("close")));
 };
+
+// jsdom does not scroll.
+Element.prototype.scrollIntoView = () => {};

@@ -5,7 +5,7 @@ import { createUser, fetchMe, fetchUsers, resetUserPassword, signup, updateUser 
 
 const auth = { Accept: "application/json", Authorization: "Bearer t" };
 const json = { ...auth, "Content-Type": "application/json" };
-const input: UserInput = { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", canShareLinks: false, vehicleIds: ["v1"] };
+const input: UserInput = { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", canShareLinks: false, canAddTrips: false, vehicleIds: ["v1"] };
 
 function mockFetch(body: unknown) {
   const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status: 200 }));

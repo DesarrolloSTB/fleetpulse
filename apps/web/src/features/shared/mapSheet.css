@@ -1,0 +1,79 @@
+/* A phone: the map fills the page, and a card slides over it (FTW-279, FTW-328). */
+.fp-under-sheet {
+  --under-bar: calc(var(--bar, 0px) + 12px);
+  /* What is always visible of the card, with the bottom bar over it. */
+  --low: calc(154px + env(safe-area-inset-bottom));
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: calc(-1 * var(--bar, 0px));
+  overflow: hidden;
+}
+
+/* The card would hide the credit of the map. */
+.fp-under-sheet .leaflet-bottom {
+  top: calc(var(--under-bar) - 4px);
+  right: auto;
+  bottom: auto;
+  left: 8px;
+}
+
+/* A scroll of the browser: the map stays, and the card stops low, in the middle and at the top. The map is inside the
+   scroll: Safari on an iPhone does not move a card whose box lets the finger pass to a map behind it (WebKit 183870). */
+.fp-sheet {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-padding: var(--under-bar) 0 96px;
+  scroll-snap-type: y proximity;
+  scrollbar-width: none;
+}
+
+.fp-sheet > .fp-map {
+  position: sticky;
+  top: 0;
+  height: 100%;
+}
+
+/* Where the scroll stops. A box without a size does not stop it. */
+.fp-sheet::before,
+.fp-sheet__middle {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  scroll-snap-align: start;
+}
+
+.fp-sheet::before {
+  content: "";
+}
+
+.fp-sheet__middle {
+  top: calc(50% - var(--under-bar) / 2 - var(--low));
+  scroll-margin-top: calc(-1 * var(--under-bar));
+}
+
+.fp-sheet__panel {
+  position: relative;
+  box-sizing: border-box;
+  min-height: calc(100% - var(--under-bar));
+  margin-top: calc(-1 * var(--low));
+  padding: 12px 12px calc(96px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--color-surface-card);
+  box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.16);
+  scroll-snap-align: start;
+}
+
+/* The small bar that says "take me". */
+.fp-sheet__panel::before {
+  content: "";
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 10px;
+  border-radius: 2px;
+  background: var(--color-border-strong);
+}

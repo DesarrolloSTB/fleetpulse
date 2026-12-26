@@ -15,6 +15,8 @@ vi.mock("../../services/shareLinkService", () => ({
 
 vi.mock("../../services/statsService", () => ({ fetchStats: vi.fn() }));
 
+vi.mock("./TodayTab", () => ({ TodayTab: ({ row }: { row: { plate: string } }) => <p>{`today of ${row.plate}`}</p> }));
+
 vi.mock("../vehicles/PhoneGpsControls", () => ({ PhoneGpsControls: ({ plate }: { plate: string }) => <p>{`phone GPS of ${plate}`}</p> }));
 
 const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
@@ -32,7 +34,7 @@ const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
   ...over,
 });
 
-function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true, canUsePhoneGps = false, floating = true) {
+function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true, aboard = false, floating = true) {
   vi.mocked(fetchShareLinks).mockResolvedValue([]);
   const onNavigate = vi.fn();
   const onClose = vi.fn();
@@ -43,7 +45,8 @@ function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUN
         row={row(over)}
         role={role}
         canShareLinks={canShareLinks}
-        canUsePhoneGps={canUsePhoneGps}
+        hasTrips
+        aboard={aboard}
         floating={floating}
         accessToken="t"
         onNavigate={onNavigate}
@@ -60,13 +63,84 @@ describe("VehicleDetailPanel", () => {
     vi.clearAllMocks();
   });
 
-  it("shows the vehicle with its status and its data", () => {
-    renderPanel();
+  it("shows Watch to the admin and the owner of a vehicle with GPS, in Now", () => {
+    const shown = (over: Partial<VehicleRow>, role: Role) => {
+      cleanup();
+      renderPanel(over, role);
+      return screen.queryByRole("switch") !== null;
+    };
+    expect(shown({}, "DRIVER")).toBe(false);
+    expect(shown({ deviceType: "PHONE" }, "ACCOUNT_ADMIN")).toBe(false);
+    expect(shown({}, "VEHICLE_OWNER")).toBe(true);
+    expect(shown({}, "ACCOUNT_ADMIN")).toBe(true);
+  });
+
+  const cards = () => screen.getAllByRole("definition").map((dd) => `${dd.previousElementSibling?.textContent} ${dd.textContent}`);
+
+  it("shows what the vehicle does now", () => {
+    renderPanel({ kmh: 43.2, driver: "Luis Mena", ignition: true, battery: "80%", gpsSignal: "GOOD", mobileSignal: "WEAK", recordedAt: new Date().toISOString() });
 
     expect(screen.getByRole("heading", { name: "PBA-1234" })).toBeTruthy();
-    const facts = screen.getAllByRole("definition").map((dd) => dd.textContent);
-    expect(facts).toEqual(["Toyota Hilux", "GT06", "43 km/h", "10/12/26, 10:05 AM", "Not available", "—"]);
     expect(screen.getByText("Online").closest(".fp-badge--online")?.textContent).toBe("●Online");
+    expect(screen.getByText("43").parentElement?.textContent).toBe("43km/hnowLuis Mena");
+    expect(cards()).toEqual(["Engine On", "Battery 80%", "GPS Good", "Mobile Weak"]);
+  });
+
+  it("says for how long it moves or is stopped", () => {
+    const since = new Date(Date.now() - 38 * 60_000).toISOString();
+    renderPanel({ recordedAt: new Date().toISOString(), movement: { moving: false, since } });
+    expect(screen.getByText("Stopped").className).toContain("fp-badge--online");
+    expect(screen.getByText("now · Stopped for 38 min")).toBeTruthy();
+    cleanup();
+    renderPanel({ recordedAt: new Date().toISOString(), movement: { moving: true, since } });
+    expect(screen.getByText("now · Moving for 38 min")).toBeTruthy();
+    cleanup();
+    // The clock of this computer is late.
+    renderPanel({ recordedAt: new Date().toISOString(), movement: { moving: true, since: new Date(Date.now() + 60_000).toISOString() } });
+    expect(screen.getByText("now · Moving for 0 min")).toBeTruthy();
+  });
+
+  it("says how old the data of a vehicle without signal is", () => {
+    renderPanel({ status: "offline", kmh: 43, ignition: true });
+    expect(screen.getByText("Last position 10/12/26, 10:05 AM")).toBeTruthy();
+    expect(screen.getByText("Engine").parentElement?.className).toContain("fp-now__card--none");
+  });
+
+  it("shows only the cards that a phone reports, with a dash for a value that did not arrive", () => {
+    renderPanel({ deviceType: "PHONE", gpsSignal: "WEAK" });
+    expect(cards()).toEqual(["Battery —", "GPS Weak"]);
+    expect(screen.getByText("km/h").previousElementSibling?.textContent).toBe("—");
+  });
+
+  it.each([
+    [{ battery: "No power" }, "Battery", "danger"],
+    [{ battery: "15%" }, "Battery", "warning"],
+    [{ battery: "16%" }, "Battery", "good"],
+    [{ gpsSignal: "NONE" as const }, "GPS", "danger"],
+    [{}, "Mobile", "none"],
+  ])("gives %o the color of its state", (over, label, tone) => {
+    renderPanel(over);
+    expect(screen.getByText(label).parentElement?.className).toContain(`fp-now__card--${tone}`);
+  });
+
+  it("has the tab Today for the admin and the owner, not for the driver", async () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    expect(await screen.findByText("today of PBA-1234")).toBeTruthy();
+    expect(screen.queryByText("Engine")).toBeNull();
+    cleanup();
+    renderPanel({}, "DRIVER");
+    expect(screen.queryByRole("button", { name: "Today" })).toBeNull();
+    expect(screen.getByText("Engine")).toBeTruthy();
+  });
+
+  it("has the SOS button only for who travels in the vehicle (FTW-187)", () => {
+    renderPanel();
+    expect(screen.queryByRole("button", { name: "SOS" })).toBeNull();
+    cleanup();
+    renderPanel({}, "VEHICLE_OWNER", true, true);
+    fireEvent.click(screen.getByRole("button", { name: "SOS" }));
+    expect(screen.getByRole("dialog", { name: "SOS" })).toBeTruthy();
   });
 
   it("offers the phone as GPS only to who carries it in the vehicle", () => {
@@ -80,7 +154,7 @@ describe("VehicleDetailPanel", () => {
   it.each([
     [true, "On"],
     [false, "Off"],
-    [null, "Not available"],
+    [null, "—"],
   ])("shows the engine %s as %s", (ignition, text) => {
     renderPanel({ ignition });
 
@@ -143,9 +217,9 @@ describe("VehicleDetailPanel", () => {
     expect(screen.queryByRole("button", { name: "Statistics" })).toBeNull();
   });
 
-  it("opens Alerts from the vehicle panel", () => {
+  it("opens the alerts of the vehicle", () => {
     const { onNavigate } = renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Alerts" }));
-    expect(onNavigate).toHaveBeenCalledWith("alerts");
+    expect(onNavigate).toHaveBeenCalledWith("alerts", "1");
   });
 });

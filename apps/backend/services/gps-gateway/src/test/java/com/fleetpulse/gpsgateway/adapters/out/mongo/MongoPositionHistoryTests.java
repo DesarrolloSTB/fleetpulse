@@ -52,12 +52,12 @@ class MongoPositionHistoryTests {
     void savesThePositionOfAGpsDevice() {
         DeviceIdentity truck = device("GT06");
 
-        save(truck, new Position("111", -0.18, -78.46, TIME, 36.0, 49.0, true));
+        save(truck, new Position("111", -0.18, -78.46, TIME, 36.0, 49.0, true, 13, null));
 
         Document saved = find(truck);
         assertThat(saved).containsEntry("accountId", truck.accountId().toString()).containsEntry("imei", "111")
                 .containsEntry("time", Date.from(TIME)).containsEntry("speed", 36.0).containsEntry("heading", 49.0)
-                .containsEntry("ignition", true).containsEntry("source", "GT06")
+                .containsEntry("ignition", true).containsEntry("satellites", 13).containsEntry("source", "GT06")
                 .containsEntry("expiresAt", Date.from(Instant.parse("2027-01-14T03:35:00Z")));
         assertThat(saved.get("location", Document.class).getList("coordinates", Double.class))
                 .isEqualTo(List.of(-78.46, -0.18));
@@ -67,9 +67,9 @@ class MongoPositionHistoryTests {
     void savesThePositionOfAPhoneWithoutIgnition() {
         DeviceIdentity phone = device("PHONE");
 
-        save(phone, new Position("222", -0.18, -78.46, TIME, null, null, null));
+        save(phone, new Position("222", -0.18, -78.46, TIME, null, null, null, null, 8.5));
 
-        assertThat(find(phone)).containsEntry("ignition", null).containsEntry("source", "PHONE");
+        assertThat(find(phone)).containsEntry("ignition", null).containsEntry("accuracy", 8.5).containsEntry("source", "PHONE");
     }
 
     @Test

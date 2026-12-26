@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { hasAuthParams, useAuth } from "react-oidc-context";
+import { Opening } from "../opening/Opening";
 import { Intro } from "./Intro";
 import { isPhoneApp, remember, wasSeen } from "./memory";
-import { Opening } from "./Opening";
 
 /** The general welcome, the first time that the app opens on a phone without a session. */
 export function Entrance({ children }: { children: ReactNode }) {
@@ -11,7 +11,7 @@ export function Entrance({ children }: { children: ReactNode }) {
   const [leaving, setLeaving] = useState(false);
   // The app shows an error of the sign-in.
   if (!first || auth.isAuthenticated || auth.error) return children;
-  if (auth.isLoading && !leaving) return <Opening />;
+  if (auth.isLoading && !leaving) return <Opening kind="start" />;
   return (
     <Intro
       onSignIn={() => {

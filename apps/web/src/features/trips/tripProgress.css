@@ -1,0 +1,30 @@
+/* The part of the way that a vehicle already drove (FTW-330). */
+.fp-trip-progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  color: var(--color-text-muted);
+}
+
+.fp-trip-progress progress {
+  flex: 1 0 100%;
+  height: 6px;
+  accent-color: var(--trip, var(--color-map-engine-on));
+}
+
+.fp-trip-progress small {
+  font-size: 0.75rem;
+}
+
+/* In the list of the live map: the bar and the number in one line (FTW-333). */
+.fp-trip-progress--short {
+  flex: 1;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.fp-trip-progress--short progress {
+  flex: 1;
+  min-width: 0;
+}

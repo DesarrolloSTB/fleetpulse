@@ -1,0 +1,36 @@
+/* New route: the point and its label have one color, the same in light and dark mode. White text passes WCAG AA. */
+.fp-place--origin {
+  --place: #15803d;
+}
+
+.fp-place--destination {
+  --place: #dc2626;
+}
+
+path.fp-place {
+  fill: var(--place);
+  fill-opacity: 1;
+  stroke: #fff;
+}
+
+.fp-history__map .leaflet-tooltip.fp-place {
+  background: var(--place);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* The blue of the map colors: it is lighter in dark mode. */
+.fp-route-line {
+  stroke: var(--color-map-engine-on);
+}
+
+.fp-route-names {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.fp-path-warning {
+  color: var(--color-map-sos);
+}

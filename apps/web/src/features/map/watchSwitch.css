@@ -1,0 +1,76 @@
+.fp-watch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.fp-watch--on {
+  border-color: var(--color-brand-primary);
+  background: var(--color-bg-subtle);
+}
+
+.fp-watch__text {
+  flex: 1;
+}
+
+.fp-watch small {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.fp-watch small[role="alert"] {
+  color: var(--color-map-sos);
+}
+
+.fp-watch input {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border: 1px solid var(--color-text-muted);
+  border-radius: 13px;
+  background: var(--color-text-muted);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.fp-watch input::before {
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  width: 20px;
+  border-radius: 50%;
+  background: white;
+  content: "";
+  transition: transform 0.2s;
+}
+
+.fp-watch input:checked {
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-primary);
+}
+
+.fp-watch input:checked::before {
+  transform: translateX(18px);
+}
+
+/* Windows with high contrast removes the backgrounds. */
+@media (forced-colors: active) {
+  .fp-watch input::before {
+    background: ButtonText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-watch input,
+  .fp-watch input::before {
+    transition: none;
+  }
+}

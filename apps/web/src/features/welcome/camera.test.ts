@@ -30,7 +30,7 @@ describe("camera", () => {
 
   it("covers the whole screen, as the background of the sign-in page", () => {
     const view = viewOf(COVER, screen);
-    expect(view).toMatchObject({ x: 650, y: 850, zoom: coverZoom(screen), middle: 422, dim: 1 });
+    expect(view).toMatchObject({ x: 650, y: 850, zoom: coverZoom(screen, view.turn), middle: 422, dim: 1 });
     expect(view.zoom * 1300).toBeGreaterThanOrEqual(390);
     expect(view.zoom * 1700).toBeGreaterThanOrEqual(844);
   });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Vehicle } from "../../model/vehicle";
 import { timeLabel } from "../shared/format";
-import { toVehicleRow } from "./vehicleRow";
+import { movementText, reportsNow, signalText, toVehicleRow } from "./vehicleRow";
 
 const base: Vehicle = {
   id: "7f1c2b9e-0000-4000-8000-000000000001",
@@ -32,9 +32,9 @@ describe("toVehicleRow", () => {
     expect(toVehicleRow({ ...base, device: { ...base.device, installationStatus: "INSTALLED" } }).pending).toBeUndefined();
   });
 
-  it("shows Parked when core-api says the vehicle is parked", () => {
-    const row = toVehicleRow({ ...base, live: { status: "PARKED", lat: 0, lon: 0, recordedAt: "2026-12-01T10:00:00Z" } });
-    expect(row.status).toBe("parked");
+  it("shows Parked, without the speed from before the stop", () => {
+    const row = toVehicleRow({ ...base, live: { status: "PARKED", lat: 0, lon: 0, speed: 12, recordedAt: "2026-12-01T10:00:00Z" } });
+    expect(row).toMatchObject({ status: "parked", speed: "0 km/h", kmh: 0 });
   });
 
   it("keeps the coordinates and formats each stopped vehicle time separately", () => {
@@ -58,7 +58,8 @@ describe("toVehicleRow", () => {
   it.each(["NO_SIGNAL", "TRACKING_STOPPED"] as const)("says that the speed is the last one with %s", (status) => {
     const row = toVehicleRow({ ...base, live: { status, lat: 0, lon: 0, speed: 42, recordedAt: "2026-12-01T10:00:00Z" } });
     expect(row.speed).toBe("Last 42 km/h");
-    expect(row.kmh).toBeUndefined();
+    expect(row.kmh).toBe(42);
+    expect(reportsNow(row)).toBe(false);
   });
 
   it("shows No data when the device never reported", () => {
@@ -82,6 +83,23 @@ describe("toVehicleRow", () => {
   ])("shows the battery of %o as %s", (status, text) => {
     const live = { lat: 0, lon: 0, recordedAt: "2026-12-10T10:00:00Z", ...status };
     expect(toVehicleRow({ ...base, live }).battery).toBe(text);
+  });
+
+  it("keeps the signals of the device, and shows a dash for one that it does not report", () => {
+    const live = { lat: 0, lon: 0, recordedAt: "2026-12-10T10:00:00Z", gpsSignal: "NONE" } as const;
+    const row = toVehicleRow({ ...base, live });
+    expect(signalText(row.gpsSignal)).toBe("None");
+    expect(signalText(row.mobileSignal)).toBe("—");
+  });
+
+  it.each([
+    ["ONLINE", true, "Moving"],
+    ["ONLINE", false, "Stopped"],
+    ["PARKED", true, undefined],
+    ["NO_SIGNAL", true, undefined],
+  ] as const)("a vehicle %s with moving %s says %s", (status, moving, text) => {
+    const live = { status, lat: 0, lon: 0, recordedAt: "2026-12-10T10:00:00Z", movement: { moving, since: "2026-12-10T09:00:00Z" } };
+    expect(movementText(toVehicleRow({ ...base, live }))).toBe(text);
   });
 
   it("maps the engine state, and leaves it empty when the device does not report it", () => {

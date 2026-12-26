@@ -7,7 +7,7 @@ public class VehicleRegistrationRejected extends RuntimeException {
 
     public enum Reason {
         NO_ACCOUNT, VEHICLE_NOT_FOUND, UNKNOWN_USER, ONE_VEHICLE_PER_DRIVER,
-        PLAN_LIMIT_REACHED, PLATE_TAKEN, IMEI_TAKEN, WATCH_NEEDS_GPS
+        PLAN_LIMIT_REACHED, PLATE_TAKEN, IMEI_TAKEN
     }
 
     private final Reason reason;

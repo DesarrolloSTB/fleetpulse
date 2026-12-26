@@ -1,8 +1,12 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Alert } from "../../model/alert";
 import type { Role } from "../../model/user";
+import { fetchAlerts } from "../../services/alertService";
 import { fetchShareLinks } from "../../services/shareLinkService";
+import { fetchTripLines, fetchTrips } from "../../services/tripService";
+import { active } from "../trips/tripFixtures";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { LiveMapPage } from "./LiveMapPage";
 
@@ -12,10 +16,15 @@ vi.mock("../../services/shareLinkService", () => ({
   revokeShareLink: vi.fn(),
 }));
 
+vi.mock("../../services/alertService", () => ({ fetchAlerts: vi.fn(() => Promise.resolve([])) }));
+
+vi.mock("../../services/tripService", () => ({ fetchTrips: vi.fn(() => Promise.resolve([])), fetchTripLines: vi.fn(() => Promise.resolve([])) }));
+
 // jsdom cannot draw Leaflet: the map is tested in LiveMapView.test.tsx.
 vi.mock("./LiveMapView", () => ({
-  LiveMapView: ({ rows, onSelect }: { rows: VehicleRow[]; onSelect: (id: string) => void }) => (
+  LiveMapView: ({ rows, onSelect, route }: { rows: VehicleRow[]; onSelect: (id: string) => void; route?: unknown[] }) => (
     <div>
+      <p>{route ? "with a route" : "without a route"}</p>
       {rows.map((row) => (
         <button key={row.id} type="button" onClick={() => onSelect(row.id)}>
           {`marker ${row.plate}`}
@@ -25,7 +34,8 @@ vi.mock("./LiveMapView", () => ({
   ),
 }));
 
-vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+let phone = false;
+vi.stubGlobal("matchMedia", () => ({ matches: phone, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 
 const row = (id: string, plate: string, status: VehicleRow["status"]): VehicleRow => ({
   id,
@@ -44,7 +54,7 @@ const row = (id: string, plate: string, status: VehicleRow["status"]): VehicleRo
 const rows = [row("1", "PBA-1234", "online"), row("2", "PBB-5678", "offline"), row("3", "PCC-90", "no-data"), row("4", "PDD-12", "parked"),
   { ...row("5", "PEE-15", "stopped"), stoppedAt: "10/12/26, 11:00 AM" }];
 
-function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
+function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "", hasTrips = true) {
   vi.mocked(fetchShareLinks).mockResolvedValue([]);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -55,7 +65,8 @@ function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
         connected
         role={role}
         canShareLinks
-        canUsePhoneGps={false}
+        hasTrips={hasTrips}
+        aboard={false}
         accessToken="t"
         query={query}
         onNavigate={vi.fn()}
@@ -92,6 +103,16 @@ describe("LiveMapPage", () => {
     expect(button.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(button);
     expect(cards()).toHaveLength(rows.length);
+  });
+
+  it("puts the vehicle with an open SOS first, in red, also when a filter would hide it (FTW-187)", async () => {
+    vi.mocked(fetchAlerts).mockResolvedValueOnce([{ id: "a1", vehicleId: "4", type: "SOS", startedAt: "2026-12-26T10:00:00Z" } as Alert]);
+    renderPage();
+    await waitFor(() => expect(plates()[0]).toBe("PDD-12"));
+    expect(card("PDD-12").querySelector(".fp-map-state--sos")?.textContent).toContain("SOS");
+    expect(card("PBA-1234").querySelector(".fp-map-state--sos")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Signal filter"), { target: { value: "online" } });
+    expect(plates()).toEqual(["PDD-12", "PBA-1234"]);
   });
 
   it("opens the panel of the vehicle whose card is clicked", () => {
@@ -158,8 +179,7 @@ describe("LiveMapPage", () => {
     expect(plates()).toEqual(["PEE-15"]);
     fireEvent.click(card("PEE-15"));
     const panel = within(screen.getByRole("complementary", { name: "Vehicle PEE-15" }));
-    expect(panel.getByText("Tracking stopped", { selector: "dt" }).nextElementSibling?.textContent).toBe("10/12/26, 11:00 AM");
-    expect(panel.getByText("Last position").nextElementSibling?.textContent).toBe("10/12/26, 10:05 AM");
+    expect(panel.getByText("Tracking stopped 10/12/26, 11:00 AM")).toBeTruthy();
   });
 
   it("hides History and Statistics from a driver", () => {
@@ -169,5 +189,46 @@ describe("LiveMapPage", () => {
 
     expect(screen.queryByRole("button", { name: "History" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Statistics" })).toBeNull();
+  });
+
+  it("shows the list of a phone, and then the vehicle, in the card over the map (FTW-328)", () => {
+    phone = true;
+    renderPage();
+    fireEvent.click(within(screen.getByRole("region", { name: "Vehicle list" })).getByText("PBA-1234"));
+    const card = screen.getByRole("region", { name: "Vehicle" });
+    expect(within(card).getByRole("heading", { name: "PBA-1234" })).toBeTruthy();
+    expect(within(card).queryByText("PBB-5678")).toBeNull();
+
+    fireEvent.click(within(card).getByRole("button", { name: "Close" }));
+    expect(within(screen.getByRole("region", { name: "Vehicle list" })).getByText("PBB-5678")).toBeTruthy();
+    phone = false;
+  });
+
+  it("shows the route of the selected vehicle, and what is left of its trip (FTW-333)", async () => {
+    vi.mocked(fetchTrips).mockResolvedValue([{ ...active, vehicleId: "1" }]);
+    vi.mocked(fetchTripLines).mockResolvedValue([{ tripRouteId: "leg1", geometry: { type: "LineString", coordinates: [[-79.88, -1.19], [-79.88, -2.19], [-79.88, -3.19]] } }]);
+    renderPage();
+    expect(await screen.findByText("→ Guayaquil")).toBeTruthy();
+    expect(await screen.findByText("50 %")).toBeTruthy();
+    expect(screen.getByText("without a route")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "marker PBA-1234" }));
+    expect(screen.getByText("with a route")).toBeTruthy();
+    const trip = within(screen.getByRole("region", { name: "Trip" }));
+    expect(trip.getByText("Quito → Guayaquil")).toBeTruthy();
+    expect(trip.getByText("111 km left")).toBeTruthy();
+    expect(trip.getByText("Next: Quito → Guayaquil")).toBeTruthy();
+
+    // Another vehicle has no trip.
+    fireEvent.click(screen.getByRole("button", { name: "marker PDD-12" }));
+    expect(screen.getByText("without a route")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Trip" })).toBeNull();
+  });
+
+  it("asks for no trips when the plan has none", () => {
+    vi.mocked(fetchTrips).mockClear();
+    renderPage("ACCOUNT_ADMIN", "", false);
+    expect(plates().length).toBe(rows.length);
+    expect(fetchTrips).not.toHaveBeenCalled();
   });
 });
