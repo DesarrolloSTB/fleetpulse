@@ -1,0 +1,79 @@
+/* A phone: the map fills the page, and a card slides over it (FTW-279, FTW-328). */
+.fp-under-sheet {
+  --under-bar: calc(var(--bar, 0px) + 12px);
+  /* What is always visible of the card, with the bottom bar over it. */
+  --low: calc(154px + env(safe-area-inset-bottom));
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  margin-top: calc(-1 * var(--bar, 0px));
+  overflow: hidden;
+}
+
+.fp-under-sheet .fp-map {
+  flex: 1;
+  height: auto;
+}
+
+/* The card would hide the credit of the map. */
+.fp-under-sheet .leaflet-bottom {
+  top: calc(var(--under-bar) - 4px);
+  right: auto;
+  bottom: auto;
+  left: 8px;
+}
+
+/* A scroll of the browser: it stops low, in the middle and at the top, and the finger reaches the map above it. */
+.fp-sheet {
+  position: absolute;
+  top: var(--under-bar);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 24px 24px 0 0;
+  pointer-events: none;
+  scroll-padding-bottom: 96px;
+  scroll-snap-type: y proximity;
+  scrollbar-width: none;
+}
+
+.fp-sheet::before {
+  content: "";
+  display: block;
+  height: calc(100% - var(--low));
+  scroll-snap-align: start;
+}
+
+.fp-sheet__middle {
+  position: absolute;
+  top: calc(50% - var(--low));
+  /* A box without a size does not stop the scroll. */
+  width: 1px;
+  height: 1px;
+  scroll-snap-align: start;
+}
+
+.fp-sheet__panel {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 12px 12px calc(96px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--color-surface-card);
+  box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.16);
+  pointer-events: auto;
+  scroll-snap-align: start;
+}
+
+/* The small bar that says "take me". */
+.fp-sheet__panel::before {
+  content: "";
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 10px;
+  border-radius: 2px;
+  background: var(--color-border-strong);
+}
