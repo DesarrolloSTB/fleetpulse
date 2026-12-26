@@ -9,20 +9,13 @@ import { TopBar } from "../../shell/TopBar";
 import { EmptyState, ErrorState } from "../shared/ListStates";
 import { useVehicleList } from "../vehicles/useVehicleList";
 import { UserForm } from "./UserForm";
-
-const ROLES: Record<User["role"], string> = {
-  ACCOUNT_ADMIN: "Account admin",
-  DRIVER: "Driver",
-  VEHICLE_OWNER: "Vehicle owner",
-};
+import { UserList } from "./UserList";
 
 // Figma screen 15 (US-04): drivers and vehicle owners of the account, with the same states as Vehicles.
 export function UsersPage({ accessToken }: { accessToken: string }) {
   const users = useQuery({ queryKey: ["users"], queryFn: () => fetchUsers(accessToken) });
   const vehicles = useVehicleList(accessToken).data;
   const [editing, setEditing] = useState<User | "new" | null>(null);
-  const plates = (ids: string[] = []) =>
-    ids.map((id) => vehicles.find((vehicle) => vehicle.id === id)?.plate).filter(Boolean).join(", ");
 
   let content;
   if (users.isPending) {
@@ -47,38 +40,7 @@ export function UsersPage({ accessToken }: { accessToken: string }) {
       </EmptyState>
     );
   } else {
-    content = (
-      <table className="fp-table">
-        <caption className="fp-sr-only">Users</caption>
-        <thead>
-          <tr>
-            {["Name", "Email", "Role", "Vehicles"].map((column) => (
-              <th key={column} scope="col">
-                {column}
-              </th>
-            ))}
-            <th scope="col">
-              <span className="fp-sr-only">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {users.data.map((user) => (
-            <tr key={user.id}>
-              <td data-label="Name">{user.name}</td>
-              <td data-label="Email">{user.email}</td>
-              <td data-label="Role">{ROLES[user.role]}</td>
-              <td data-label="Vehicles">{plates(user.vehicleIds)}</td>
-              <td>
-                <Button type="button" variant="secondary" onClick={() => setEditing(user)}>
-                  Edit
-                </Button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    );
+    content = <UserList users={users.data} vehicles={vehicles} onEdit={setEditing} />;
   }
 
   return (
