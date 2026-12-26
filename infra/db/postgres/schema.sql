@@ -123,7 +123,9 @@ CREATE TABLE IF NOT EXISTS saved_route (
     origin JSONB NOT NULL,
     destination JSONB NOT NULL,
     geometry JSONB NOT NULL,
-    calculation_type VARCHAR(20) NOT NULL CHECK (calculation_type IN ('TRUCK', 'CAR', 'STRAIGHT_LINE'))
+    calculation_type VARCHAR(20) NOT NULL CHECK (calculation_type IN ('TRUCK', 'CAR', 'STRAIGHT_LINE')),
+    -- False for a route that is only for one trip: it is not in Saved routes (FTW-331)
+    listed BOOLEAN NOT NULL DEFAULT TRUE
 );
 
 -- 7. Trips (at most one ACTIVE trip per vehicle) and their routes, in order

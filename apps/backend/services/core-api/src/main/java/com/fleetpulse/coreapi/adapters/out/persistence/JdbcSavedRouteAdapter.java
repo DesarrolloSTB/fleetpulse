@@ -33,7 +33,7 @@ public class JdbcSavedRouteAdapter implements SavedRoutePort {
 
     @Override
     public List<SavedRoute> findByAccount(UUID accountId) {
-        return jdbc.sql(SELECT + " WHERE account_id = :accountId ORDER BY name, id")
+        return jdbc.sql(SELECT + " WHERE account_id = :accountId AND listed ORDER BY name, id")
                 .param("accountId", accountId)
                 .query(this::map)
                 .list();
@@ -50,13 +50,14 @@ public class JdbcSavedRouteAdapter implements SavedRoutePort {
 
     @Override
     public SavedRoute create(UUID accountId, String name, Place origin, Place destination,
-                             LineString geometry, CalculationType calculationType) {
+                             LineString geometry, CalculationType calculationType, boolean listed) {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
-                INSERT INTO saved_route (id, account_id, name, origin, destination, geometry, calculation_type)
+                INSERT INTO saved_route (id, account_id, name, origin, destination, geometry, calculation_type, listed)
                 VALUES (:id, :accountId, :name, CAST(:origin AS jsonb), CAST(:destination AS jsonb),
-                        CAST(:geometry AS jsonb), :calculationType)
+                        CAST(:geometry AS jsonb), :calculationType, :listed)
                 """)
+                .param("listed", listed)
                 .param("id", id)
                 .param("accountId", accountId)
                 .param("name", name)

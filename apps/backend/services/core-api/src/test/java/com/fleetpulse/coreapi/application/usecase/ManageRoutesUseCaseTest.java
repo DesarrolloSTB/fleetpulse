@@ -34,7 +34,7 @@ class ManageRoutesUseCaseTest {
     void createAndUpdateSaveTheCalculationTypeActuallyUsed() {
         var useCase = useCase(profile("ACCOUNT_ADMIN", Plan.FLEET, AccountStatus.ACTIVE));
 
-        SavedRoute created = useCase.create("admin", "North", ORIGIN, DESTINATION, CalculationType.TRUCK);
+        SavedRoute created = useCase.create("admin", "North", ORIGIN, DESTINATION, CalculationType.TRUCK, true);
         assertThat(created.calculationType()).isEqualTo(CalculationType.CAR);
         assertThat(created.geometry()).isEqualTo(LINE);
         assertThat(calculator.requests).containsExactly(CalculationType.TRUCK);
@@ -85,7 +85,7 @@ class ManageRoutesUseCaseTest {
     @Test
     void aRouteOfAPendingTripIsNotDeleted() {
         var useCase = useCase(profile("ACCOUNT_ADMIN", Plan.FLEET, AccountStatus.ACTIVE));
-        UUID id = useCase.create("admin", "North", ORIGIN, DESTINATION, CalculationType.CAR).id();
+        UUID id = useCase.create("admin", "North", ORIGIN, DESTINATION, CalculationType.CAR, true).id();
         routes.pending.add(id);
         assertThatThrownBy(() -> useCase.delete("admin", id)).hasMessage("ROUTE_IN_USE");
         routes.pending.clear();
@@ -101,7 +101,7 @@ class ManageRoutesUseCaseTest {
                         error -> assertThat(error.reason()).isEqualTo(Reason.PLAN_NOT_ALLOWED));
 
         var driver = useCase(profile("DRIVER", Plan.FLEET, AccountStatus.ACTIVE));
-        assertThatThrownBy(() -> driver.create("driver", "North", ORIGIN, DESTINATION, CalculationType.CAR))
+        assertThatThrownBy(() -> driver.create("driver", "North", ORIGIN, DESTINATION, CalculationType.CAR, true))
                 .isInstanceOfSatisfying(TripRejected.class,
                         error -> assertThat(error.reason()).isEqualTo(Reason.ROLE_NOT_ALLOWED));
     }
@@ -142,7 +142,7 @@ class ManageRoutesUseCaseTest {
 
         @Override
         public SavedRoute create(UUID accountId, String name, Place origin, Place destination,
-                                 LineString geometry, CalculationType calculationType) {
+                                 LineString geometry, CalculationType calculationType, boolean listed) {
             SavedRoute route = new SavedRoute(UUID.randomUUID(), accountId, name, origin, destination,
                     geometry, calculationType);
             rows.add(route);
