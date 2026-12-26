@@ -117,6 +117,8 @@ paths:
     $ref: paths/vehicles.yaml#/sosAttend
   /v1/alerts:
     $ref: paths/vehicles.yaml#/alerts
+  /v1/alerts/{alertId}/answer:
+    $ref: paths/vehicles.yaml#/alertAnswer
 
   # Account: subscription and users
   /v1/audit-events:

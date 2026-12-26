@@ -9,6 +9,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,6 +24,7 @@ import com.fleetpulse.coreapi.support.VehicleFixtures;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -33,12 +35,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -188,6 +192,38 @@ class AlertsIntegrationTests {
                 .andExpect(jsonPath("$[0].positionAt").value("2026-12-26T10:00:00Z"))
                 .andExpect(jsonPath("$[1].type").value("LOW_BATTERY"))
                 .andExpect(jsonPath("$[1].lat").doesNotExist());
+    }
+
+    /** FTW-278: the answer says who unplugged the GPS, and the alert does not close. */
+    @Test
+    void theDriverSaysItWasMeOnlyOnceAndTheAlertStaysOpen() throws Exception {
+        UUID alert = openAlert(fixtures.vehicleA1, "POWER_CUT");
+        answer("driver-a", alert, "I changed the battery").andExpect(status().isNoContent());
+        answer("admin-a", alert, "Another reason").andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/alerts").header("Authorization", "Bearer admin-a"))
+                .andExpect(jsonPath("$[0].answeredBy").value("driver-a"))
+                .andExpect(jsonPath("$[0].answer").value("I changed the battery"))
+                .andExpect(jsonPath("$[0].closedAt").doesNotExist());
+    }
+
+    @Test
+    void nobodyAnswersWithoutReasonNorAnAlertThatIsNotTheirs() throws Exception {
+        UUID alert = openAlert(fixtures.vehicleA2, "POWER_CUT");
+        answer("admin-a", alert, " ").andExpect(status().isBadRequest());
+        answer("driver-a", alert, "It has another driver").andExpect(status().isNotFound());
+        answer("admin-b", alert, "It has another account").andExpect(status().isNotFound());
+        answer("admin-a", openAlert(fixtures.vehicleA2, "OVER_SPEED"), "It is not the power").andExpect(status().isNotFound());
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM alert WHERE answer IS NOT NULL").query(Integer.class).single()).isZero();
+    }
+
+    private UUID openAlert(UUID vehicle, String type) {
+        return jdbc.sql("INSERT INTO alert (vehicle_id, type) VALUES (?, ?) RETURNING id").param(vehicle).param(type)
+                .query(UUID.class).single();
+    }
+
+    private ResultActions answer(String subject, UUID alert, String reason) throws Exception {
+        return mvc.perform(post("/api/v1/alerts/{id}/answer", alert).header("Authorization", "Bearer " + subject)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"" + reason + "\"}"));
     }
 
     @Test

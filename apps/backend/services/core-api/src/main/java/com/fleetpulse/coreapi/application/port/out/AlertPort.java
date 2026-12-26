@@ -28,6 +28,9 @@ public interface AlertPort {
     /** Every alert of those vehicles that started in the range, newest first. */
     List<Alert> findVisibleBetween(String subject, boolean onlyActive, Instant from, Instant to);
 
+    /** Saves the first answer to an alert of a GPS without power, with the name of the user. False when it does not. */
+    boolean answer(String subject, UUID alertId, String reason);
+
     /** Counts alerts of one vehicle in one account grouped by local date of {@code started_at}. */
     Map<LocalDate, Integer> countByVehiclePerDay(
             UUID accountId, UUID vehicleId, Instant from, Instant to, ZoneId zone);

@@ -3,9 +3,11 @@ import { Button, liquidGlass } from "@fleetpulse/ui";
 import type { Alert } from "../../model/alert";
 import type { Role } from "../../model/user";
 import type { Vehicle } from "../../model/vehicle";
+import { answerAlert } from "../../services/alertService";
 import type { Navigate } from "../../shell/menu";
 import { localDay } from "../map/lastWeek";
 import { timeLabel } from "../shared/format";
+import { NoteDialog } from "../shared/NoteDialog";
 import { AttendDialog } from "../sos/AttendDialog";
 import { CallLink, EMERGENCY_PHONE } from "../sos/CallLink";
 import { isOpenSos } from "./alertList";
@@ -30,8 +32,10 @@ export interface AlertDetailProps {
 /** The chosen alert, over the map, with what a person can do about it. */
 export function AlertDetail({ accessToken, alert, vehicle, role, onNavigate, onClose }: AlertDetailProps) {
   const [attending, setAttending] = useState(false);
+  const [answering, setAnswering] = useState(false);
   const { label } = ALERT_TYPES[alert.type];
   const openSos = isOpenSos(alert);
+  const plate = vehicle?.plate ?? "the vehicle";
   const facts = [
     ["Vehicle", vehicle?.plate ?? "—"],
     ["Driver", vehicle?.driverName ?? "—"],
@@ -63,6 +67,12 @@ export function AlertDetail({ accessToken, alert, vehicle, role, onNavigate, onC
             <dt>Place</dt>
             <dd>{placeText(alert)}</dd>
           </div>
+          {alert.answer && (
+            <div className="fp-alert-place">
+              <dt>It was</dt>
+              <dd>{`${alert.answeredBy}: ${alert.answer}`}</dd>
+            </div>
+          )}
         </dl>
         <div className="fp-alert-actions">
           {/* A driver does not call themselves, and has no route history. */}
@@ -73,6 +83,11 @@ export function AlertDetail({ accessToken, alert, vehicle, role, onNavigate, onC
               See the route
             </Button>
           )}
+          {alert.type === "POWER_CUT" && !alert.answer && (
+            <Button type="button" onClick={() => setAnswering(true)}>
+              It was me
+            </Button>
+          )}
           {openSos && role === "ACCOUNT_ADMIN" && (
             <Button type="button" variant="danger" onClick={() => setAttending(true)}>
               Mark as attended
@@ -81,8 +96,17 @@ export function AlertDetail({ accessToken, alert, vehicle, role, onNavigate, onC
         </div>
       </aside>
       {/* Outside the panel: glass would keep the window inside it. */}
-      {attending && (
-        <AttendDialog accessToken={accessToken} alert={alert} plate={vehicle?.plate ?? "the vehicle"} onClose={() => setAttending(false)} />
+      {attending && <AttendDialog accessToken={accessToken} alert={alert} plate={plate} onClose={() => setAttending(false)} />}
+      {answering && (
+        <NoteDialog
+          title={`The GPS of ${plate} has no power`}
+          question="Why did you disconnect it?"
+          action="It was me"
+          maxLength={200}
+          alreadyDone={404}
+          save={(reason) => answerAlert(accessToken, alert.id, reason)}
+          onClose={() => setAnswering(false)}
+        />
       )}
     </>
   );

@@ -406,6 +406,13 @@ schemas:
         description: When the position was recorded; it can be older than the alert. Without lat and lon the place is unknown.
       note: { type: string, maxLength: 500, nullable: true }
       attendedBy: { type: string, format: uuid, nullable: true }
+      answeredBy: { type: string, nullable: true, description: Name of the person who said "It was me" }
+      answer: { type: string, nullable: true, description: The reason of that person }
+  AlertAnswerInput:
+    type: object
+    required: [reason]
+    properties:
+      reason: { type: string, maxLength: 200, pattern: '^.*\S.*$' }
   PublicTrack:
     type: object
     properties:
