@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
+import com.fleetpulse.gpsgateway.domain.device.Signal;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.io.IOException;
 import java.net.ProtocolException;
@@ -25,14 +26,14 @@ class Gt06SessionTest {
         assertThat(tracker.positions).extracting(Position::ignition).containsExactly(null, true, false);
         assertThat(tracker.positions).extracting(Position::imei).containsOnly(Gt06Packets.IMEI);
         assertThat(tracker.statuses).containsExactly(
-                new DeviceStatus(true, 100, true), new DeviceStatus(false, 100, true));
+                new DeviceStatus(true, 100, true, Signal.GOOD, null), new DeviceStatus(false, 100, true, Signal.GOOD, null));
     }
 
     @Test
     void anAlarmHasTheIgnitionAndThePosition() throws IOException {
         receive(Gt06Packets.LOGIN, Gt06Packets.ALARM);
 
-        assertThat(tracker.statuses).containsExactly(new DeviceStatus(true, 100, true));
+        assertThat(tracker.statuses).containsExactly(new DeviceStatus(true, 100, true, Signal.WEAK, null));
         assertThat(tracker.positions).extracting(Position::ignition).containsExactly(true);
     }
 
@@ -55,7 +56,16 @@ class Gt06SessionTest {
     void aPositionWithoutGpsFixIsRejectedAndTheSessionGoesOn() throws IOException {
         receive(Gt06Packets.LOGIN, Gt06Packets.LOCATION_WITHOUT_FIX, Gt06Packets.LOCATION);
 
-        assertThat(tracker.positions).hasSize(1);
+        assertThat(tracker.positions).extracting(Position::satellites).containsExactly(13);
+        assertThat(tracker.statuses).isEmpty();
+    }
+
+    @Test
+    void aConnectedTrackerWithoutGpsFixTellsThatItSeesNoSatellites() throws IOException {
+        receive(Gt06Packets.LOGIN, Gt06Packets.ENGINE_ON, Gt06Packets.LOCATION_WITHOUT_FIX);
+
+        assertThat(tracker.positions).isEmpty();
+        assertThat(tracker.statuses).last().isEqualTo(new DeviceStatus(true, null, null, null, Signal.NONE));
     }
 
     @Test

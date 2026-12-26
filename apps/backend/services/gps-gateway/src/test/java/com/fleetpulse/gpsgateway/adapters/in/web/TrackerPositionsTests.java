@@ -78,7 +78,7 @@ class TrackerPositionsTests {
         Instant second = first.plusSeconds(10);
         String body = """
                 [
-                  {"lat": -0.22, "lon": -78.49, "recordedAt": "%s", "speed": 18.5, "heading": 90},
+                  {"lat": -0.22, "lon": -78.49, "recordedAt": "%s", "speed": 18.5, "heading": 90, "accuracy": 12},
                   {"lat": -0.23, "lon": -78.50, "recordedAt": "%s"}
                 ]
                 """.formatted(first, second);
@@ -95,6 +95,7 @@ class TrackerPositionsTests {
         assertThat(published.getAllValues()).extracting(Position::recordedAt).containsExactly(first, second);
         assertThat(published.getAllValues()).extracting(Position::imei).containsOnly(IMEI);
         assertThat(published.getAllValues().get(0).speedKmh()).isEqualTo(18.5);
+        assertThat(published.getAllValues()).extracting(Position::accuracy).containsExactly(12.0, null);
         verify(history, times(2)).save(any(), any(), any());
     }
 
