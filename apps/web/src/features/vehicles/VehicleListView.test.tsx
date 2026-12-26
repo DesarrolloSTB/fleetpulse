@@ -39,11 +39,19 @@ describe("VehicleListView", () => {
   it("shows the empty state", () => {
     renderView("empty");
     expect(screen.getByRole("status").textContent).toBe("No vehicles yet.");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("offers the first vehicle to the admin", () => {
+    const onAdd = vi.fn();
+    render(<VehicleListView variant="table" state="empty" rows={[]} onRetry={vi.fn()} onSignIn={vi.fn()} onAdd={onAdd} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add your first vehicle" }));
+    expect(onAdd).toHaveBeenCalledOnce();
   });
 
   it("shows the error state and retries", () => {
     const { onRetry } = renderView("error");
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
