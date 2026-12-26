@@ -74,7 +74,7 @@ test("login with Keycloak shows the user", async ({ page }) => {
 
 test("vehicle list shows the vehicles of the API", async ({ page }) => {
   await page.getByRole("button", { name: "Vehicles" }).click();
-  const row = page.getByRole("row", { name: /PBA-1234/ });
+  const row = page.getByRole("listitem").filter({ hasText: "PBA-1234" });
   await expect(row).toContainText("Toyota Hilux");
   await expect(row).toContainText("Online");
 });

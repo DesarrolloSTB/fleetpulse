@@ -77,11 +77,6 @@
   white-space: nowrap;
 }
 
-/* A plate or a speed is never cut in two lines. */
-.fp-table td:is([data-label="Plate"], [data-label="Speed"]) {
-  white-space: nowrap;
-}
-
 /* Each row of a table is a card when the columns do not fit. */
 @media (max-width: 1199px) {
   .fp-table,
@@ -117,10 +112,6 @@
     gap: 12px;
     padding: 8px 14px;
     text-align: right;
-  }
-
-  .fp-table td:has(.fp-tag + .fp-tag) {
-    flex-wrap: wrap;
   }
 
   .fp-table td::before {

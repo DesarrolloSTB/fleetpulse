@@ -15,7 +15,6 @@ body {
 .fp-vehicle-card strong,
 .fp-vehicle-panel__title,
 .fp-mycard__plate,
-.fp-table [data-label="Plate"],
 .fp-alerts__heading strong {
   font-family: var(--font-display);
   letter-spacing: 0.02em;

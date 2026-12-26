@@ -198,7 +198,7 @@ describe("App", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Archived" }));
     expect(screen.getByRole("button", { name: "Archived" }).getAttribute("aria-pressed")).toBe("true");
     expect(live).toHaveBeenLastCalledWith("t", []);
-    fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Restore/ }));
     expect((await screen.findByRole("alert")).textContent).toContain("You paid for 1 GPS vehicles");
     expect(restoreVehicle).toHaveBeenCalledWith("t", "v9");
   });

@@ -1,15 +1,15 @@
-import { Button, Loader, StatusBadge, VehicleMapState } from "@fleetpulse/ui";
+import { Loader, StatusBadge, VehicleMapState } from "@fleetpulse/ui";
 import truckIcon from "../../assets/truck.svg";
-import { timeAgo } from "../shared/format";
 import { EmptyState, ErrorState } from "../shared/ListStates";
 import { useMinute } from "../shared/useMinute";
 import { VehicleIcon } from "./VehicleIcon";
+import { VehicleRows } from "./VehicleRows";
 import type { VehicleListState } from "./useVehicleList";
-import { movementText, type VehicleRow } from "./vehicleRow";
+import { lastPosition, movementText, type VehicleRow } from "./vehicleRow";
 
 export interface VehicleListViewProps {
-  /** "cards" for the side panel of the live map, "table" for the Vehicles screen (Figma screens 4 and 11). */
-  variant: "cards" | "table";
+  /** "cards" for the side panel of the live map, "rows" for the Vehicles screen (Figma screens 4 and 11). */
+  variant: "cards" | "rows";
   state: VehicleListState;
   rows: VehicleRow[];
   onRetry: () => void;
@@ -19,18 +19,13 @@ export interface VehicleListViewProps {
   onSelect?: (id: string) => void;
   /** Given to the account admin, who can add the first vehicle. */
   onAdd?: () => void;
-  /** Table only: given to the account admin, it adds an Edit button to each row (FTW-193). */
+  /** Rows only: given to the account admin, it adds an Edit button to each row (FTW-193). */
   onEdit?: (id: string) => void;
-  /** Table only: given to the account admin when viewing archived vehicles (FTW-203). */
+  /** Rows only: given to the account admin when viewing archived vehicles (FTW-203). */
   onRestore?: (id: string) => void;
   restoringId?: string | null;
   restoreError?: string | null;
 }
-
-const COLUMNS = ["Plate", "Model", "Device type", "Status", "Speed", "Last position"];
-
-/** The complete date is in the detail of the vehicle (FTW-286). */
-const lastPosition = (row: VehicleRow) => (row.recordedAt ? timeAgo(row.recordedAt) : row.lastPosition);
 
 // View: only draws the state it receives from useVehicleList.
 export function VehicleListView({
@@ -103,7 +98,6 @@ export function VehicleListView({
     );
   }
 
-  const hasActions = Boolean(onEdit || onRestore);
   return (
     <>
       {restoreError && (
@@ -111,60 +105,7 @@ export function VehicleListView({
           {restoreError}
         </p>
       )}
-      <table className="fp-table fp-table--compact">
-        <caption className="fp-sr-only">Vehicles</caption>
-        <thead>
-          <tr>
-            {COLUMNS.map((column) => (
-              <th key={column} scope="col">
-                {column}
-              </th>
-            ))}
-            {hasActions && (
-              <th scope="col">
-                <span className="fp-sr-only">Actions</span>
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id}>
-              {/* data-label names each cell when the table becomes cards on phones. */}
-              <td data-label="Plate">{row.plate}</td>
-              <td data-label="Model">{row.model}</td>
-              <td data-label="Device type">
-                <span className="fp-tag">{row.deviceType}</span>
-                {row.pending && <span className="fp-tag fp-tag--pending">{row.pending}</span>}
-              </td>
-              <td data-label="Status">
-                <StatusBadge status={row.status} label={movementText(row)} />
-              </td>
-              <td data-label="Speed">{row.speed}</td>
-              <td data-label="Last position">{lastPosition(row)}</td>
-              {hasActions && (
-                <td>
-                  {onEdit && (
-                    <Button type="button" variant="secondary" onClick={() => onEdit(row.id)}>
-                      Edit
-                    </Button>
-                  )}
-                  {onRestore && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      disabled={restoringId === row.id}
-                      onClick={() => onRestore(row.id)}
-                    >
-                      Restore
-                    </Button>
-                  )}
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <VehicleRows rows={rows} onEdit={onEdit} onRestore={onRestore} restoringId={restoringId} />
     </>
   );
 }
