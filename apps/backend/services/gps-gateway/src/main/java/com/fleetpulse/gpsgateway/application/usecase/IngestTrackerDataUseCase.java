@@ -1,12 +1,14 @@
 package com.fleetpulse.gpsgateway.application.usecase;
 
 import com.fleetpulse.gpsgateway.application.port.out.FindDeviceByImeiPort;
+import com.fleetpulse.gpsgateway.application.port.out.FindMovementPort;
 import com.fleetpulse.gpsgateway.application.port.out.GpsTracePort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishPositionPort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishStatusPort;
 import com.fleetpulse.gpsgateway.application.port.out.SavePositionPort;
 import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
 import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
+import com.fleetpulse.gpsgateway.domain.position.Movement;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.time.Clock;
 import java.time.Instant;
@@ -14,6 +16,7 @@ import java.time.Instant;
 /** Data of a tracker or a phone. It only accepts the IMEI of a registered device. */
 public class IngestTrackerDataUseCase {
     private final FindDeviceByImeiPort devices;
+    private final FindMovementPort movements;
     private final PublishPositionPort positions;
     private final PublishStatusPort statuses;
     private final SavePositionPort history;
@@ -22,12 +25,14 @@ public class IngestTrackerDataUseCase {
 
     public IngestTrackerDataUseCase(
             FindDeviceByImeiPort devices,
+            FindMovementPort movements,
             PublishPositionPort positions,
             PublishStatusPort statuses,
             SavePositionPort history,
             GpsTracePort traces,
             Clock clock) {
         this.devices = devices;
+        this.movements = movements;
         this.positions = positions;
         this.statuses = statuses;
         this.history = history;
@@ -61,10 +66,13 @@ public class IngestTrackerDataUseCase {
                 return;
             }
         }
-        positions.publish(device, valid);
+        Movement last = movements.find(device.vehicleId());
+        // Some phones send no speed: it comes from the distance and the time (FTW-314).
+        Position complete = last == null || valid.speedKmh() != null ? valid : valid.withSpeed(last.speedTo(valid));
+        positions.publish(device, complete, last == null ? Movement.first(valid) : last.next(valid));
         Instant expiresAt = device.plan().expiryOf(valid.recordedAt());
         if (expiresAt.isAfter(now)) {
-            history.save(device, valid, expiresAt);
+            history.save(device, complete, expiresAt);
         }
     }
 

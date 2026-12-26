@@ -19,5 +19,9 @@ record PositionMessage(
         @Nullable Boolean powered,
         @Nullable String gpsSignal,
         @Nullable String mobileSignal,
+        @Nullable Movement movement,
         boolean online) {
+
+    record Movement(boolean moving, Instant since) {
+    }
 }

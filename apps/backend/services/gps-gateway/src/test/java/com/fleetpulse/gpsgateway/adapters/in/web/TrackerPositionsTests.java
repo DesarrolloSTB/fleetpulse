@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fleetpulse.gpsgateway.adapters.out.persistence.JdbcDeviceDirectoryTests;
+import com.fleetpulse.gpsgateway.application.port.out.FindMovementPort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishPositionPort;
 import com.fleetpulse.gpsgateway.application.port.out.PublishStatusPort;
 import com.fleetpulse.gpsgateway.application.port.out.RecordStopPort;
@@ -49,6 +50,8 @@ class TrackerPositionsTests {
     private MockMvc mvc;
     @Autowired
     private JdbcClient jdbc;
+    @MockitoBean
+    private FindMovementPort movements;
     @MockitoBean
     private PublishPositionPort positions;
     @MockitoBean
@@ -91,7 +94,7 @@ class TrackerPositionsTests {
                 .andExpect(header().string("X-Tracker-Standby", "false"));
 
         ArgumentCaptor<Position> published = ArgumentCaptor.forClass(Position.class);
-        verify(positions, times(2)).publish(any(), published.capture());
+        verify(positions, times(2)).publish(any(), published.capture(), any());
         assertThat(published.getAllValues()).extracting(Position::recordedAt).containsExactly(first, second);
         assertThat(published.getAllValues()).extracting(Position::imei).containsOnly(IMEI);
         assertThat(published.getAllValues().get(0).speedKmh()).isEqualTo(18.5);

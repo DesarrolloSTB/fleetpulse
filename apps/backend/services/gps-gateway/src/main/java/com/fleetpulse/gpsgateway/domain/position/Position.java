@@ -82,6 +82,10 @@ public record Position(
         return accuracy == null ? null : Signal.ofAccuracy(accuracy);
     }
 
+    public Position withSpeed(@Nullable Double kmh) {
+        return new Position(imei, lat, lon, recordedAt, kmh, bearing, ignition, satellites, accuracy);
+    }
+
     /** Distance in a straight line, with the haversine formula. */
     public double metresTo(double otherLat, double otherLon) {
         double halfLat = Math.toRadians(otherLat - lat) / 2;

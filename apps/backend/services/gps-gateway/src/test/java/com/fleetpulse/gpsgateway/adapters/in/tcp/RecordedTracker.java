@@ -22,7 +22,8 @@ final class RecordedTracker {
             imei -> Gt06Packets.IMEI.equals(imei)
                     ? Optional.of(new DeviceIdentity(
                             UUID.randomUUID(), UUID.randomUUID(), Plan.FLEET, "GT06")) : Optional.empty(),
-            (device, position) -> positions.add(position),
+            vehicleId -> null,
+            (device, position, movement) -> positions.add(position),
             (device, status) -> statuses.add(status),
             (device, position, expiresAt) -> { },
             new InMemoryGpsTraces(),

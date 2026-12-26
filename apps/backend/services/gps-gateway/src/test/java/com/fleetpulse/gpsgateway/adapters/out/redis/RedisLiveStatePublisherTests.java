@@ -1,11 +1,13 @@
 package com.fleetpulse.gpsgateway.adapters.out.redis;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 
 import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
 import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
 import com.fleetpulse.gpsgateway.domain.device.Plan;
 import com.fleetpulse.gpsgateway.domain.device.Signal;
+import com.fleetpulse.gpsgateway.domain.position.Movement;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -58,6 +60,10 @@ class RedisLiveStatePublisherTests {
         listener.start();
     }
 
+    private void publish(Position position) {
+        publisher.publish(device, position, Movement.first(position));
+    }
+
     @AfterEach
     void disconnect() throws Exception {
         listener.destroy();
@@ -66,25 +72,29 @@ class RedisLiveStatePublisherTests {
 
     @Test
     void savesTheStateAndPublishesItOnBothChannels() throws Exception {
-        publisher.publish(device, position(NOW, 36.0, true));
+        publish(position(NOW, 36.0, true));
 
-        assertThat(state()).isEqualTo(Map.of("lat", "-0.18", "lng", "-78.46", "speed", "36.0",
-                "heading", "49.0", "ignition", "true", "last_seen", NOW.toString()));
+        assertThat(state()).containsOnly(entry("lat", "-0.18"), entry("lng", "-78.46"), entry("speed", "36.0"),
+                entry("heading", "49.0"), entry("ignition", "true"), entry("last_seen", NOW.toString()),
+                entry("place_lat", "-0.18"), entry("place_lng", "-78.46"), entry("place_at", NOW.toString()),
+                entry("moving", "true"), entry("moving_since", NOW.toString()));
+        assertThat(publisher.find(device.vehicleId())).isEqualTo(Movement.first(position(NOW, 36.0, true)));
         String json = """
                 {"type":"position","vehicleId":"%s","time":"%s","lat":-0.18,"lng":-78.46,\
-                "speed":36.0,"ignition":true,"online":true}""".formatted(device.vehicleId(), NOW);
+                "speed":36.0,"ignition":true,"movement":{"moving":true,"since":"%s"},"online":true}"""
+                .formatted(device.vehicleId(), NOW, NOW);
         assertThat(nextMessage()).isEqualTo("vehicle." + device.vehicleId() + ".position " + json);
         assertThat(nextMessage()).isEqualTo("account." + device.accountId() + ".positions " + json);
     }
 
     @Test
     void aLatePositionDoesNotMoveTheMarker() throws Exception {
-        publisher.publish(device, position(NOW, 36.0, true));
+        publish(position(NOW, 36.0, true));
         Map<String, String> before = state();
         nextMessage();
         nextMessage();
 
-        publisher.publish(device, position(NOW.minusSeconds(60), 10.0, false));
+        publish(position(NOW.minusSeconds(60), 10.0, false));
 
         assertThat(state()).isEqualTo(before);
         assertThat(messages.poll(300, TimeUnit.MILLISECONDS)).isNull();
@@ -92,15 +102,15 @@ class RedisLiveStatePublisherTests {
 
     @Test
     void aPositionWithoutSpeedOrIgnitionKeepsOnlyTheIgnition() {
-        publisher.publish(device, position(NOW.minusSeconds(5), 36.0, true));
-        publisher.publish(device, position(NOW, null, null));
+        publish(position(NOW.minusSeconds(5), 36.0, true));
+        publish(position(NOW, null, null));
 
         assertThat(state()).containsEntry("ignition", "true").doesNotContainKey("speed");
     }
 
     @Test
     void aNewIgnitionIsPublishedWithTheLastPosition() throws Exception {
-        publisher.publish(device, position(NOW.minusSeconds(600), 0.0, true));
+        publish(position(NOW.minusSeconds(600), 0.0, true));
         nextMessage();
         nextMessage();
 
@@ -113,7 +123,7 @@ class RedisLiveStatePublisherTests {
 
     @Test
     void theSameIgnitionOnlySavesTheTimeOfTheData() throws Exception {
-        publisher.publish(device, position(NOW.minusSeconds(600), 0.0, false));
+        publish(position(NOW.minusSeconds(600), 0.0, false));
         nextMessage();
         nextMessage();
 
@@ -133,7 +143,7 @@ class RedisLiveStatePublisherTests {
 
     @Test
     void theBatteryAndThePowerArePublishedOnlyWhenTheyChange() throws Exception {
-        publisher.publish(device, position(NOW, 0.0, true));
+        publish(position(NOW, 0.0, true));
         nextMessage();
         nextMessage();
 
@@ -148,7 +158,7 @@ class RedisLiveStatePublisherTests {
 
     @Test
     void theSignalsTravelWithTheStateOfTheVehicle() throws Exception {
-        publisher.publish(device, new Position("111", -0.18, -78.46, NOW, 36.0, 49.0, true, 5, null));
+        publish(new Position("111", -0.18, -78.46, NOW, 36.0, 49.0, true, 5, null));
         assertThat(nextMessage()).contains("\"gpsSignal\":\"WEAK\"");
         nextMessage();
 
@@ -161,21 +171,21 @@ class RedisLiveStatePublisherTests {
 
     @Test
     void aPhoneHasOnlyTheSignalOfItsGps() {
-        publisher.publish(device, new Position("111", -0.18, -78.46, NOW.minusSeconds(9), 36.0, 49.0, true, 13, null));
+        publish(new Position("111", -0.18, -78.46, NOW.minusSeconds(9), 36.0, 49.0, true, 13, null));
         publisher.publishStatus(device, new DeviceStatus(true, 100, true, Signal.GOOD, null));
 
-        publisher.publish(device, new Position("222", -0.18, -78.46, NOW, 36.0, 49.0, null, null, 45.0));
+        publish(new Position("222", -0.18, -78.46, NOW, 36.0, 49.0, null, null, 45.0));
         publisher.publishStatus(device, new DeviceStatus(null, 14, null));
         assertThat(state()).containsEntry("gps_signal", "WEAK").doesNotContainKey("mobile_signal");
 
-        publisher.publish(device, position(NOW.plusSeconds(9), 36.0, null));
+        publish(position(NOW.plusSeconds(9), 36.0, null));
         assertThat(state()).doesNotContainKey("gps_signal");
     }
 
     /** last_data keeps a parked vehicle with signal, and a phone says nothing about the engine. */
     @Test
     void aPhoneReplacesTheBatteryOfTheGpsAndForgetsItsPowerAndEngine() {
-        publisher.publish(device, position(NOW, 0.0, null));
+        publish(position(NOW, 0.0, null));
         publisher.publishStatus(device, new DeviceStatus(false, 60, false));
 
         publisher.publishStatus(device, new DeviceStatus(null, 14, null));
