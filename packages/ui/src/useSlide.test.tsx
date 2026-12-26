@@ -1,6 +1,6 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { stepTime, useSlide, type Movable } from "./useSlide";
+import { stepTime, stepsOf, useSlide, type Movable } from "./useSlide";
 
 afterEach(cleanup);
 const time = (seconds: number) => new Date(seconds * 1000).toISOString();
@@ -13,6 +13,12 @@ it("takes the time between two positions, and a short time after a long silence"
   expect(step([0, 2], time(125))).toBe(5_500);
   expect(step([0, 3], time(145))).toBe(250);
   expect(step([0, 4])).toBe(250);
+});
+
+it("draws one step for each half pixel, and 60 per second at most", () => {
+  expect(stepsOf(24, 32, 10_000)).toBe(80);
+  expect(stepsOf(900, 0, 5_000)).toBe(300);
+  expect(stepsOf(0, 0, 5_000)).toBe(1);
 });
 
 it("moves the marker and its label from where they are seen to the new place", () => {
@@ -44,7 +50,7 @@ it("moves the marker and its label from where they are seen to the new place", (
   for (const element of [pin, label]) {
     expect(element.animate).toHaveBeenLastCalledWith(
       { translate: ["-30px 10px", "0px 0px"] },
-      { id: "slide", duration: 5_500 },
+      { id: "slide", duration: 5_500, easing: "steps(64)" },
     );
   }
 });

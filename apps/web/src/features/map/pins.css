@@ -19,7 +19,8 @@
   scale: 1.15;
 }
 
-/* A wave comes out of the marker that is selected, under the pointer or with an SOS. */
+/* A wave comes out of the marker that is selected, under the pointer or with an SOS. Only the SOS repeats it without
+   end: each drawing uses battery (FTW-327). */
 @media (prefers-reduced-motion: no-preference) {
   .fp-pin:hover::before,
   .fp-pin--sos::before,
@@ -29,8 +30,13 @@
     inset: -2px;
     border-radius: 50%;
     background: var(--fp-pin-color);
-    animation: fp-pin-wave 1.6s ease-out infinite;
+    opacity: 0;
+    animation: fp-pin-wave 1.6s ease-out var(--fp-waves, 3);
     pointer-events: none;
+  }
+
+  .fp-pin--sos {
+    --fp-waves: infinite;
   }
 }
 
