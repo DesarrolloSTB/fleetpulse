@@ -54,12 +54,12 @@ describe("App", () => {
   it("follows the vehicle until the customer drags the map", async () => {
     const moved = reply(200, { plate: "PBA-1234", live: { ...live, lat: -0.3 } });
     await openLink("/track/abc", reply(200, { plate: "PBA-1234", live }), moved, moved);
-    expect(map.panTo).toHaveBeenLastCalledWith([-0.2, -78.5]);
+    expect(map.panTo).toHaveBeenLastCalledWith([-0.2, -78.5], expect.anything());
     act(() => map.drag());
     await act(async () => vi.advanceTimersByTime(POLL_MS));
-    expect(map.panTo).toHaveBeenLastCalledWith([-0.2, -78.5]);
+    expect(map.panTo).toHaveBeenLastCalledWith([-0.2, -78.5], expect.anything());
     fireEvent.click(screen.getByRole("button", { name: "Follow vehicle" }));
-    expect(map.panTo).toHaveBeenLastCalledWith([-0.3, -78.5]);
+    expect(map.panTo).toHaveBeenLastCalledWith([-0.3, -78.5], expect.objectContaining({ easeLinearity: 1 }));
   });
 
   it("shows the vehicle and refreshes it every 5 s", async () => {

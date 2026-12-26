@@ -1,7 +1,7 @@
-import { divIcon } from "leaflet";
-import { memo, useMemo, useState } from "react";
+import { divIcon, type Marker as LeafletMarker } from "leaflet";
+import { memo, useMemo, useRef, useState } from "react";
 import { Marker, Tooltip, useMap } from "react-leaflet";
-import { MAP_STATES, VehicleMapState, type MapState, liquidGlass } from "@fleetpulse/ui";
+import { MAP_STATES, VehicleMapState, type MapState, liquidGlass, useSlide } from "@fleetpulse/ui";
 import { vehicleIconClass } from "../vehicles/VehicleIcon";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { VehicleCard } from "./VehicleCard";
@@ -30,6 +30,10 @@ const hasMouse = () => window.matchMedia("(hover: hover) and (pointer: fine)").m
 export const VehicleMarker = memo(function VehicleMarker({ row, state, selected, onSelect }: VehicleMarkerProps) {
   const icon = useMemo(() => pinIcon(row.type, state, selected), [row.type, state, selected]);
   const map = useMap();
+  const marker = useRef<LeafletMarker>(null);
+  // Only the first place: useSlide moves the marker from there.
+  const [start] = useState(row.position);
+  useSlide(marker, row.position, row.recordedAt);
   const [open, setOpen] = useState(false);
   const handlers = useMemo(() => {
     const close = () => setOpen(false);
@@ -49,7 +53,7 @@ export const VehicleMarker = memo(function VehicleMarker({ row, state, selected,
     };
   }, [map, onSelect, row.id]);
   return (
-    <Marker position={row.position} icon={icon} zIndexOffset={selected ? 1000 : 0} eventHandlers={handlers}>
+    <Marker ref={marker} position={start} icon={icon} zIndexOffset={selected ? 1000 : 0} eventHandlers={handlers}>
       {selected && (
         <Tooltip key="state" permanent direction="bottom" offset={[0, 26]} opacity={1} className="fp-marker__label">
           <span className="fp-marker__state fp-glass" ref={liquidGlass}>

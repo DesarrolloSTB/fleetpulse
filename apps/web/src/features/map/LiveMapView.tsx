@@ -63,7 +63,7 @@ export function LiveMapView({ rows, connected, selectedId = null, onSelect = NO_
         {placed.map((row) => (
           <VehicleMarker key={row.id} row={row} state={markerState(row.status)} selected={row === selected} onSelect={onSelect} />
         ))}
-        {selected && <FollowVehicle key={selected.id} position={selected.position} covered={covered} />}
+        {selected && <FollowVehicle key={selected.id} position={selected.position} recordedAt={selected.recordedAt} covered={covered} />}
       </BaseMap>
     </section>
   );
