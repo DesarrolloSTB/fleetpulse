@@ -68,6 +68,11 @@ describe("VehicleListView", () => {
     expect(cells).toEqual(["PBA-1234", "Toyota Hilux", "GT06", "●Online", "43 km/h", "12/2/26, 10:30 AM"]);
   });
 
+  it.each(["table", "cards"] as const)("says how old the last position is in the %s (FTW-286)", (variant) => {
+    renderView("ready", [{ ...row, recordedAt: new Date(Date.now() - 5 * 60_000).toISOString() }], variant);
+    expect(screen.getByText("5 min ago")).toBeTruthy();
+  });
+
   it("shows the pending GPS beside the device type", () => {
     renderView("ready", [{ ...row, pending: "GPS installation pending" }]);
     expect(screen.getAllByRole("cell")[2]?.textContent).toBe("GT06GPS installation pending");
