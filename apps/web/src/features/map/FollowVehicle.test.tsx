@@ -23,7 +23,9 @@ vi.mock("react-leaflet", () => ({
 }));
 
 const fire = (event: string) => act(() => map.listeners.get(event)?.());
-const at = (lat: number, covered = 0) => <FollowVehicle position={[lat, -78.5]} covered={covered} />;
+const at = (lat: number, covered = 0, second = 0) => (
+  <FollowVehicle position={[lat, -78.5]} recordedAt={`2026-12-25T10:00:0${second}Z`} covered={covered} />
+);
 
 beforeEach(() => {
   map.zoom = 12;
@@ -43,9 +45,10 @@ it("flies to the vehicle with zoom and then moves with it", () => {
   expect(map.panTo).not.toHaveBeenCalled();
 
   fire("zoomend");
-  rerender(at(-0.22));
+  rerender(at(-0.22, 0, 5));
   expect(map.flyTo).toHaveBeenCalledTimes(2);
-  expect(map.panTo).toHaveBeenCalledWith([37.78, -78.5]);
+  // As long as the marker takes to the same place, at the same speed (FTW-223).
+  expect(map.panTo).toHaveBeenCalledWith([37.78, -78.5], { animate: true, duration: 5.5, easeLinearity: 1 });
 });
 
 it("leaves the vehicle beside the panel and not under it", () => {

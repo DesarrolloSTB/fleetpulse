@@ -201,6 +201,7 @@ describe("LiveMapView", () => {
     rerender(<LiveMapView connected rows={[{ ...online, speed: "45 km/h", position: [-0.25, -78.55] }, offline]} onSelect={onSelect} />);
 
     expect(renders.get(unchanged)).toBe(1);
-    expect(renders.get("-0.25,-78.55")).toBe(1);
+    // React keeps the first place of the marker: useSlide moves it from there (FTW-223).
+    expect(renders.get(String(online.position))).toBe(2);
   });
 });
