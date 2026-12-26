@@ -81,89 +81,6 @@ body {
   }
 }
 
-/* Sign-up flow of the Figma landing file, page "Sign up flow" D1-D4 and M1-M4 (FTW-185). */
-.fp-signup {
-  min-height: 100vh;
-  padding-bottom: 40px;
-}
-
-.fp-signup__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px max(20px, calc((100% - 1200px) / 2));
-  background: var(--color-surface-card);
-  border-bottom: 1px solid var(--color-border-default);
-}
-
-.fp-signup__header .fp-brand {
-  padding: 0;
-}
-
-.fp-signup__header > span {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.fp-signup__header small {
-  color: var(--color-text-secondary);
-}
-
-.fp-signup a {
-  color: var(--color-text-brand);
-  font-weight: 600;
-}
-
-/* "Sign in" of the payment step is a link with the look of the primary button. */
-.fp-signup a.fp-button--primary {
-  color: var(--color-text-on-inverse);
-  text-align: center;
-  text-decoration: none;
-}
-
-.fp-stepper {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px 32px;
-  margin: 40px 20px;
-  padding: 0;
-  list-style: none;
-  color: var(--color-text-secondary);
-  font-size: 0.875rem;
-}
-
-.fp-stepper li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.fp-stepper span {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--color-border-default);
-  border-radius: 50%;
-  background: var(--color-surface-card);
-  font-size: 0.75rem;
-}
-
-.fp-stepper .is-done,
-.fp-stepper .is-current {
-  color: var(--color-text-primary);
-  font-weight: 600;
-}
-
-.fp-stepper .is-done span,
-.fp-stepper .is-current span {
-  border-color: var(--color-brand-primary);
-  background: var(--color-brand-primary);
-  color: var(--color-text-on-brand);
-}
-
 .fp-signup__card {
   display: flex;
   flex-direction: column;
@@ -293,16 +210,7 @@ body {
   margin-left: auto;
 }
 
-/* Figma M1-M4: the card fills the phone and the buttons take the full width. */
 @media (max-width: 600px) {
-  .fp-signup__header small {
-    display: none;
-  }
-
-  .fp-stepper {
-    gap: 8px 16px;
-  }
-
   .fp-signup__card {
     padding: 20px;
   }
