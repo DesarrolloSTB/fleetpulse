@@ -35,7 +35,7 @@ class MeAndPlansTests {
 
     @BeforeAll
     void seedDatabase() {
-        jdbc.sql("CREATE TABLE account (id UUID, plan VARCHAR, status VARCHAR)").update();
+        jdbc.sql("CREATE TABLE account (id UUID, plan VARCHAR, status VARCHAR, name VARCHAR)").update();
         jdbc.sql("""
                 CREATE TABLE user_profile (id UUID, account_id UUID, keycloak_id VARCHAR,
                                            role VARCHAR, name VARCHAR, can_share_links BOOLEAN,
@@ -43,7 +43,7 @@ class MeAndPlansTests {
                 """).update();
         accountId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE')").param(accountId).update();
+        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE', 'Transportes Andinos')").param(accountId).update();
         jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-sub', 'DRIVER', 'Carlos', FALSE, FALSE)")
                 .param(userId).param(accountId).update();
     }
@@ -59,6 +59,7 @@ class MeAndPlansTests {
                 .andExpect(jsonPath("$.userId").isNotEmpty())
                 .andExpect(jsonPath("$.accountId").value(accountId.toString()))
                 .andExpect(jsonPath("$.name").value("Carlos"))
+                .andExpect(jsonPath("$.accountName").value("Transportes Andinos"))
                 .andExpect(jsonPath("$.role").value("DRIVER"))
                 .andExpect(jsonPath("$.plan").value("FLEET"))
                 .andExpect(jsonPath("$.accountStatus").value("ACTIVE"))
