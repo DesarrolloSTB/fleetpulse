@@ -940,6 +940,18 @@ path.fp-place {
   color: var(--color-status-success-text);
 }
 
+/* A finger must not press "Unlink" in place of "Stop" (FTW-302). */
+.fp-phone-gps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.fp-phone-gps > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 /* Trips, routes and customers (FTW-200). */
 .fp-actions {
   display: flex;
