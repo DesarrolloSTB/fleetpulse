@@ -1,12 +1,11 @@
-import type { ShareLink, Trip, TripInput, TripRouteInput, TripStatus } from "../model/trips";
+import type { ShareLink, Trip, TripInput, TripRouteInput } from "../model/trips";
 import { apiGet, apiPost, apiPut, publicUrl } from "./apiClient";
 
 // Trip lifecycle and customer link (FTW-199). Writes need ACCOUNT_ADMIN (or the vehicle's driver for start/arrive).
 
-/** GET /api/v1/trips, optionally filtered by status. */
-export function fetchTrips(accessToken: string, status?: TripStatus): Promise<Trip[]> {
-  const path = status ? `/v1/trips?status=${status}` : "/v1/trips";
-  return apiGet<Trip[]>(path, accessToken);
+/** GET /api/v1/trips. */
+export function fetchTrips(accessToken: string): Promise<Trip[]> {
+  return apiGet<Trip[]>("/v1/trips", accessToken);
 }
 
 /** Every trip that started on those days of Ecuador, both included (FTW-282). */
