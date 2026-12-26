@@ -7,9 +7,11 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.TripInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRoute;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRouteInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRoutesInput;
+import com.fleetpulse.coreapi.application.usecase.ListHistoryUseCase;
 import com.fleetpulse.coreapi.application.usecase.ManageTripsUseCase;
 import com.fleetpulse.coreapi.domain.trip.PlannedRoute;
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -23,15 +25,20 @@ public class TripsController implements TripsApi {
     private static final String READ = "hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')";
     private static final String OPERATE = "hasAnyRole('ACCOUNT_ADMIN', 'DRIVER')";
     private final ManageTripsUseCase trips;
+    private final ListHistoryUseCase history;
 
-    TripsController(ManageTripsUseCase trips) {
+    TripsController(ManageTripsUseCase trips, ListHistoryUseCase history) {
         this.trips = trips;
+        this.history = history;
     }
 
     @Override
     @PreAuthorize(READ)
-    public ResponseEntity<List<Trip>> listTrips(@Nullable String status) {
-        return ResponseEntity.ok(trips.list(CurrentUser.subject(), status).stream().map(TripsController::map).toList());
+    public ResponseEntity<List<Trip>> listTrips(@Nullable String status, @Nullable LocalDate from,
+                                                @Nullable LocalDate to) {
+        var found = from == null && to == null ? trips.list(CurrentUser.subject(), status)
+                : history.trips(CurrentUser.subject(), status, from, to);
+        return ResponseEntity.ok(found.stream().map(TripsController::map).toList());
     }
 
     @Override
