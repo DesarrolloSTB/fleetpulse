@@ -254,4 +254,18 @@ describe("App", () => {
     expect(screen.getByText("3", { selector: ".fp-counter--online strong" })).toBeTruthy();
     expect(screen.getByText("2", { selector: ".fp-counter--alert strong" })).toBeTruthy();
   });
+
+  it("does not ask for the counters from the list of vehicles, where nobody sees them (FTW-253)", async () => {
+    current = signedIn;
+    renderApp();
+    await home();
+    fireEvent.click(screen.getByRole("button", { name: "Vehicles" }));
+    await screen.findByRole("heading", { level: 1, name: "Vehicles" });
+
+    const before = vi.mocked(fetchFleetSummary).mock.calls.length;
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ["fleetSummary"], type: "active" });
+    });
+    expect(vi.mocked(fetchFleetSummary).mock.calls.length).toBe(before);
+  });
 });

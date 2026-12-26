@@ -7,8 +7,6 @@ import type { Vehicle, VehicleState } from "./model/vehicle";
 import { ApiError } from "./services/apiClient";
 import { restoreVehicle } from "./services/vehicleService";
 import { fetchMe } from "./services/userService";
-import { fetchFleetSummary } from "./services/fleetSummaryService";
-import bellIcon from "./assets/bell.svg";
 import { AppShell } from "./shell/AppShell";
 import { TopBar } from "./shell/TopBar";
 import { menuFor, type Navigate, type Page } from "./shell/menu";
@@ -18,6 +16,7 @@ import { HistoryPage } from "./features/history/HistoryPage";
 import { AccountPage } from "./features/account/AccountPage";
 import { PaymentPending } from "./features/signup/PaymentPending";
 import { SignupLayout } from "./features/signup/SignupLayout";
+import { FleetCounters } from "./features/map/FleetCounters";
 import { LiveMapPage } from "./features/map/LiveMapPage";
 import { AlertsPage } from "./features/alerts/AlertsPage";
 import { useLivePositions } from "./features/map/useLivePositions";
@@ -91,15 +90,6 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigate }: Ve
   const connected = useLivePositions(accessToken, activeFilter === "ACTIVE" ? vehicles.rows.map((row) => row.id) : []);
   // Fleet counters only for the account admin of Fleet or Business (FTW-182).
   const withCounters = isAdmin && me.plan !== "PERSONAL";
-  // The four counters come from the GraphQL endpoint (FTW-44), refreshed about every 15 s
-  // (the gateway allows 60 requests per minute). A failed refresh keeps the last numbers:
-  // TanStack Query keeps the data of the query when the refetch fails.
-  const summary = useQuery({
-    queryKey: ["fleetSummary"],
-    queryFn: () => fetchFleetSummary(accessToken),
-    refetchInterval: 15_000,
-    enabled: withCounters,
-  });
   const total = vehicles.rows.length;
   const list = (
     <VehicleListView
@@ -188,25 +178,7 @@ function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigate }: Ve
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        {withCounters && (
-          <>
-            <span className="fp-counter">
-              <strong>{summary.data?.vehicles ?? "—"}</strong> vehicles
-            </span>
-            <span className="fp-counter fp-counter--online">
-              <strong>{summary.data?.online ?? "—"}</strong> online
-            </span>
-            <span className="fp-counter fp-counter--trip">
-              <strong>{summary.data?.onTrip ?? "—"}</strong> on trip
-            </span>
-            <span className="fp-counter fp-counter--alert">
-              <strong>{summary.data?.activeAlerts ?? "—"}</strong> alerts
-            </span>
-            <button type="button" className="fp-bell" aria-label="Notifications" onClick={() => onNavigate("alerts")}>
-              <span className="fp-icon" style={{ maskImage: `url("${bellIcon}")` }} aria-hidden="true" />
-            </button>
-          </>
-        )}
+        {withCounters && <FleetCounters accessToken={accessToken} onAlerts={() => onNavigate("alerts")} />}
       </TopBar>
       <LiveMapPage
         state={vehicles.state}
