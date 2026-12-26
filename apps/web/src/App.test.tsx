@@ -39,6 +39,8 @@ vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), 
 vi.mock("./features/map/LiveMapView", () => ({ LiveMapView: () => null }));
 vi.mock("./features/welcome/CityMap", () => ({ CityMap: () => null }));
 vi.mock("./features/alerts/AlertsPage", () => ({ AlertsPage: () => <p>Alert list</p> }));
+vi.mock("./features/sos/SosBand", () => ({ SosBand: () => <p>Red band</p> }));
+vi.mock("./services/alertService", () => ({ fetchAlerts: vi.fn().mockResolvedValue([]) }));
 const live = vi.hoisted(() => vi.fn((_token: string, _ids: string[]) => false));
 vi.mock("./features/map/useLivePositions", () => ({ useLivePositions: live }));
 vi.mock("./services/vehicleService", () => ({ restoreVehicle: vi.fn() }));
@@ -223,6 +225,17 @@ describe("App", () => {
     await home();
     fireEvent.click(screen.getByRole("button", { name: "Alerts" }));
     expect(await screen.findByText("Alert list")).toBeTruthy();
+  });
+
+  it.each([
+    ["an admin", admin, true],
+    ["an owner", { ...admin, role: "VEHICLE_OWNER" } as Me, true],
+    ["a driver", { ...admin, role: "DRIVER" } as Me, false],
+  ])("has the red band of an SOS for %s: %s (FTW-187)", async (_, who, shown) => {
+    current = signedIn;
+    renderApp(who);
+    await home();
+    expect(screen.queryByText("Red band") !== null).toBe(shown);
   });
 
   it("shows the number of open alerts on the live map", async () => {

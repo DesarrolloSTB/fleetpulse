@@ -32,7 +32,7 @@ const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
   ...over,
 });
 
-function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true, canUsePhoneGps = false, floating = true) {
+function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true, aboard = false, floating = true) {
   vi.mocked(fetchShareLinks).mockResolvedValue([]);
   const onNavigate = vi.fn();
   const onClose = vi.fn();
@@ -43,7 +43,7 @@ function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUN
         row={row(over)}
         role={role}
         canShareLinks={canShareLinks}
-        canUsePhoneGps={canUsePhoneGps}
+        aboard={aboard}
         floating={floating}
         accessToken="t"
         onNavigate={onNavigate}
@@ -67,6 +67,15 @@ describe("VehicleDetailPanel", () => {
     const facts = screen.getAllByRole("definition").map((dd) => dd.textContent);
     expect(facts).toEqual(["Toyota Hilux", "GT06", "43 km/h", "10/12/26, 10:05 AM", "Not available", "—"]);
     expect(screen.getByText("Online").closest(".fp-badge--online")?.textContent).toBe("●Online");
+  });
+
+  it("has the SOS button only for who travels in the vehicle (FTW-187)", () => {
+    renderPanel();
+    expect(screen.queryByRole("button", { name: "SOS" })).toBeNull();
+    cleanup();
+    renderPanel({}, "VEHICLE_OWNER", true, true);
+    fireEvent.click(screen.getByRole("button", { name: "SOS" }));
+    expect(screen.getByRole("dialog", { name: "SOS" })).toBeTruthy();
   });
 
   it("offers the phone as GPS only to who carries it in the vehicle", () => {

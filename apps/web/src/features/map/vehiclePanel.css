@@ -93,7 +93,7 @@
   }
 
   /* The buttons go before the facts, so the bottom bar does not hide them (FTW-280). */
-  :is(.fp-vehicle-panel__head, .fp-vehicle-panel__menu) {
+  :is(.fp-vehicle-panel__head, .fp-vehicle-panel__menu, .fp-sos--wide) {
     order: -1;
   }
 }

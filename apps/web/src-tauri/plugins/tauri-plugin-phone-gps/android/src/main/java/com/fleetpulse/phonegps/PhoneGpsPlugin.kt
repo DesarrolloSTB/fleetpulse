@@ -2,7 +2,9 @@ package com.fleetpulse.phonegps
 
 import android.Manifest.permission
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.view.View
 import android.webkit.WebView
@@ -26,6 +28,11 @@ class LinkArgs {
 @InvokeArg
 class UnlinkArgs {
     lateinit var jwt: String
+}
+
+@InvokeArg
+class DialArgs {
+    lateinit var number: String
 }
 
 @InvokeArg
@@ -99,6 +106,13 @@ class PhoneGpsPlugin(private val activity: Activity) : Plugin(activity) {
 
     @Command
     fun openAutostart(invoke: Invoke) = run(invoke) { settings.openAutostart() }
+
+    /** Opens the dialer with the number and calls nobody, so the app needs no permission (FTW-187). */
+    @Command
+    fun dial(invoke: Invoke) = run(invoke) {
+        val number = invoke.parseArgs(DialArgs::class.java).number
+        activity.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
+    }
 
     @Command
     fun stop(invoke: Invoke) = run(invoke) { tracking.stop() }

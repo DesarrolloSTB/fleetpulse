@@ -34,6 +34,12 @@ struct UnlinkArgs {
     jwt: String,
 }
 
+#[cfg(target_os = "android")]
+#[derive(Serialize)]
+struct DialArgs {
+    number: String,
+}
+
 pub struct PhoneGps<R: Runtime> {
     #[cfg(target_os = "android")]
     handle: PluginHandle<R>,
@@ -146,12 +152,27 @@ async fn request_permissions<R: Runtime>(
         .await
 }
 
+/// The view of Android cannot open a phone link: the dialer does it, and the person confirms the call (FTW-187).
+#[cfg(target_os = "android")]
+fn open_dialer<R: Runtime>(app: &AppHandle<R>, number: &str) {
+    let (app, args) = (app.clone(), DialArgs { number: number.into() });
+    tauri::async_runtime::spawn(async move { app.state::<PhoneGps<R>>().call::<Status>("dial", args).await });
+}
+
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("phone-gps")
         .invoke_handler(tauri::generate_handler![
             status, link, unlink, start, stop, ask_battery, open_autostart, clear_session,
             check_permissions, request_permissions
         ])
+        .on_navigation(|_webview, url| {
+            #[cfg(target_os = "android")]
+            if url.scheme() == "tel" {
+                open_dialer(_webview.app_handle(), url.path());
+            }
+            // Windows asks which app calls. On the others the link does nothing, because it would leave the app.
+            url.scheme() != "tel" || cfg!(windows)
+        })
         .setup(|app, _api| {
             #[cfg(target_os = "android")]
             let phone_gps = PhoneGps {

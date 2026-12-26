@@ -53,7 +53,7 @@ export const VehicleMarker = memo(function VehicleMarker({ row, state, selected,
     };
   }, [map, onSelect, row.id]);
   return (
-    <Marker ref={marker} position={start} icon={icon} zIndexOffset={selected ? 1000 : 0} eventHandlers={handlers}>
+    <Marker ref={marker} position={start} icon={icon} zIndexOffset={selected ? 1000 : state === "sos" ? 900 : 0} eventHandlers={handlers}>
       {selected && (
         <Tooltip key="state" permanent direction="bottom" offset={[0, 26]} opacity={1} className="fp-marker__label">
           <span className="fp-marker__state fp-glass" ref={liquidGlass}>

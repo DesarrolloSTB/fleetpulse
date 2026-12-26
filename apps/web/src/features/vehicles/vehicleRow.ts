@@ -25,6 +25,8 @@ export interface VehicleRow {
   ignition: boolean | null;
   /** Battery of the GPS or the phone, or "No power" when the vehicle does not feed the GPS (FTW-238). */
   battery: string;
+  /** It has an open SOS (FTW-187). */
+  sos?: boolean;
   /** Text while the GPS has no IMEI or phone id yet (FTW-193). */
   pending?: string;
 }

@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { Client } from "@stomp/stompjs";
+import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Vehicle } from "../../model/vehicle";
-import { liveUrl } from "../../services/apiClient";
+import { useLiveTopics } from "../shared/useLiveTopics";
 
 /** Message of the vehicle.{id}.position channel (FTW-60, Confluence 4.7). */
 export interface PositionMessage {
@@ -54,57 +53,27 @@ function applyPosition(vehicles: Vehicle[] | undefined, message: PositionMessage
 // View model of the live feed: it writes into the ["vehicles"] cache, so the list and the map move together.
 export function useLivePositions(accessToken: string, vehicleIds: string[]): boolean {
   const queryClient = useQueryClient();
-  const [connected, setConnected] = useState(false);
-  const ids = vehicleIds.join(",");
-  // Keycloak renews the token every few minutes: the open socket stays, only a new connection needs it (FTW-217).
-  const token = useRef(accessToken);
-  useEffect(() => {
-    token.current = accessToken;
-  }, [accessToken]);
+  // One cache write per animation frame: keep only the last message of each vehicle.
+  const pending = useRef(new Map<string, PositionMessage>());
+  const frame = useRef<number | null>(null);
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ["vehicles"] });
 
-  useEffect(() => {
-    if (ids === "") return;
-    // One cache write per animation frame: keep only the last message of each vehicle.
-    const pending = new Map<string, PositionMessage>();
-    let raf: number | null = null;
-    const flush = () => {
-      raf = null;
-      const messages = [...pending.values()];
-      pending.clear();
-      if (messages.length === 0) return;
-      queryClient.setQueryData<Vehicle[]>(["vehicles"], (vehicles) =>
-        messages.reduce((list, message) => applyPosition(list, message), vehicles));
-    };
-    const client = new Client({
-      brokerURL: liveUrl(),
-      beforeConnect: () => {
-        client.connectHeaders = { Authorization: `Bearer ${token.current}` };
-      },
-      heartbeatIncoming: 10_000,
-      heartbeatOutgoing: 10_000,
-      reconnectDelay: 5_000,
-      onConnect: () => {
-        setConnected(true);
-        // Redis pub/sub keeps no missed messages: read the current state again (FTW-60).
-        void queryClient.invalidateQueries({ queryKey: ["vehicles"] });
-        for (const id of ids.split(",")) {
-          client.subscribe(`/topic/vehicle.${id}.position`, (frame) => {
-            const message = JSON.parse(frame.body) as PositionMessage;
-            pending.set(message.vehicleId, message);
-            if (raf === null) raf = requestAnimationFrame(flush);
-          });
-        }
-      },
-      onWebSocketClose: () => setConnected(false),
-    });
-    client.activate();
-    return () => {
-      if (raf !== null) cancelAnimationFrame(raf);
-      pending.clear();
-      setConnected(false);
-      void client.deactivate();
-    };
-  }, [ids, queryClient]);
+  const connected = useLiveTopics<PositionMessage>(accessToken, vehicleIds.map((id) => `vehicle.${id}.position`), {
+    onConnect: refresh,
+    onMessage: (message) => {
+      pending.current.set(message.vehicleId, message);
+      frame.current ??= requestAnimationFrame(() => {
+        const messages = [...pending.current.values()];
+        pending.current.clear();
+        frame.current = null;
+        queryClient.setQueryData<Vehicle[]>(["vehicles"], (vehicles) =>
+          messages.reduce((list, message) => applyPosition(list, message), vehicles));
+      });
+    },
+  });
+  useEffect(() => () => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+  }, []);
 
   // Also with the socket open: a vehicle that stops reporting sends no message (FTW-195).
   useEffect(() => {

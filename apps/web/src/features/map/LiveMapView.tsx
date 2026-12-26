@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
-import type { MapState, Status } from "@fleetpulse/ui";
+import type { MapState } from "@fleetpulse/ui";
 import { liquidGlass } from "@fleetpulse/ui";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { BaseMap } from "./BaseMap";
@@ -12,8 +12,8 @@ import { VehicleMarker } from "./VehicleMarker";
 const QUITO: [number, number] = [-0.18, -78.47];
 const NO_SELECT = () => {};
 
-const markerState = (status: Status): MapState =>
-  status === "online" ? "normal" : status === "parked" || status === "stopped" ? status : "no-signal";
+const markerState = ({ sos, status }: VehicleRow): MapState =>
+  sos ? "sos" : status === "online" ? "normal" : status === "parked" || status === "stopped" ? status : "no-signal";
 
 type PlacedRow = VehicleRow & { position: [number, number] };
 
@@ -61,7 +61,7 @@ export function LiveMapView({ rows, connected, selectedId = null, onSelect = NO_
       <BaseMap center={QUITO} zoom={12}>
         <FitVehicles rows={placed} />
         {placed.map((row) => (
-          <VehicleMarker key={row.id} row={row} state={markerState(row.status)} selected={row === selected} onSelect={onSelect} />
+          <VehicleMarker key={row.id} row={row} state={markerState(row)} selected={row === selected} onSelect={onSelect} />
         ))}
         {selected && <FollowVehicle key={selected.id} position={selected.position} recordedAt={selected.recordedAt} covered={covered} />}
       </BaseMap>

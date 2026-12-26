@@ -1,5 +1,4 @@
 import { Button, StatusBadge } from "@fleetpulse/ui";
-import alertIcon from "../../assets/alert.svg";
 import batteryIcon from "../../assets/battery.svg";
 import carIcon from "../../assets/car.svg";
 import gaugeIcon from "../../assets/gauge.svg";
@@ -7,6 +6,7 @@ import historyIcon from "../../assets/history.svg";
 import powerIcon from "../../assets/power.svg";
 import { useSession } from "../../auth/useSession";
 import { LiveMapView } from "../map/LiveMapView";
+import { SosButton } from "../sos/SosButton";
 import { DriverTripCard } from "../trips/DriverTripCard";
 import { PhoneGpsControls } from "./PhoneGpsControls";
 import type { VehicleListState } from "./useVehicleList";
@@ -63,11 +63,7 @@ export function MyVehiclePage({ state, rows, connected, driverName, canShareLink
       {/* selectedId keeps the map centered on the vehicle while it moves. */}
       <LiveMapView rows={[row]} connected={connected} selectedId={row.id} />
       <aside className="fp-myvehicle__side" aria-label={`Vehicle ${row.plate}`}>
-        {/* The place of the SOS button is kept; it works with FTW-187 (Sprint 5). */}
-        <button type="button" className="fp-sos" disabled>
-          <Icon src={alertIcon} />
-          SOS
-        </button>
+        <SosButton key={row.id} accessToken={accessToken} vehicle={row} className="fp-sos" />
         <section className="fp-mycard">
           <header className="fp-mycard__head">
             <div>

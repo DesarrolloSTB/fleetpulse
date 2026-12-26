@@ -1,7 +1,9 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Alert } from "../../model/alert";
 import type { Role } from "../../model/user";
+import { fetchAlerts } from "../../services/alertService";
 import { fetchShareLinks } from "../../services/shareLinkService";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { LiveMapPage } from "./LiveMapPage";
@@ -11,6 +13,8 @@ vi.mock("../../services/shareLinkService", () => ({
   createShareLink: vi.fn(),
   revokeShareLink: vi.fn(),
 }));
+
+vi.mock("../../services/alertService", () => ({ fetchAlerts: vi.fn(() => Promise.resolve([])) }));
 
 // jsdom cannot draw Leaflet: the map is tested in LiveMapView.test.tsx.
 vi.mock("./LiveMapView", () => ({
@@ -55,7 +59,7 @@ function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "") {
         connected
         role={role}
         canShareLinks
-        canUsePhoneGps={false}
+        aboard={false}
         accessToken="t"
         query={query}
         onNavigate={vi.fn()}
@@ -92,6 +96,16 @@ describe("LiveMapPage", () => {
     expect(button.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(button);
     expect(cards()).toHaveLength(rows.length);
+  });
+
+  it("puts the vehicle with an open SOS first, in red, also when a filter would hide it (FTW-187)", async () => {
+    vi.mocked(fetchAlerts).mockResolvedValueOnce([{ id: "a1", vehicleId: "4", type: "SOS", startedAt: "2026-12-26T10:00:00Z" } as Alert]);
+    renderPage();
+    await waitFor(() => expect(plates()[0]).toBe("PDD-12"));
+    expect(card("PDD-12").querySelector(".fp-map-state--sos")?.textContent).toContain("SOS");
+    expect(card("PBA-1234").querySelector(".fp-map-state--sos")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Signal filter"), { target: { value: "online" } });
+    expect(plates()).toEqual(["PDD-12", "PBA-1234"]);
   });
 
   it("opens the panel of the vehicle whose card is clicked", () => {

@@ -155,7 +155,7 @@ export function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigat
         role={me.role}
         canShareLinks={me.canShareLinks}
         // The admin of a fleet is not in the vehicle: only Personal and the owner carry the phone (FTW-241).
-        canUsePhoneGps={me.plan === "PERSONAL" || me.role === "VEHICLE_OWNER"}
+        aboard={me.plan === "PERSONAL" || me.role === "VEHICLE_OWNER"}
         accessToken={accessToken}
         query={query}
         onNavigate={onNavigate}
