@@ -13,9 +13,10 @@ export function fetchTripsBetween(accessToken: string, from: string, to: string)
   return apiGet<Trip[]>(`/v1/trips?${new URLSearchParams({ from, to })}`, accessToken);
 }
 
-/** GET /api/v1/trip-lines: the planned lines, to draw them on a map (FTW-330). */
-export function fetchTripLines(accessToken: string, ids: string[]): Promise<TripLine[]> {
-  return apiGet<TripLine[]>(`/v1/trip-lines?${new URLSearchParams(ids.map((id) => ["tripRouteId", id]))}`, accessToken);
+/** GET /api/v1/trip-lines: the planned lines, to draw them on a map (FTW-330). At most this many points for each one. */
+export function fetchTripLines(accessToken: string, ids: string[], points: number): Promise<TripLine[]> {
+  const query = new URLSearchParams([...ids.map((id) => ["tripRouteId", id]), ["points", String(points)]]);
+  return apiGet<TripLine[]>(`/v1/trip-lines?${query}`, accessToken);
 }
 
 /** POST /api/v1/trips: adds trips to the end of what the vehicle has to do. */

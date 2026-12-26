@@ -44,13 +44,17 @@ tripLines:
     tags: [Trips]
     operationId: listTripLines
     summary: "Planned lines of the trips, to draw them on a map"
-    description: At most 500 points for each line. A route that the caller cannot see is not in the answer.
+    description: A route that the caller cannot see is not in the answer.
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     parameters:
       - name: tripRouteId
         in: query
         required: true
         schema: { type: array, minItems: 1, maxItems: 100, items: { type: string, format: uuid } }
+      - name: points
+        in: query
+        description: The most points for each line. Few for all the country, many to see one street.
+        schema: { type: integer, minimum: 2, maximum: 5000, default: 500 }
     responses:
       '200':
         description: Lines

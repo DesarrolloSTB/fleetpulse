@@ -22,7 +22,7 @@ public interface TripPort {
     Trip get(String subject, UUID id);
     List<TripLink> links(String subject, UUID id);
     /** The planned lines of these routes, without the ones that the user does not see. */
-    List<TripLine> lines(String subject, List<UUID> routes);
+    List<TripLine> lines(String subject, List<UUID> routes, int points);
     List<Trip> active();
     /** Changes one trip and saves it. Two changes of the same trip wait for each other. */
     Trip change(UUID id, UnaryOperator<Trip> change);
