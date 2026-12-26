@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { timeLabel } from "@fleetpulse/ui";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, POLL_MS } from "./App";
@@ -90,13 +91,13 @@ describe("App", () => {
     expect(status()).toContain("Online");
 
     await act(async () => vi.advanceTimersByTime(POLL_MS));
-    expect(status()).toContain(`Tracking stopped · ${new Date(stoppedAt).toLocaleString()}`);
-    expect(status()).toContain(`Last position · ${new Date(live.recordedAt).toLocaleString()}`);
+    expect(status()).toContain(`Tracking stopped · ${timeLabel(stoppedAt)}`);
+    expect(status()).toContain(`Last position · ${timeLabel(live.recordedAt)}`);
     expect(screen.getByText("PBA-1234").closest(".fp-map-state--stopped")).not.toBeNull();
 
     await act(async () => vi.advanceTimersByTime(POLL_MS));
     expect(status()).toContain("Online");
-    expect(status()).not.toContain(new Date(stoppedAt).toLocaleString());
+    expect(status()).not.toContain(timeLabel(stoppedAt));
     expect(screen.getByText("PBA-1234").closest(".fp-map-state--normal")).not.toBeNull();
   });
 
@@ -176,7 +177,7 @@ describe("App", () => {
       reply(200, { kind: "TRIP", plate: "PBA-1234", tripStatus: "ARRIVED", arrivedAt, live }),
       reply(410),
     );
-    expect(screen.getByRole("status").textContent).toBe(`Arrived · ${new Date(arrivedAt).toLocaleString()}`);
+    expect(screen.getByRole("status").textContent).toBe(`Arrived · ${timeLabel(arrivedAt)}`);
     expect(screen.queryByText("PBA-1234")).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
