@@ -364,3 +364,23 @@ alertAnswer:
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
+
+addresses:
+  get:
+    tags: [Addresses]
+    operationId: getAddress
+    summary: The street and the near place of a position
+    description: >
+      The position is rounded to 4 decimals (about 11 m), and each place is asked to the map service only once.
+      A new place can take some seconds. Without data the answer is an empty object, not an error.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    parameters:
+      - { name: lat, in: query, required: true, schema: { type: number, format: double, minimum: -90, maximum: 90 } }
+      - { name: lon, in: query, required: true, schema: { type: number, format: double, minimum: -180, maximum: 180 } }
+    responses:
+      '200':
+        description: Address
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Address' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
