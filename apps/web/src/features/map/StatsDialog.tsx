@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, Loader } from "@fleetpulse/ui";
 import { fetchStats } from "../../services/statsService";
 import { Dialog } from "../shared/Dialog";
 import { ErrorState } from "../shared/ListStates";
@@ -38,7 +38,7 @@ export function StatsDialog({ vehicleId, plate, accessToken, onClose }: StatsDia
         </Button>
       }
     >
-      {stats.isPending && <p role="status">Loading statistics…</p>}
+      {stats.isPending && <Loader label="Loading statistics…" />}
       {stats.isError && <ErrorState message="Could not load the statistics." onRetry={() => void stats.refetch()} />}
       {day && (
         <>
