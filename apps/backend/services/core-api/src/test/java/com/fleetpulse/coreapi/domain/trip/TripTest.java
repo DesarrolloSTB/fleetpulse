@@ -41,7 +41,7 @@ class TripTest {
     void aChangeThatIsNotAllowedReturnsTheSameTrip() {
         Trip planned = trip(route(TULCAN, QUITO));
         assertThat(planned.arrive(QUITO, NOW)).isSameAs(planned);
-        assertThat(planned.cancelRoute(NOW)).isSameAs(planned);
+        assertThat(planned.cancelRoute(null, NOW)).isSameAs(planned);
         assertThat(planned.withPending(List.of(), NOW)).isSameAs(planned);
 
         Trip active = planned.start(NOW);
@@ -65,7 +65,7 @@ class TripTest {
 
     @Test
     void cancelingTheCurrentRouteKeepsTheTrip() {
-        Trip between = trip(route(TULCAN, QUITO), route(QUITO, CUENCA)).start(NOW).cancelRoute(NOW);
+        Trip between = trip(route(TULCAN, QUITO), route(QUITO, CUENCA)).start(NOW).cancelRoute(null, NOW);
         assertThat(between.status()).isEqualTo(TripStatus.ACTIVE);
         assertThat(states(between)).containsExactly(CANCELED, PLANNED);
         assertThat(states(between.start(NOW))).containsExactly(CANCELED, ACTIVE);
@@ -76,7 +76,7 @@ class TripTest {
         Trip twoRoutes = trip(route(TULCAN, QUITO), route(QUITO, CUENCA)).start(NOW).arrive(QUITO, NOW);
         assertThat(twoRoutes.withPending(List.of(), NOW).status()).isEqualTo(TripStatus.ARRIVED);
 
-        Trip nothingDriven = trip(route(TULCAN, QUITO)).start(NOW).cancelRoute(NOW);
+        Trip nothingDriven = trip(route(TULCAN, QUITO)).start(NOW).cancelRoute(null, NOW);
         assertThat(nothingDriven.status()).isEqualTo(TripStatus.ENDED);
         assertThat(nothingDriven.endedAt()).isEqualTo(NOW);
         assertThat(nothingDriven.arrivedAt()).isNull();
@@ -88,6 +88,33 @@ class TripTest {
                 .start(NOW).arrive(QUITO, NOW).start(NOW).end(NOW);
         assertThat(ended.status()).isEqualTo(TripStatus.ENDED);
         assertThat(states(ended)).containsExactly(ARRIVED, CANCELED, CANCELED);
+    }
+
+    @Test
+    void oneThatWaitsIsCanceledAndTheOthersStay() {
+        TripRoute waiting = route(QUITO, CUENCA);
+        Trip trip = trip(route(TULCAN, QUITO), waiting, route(CUENCA, TULCAN)).start(NOW);
+        Trip changed = trip.cancelRoute(waiting.id(), NOW);
+        assertThat(states(changed)).containsExactly(ACTIVE, CANCELED, PLANNED);
+        assertThat(changed.cancelRoute(waiting.id(), NOW)).isSameAs(changed);
+
+        TripRoute only = route(TULCAN, QUITO);
+        assertThat(trip(only).cancelRoute(only.id(), NOW).status()).isEqualTo(TripStatus.ENDED);
+    }
+
+    @Test
+    void aNewOneGoesToTheEndAndTheTripDoesNotFinishBeforeIt() {
+        Trip trip = trip(route(TULCAN, QUITO)).start(NOW).add(List.of(route(QUITO, CUENCA)));
+        assertThat(states(trip)).containsExactly(ACTIVE, PLANNED);
+        assertThat(trip.arrive(QUITO, NOW).status()).isEqualTo(TripStatus.ACTIVE);
+    }
+
+    @Test
+    void aDayHasOnlyWhatStartedOnIt() {
+        Trip trip = trip(route(TULCAN, QUITO), route(QUITO, CUENCA), route(CUENCA, TULCAN)).start(NOW)
+                .arrive(QUITO, NOW.plusHours(5)).start(NOW.plusDays(1));
+        Trip second = trip.startedBetween(NOW.plusDays(1).toInstant(), NOW.plusDays(2).toInstant());
+        assertThat(second.routes()).containsExactly(trip.routes().get(1));
     }
 
     @Test

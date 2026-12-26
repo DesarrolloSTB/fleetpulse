@@ -1,5 +1,6 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -121,6 +122,28 @@ class TripFlowIntegrationTests {
                 .andExpect(jsonPath("$[0].routes[2].distanceKm").doesNotExist());
         admin(delete("/api/v1/customers/{id}", customer), "").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CUSTOMER_HAS_TRIPS"));
+    }
+
+    @Test
+    void aRouteForOneTripIsNotInTheListAndAWaitingTripKeepsItsPlace() throws Exception {
+        UUID once = created("/api/v1/routes", ROUTE.formatted("Once").replaceFirst("\\{", "{\"listed\":false,"));
+        admin(get("/api/v1/routes"), "").andExpect(jsonPath("$.length()").value(0));
+        String plan = "{\"vehicleId\":\"%s\",\"routes\":[{\"routeId\":\"%s\"}]}".formatted(fixtures.vehicleA1, once);
+        UUID trip = created("/api/v1/trips", plan);
+        assertThat(created("/api/v1/trips", plan)).isEqualTo(trip);
+        String path = "/api/v1/trips/" + trip;
+        String json = admin(get(path), "").andReturn().getResponse().getContentAsString();
+        String first = JsonPath.read(json, "$.routes[0].id");
+        String second = JsonPath.read(json, "$.routes[1].id");
+        String order = "{\"routes\":[{\"tripRouteId\":\"%s\"},{\"tripRouteId\":\"%s\"}]}".formatted(second, first);
+        admin(put(path + "/routes"), order).andExpect(jsonPath("$.routes[0].id").value(second));
+        driver(get("/api/v1/trip-lines").param("tripRouteId", first, second)).andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].geometry.coordinates.length()").value(2));
+        driver(put(path + "/start")).andExpect(jsonPath("$.routes[0].status").value("ACTIVE"));
+        admin(put(path + "/routes"), order).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_TRIP_STATUS"));
+        admin(put(path + "/cancel-route").param("tripRouteId", first), "")
+                .andExpect(jsonPath("$.routes[1].status").value("CANCELED")).andExpect(jsonPath("$.status").value("ACTIVE"));
     }
 
     private UUID created(String path, String body) throws Exception {
