@@ -16,7 +16,7 @@ export interface VehicleRow {
   /** Speed as a number, for the ring of the map card. Not set when the vehicle does not report now. */
   kmh?: number;
   lastPosition: string;
-  /** Time of the last position as the API sends it, for "2 minutes ago". */
+  /** Time of the last position as the API sends it, for "5 min ago". */
   recordedAt?: string;
   stoppedAt?: string;
   /** [lat, lon] for the map, null when the device never reported. */
@@ -33,16 +33,6 @@ const NO_VALUE = "—";
 
 /** core-api decides the status (FTW-195); the web only picks the badge. */
 const BADGES = { ONLINE: "online", PARKED: "parked", NO_SIGNAL: "offline", TRACKING_STOPPED: "stopped" } as const;
-
-const RELATIVE = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-
-/** "now", "2 minutes ago", "yesterday". */
-export function timeAgo(iso: string, now = Date.now()): string {
-  const minutes = Math.round((Date.parse(iso) - now) / 60_000);
-  if (minutes > -60) return minutes > -1 ? "now" : RELATIVE.format(minutes, "minute");
-  if (minutes > -24 * 60) return RELATIVE.format(Math.round(minutes / 60), "hour");
-  return RELATIVE.format(Math.round(minutes / 60 / 24), "day");
-}
 
 /** Pure mapping from the API model to a row. `live` is absent when the device never reported. */
 export function toVehicleRow(vehicle: Vehicle): VehicleRow {
