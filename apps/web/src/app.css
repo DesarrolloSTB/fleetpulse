@@ -123,88 +123,6 @@ body {
   color: var(--color-text-muted);
 }
 
-/* Summary of the selected vehicle, beside the map (Figma "Web · 5 Vehicle detail – Summary"). */
-.fp-vehicle-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 320px;
-  flex-shrink: 0;
-  box-sizing: border-box;
-  overflow: auto;
-  padding: 20px;
-}
-
-.fp-vehicle-panel__head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.fp-vehicle-panel__title {
-  margin: 0;
-  font-size: 1.125rem;
-}
-
-.fp-vehicle-panel__close {
-  margin-left: auto;
-  padding: 4px 10px;
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-button);
-  background: var(--color-surface-card);
-  color: var(--color-text-secondary);
-  font: inherit;
-  font-size: 1rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.fp-vehicle-panel__facts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px 16px;
-  margin: 0;
-}
-
-.fp-vehicle-panel__facts dt {
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.fp-vehicle-panel__facts dd {
-  margin: 0;
-  color: var(--color-text-primary);
-  font-size: 0.875rem;
-}
-
-/* One row of equal buttons, also with the two of a driver (FTW-280). */
-.fp-vehicle-panel__menu {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.fp-vehicle-panel__action {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  padding: 10px 0;
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-button);
-  background: var(--color-surface-card);
-  color: var(--color-text-primary);
-  font: 600 0.75rem/1rem var(--font-body);
-  cursor: pointer;
-}
-
 /* Empty, error and expired session: a centered card, as the Figma empty state. */
 .fp-state {
   display: flex;
@@ -366,85 +284,6 @@ path.fp-place {
   flex: 1 1 200px;
 }
 
-/* Marker of a vehicle: a disc with the color of its state, its silhouette and its symbol (FTW-236). */
-.fp-pin {
-  position: relative;
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 40px;
-  height: 40px;
-  border: 2px solid var(--color-surface-card);
-  border-radius: 50%;
-  background: var(--fp-pin-color);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.35);
-  color: var(--color-surface-card);
-  transition: scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
-}
-
-.fp-pin:hover,
-.fp-pin--selected {
-  scale: 1.15;
-}
-
-/* A wave comes out of the marker that is selected or under the pointer. */
-@media (prefers-reduced-motion: no-preference) {
-  .fp-pin:hover::before,
-  .fp-pin--selected::before {
-    content: "";
-    position: absolute;
-    inset: -2px;
-    border-radius: 50%;
-    background: var(--fp-pin-color);
-    animation: fp-pin-wave 1.6s ease-out infinite;
-    pointer-events: none;
-  }
-}
-
-@keyframes fp-pin-wave {
-  from {
-    opacity: 0.45;
-  }
-  to {
-    opacity: 0;
-    scale: 2.1;
-  }
-}
-
-.fp-pin--selected {
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--fp-pin-color) 35%, transparent), 0 4px 12px rgba(15, 23, 42, 0.4);
-}
-
-.fp-pin--normal {
-  --fp-pin-color: var(--color-map-normal);
-}
-
-.fp-pin--parked {
-  --fp-pin-color: var(--color-map-parked);
-}
-
-.fp-pin--stopped {
-  --fp-pin-color: var(--color-map-stopped);
-}
-
-.fp-pin--no-signal {
-  --fp-pin-color: var(--color-map-no-signal);
-}
-
-.fp-pin__state {
-  position: absolute;
-  right: -5px;
-  bottom: -3px;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--color-surface-card);
-  color: var(--fp-pin-color);
-  font: 700 0.625rem/1 var(--font-body);
-}
-
 .fp-table {
   width: 100%;
   border-collapse: separate;
@@ -573,22 +412,6 @@ path.fp-place {
   .fp-map.fp-history__map {
     flex: 1;
     min-height: 440px;
-  }
-
-  /* Under the map and above the list, so a tap on a vehicle shows it. */
-  .fp-vehicle-panel {
-    order: -1;
-    width: auto;
-    margin: 12px 16px 0;
-    overflow: visible;
-    border: 1px solid var(--color-border-default);
-    border-radius: 20px;
-    background: var(--color-surface-card);
-  }
-
-  /* The buttons go before the facts, so the bottom bar does not hide them (FTW-280). */
-  :is(.fp-vehicle-panel__head, .fp-vehicle-panel__menu) {
-    order: -1;
   }
 }
 

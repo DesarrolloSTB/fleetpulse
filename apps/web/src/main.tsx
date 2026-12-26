@@ -11,6 +11,8 @@ import "./shell/topBar.css";
 import "./shell/phoneShell.css";
 import "./features/map/map.css";
 import "./features/map/liveMap.css";
+import "./features/map/pins.css";
+import "./features/map/vehiclePanel.css";
 import "./features/vehicles/vehicleIcon.css";
 import "./features/alerts/alerts.css";
 import "./shell/tabbar.css";

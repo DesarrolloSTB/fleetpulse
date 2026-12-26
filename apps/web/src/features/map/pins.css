@@ -1,0 +1,78 @@
+/* Marker of a vehicle: a disc with the color of its state, its silhouette and its symbol (FTW-236). */
+.fp-pin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--color-surface-card);
+  border-radius: 50%;
+  background: var(--fp-pin-color);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.35);
+  color: var(--color-surface-card);
+  transition: scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.fp-pin:hover,
+.fp-pin--selected {
+  scale: 1.15;
+}
+
+/* A wave comes out of the marker that is selected or under the pointer. */
+@media (prefers-reduced-motion: no-preference) {
+  .fp-pin:hover::before,
+  .fp-pin--selected::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    background: var(--fp-pin-color);
+    animation: fp-pin-wave 1.6s ease-out infinite;
+    pointer-events: none;
+  }
+}
+
+@keyframes fp-pin-wave {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0;
+    scale: 2.1;
+  }
+}
+
+.fp-pin--selected {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--fp-pin-color) 35%, transparent), 0 4px 12px rgba(15, 23, 42, 0.4);
+}
+
+.fp-pin--normal {
+  --fp-pin-color: var(--color-map-normal);
+}
+
+.fp-pin--parked {
+  --fp-pin-color: var(--color-map-parked);
+}
+
+.fp-pin--stopped {
+  --fp-pin-color: var(--color-map-stopped);
+}
+
+.fp-pin--no-signal {
+  --fp-pin-color: var(--color-map-no-signal);
+}
+
+.fp-pin__state {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-surface-card);
+  color: var(--fp-pin-color);
+  font: 700 0.625rem/1 var(--font-body);
+}
