@@ -19,6 +19,7 @@ import "./features/map/pins.css";
 import "./features/map/vehiclePanel.css";
 import "./features/vehicles/vehicleIcon.css";
 import "./features/vehicles/vehicleCards.css";
+import "./features/vehicles/vehicleRows.css";
 import "./features/vehicles/myVehicle.css";
 import "./features/sos/sos.css";
 import "./features/sos/sosBand.css";
