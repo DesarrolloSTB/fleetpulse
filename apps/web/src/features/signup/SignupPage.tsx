@@ -1,12 +1,15 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Button, liquidGlass } from "@fleetpulse/ui";
+import { Button } from "@fleetpulse/ui";
 import { ApiError } from "../../services/apiClient";
 import { signup } from "../../services/userService";
+import { AccountStep } from "./AccountStep";
+import { GpsStep } from "./GpsStep";
 import { PaymentPending } from "./PaymentPending";
 import { SignupLayout } from "./SignupLayout";
 import { SummaryStep } from "./SummaryStep";
-import { GPS_INSTALL, money, PLANS, PLANS_URL, SIGN_IN_URL, totals, type PlanSlug } from "./plans";
+import { PLANS, SIGN_IN_URL, totals, type PlanSlug } from "./plans";
+import type { Bind, SignupForm } from "./signupForm";
 
 /** Plan of ?plan=fleet, or null when it is missing or wrong (then there is no sign-up). */
 export function planFrom(search: string): PlanSlug | null {
@@ -19,7 +22,7 @@ export function SignupPage({ plan: slug }: { plan: PlanSlug }) {
   const company = slug !== "personal";
   const [step, setStep] = useState(0);
   // One state for steps 1 to 3, so Back does not lose what was typed.
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<SignupForm>({
     accountName: "",
     adminName: "",
     email: "",
@@ -30,7 +33,7 @@ export function SignupPage({ plan: slug }: { plan: PlanSlug }) {
     contactPhone: "",
     city: "",
   });
-  const bind = (name: Exclude<keyof typeof form, "terms">) => ({
+  const bind: Bind = (name) => ({
     name,
     value: form[name],
     onChange: (event: ChangeEvent<HTMLInputElement>) =>
@@ -72,117 +75,10 @@ export function SignupPage({ plan: slug }: { plan: PlanSlug }) {
   return (
     <SignupLayout step={step} signIn={step < 3}>
       {step === 0 && (
-        <form className="fp-signup__card fp-glass" ref={liquidGlass} aria-label="Create your account" onSubmit={next}>
-          <h1>Create your account</h1>
-          <p>You will be the account admin.</p>
-          <div className="fp-signup__plan">
-            <span>
-              <strong>{plan.name} plan</strong>
-              <small>
-                {money(plan.phone)} with phone or {money(plan.gps)} with GPS, per vehicle per month
-              </small>
-            </span>
-            <a href={PLANS_URL}>Change plan</a>
-          </div>
-          {company && (
-            <label>
-              Company name
-              <input required maxLength={150} autoComplete="organization" {...bind("accountName")} />
-            </label>
-          )}
-          <label>
-            Full name
-            <input required maxLength={150} autoComplete="name" {...bind("adminName")} />
-          </label>
-          <label>
-            Email
-            <input type="email" required maxLength={255} autoComplete="email" {...bind("email")} />
-          </label>
-          {emailTaken && (
-            <p className="fp-panel__error" role="alert">
-              This email already has an account. <a href={SIGN_IN_URL}>Sign in</a>
-            </p>
-          )}
-          {/* Same rule as the passwordPolicy of the Keycloak realm, so Keycloak never rejects it. */}
-          <label>
-            Password
-            <small>At least 8 characters, with an upper case letter, a lower case letter and a number.</small>
-            <input
-              type="password"
-              required
-              minLength={8}
-              maxLength={128}
-              pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}"
-              title="At least 8 characters, with an upper case letter, a lower case letter and a number"
-              autoComplete="new-password"
-              {...bind("password")}
-            />
-          </label>
-          <label className="fp-signup__terms">
-            <input type="checkbox" required checked={form.terms} onChange={(event) => setForm({ ...form, terms: event.target.checked })} />
-            <span>
-              I accept the <a href="/legal/terms-of-use">Terms of use</a> and the <a href="/legal/privacy-policy">Privacy policy</a>
-            </span>
-          </label>
-          <div className="fp-signup__actions">
-            <Button type="submit">Continue</Button>
-          </div>
-        </form>
+        <AccountStep plan={plan} company={company} form={form} setForm={setForm} bind={bind} emailTaken={emailTaken} next={next} />
       )}
 
-      {step === 1 && (
-        <form className="fp-signup__card fp-glass" ref={liquidGlass} aria-label="GPS device" onSubmit={next}>
-          <h1>How will we track your vehicles?</h1>
-          <p>
-            Choose it per vehicle. The {plan.name} plan allows up to {plan.max} vehicles.
-          </p>
-          <div className="fp-signup__options">
-            <label className="fp-signup__option">
-              Vehicles with the phone
-              <small>{money(plan.phone)} per vehicle per month. The Android app sends the location.</small>
-              <input type="number" min={0} {...bind("phoneVehicles")} />
-            </label>
-            <label className="fp-signup__option">
-              Vehicles with a GPS
-              <small>
-                {money(plan.gps)} per vehicle per month, SIM included. {money(GPS_INSTALL)} once for the installed WanWay GS10G, with 1 year of
-                warranty. It is yours.
-              </small>
-              <input type="number" min={0} {...bind("gpsVehicles")} />
-            </label>
-          </div>
-          {gps > 0 && (
-            <>
-              <label>
-                Contact phone
-                <small>Our team calls you to install the GPS.</small>
-                <input type="tel" required maxLength={30} autoComplete="tel" {...bind("contactPhone")} />
-              </label>
-              <label>
-                City
-                <input required maxLength={100} autoComplete="address-level2" {...bind("city")} />
-              </label>
-            </>
-          )}
-          {total > 100 ? (
-            <p className="fp-panel__error" role="alert">
-              For more than 100 vehicles, <a href="/#contact">Contact us</a>.
-            </p>
-          ) : (
-            total > plan.max && (
-              <p className="fp-panel__error" role="alert">
-                The {plan.name} plan allows up to {plan.max} vehicles. <a href={PLANS_URL}>Change plan</a>
-              </p>
-            )
-          )}
-          <div className="fp-signup__actions">
-            {back}
-            <Button type="submit" disabled={total === 0 || total > plan.max}>
-              Continue
-            </Button>
-          </div>
-        </form>
-      )}
+      {step === 1 && <GpsStep plan={plan} bind={bind} gps={gps} total={total} back={back} next={next} />}
 
       {step === 2 && <SummaryStep plan={plan} gps={gps} phone={phone} price={price} mutation={mutation} back={back} />}
 
