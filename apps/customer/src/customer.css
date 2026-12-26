@@ -65,6 +65,72 @@ main {
   margin-top: 6px;
 }
 
+/* The steps of a delivery: blue is done, green is now (FTW-311). */
+.track-steps {
+  display: grid;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.track-steps li {
+  --dot: var(--color-brand-primary);
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-height: 50px;
+  padding-left: 22px;
+  font-size: 0.8125rem;
+}
+
+.track-steps li:last-child {
+  min-height: 36px;
+}
+
+.track-steps span {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.track-steps li::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+.track-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  bottom: 0;
+  left: 7px;
+  width: 1px;
+  background: var(--color-border-strong);
+}
+
+.track-steps [data-step="now"] {
+  --dot: var(--color-map-normal);
+}
+
+.track-steps [data-step="now"]::before {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--dot) 25%, transparent);
+}
+
+.track-steps [data-step="left"] {
+  --dot: var(--color-border-strong);
+  color: var(--color-text-muted);
+}
+
+.track-steps [data-step="left"] span {
+  color: var(--color-text-muted);
+}
+
 .track-follow {
   position: absolute;
   z-index: 1000;
