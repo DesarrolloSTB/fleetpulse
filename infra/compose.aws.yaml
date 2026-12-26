@@ -49,6 +49,7 @@ services:
     # (Keycloak 26 --import-realm does not expand ${env.*} placeholders on its own).
     volumes: !override
       - /opt/fleetpulse/keycloak:/opt/keycloak/data/import:ro
+      - ./keycloak/profile:/opt/keycloak/profile:ro
       - ./keycloak/themes/fleetpulse:/opt/keycloak/themes/fleetpulse:ro
     depends_on: !reset {}
 
