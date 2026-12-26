@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class JdbcSavedRouteAdapter implements SavedRoutePort {
@@ -69,9 +70,11 @@ public class JdbcSavedRouteAdapter implements SavedRoutePort {
         return new SavedRoute(id, accountId, name, origin, destination, geometry, calculationType);
     }
 
+    @Transactional
     @Override
     public Optional<SavedRoute> update(UUID accountId, UUID routeId, String name, Place origin,
                                        Place destination, LineString geometry, CalculationType calculationType) {
+        forgetWays(accountId, routeId, origin, destination);
         int updated = jdbc.sql("""
                 UPDATE saved_route
                 SET name = :name, origin = CAST(:origin AS jsonb), destination = CAST(:destination AS jsonb),
@@ -120,5 +123,20 @@ public class JdbcSavedRouteAdapter implements SavedRoutePort {
                 RouteJson.readPlace(row.getString("destination_json")),
                 RouteJson.readGeometry(row.getString("geometry_json")),
                 CalculationType.valueOf(row.getString("calculation_type")));
+    }
+
+    /** The other ways go between the old places. A new name of a place changes nothing (FTW-335). */
+    private void forgetWays(UUID accountId, UUID routeId, Place origin, Place destination) {
+        jdbc.sql("""
+                DELETE FROM route_way WHERE route_id = (
+                    SELECT id FROM saved_route WHERE id = :routeId AND account_id = :accountId
+                    AND (origin - 'name' <> CAST(:origin AS jsonb) - 'name'
+                         OR destination - 'name' <> CAST(:destination AS jsonb) - 'name'))
+                """)
+                .param("routeId", routeId)
+                .param("accountId", accountId)
+                .param("origin", RouteJson.writePlace(origin), Types.VARCHAR)
+                .param("destination", RouteJson.writePlace(destination), Types.VARCHAR)
+                .update();
     }
 }

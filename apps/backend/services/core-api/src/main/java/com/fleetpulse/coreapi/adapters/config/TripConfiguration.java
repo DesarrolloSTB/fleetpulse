@@ -3,6 +3,7 @@ package com.fleetpulse.coreapi.adapters.config;
 import com.fleetpulse.coreapi.application.port.out.CustomerPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.RouteCalculatorPort;
+import com.fleetpulse.coreapi.application.port.out.RouteWayPort;
 import com.fleetpulse.coreapi.application.port.out.SavedRoutePort;
 import com.fleetpulse.coreapi.application.port.out.TripPort;
 import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
@@ -50,7 +51,7 @@ class TripConfiguration {
     }
 
     @Bean
-    MeasureTripsUseCase measureTripsUseCase(TripPort trips, VehicleHistoryPort history) {
-        return new MeasureTripsUseCase(trips, history, Clock.systemUTC());
+    MeasureTripsUseCase measureTripsUseCase(TripPort trips, VehicleHistoryPort history, RouteWayPort ways) {
+        return new MeasureTripsUseCase(trips, history, ways, Clock.systemUTC());
     }
 }

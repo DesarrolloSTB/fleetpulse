@@ -173,6 +173,19 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_trip_route_one_active
     ON trip_route (trip_id)
     WHERE status = 'ACTIVE';
 
+-- Another road between the places of a saved route, that a trip showed (FTW-335)
+CREATE TABLE IF NOT EXISTS route_way (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    route_id UUID NOT NULL REFERENCES saved_route (id) ON DELETE CASCADE,
+    trip_route_id UUID UNIQUE REFERENCES trip_route (id) ON DELETE SET NULL,
+    -- Without a name, it waits for the answer of the admin
+    name VARCHAR(120),
+    geometry JSONB NOT NULL,
+    distance_km DOUBLE PRECISION NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_route_way_route ON route_way (route_id);
+
 -- 8. Customer Share Links (with expiration and revocation)
 CREATE TABLE IF NOT EXISTS share_link (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
