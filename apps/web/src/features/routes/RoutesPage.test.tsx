@@ -152,7 +152,7 @@ describe("RoutesPage", () => {
     vi.mocked(calculateRoute).mockRejectedValue(new ApiError(422));
     renderPage();
     expect((await screen.findByRole("alert")).textContent).toContain("Could not load the saved routes.");
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Port to warehouse")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "New route" }));
