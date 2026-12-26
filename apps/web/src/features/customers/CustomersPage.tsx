@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, Loader } from "@fleetpulse/ui";
 import buildingIcon from "../../assets/building.svg";
 import type { Customer } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
 import { deleteCustomer, fetchCustomers } from "../../services/customerService";
 import { TopBar } from "../../shell/TopBar";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
-import { EmptyState, ErrorState, LoadingRows } from "../shared/ListStates";
+import { EmptyState, ErrorState } from "../shared/ListStates";
 import { CustomerForm } from "./CustomerForm";
 
 function deleteError(error: unknown): string {
@@ -32,7 +32,7 @@ export function CustomersPage({ accessToken }: { accessToken: string }) {
 
   let content;
   if (customers.isPending) {
-    content = <LoadingRows label="Loading customers…" />;
+    content = <Loader label="Loading customers…" />;
   } else if (customers.isError && !customers.data) {
     content = <ErrorState message="Could not load the customers." onRetry={() => void customers.refetch()} />;
   } else if (customers.data?.length === 0) {

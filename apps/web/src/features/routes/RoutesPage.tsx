@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, Loader } from "@fleetpulse/ui";
 import bookmarkIcon from "../../assets/bookmark.svg";
 import type { SavedRoute } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
 import { deleteRoute, fetchRoutes } from "../../services/routeService";
 import { TopBar } from "../../shell/TopBar";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
-import { EmptyState, ErrorState, LoadingRows } from "../shared/ListStates";
+import { EmptyState, ErrorState } from "../shared/ListStates";
 import { StopLine } from "../trips/StopLine";
 import { CALCULATION_LABELS } from "./calculationLabels";
 import { RouteForm } from "./RouteForm";
@@ -34,7 +34,7 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
 
   let content;
   if (routes.isPending) {
-    content = <LoadingRows label="Loading saved routes…" />;
+    content = <Loader label="Loading saved routes…" />;
   } else if (routes.isError && !routes.data) {
     content = <ErrorState message="Could not load the saved routes." onRetry={() => void routes.refetch()} />;
   } else if (routes.data?.length === 0) {

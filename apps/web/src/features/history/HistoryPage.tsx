@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@fleetpulse/ui";
+import { Button, Loader } from "@fleetpulse/ui";
 import type { Me } from "../../model/user";
 import { TopBar } from "../../shell/TopBar";
 import { ApiError } from "../../services/apiClient";
@@ -33,9 +33,9 @@ export function HistoryPage({ token, plan, initial }: HistoryPageProps) {
         </Button>
       </div>
     );
-  } else if (vehicles.isPending) content = <p role="status">Loading vehicles…</p>;
+  } else if (vehicles.isPending) content = <Loader label="Loading vehicles…" />;
   else if (!vehicle) content = <p role="status">No vehicles available</p>;
-  else if (!route.data) content = <p role="status">Loading route…</p>;
+  else if (!route.data) content = <Loader label="Loading route…" />;
   else if (route.data.points.length === 0) content = <p role="status">No positions for this day</p>;
   else content = <RoutePlayer key={vehicle + day} {...route.data} />;
 
