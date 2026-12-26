@@ -331,6 +331,8 @@ services:
       # FTW-78: JWT check and the OpenAI-compatible chat model ("none" = assistant answers 503).
       KEYCLOAK_ISSUER_URI: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}/auth/realms/fleetpulse"
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/fleetpulse/protocol/openid-connect/certs
+      # FTW-119: browser origins that /assistant/mcp accepts.
+      CORS_ALLOWED_ORIGINS: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env},https://app.fleetpulse.systems,http://tauri.localhost,tauri://localhost,http://localhost:1420"
       ASSISTANT_LLM_PROVIDER: "${ASSISTANT_LLM_PROVIDER:-none}"
       ASSISTANT_LLM_BASE_URL: "${ASSISTANT_LLM_BASE_URL:-https://api.openai.com/v1}"
       ASSISTANT_LLM_API_KEY: "${ASSISTANT_LLM_API_KEY:-}"
