@@ -92,6 +92,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-206.md`](FTW-206.md) | Terraform module for the API Gateway HTTP API (QA) |
 | [`FTW-207.md`](FTW-207.md) | CORS and the address of the API Gateway (QA) |
 | [`FTW-234.md`](FTW-234.md) | Keep the vehicle limit when a downgrade and a new vehicle happen at the same time |
+| [`FTW-232.md`](FTW-232.md) | The same loading, empty and error states on every screen |
 | [`FTW-285.md`](FTW-285.md) | One shared window for forms, questions, Share and QR |
 | [`FTW-280.md`](FTW-280.md) | Buttons of the vehicle panel, Share and QR windows |
 | [`FTW-287.md`](FTW-287.md) | SOS from the notification of the phone GPS |
