@@ -13,7 +13,7 @@ export interface VehicleRow {
   /** Shown with StatusBadge (color, icon and text, NFR-05). */
   status: Status;
   speed: string;
-  /** Speed as a number, for the ring of the map card. Not set when the vehicle does not report now. */
+  /** Last speed as a number. Not set when the device does not send it. */
   kmh?: number;
   lastPosition: string;
   /** Time of the last position as the API sends it, for "5 min ago". */
@@ -28,6 +28,8 @@ export interface VehicleRow {
   /** Last signals of the device (FTW-304). Not set when the device does not report them. */
   gpsSignal?: Signal;
   mobileSignal?: Signal;
+  /** Name of its driver, when it has one. */
+  driver?: string;
   /** It has an open SOS (FTW-187). */
   sos?: boolean;
   /** Text while the GPS has no IMEI or phone id yet (FTW-193). */
@@ -38,6 +40,9 @@ const NO_VALUE = "—";
 
 /** core-api decides the status (FTW-195); the web only picks the badge. */
 const BADGES = { ONLINE: "online", PARKED: "parked", NO_SIGNAL: "offline", TRACKING_STOPPED: "stopped" } as const;
+
+/** False when the data on the screen is old: without signal, or with the tracking stopped. */
+export const reportsNow = (row: VehicleRow) => row.status === "online" || row.status === "parked";
 
 /** Pure mapping from the API model to a row. `live` is absent when the device never reported. */
 export function toVehicleRow(vehicle: Vehicle): VehicleRow {
@@ -51,7 +56,7 @@ export function toVehicleRow(vehicle: Vehicle): VehicleRow {
     deviceType: vehicle.device.type,
     status: live === null ? "no-data" : live.status && Object.hasOwn(BADGES, live.status) ? BADGES[live.status] : "offline",
     speed: live?.speed == null ? NO_VALUE : `${reports ? "" : "Last "}${Math.round(live.speed)} km/h`,
-    kmh: reports ? live?.speed : undefined,
+    kmh: live?.speed,
     recordedAt: live?.recordedAt,
     lastPosition: live === null ? "Never reported" : timeLabel(live.recordedAt),
     stoppedAt: live?.status === "TRACKING_STOPPED" && live.stoppedAt ? timeLabel(live.stoppedAt) : undefined,
@@ -60,6 +65,7 @@ export function toVehicleRow(vehicle: Vehicle): VehicleRow {
     battery: live?.powered === false ? "No power" : live?.battery == null ? NO_VALUE : `${live.battery}%`,
     gpsSignal: live?.gpsSignal,
     mobileSignal: live?.mobileSignal,
+    driver: vehicle.driverName ?? undefined,
     pending:
       vehicle.device.installationStatus === "PENDING"
         ? vehicle.device.type === "PHONE"

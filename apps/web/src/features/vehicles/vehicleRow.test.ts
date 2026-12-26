@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Vehicle } from "../../model/vehicle";
 import { timeLabel } from "../shared/format";
-import { signalText, toVehicleRow } from "./vehicleRow";
+import { reportsNow, signalText, toVehicleRow } from "./vehicleRow";
 
 const base: Vehicle = {
   id: "7f1c2b9e-0000-4000-8000-000000000001",
@@ -58,7 +58,8 @@ describe("toVehicleRow", () => {
   it.each(["NO_SIGNAL", "TRACKING_STOPPED"] as const)("says that the speed is the last one with %s", (status) => {
     const row = toVehicleRow({ ...base, live: { status, lat: 0, lon: 0, speed: 42, recordedAt: "2026-12-01T10:00:00Z" } });
     expect(row.speed).toBe("Last 42 km/h");
-    expect(row.kmh).toBeUndefined();
+    expect(row.kmh).toBe(42);
+    expect(reportsNow(row)).toBe(false);
   });
 
   it("shows No data when the device never reported", () => {
