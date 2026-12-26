@@ -90,7 +90,7 @@ export function FollowVehicle({ position: [lat, lng], recordedAt, covered, route
         options={[
           { value: "free", label: "Free map" },
           { value: "follow", label: "Follow" },
-          ...(route ? [{ value: "route" as const, label: "Route" }] : []),
+          ...(route ? [{ value: "route" as const, label: "Trip" }] : []),
         ]}
         value={movement}
         onChange={change}
