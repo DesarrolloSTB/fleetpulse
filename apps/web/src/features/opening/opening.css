@@ -1,0 +1,90 @@
+/* Only a box for "inert" while the welcome is open. */
+.fp-app {
+  display: contents;
+}
+
+/* During the flight the menus enter over its last picture. */
+.fp-app[data-arriving] :is(.fp-sidebar, .fp-livemap__list, .fp-myvehicle__side) {
+  position: relative;
+  z-index: 2101;
+}
+
+.fp-app[data-arriving] :is(.fp-topbar, .fp-phone__bar, .fp-tabbar) {
+  z-index: 2102;
+}
+
+/* Firefox draws in each frame what the opening covers: the map with its colors and the blur of the glass. */
+@supports (-moz-appearance: none) {
+  :root:has(.fp-opening:not([hidden])) .leaflet-tile-pane {
+    visibility: hidden;
+  }
+
+  :root:has(.fp-opening) .fp-glass {
+    backdrop-filter: none;
+  }
+}
+
+.fp-opening {
+  --tint: #b3caf2;
+  --vehicle: #1f8f89;
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #e3ebf7;
+  color: var(--color-text-primary);
+}
+
+:root[data-theme="dark"] .fp-opening {
+  --tint: #2a4678;
+  --vehicle: #3fb0aa;
+  background: #1f2b3d;
+}
+
+.fp-opening[hidden] {
+  display: none;
+}
+
+.fp-opening canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.fp-opening p {
+  position: absolute;
+  top: calc(50% + 60px);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  animation: fp-show 0.4s 2.4s both;
+}
+
+.fp-opening:is([data-phase="logo"], [data-phase="flight"]) p {
+  opacity: 0;
+  animation: none;
+}
+
+.fp-opening[data-phase="leaving"] {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.fp-opening .fp-wordmark {
+  height: 32px;
+  overflow: visible;
+}
+
+/* The canvas draws the logo from here on. */
+.fp-opening[data-phase="flight"] .fp-wordmark {
+  visibility: hidden;
+}
+
+@keyframes fp-show {
+  from {
+    opacity: 0;
+  }
+}
