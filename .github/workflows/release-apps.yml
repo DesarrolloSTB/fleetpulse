@@ -2,8 +2,8 @@
 #
 # Builds Windows (.exe, .msi), Linux (.deb, .rpm, .AppImage), macOS (.dmg),
 # unsigned iOS (.ipa) and signed Android (.apk) variants of apps/web:
-#   - push to `test` -> QA build, kept as workflow artifacts (no GitHub Release)
 #   - push to `main` -> PROD GitHub Release (`fleet-v<VERSION>`)
+#   - `test` builds nothing: QA gets no installers.
 #
 # All actions are pinned to a full commit SHA matching ci.yml / deploy.yml.
 
@@ -11,7 +11,7 @@ name: Release Tauri Apps
 
 on:
   push:
-    branches: [test, main]
+    branches: [main]
     paths:
       - 'VERSION'
       - 'apps/web/**'
@@ -32,7 +32,7 @@ permissions:
 jobs:
   prepare:
     name: Prepare release
-    if: github.ref == 'refs/heads/test' || github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -138,9 +138,6 @@ jobs:
           - name: iOS
             os: macos-latest
             files: unsigned.ipa
-        # iOS takes the longest and cannot be installed without signing; run it on main only.
-        exclude:
-          - name: ${{ github.ref == 'refs/heads/main' && 'never-exclude' || 'iOS' }}
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write
