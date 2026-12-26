@@ -6,10 +6,10 @@ import { StopLine, VehicleBadge } from "./StopLine";
 import { tripStops, tripSummary } from "./tripStops";
 
 export const STATUS_LABELS: Record<TripStatus, string> = {
+  ACTIVE: "In progress",
   PLANNED: "Planned",
-  ACTIVE: "Active",
-  ARRIVED: "Arrived",
-  ENDED: "Ended",
+  ARRIVED: "Done",
+  ENDED: "Done",
 };
 
 /** With more stops, their names do not fit in one line: a computer shows them like a phone. */

@@ -35,11 +35,13 @@ Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurab
 const customer: Customer = { id: "c1", name: "Ana Torres" };
 
 function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <TripsPage accessToken="t" />
     </QueryClientProvider>,
   );
+  return client;
 }
 
 const rowOf = (plate: string) => screen.getByText(plate).closest("article")!;
@@ -64,8 +66,10 @@ describe("TripsPage", () => {
     expect(plannedRow.getByText(/^Created .+/).title).toBe("Dec 20, 2026, 5:00 AM");
     expect(screen.getByText("Far from the destination")).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "ACTIVE" } });
-    await vi.waitFor(() => expect(fetchTrips).toHaveBeenCalledWith("t", "ACTIVE"));
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "Done" } });
+    expect(screen.getAllByRole("article").map((trip) => trip.getAttribute("aria-label"))).toEqual(["Trip of PBC-9012"]);
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "In progress" } });
+    expect(screen.getAllByRole("article").map((trip) => trip.getAttribute("aria-label"))).toEqual(["Trip of PBB-5678"]);
 
     fireEvent.click(screen.getByRole("button", { name: "Plan a trip" }));
     fireEvent.change(screen.getByLabelText("Customer"), { target: { value: "c1" } });
@@ -165,14 +169,14 @@ describe("TripsPage", () => {
 
   it("closes the question when the vehicle already changed its route", async () => {
     const next = { ...active, routes: [arrived.routes[0]!, { ...active.routes[1]!, status: "ACTIVE" as const }] };
-    vi.mocked(fetchTrips).mockImplementation(async (_, status) => [status ? next : active]);
+    vi.mocked(fetchTrips).mockResolvedValueOnce([active]).mockResolvedValue([next]);
     vi.mocked(fetchRoutes).mockResolvedValue(savedRoutes);
     vi.mocked(fetchCustomers).mockResolvedValue([customer]);
-    renderPage();
+    const client = renderPage();
     await screen.findByText("PBB-5678");
     fireEvent.click(within(rowOf("PBB-5678")).getByRole("button", { name: "Cancel route" }));
     expect(screen.getByRole("dialog")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "ACTIVE" } });
+    await client.invalidateQueries({ queryKey: ["trips"] });
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 

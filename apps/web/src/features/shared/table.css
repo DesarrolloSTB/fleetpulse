@@ -57,6 +57,7 @@
 
 /* State of a trip (FTW-247). */
 .fp-tag--planned,
+.fp-tag--arrived,
 .fp-tag--ended {
   background: var(--color-bg-subtle);
   color: var(--color-text-secondary);
@@ -65,11 +66,6 @@
 .fp-tag--active {
   background: var(--color-brand-primary);
   color: var(--color-text-on-brand);
-}
-
-.fp-tag--arrived {
-  background: var(--color-status-success-bg);
-  color: var(--color-status-success-text);
 }
 
 .fp-table .fp-tag {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Loader } from "@fleetpulse/ui";
 import routeIcon from "../../assets/route.svg";
-import type { Trip, TripStatus } from "../../model/trips";
+import type { Trip } from "../../model/trips";
 import { fetchCustomers } from "../../services/customerService";
 import { fetchRoutes } from "../../services/routeService";
 import { arriveTrip, cancelTripRoute, endTrip, fetchTrips, startTrip } from "../../services/tripService";
@@ -41,7 +41,7 @@ function run(accessToken: string, trip: Trip, action: TripAction) {
 // Admin screen: trips of all account vehicles, refreshed every 15 seconds (FTW-199).
 export function TripsPage({ accessToken }: { accessToken: string }) {
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<TripStatus | "">("");
+  const [status, setStatus] = useState("");
   const [planning, setPlanning] = useState<(TripFormProps["start"] & { key: string }) | null>(null);
   const [confirming, setConfirming] = useState<{ trip: Trip; action: TripAction } | null>(null);
   const [sharing, setSharing] = useState<Trip | null>(null);
@@ -49,8 +49,8 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
   const customers = useQuery({ queryKey: ["customers"], queryFn: () => fetchCustomers(accessToken) });
   const routes = useQuery({ queryKey: ["routes"], queryFn: () => fetchRoutes(accessToken) });
   const trips = useQuery({
-    queryKey: ["trips", status || "all"],
-    queryFn: () => fetchTrips(accessToken, status || undefined),
+    queryKey: ["trips", "all"],
+    queryFn: () => fetchTrips(accessToken),
     refetchInterval: 15_000,
   });
   const transition = useMutation({
@@ -73,12 +73,13 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
       routes: (routes.data ?? []).slice(0, 1).map((route) => ({ routeId: route.id, reverse: false })),
     });
 
+  const shown = trips.data?.filter((trip) => !status || STATUS_LABELS[trip.status] === status);
   let content;
   if (trips.isPending) {
     content = <Loader label="Loading trips…" />;
   } else if (trips.isError && !trips.data) {
     content = <ErrorState message="Could not load the trips." onRetry={() => void trips.refetch()} />;
-  } else if (trips.data?.length === 0) {
+  } else if (shown?.length === 0) {
     content = (
       <EmptyState
         icon={routeIcon}
@@ -88,10 +89,10 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
         {status ? "Try another status." : "Plan a trip to start tracking a delivery."}
       </EmptyState>
     );
-  } else if (trips.data) {
+  } else if (shown) {
     content = (
       <TripList
-        trips={trips.data}
+        trips={shown}
         vehicles={vehicles.rows}
         onAction={(trip, action) => {
           transition.reset();
@@ -123,13 +124,11 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
             <select
               className="fp-input"
               value={status}
-              onChange={(event) => setStatus(event.target.value as TripStatus | "")}
+              onChange={(event) => setStatus(event.target.value)}
             >
               <option value="">All statuses</option>
-              {(Object.keys(STATUS_LABELS) as TripStatus[]).map((value) => (
-                <option key={value} value={value}>
-                  {STATUS_LABELS[value]}
-                </option>
+              {[...new Set(Object.values(STATUS_LABELS))].map((label) => (
+                <option key={label}>{label}</option>
               ))}
             </select>
           </label>
