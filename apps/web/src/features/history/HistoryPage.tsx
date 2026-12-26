@@ -6,6 +6,7 @@ import type { Me } from "../../model/user";
 import { TopBar } from "../../shell/TopBar";
 import { ApiError } from "../../services/apiClient";
 import { EmptyState, ErrorState } from "../shared/ListStates";
+import { DaySummary } from "./DaySummary";
 import { DownloadDialog } from "./DownloadDialog";
 import { RoutePlayer } from "./RoutePlayer";
 import { useHistory } from "./useHistory";
@@ -53,7 +54,13 @@ export function HistoryPage({ token, plan, initial, initialDay }: HistoryPagePro
         The vehicle did not send its position. Pick another day or another vehicle.
       </EmptyState>
     );
-  else content = <RoutePlayer key={vehicle + day} {...route.data} />;
+  else
+    content = (
+      <div className="fp-history__day">
+        <DaySummary token={token} vehicle={vehicle} day={day} points={route.data.points} />
+        <RoutePlayer key={vehicle + day} {...route.data} />
+      </div>
+    );
 
   return (
     <>
