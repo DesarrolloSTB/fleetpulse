@@ -63,6 +63,18 @@ describe("VehicleDetailPanel", () => {
     vi.clearAllMocks();
   });
 
+  it("shows Watch to the admin and the owner of a vehicle with GPS, in Now", () => {
+    const shown = (over: Partial<VehicleRow>, role: Role) => {
+      cleanup();
+      renderPanel(over, role);
+      return screen.queryByRole("switch") !== null;
+    };
+    expect(shown({}, "DRIVER")).toBe(false);
+    expect(shown({ deviceType: "PHONE" }, "ACCOUNT_ADMIN")).toBe(false);
+    expect(shown({}, "VEHICLE_OWNER")).toBe(true);
+    expect(shown({}, "ACCOUNT_ADMIN")).toBe(true);
+  });
+
   const cards = () => screen.getAllByRole("definition").map((dd) => `${dd.previousElementSibling?.textContent} ${dd.textContent}`);
 
   it("shows what the vehicle does now", () => {
