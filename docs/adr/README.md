@@ -37,6 +37,7 @@ This directory contains the Architecture Decision Records for **FleetPulse**, mi
 | ADR-029 | Design principles and where they are applied | Proposed | [ADR-029-design-principles.md](ADR-029-design-principles.md) |
 | ADR-030 | Repository layout (frontend, backend, contracts, infra, tests, docs) | Superseded by ADR-031 | [ADR-030-repository-layout.md](ADR-030-repository-layout.md) |
 | ADR-031 | Repository layout of the refactor (apps, packages, infra, docs) | Accepted | [ADR-031-repository-layout-refactor.md](ADR-031-repository-layout-refactor.md) |
+| ADR-033 | Amazon API Gateway HTTP API in place of Spring Cloud Gateway | Proposed | [ADR-033-amazon-api-gateway.md](ADR-033-amazon-api-gateway.md) |
 
 ## ADR Template
 
