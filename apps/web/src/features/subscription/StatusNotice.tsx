@@ -1,10 +1,8 @@
 import { Button } from "@fleetpulse/ui";
 import type { Subscription } from "../../model/subscription";
+import { timeLabel } from "../shared/format";
 import { subscriptionErrorMessage } from "./subscriptionErrors";
 import { useUpdateSubscription } from "./useSubscription";
-
-const dates = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-const formatDate = (value: string) => dates.format(new Date(value));
 
 export interface StatusNoticeProps {
   accessToken: string;
@@ -25,7 +23,7 @@ export function StatusNotice({ accessToken, subscription }: StatusNoticeProps) {
           <p>
             Your last payment failed.{" "}
             {subscription.graceUntil
-              ? `Pay before ${formatDate(subscription.graceUntil)} to avoid read-only mode.`
+              ? `Pay before ${timeLabel(subscription.graceUntil)} to avoid read-only mode.`
               : "Pay now to keep your account active."}
           </p>
         </div>
@@ -46,7 +44,7 @@ export function StatusNotice({ accessToken, subscription }: StatusNoticeProps) {
             The map and alerts keep working.
           </p>
           {subscription.graceUntil && (
-            <p>The account will be canceled on {formatDate(subscription.graceUntil)} if it is not paid.</p>
+            <p>The account will be canceled on {timeLabel(subscription.graceUntil)} if it is not paid.</p>
           )}
         </div>
         {error}
