@@ -61,7 +61,7 @@ describe("TripsPage", () => {
     const plannedRow = within(await screen.findByRole("article", { name: /PBA-1234/ }));
     expect(plannedRow.getAllByText("Ana Torres")).toHaveLength(2);
     expect(plannedRow.getAllByRole("listitem").map((stop) => stop.textContent)).toEqual(["Quito", "GuayaquilPlannedAna Torres"]);
-    expect(plannedRow.getByText(/Created/)).toBeTruthy();
+    expect(plannedRow.getByText(/^Created .+/).title).toBe("Dec 20, 2026, 5:00 AM");
     expect(screen.getByText("Far from the destination")).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("Status"), { target: { value: "ACTIVE" } });
