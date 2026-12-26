@@ -12,14 +12,17 @@ export interface HistoryPageProps {
   plan: Me["plan"];
   /** The vehicle of the panel that opened the page, if any. */
   initial?: string;
+  /** The day of the alert that opened the page, if any. */
+  initialDay?: string;
 }
 
+const OUTSIDE_PLAN = "This data is no longer available";
 const errorText = (error: Error) =>
-  error instanceof ApiError && error.code === "HISTORY_OUTSIDE_PLAN" ? "This data is no longer available" : "Could not load the route history";
+  error instanceof ApiError && error.code === "HISTORY_OUTSIDE_PLAN" ? OUTSIDE_PLAN : "Could not load the route history";
 
 // View: route of one vehicle in one day (Figma "Web · 10 Route history", US-07).
-export function HistoryPage({ token, plan, initial }: HistoryPageProps) {
-  const { vehicles, route, vehicle, setSelected, day, setDay, min, max } = useHistory(token, plan, initial);
+export function HistoryPage({ token, plan, initial, initialDay }: HistoryPageProps) {
+  const { vehicles, route, vehicle, setSelected, day, setDay, min, max } = useHistory(token, plan, initial, initialDay);
   const [downloading, setDownloading] = useState(false);
   const error = vehicles.error ?? route.error;
 
@@ -35,6 +38,8 @@ export function HistoryPage({ token, plan, initial }: HistoryPageProps) {
     );
   } else if (vehicles.isPending) content = <Loader label="Loading vehicles…" />;
   else if (!vehicle) content = <p role="status">No vehicles available</p>;
+  // The server is not asked for these days, so there is no answer to wait for.
+  else if (day < min || day > max) content = <p role="status">{OUTSIDE_PLAN}</p>;
   else if (!route.data) content = <Loader label="Loading route…" />;
   else if (route.data.points.length === 0) content = <p role="status">No positions for this day</p>;
   else content = <RoutePlayer key={vehicle + day} {...route.data} />;

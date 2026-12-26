@@ -20,9 +20,9 @@ const points = [
   { recordedAt: "2026-12-01T05:00:00Z", lat: 1, lon: 2 },
   { recordedAt: "2026-12-01T10:00:00Z", lat: 3, lon: 4, speed: 40 },
 ];
-function open(plan: "PERSONAL" | "FLEET" | "BUSINESS") {
+function open(plan: "PERSONAL" | "FLEET" | "BUSINESS", initialDay?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><HistoryPage token="t" plan={plan} initial="v" /></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><HistoryPage token="t" plan={plan} initial="v" initialDay={initialDay} /></QueryClientProvider>);
 }
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.clearAllMocks(); });
 
@@ -37,6 +37,19 @@ it.each([["PERSONAL", "2026-11-25"], ["FLEET", "2026-11-02"], ["BUSINESS", "2026
     expect(fetchHistory).not.toHaveBeenCalled();
   },
 );
+
+it("opens the day of an alert, but does not wait for a day that the plan does not keep", async () => {
+  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T04:59:00Z"));
+  vi.mocked(fetchVehicles).mockResolvedValue([vehicle]);
+  vi.mocked(fetchHistory).mockResolvedValue([]);
+  open("PERSONAL", "2026-11-28");
+  expect(await screen.findByText("No positions for this day")).toBeTruthy();
+  expect(fetchHistory).toHaveBeenCalledExactlyOnceWith("t", "v", "2026-11-28");
+  cleanup();
+  open("PERSONAL", "2026-11-01");
+  expect(await screen.findByText("This data is no longer available")).toBeTruthy();
+  expect(fetchHistory).toHaveBeenCalledOnce();
+});
 
 it("retries expired history, skips a long stop at 16x and seeks through original points", async () => {
   vi.mocked(fetchVehicles).mockResolvedValue([{ ...vehicle, id: "other" }, vehicle]);
