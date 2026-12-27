@@ -43,12 +43,6 @@
   text-decoration: none;
 }
 
-.fp-sos-sheet .fp-button--danger {
-  border-color: var(--fp-sos-red);
-  background: var(--fp-sos-red);
-  color: #fff;
-}
-
 .fp-sos-sheet {
   box-sizing: border-box;
   width: min(400px, calc(100vw - 32px));
