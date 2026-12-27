@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button, liquidGlass } from "@fleetpulse/ui";
+import { useTexts } from "./language";
+import { SHARED_TEXTS } from "./texts";
 
 export interface DialogProps {
   title: string;
@@ -16,6 +18,7 @@ export interface DialogProps {
 
 /** The shared window (FTW-285). The browser closes it with Escape, keeps the focus inside and gives it back. */
 export function Dialog({ title, onClose, actions, children, onSubmit, changed = false }: DialogProps) {
+  const t = useTexts(SHARED_TEXTS);
   const ref = useRef<HTMLDialogElement>(null);
   const written = useRef(false);
   const [asking, setAsking] = useState(false);
@@ -65,20 +68,20 @@ export function Dialog({ title, onClose, actions, children, onSubmit, changed = 
       </dialog>
       {asking && (
         <Dialog
-          title="Discard changes?"
+          title={t.discardTitle}
           onClose={() => setAsking(false)}
           actions={
             <>
               <Button type="button" variant="secondary" onClick={() => setAsking(false)}>
-                Keep editing
+                {t.keepEditing}
               </Button>
               <Button type="button" onClick={onClose}>
-                Discard
+                {t.discard}
               </Button>
             </>
           }
         >
-          <p>What you wrote is not saved.</p>
+          <p>{t.discardText}</p>
         </Dialog>
       )}
     </>

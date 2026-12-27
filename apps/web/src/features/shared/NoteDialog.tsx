@@ -3,6 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@fleetpulse/ui";
 import { ApiError } from "../../services/apiClient";
 import { Dialog } from "./Dialog";
+import { useTexts } from "./language";
+import { SHARED_TEXTS } from "./texts";
 
 export interface NoteDialogProps {
   title: string;
@@ -17,6 +19,7 @@ export interface NoteDialogProps {
 
 /** A window that asks one thing about an alert and saves it. */
 export function NoteDialog({ title, question, action, maxLength, save, alreadyDone, onClose }: NoteDialogProps) {
+  const t = useTexts(SHARED_TEXTS);
   const [note, setNote] = useState("");
   const queryClient = useQueryClient();
   const saving = useMutation({
@@ -41,7 +44,7 @@ export function NoteDialog({ title, question, action, maxLength, save, alreadyDo
       actions={
         <>
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            {t.cancel}
           </Button>
           <Button type="submit" disabled={saving.isPending}>
             {action}
@@ -55,7 +58,7 @@ export function NoteDialog({ title, question, action, maxLength, save, alreadyDo
       </label>
       {saving.isError && (
         <p className="fp-panel__error" role="alert">
-          Could not save it. Try again.
+          {t.notSaved}
         </p>
       )}
     </Dialog>

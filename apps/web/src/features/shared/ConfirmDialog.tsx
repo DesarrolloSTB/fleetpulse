@@ -1,5 +1,7 @@
 import { Button } from "@fleetpulse/ui";
 import { Dialog } from "./Dialog";
+import { useTexts } from "./language";
+import { SHARED_TEXTS } from "./texts";
 
 export interface ConfirmDialogProps {
   title: string;
@@ -15,6 +17,7 @@ export interface ConfirmDialogProps {
 
 // One confirmation before an action that changes or deletes data (FTW-199).
 export function ConfirmDialog({ title, message, confirmLabel, danger = false, busy = false, error = null, onConfirm, onCancel }: ConfirmDialogProps) {
+  const t = useTexts(SHARED_TEXTS);
   return (
     <Dialog
       title={title}
@@ -22,7 +25,7 @@ export function ConfirmDialog({ title, message, confirmLabel, danger = false, bu
       actions={
         <>
           <Button type="button" variant="secondary" disabled={busy} onClick={onCancel}>
-            Cancel
+            {t.cancel}
           </Button>
           <Button type="button" variant={danger ? "danger" : "primary"} disabled={busy} onClick={onConfirm}>
             {confirmLabel}
