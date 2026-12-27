@@ -147,7 +147,7 @@ class PhoneGpsPlugin(private val activity: Activity) : Plugin(activity) {
         val args = invoke.parseArgs(UnlinkArgs::class.java)
         tracking.stop()
         val store = LinkStore(context)
-        store.loadTarget()?.let { PhoneLinkClient.unlink(it.apiBaseUrl, it.vehicleId, args.jwt) }
+        store.loadTarget()?.let { PhoneLinkClient.unlink(it, args.jwt) }
         store.clear()
     }
 }
