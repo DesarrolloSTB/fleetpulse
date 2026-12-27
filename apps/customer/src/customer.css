@@ -1,4 +1,4 @@
-/* Page of the tracking link: the map fills the screen and the data floats in glass (FTW-243). */
+/* Page of the tracking link: the map fills the screen, with the data in a card over it (FTW-243, FTW-341). */
 body {
   margin: 0;
   background: var(--color-bg-subtle);
@@ -31,145 +31,199 @@ main {
   color: var(--color-text-muted);
 }
 
+/* The route: strong is done, light is left, and dots are the plan. */
+.track-line--done {
+  stroke: var(--color-map-engine-on);
+}
+
+.track-line--rest,
+.track-line--plan {
+  stroke: color-mix(in srgb, var(--color-map-engine-on) 55%, var(--color-surface-card));
+}
+
+.track-line--plan {
+  stroke-dasharray: 1 11;
+}
+
+.track-movement {
+  position: absolute;
+  z-index: 1000;
+  bottom: 24px;
+  left: calc(50% + 158px);
+  width: max-content;
+  translate: -50%;
+}
+
+/* The data of the link: in a card at the left of the map on a computer, and in the card that slides on a phone. */
 .track-card {
   position: absolute;
   z-index: 1;
   top: 16px;
   left: 16px;
   box-sizing: border-box;
-  width: 330px;
+  width: 316px;
+  max-height: calc(100% - 32px);
   padding: 18px;
-  border-radius: 18px;
+  overflow-y: auto;
+  border-radius: 20px;
   background: var(--color-surface-card);
   box-shadow: var(--shadow-card);
 }
 
-.track-card header {
+.track-data {
+  display: grid;
+  gap: 12px;
+}
+
+.track-data header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
   min-height: 24px;
 }
 
-.track-card .fp-wordmark {
+.track-data .fp-wordmark {
   height: 13px;
 }
 
-.track-card h1 {
-  margin: 14px 0 0;
-  color: var(--color-text-secondary);
-  font-size: 1.125rem;
-  font-weight: 600;
+.track-data h1 {
+  margin: 0;
+  font: 700 1.1875rem/1.5rem var(--font-display);
 }
 
-.track-card p {
-  margin: 6px 0 0;
+.track-data p {
+  margin: 0;
   font-size: 0.875rem;
   line-height: 1.375rem;
 }
 
-/* The steps of a delivery: blue is done, green is now (FTW-311). */
-.track-steps {
-  display: grid;
-  margin: 18px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.track-steps li {
-  --dot: var(--color-brand-primary);
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: 2px;
-  min-height: 50px;
-  padding-left: 22px;
-  font-size: 0.8125rem;
-}
-
-.track-steps li:last-child {
-  min-height: 36px;
-}
-
-.track-steps span {
+.track-data .track-way {
+  margin-top: -8px;
   color: var(--color-text-secondary);
+}
+
+/* The way of the load: blue is done, green is now (FTW-311). */
+.track-progress {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1.1fr 1.1fr;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
   font-size: 0.75rem;
+  list-style: none;
+  white-space: nowrap;
 }
 
-.track-steps li::before {
+.track-progress li::before {
   content: "";
-  position: absolute;
-  top: 4px;
-  left: 3px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--dot);
-}
-
-.track-steps li:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 18px;
-  bottom: 0;
-  left: 7px;
-  width: 1px;
+  display: block;
+  height: 5px;
+  margin-bottom: 5px;
+  border-radius: 9px;
   background: var(--color-border-strong);
 }
 
-.track-steps [data-step="now"] {
-  --dot: var(--color-map-normal);
+.track-progress [data-step="done"]::before {
+  background: var(--route-end);
 }
 
-.track-steps [data-step="now"]::before {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--dot) 25%, transparent);
+.track-progress [data-step="now"] {
+  color: var(--color-text-primary);
+  font-weight: 700;
 }
 
-.track-steps [data-step="left"] {
-  --dot: var(--color-border-strong);
-  color: var(--color-text-muted);
+.track-progress [data-step="now"]::before {
+  background: var(--color-map-normal);
 }
 
-.track-steps [data-step="left"] span {
-  color: var(--color-text-muted);
+.track-place {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 14px;
 }
 
-.track-follow {
-  position: absolute;
-  z-index: 1000;
-  bottom: 32px;
-  left: 50%;
-  translate: -50%;
+.track-place strong,
+.track-place small {
+  overflow-wrap: anywhere;
 }
 
-/* On a phone the card is under the map, so the vehicle stays in the middle of what is seen. */
-@media (max-width: 767px) {
-  main {
-    display: flex;
-    flex-direction: column-reverse;
+.track-place p:not(.track-speed) > small {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.track-place .track-speed {
+  flex: none;
+  font: 700 1.375rem/1.75rem var(--font-display);
+}
+
+.track-speed small {
+  font: 500 0.75rem/1 var(--font-body);
+}
+
+.track-data .track-plate {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-secondary);
+}
+
+.track-badge--done {
+  background: var(--color-brand-primary-tint);
+  color: var(--color-brand-primary);
+}
+
+/* The page without a map: the link ended, or it is still loading. */
+.track-notice {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 24px;
+  text-align: center;
+}
+
+.track-notice > .fp-wordmark {
+  height: 17px;
+}
+
+.track-notice h1,
+.track-notice p {
+  margin: 0;
+}
+
+.track-notice h1 {
+  font: 700 1.25rem/1.625rem var(--font-display);
+}
+
+/* The same width as usePhone. This card is as high as its data, and there is no menu under it. */
+@media (max-width: 1023px) {
+  .fp-under-sheet {
+    --low: calc(104px + env(safe-area-inset-bottom));
   }
 
-  .track-map {
-    flex: 1;
+  /* What Safari shows when the finger pulls the card more than its end. */
+  .fp-sheet {
+    background: var(--color-surface-card);
+  }
+
+  .fp-sheet__panel {
     min-height: 0;
-    margin-bottom: -18px;
+    padding: 12px 18px calc(18px + env(safe-area-inset-bottom));
   }
 
-  /* The credit of the map stays above the round corners of the card. */
-  .track-map .leaflet-bottom {
-    bottom: 18px;
-  }
-
-  .track-card {
-    position: relative;
-    top: auto;
-    left: auto;
-    width: 100%;
-    padding-bottom: calc(18px + env(safe-area-inset-bottom));
-    border-radius: 18px 18px 0 0;
-  }
-
-  .track-follow {
-    bottom: 46px;
+  /* Under the credit of the map. */
+  .track-movement {
+    top: calc(36px + env(safe-area-inset-top));
+    bottom: auto;
+    left: 50%;
   }
 }
