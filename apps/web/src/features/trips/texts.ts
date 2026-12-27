@@ -40,7 +40,6 @@ const en = {
   after: "Then",
   more: (count: number) => ` and ${count} more`,
   startsAlone: (place: string) => `The next trip starts alone when it leaves ${place}.`,
-  markArrived: "Mark as arrived",
   startTrip: "Start trip",
   nextOf: (plate: string) => `Next trips of ${plate}`,
   addTrip: "Add a trip",
@@ -65,11 +64,7 @@ const en = {
   tripNotLoaded: "Could not load the trip.",
   noTrip: "No trip planned.",
   youLeave: (place: string) => `It starts alone when you leave ${place}.`,
-  haveArrived: "I have arrived",
   addTripShort: "Add trip",
-  startTo: (place: string) => `Start the trip to ${place}?`,
-  markThis: "Mark this trip as arrived?",
-  confirm: "Confirm",
 };
 
 export const TRIP_TEXTS: Record<Language, typeof en> = {
@@ -112,7 +107,6 @@ export const TRIP_TEXTS: Record<Language, typeof en> = {
     after: "Después",
     more: (count) => ` y ${count} más`,
     startsAlone: (place) => `El siguiente viaje inicia solo cuando sale de ${place}.`,
-    markArrived: "Marcar llegada",
     startTrip: "Iniciar viaje",
     nextOf: (plate) => `Siguientes viajes de ${plate}`,
     addTrip: "Agregar un viaje",
@@ -137,10 +131,6 @@ export const TRIP_TEXTS: Record<Language, typeof en> = {
     tripNotLoaded: "No se pudo cargar el viaje.",
     noTrip: "No hay un viaje planificado.",
     youLeave: (place) => `Inicia solo cuando sales de ${place}.`,
-    haveArrived: "Ya llegué",
     addTripShort: "Agregar viaje",
-    startTo: (place) => `¿Iniciar el viaje a ${place}?`,
-    markThis: "¿Marcar la llegada de este viaje?",
-    confirm: "Confirmar",
   },
 };

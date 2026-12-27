@@ -22,7 +22,6 @@ const en = {
   makeTruckPath: "Make the truck path",
   questions: {
     start: (path: string, plate: string) => `Start the trip ${path} of ${plate}?`,
-    arrive: (path: string, plate: string) => `Mark the trip ${path} of ${plate} as arrived?`,
     cancel: (path: string, plate: string) => `Cancel the trip ${path} of ${plate}? Its other trips stay.`,
   },
   slide: "Slide on arrival",
@@ -64,7 +63,6 @@ export const TRIP_DIALOG_TEXTS: Record<Language, typeof en> = {
     makeTruckPath: "Crear el recorrido para camiones",
     questions: {
       start: (path, plate) => `¿Iniciar el viaje ${path} de ${plate}?`,
-      arrive: (path, plate) => `¿Marcar la llegada del viaje ${path} de ${plate}?`,
       cancel: (path, plate) => `¿Cancelar el viaje ${path} de ${plate}? Sus otros viajes se quedan.`,
     },
     slide: "Desliza al llegar",

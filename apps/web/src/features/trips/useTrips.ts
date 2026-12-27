@@ -8,6 +8,8 @@ import { doneTrips, moved, openTrips, type TripStep } from "./vehicleTrips";
 
 /** What the admin can do with one trip of the list. */
 export type TripAction = "start" | "arrive" | "cancel" | "up" | "down";
+/** The arrival has its own slide. */
+export type CardAction = Exclude<TripAction, "arrive">;
 
 const MAX_LINES = 100;
 /** Points of a line to see all the country, and to see one street. */

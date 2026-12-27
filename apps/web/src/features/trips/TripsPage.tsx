@@ -17,7 +17,7 @@ import { TripForm, type TripStart } from "./TripForm";
 import { TripQuestion, type Question } from "./TripQuestion";
 import { TripSharePanel } from "./TripSharePanel";
 import { TripsMap } from "./TripsMap";
-import { useDoneTrips, useOpenTrips, useTripAction, useTripLines, type TripAction } from "./useTrips";
+import { useDoneTrips, useOpenTrips, useTripAction, useTripLines, type CardAction } from "./useTrips";
 import { VehicleTripsCard } from "./VehicleTripsCard";
 import { drawnTrips, type TripStep, type TripTab } from "./vehicleTrips";
 
@@ -58,7 +58,7 @@ export function TripsPage({ accessToken, me }: { accessToken: string; me: Me }) 
   const toggle = (id: string) => setChosen(id === selectedId ? null : id);
   const order = useTripAction(accessToken, () => {});
   /** The order changes at once. The rest asks first. */
-  const act = (step: TripStep, action: TripAction) =>
+  const act = (step: TripStep, action: CardAction) =>
     action === "up" || action === "down" ? order.mutate({ step, action }) : setAsking({ step, action });
 
   const empty = tab === "done" ? ended.length === 0 : vehicles.length === 0;
@@ -100,6 +100,7 @@ export function TripsPage({ accessToken, me }: { accessToken: string; me: Me }) 
     list = vehicles.map((vehicle) => (
       <VehicleTripsCard
         key={vehicle.vehicleId}
+        accessToken={accessToken}
         vehicle={vehicle}
         color={colorOf(vehicle.vehicleId)}
         line={vehicle.now && lines?.get(vehicle.now.trip.id)}

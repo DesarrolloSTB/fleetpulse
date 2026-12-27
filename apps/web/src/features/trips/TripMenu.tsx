@@ -1,11 +1,12 @@
+import moreIcon from "../../assets/more.svg";
 import { useTexts } from "../shared/language";
 import { TRIP_TEXTS } from "./texts";
-import type { TripAction } from "./useTrips";
+import type { CardAction } from "./useTrips";
 import { moved, type TripStep } from "./vehicleTrips";
 
 export interface TripMenuProps {
   step: TripStep;
-  onAction: (step: TripStep, action: TripAction) => void;
+  onAction: (step: TripStep, action: CardAction) => void;
   /** Only for who can share links. */
   onShare?: (step: TripStep) => void;
 }
@@ -24,8 +25,8 @@ export function TripMenu({ step, onAction, onShare }: TripMenuProps) {
   ];
   return (
     <>
-      <button type="button" className="fp-button fp-button--secondary" popoverTarget={menu}>
-        {t.moreActions}
+      <button type="button" className="fp-dots" aria-label={t.moreActions} popoverTarget={menu}>
+        <span className="fp-icon" style={{ maskImage: `url("${moreIcon}")` }} aria-hidden="true" />
       </button>
       <div className="fp-menu" id={menu} popover="auto">
         {items.map(([label, run]) => (
