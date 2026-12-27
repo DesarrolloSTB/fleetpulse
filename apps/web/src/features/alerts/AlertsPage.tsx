@@ -8,13 +8,15 @@ import type { Navigate } from "../../shell/menu";
 import { TopBar } from "../../shell/TopBar";
 import { usePhone } from "../../shell/usePhone";
 import { EmptyState, ErrorState } from "../shared/ListStates";
+import { useLanguage, useTexts } from "../shared/language";
 import { MapSheet } from "../shared/MapSheet";
 import { useMinute } from "../shared/useMinute";
 import { AlertDetail } from "./AlertDetail";
 import { AlertFilterBar } from "./AlertFilterBar";
-import { groupAlerts, NO_FILTERS, type AlertFilters } from "./alertList";
+import { groupAlerts, isOpenSos, NO_FILTERS, type AlertFilters } from "./alertList";
 import { AlertRow } from "./AlertRow";
 import { AlertsMap } from "./AlertsMap";
+import { ALERT_TEXTS } from "./texts";
 import { useAlerts } from "./useAlerts";
 
 export interface AlertsPageProps {
@@ -29,14 +31,15 @@ export interface AlertsPageProps {
 }
 
 function NoAlerts({ filters, onChange }: { filters: AlertFilters; onChange: (filters: AlertFilters) => void }) {
+  const t = useTexts(ALERT_TEXTS);
   if (filters.vehicleId || filters.type || filters.day) {
     return (
       <EmptyState
         icon={bellIcon}
-        title="No alerts with these filters."
-        action={{ label: "Clear filters", onClick: () => onChange({ ...NO_FILTERS, open: filters.open }) }}
+        title={t.noMatch}
+        action={{ label: t.clearFilters, onClick: () => onChange({ ...NO_FILTERS, open: filters.open }) }}
       >
-        Try another vehicle, type or day.
+        {t.noMatchText}
       </EmptyState>
     );
   }
@@ -44,22 +47,24 @@ function NoAlerts({ filters, onChange }: { filters: AlertFilters; onChange: (fil
     return (
       <EmptyState
         icon={bellIcon}
-        title="No open alerts."
-        action={{ label: "See all alerts", onClick: () => onChange({ ...NO_FILTERS, open: false }) }}
+        title={t.noOpen}
+        action={{ label: t.seeAll, onClick: () => onChange({ ...NO_FILTERS, open: false }) }}
       >
-        The closed alerts are in All.
+        {t.noOpenText}
       </EmptyState>
     );
   }
   return (
-    <EmptyState icon={bellIcon} title="No alerts yet.">
-      A new alert appears here by itself, for example when a vehicle loses its signal.
+    <EmptyState icon={bellIcon} title={t.none}>
+      {t.noneText}
     </EmptyState>
   );
 }
 
 // View: the map fills the screen, and the list floats over it (FTW-279).
 export function AlertsPage({ accessToken, role, phone, vehicleId = "", onNavigate, onSignIn }: AlertsPageProps) {
+  const [language] = useLanguage();
+  const t = ALERT_TEXTS[language];
   const [filters, setFilters] = useState({ ...NO_FILTERS, vehicleId, open: vehicleId === "" });
   const [selected, setSelected] = useState<Alert | null>(null);
   const { loading, error, rows, vehicles, retry } = useAlerts(accessToken, filters);
@@ -98,11 +103,11 @@ export function AlertsPage({ accessToken, role, phone, vehicleId = "", onNavigat
           setFilters(next);
         }}
       />
-      {loading && <Loader label="Loading alerts…" />}
-      {error && <ErrorState message={error.text} action={error.expired ? "Sign in" : undefined} onRetry={error.expired ? onSignIn : retry} />}
+      {loading && <Loader label={t.loading} />}
+      {error && <ErrorState message={error.text} action={error.expired ? t.signIn : undefined} onRetry={error.expired ? onSignIn : retry} />}
       {!loading && !error && rows.length === 0 && <NoAlerts filters={filters} onChange={setFilters} />}
-      {groupAlerts(rows).map(({ title, alerts }) => (
-        <section className={title === "Emergency" ? "fp-alerts__group fp-alerts__group--sos" : "fp-alerts__group"} key={title}>
+      {groupAlerts(rows, language).map(({ title, alerts }) => (
+        <section className={isOpenSos(alerts[0]!) ? "fp-alerts__group fp-alerts__group--sos" : "fp-alerts__group"} key={title}>
           <h2>{title}</h2>
           <ul>
             {alerts.map((alert) => (
@@ -116,17 +121,17 @@ export function AlertsPage({ accessToken, role, phone, vehicleId = "", onNavigat
   const map = <AlertsMap alerts={rows} selectedId={chosen?.id} filterKey={JSON.stringify(filters)} small={small} onSelect={setSelected} />;
   return (
     <>
-      {!phone && <TopBar title="Alerts" />}
+      {!phone && <TopBar title={t.title} />}
       <div className={`fp-alerts ${small ? "fp-under-sheet fp-alerts--small" : "fp-map-page"}${chosen ? " fp-alerts--chosen" : ""}`} ref={view}>
         {small ? (
-          <MapSheet label="Alert list" view="list" map={map}>
+          <MapSheet label={t.list} view="list" map={map}>
             {list}
           </MapSheet>
         ) : (
           <>
             {map}
             <div className="fp-map-page__scroll">
-              <section className="fp-map-page__panel" aria-label="Alert list">
+              <section className="fp-map-page__panel" aria-label={t.list}>
                 {list}
               </section>
             </div>
