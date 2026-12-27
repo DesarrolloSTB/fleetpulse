@@ -1,10 +1,14 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { LanguageProvider } from "../shared/language";
 import { PhoneGpsControls } from "./PhoneGpsControls";
 import { usePhoneGps } from "./usePhoneGps";
 
 vi.mock("./usePhoneGps");
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 function show(overrides: Partial<ReturnType<typeof usePhoneGps>> = {}, hasGps = false) {
   const gps: ReturnType<typeof usePhoneGps> = {
@@ -14,7 +18,7 @@ function show(overrides: Partial<ReturnType<typeof usePhoneGps>> = {}, hasGps = 
     ...overrides,
   };
   vi.mocked(usePhoneGps).mockReturnValue(gps);
-  const { container } = render(<PhoneGpsControls vehicleId="v1" plate="ABC-123" hasGps={hasGps} />);
+  const { container } = render(<LanguageProvider><PhoneGpsControls vehicleId="v1" plate="ABC-123" hasGps={hasGps} /></LanguageProvider>);
   return { gps, container };
 }
 
@@ -63,6 +67,16 @@ it("shows the error in plain words and disables the action while busy", () => {
   show({ error: "LOCATION_OFF: Turn on location services", busy: true });
   expect(screen.getByRole("alert").textContent).toBe("Turn on location services");
   expect(screen.getByRole("button", { name: "Use this phone as GPS" }).hasAttribute("disabled")).toBe(true);
+});
+
+it.each([
+  ["LOCATION_OFF: Turn on location services", "Activa la ubicación del teléfono"],
+  ["Vehicle not available", "Vehículo no disponible"],
+  ["Link failed with status 500", "El GPS del teléfono tuvo un problema. Intenta de nuevo."],
+])("says %s in Spanish", (error, text) => {
+  localStorage.setItem("fleetpulse-language", "es");
+  show({ error });
+  expect(screen.getByRole("alert").textContent).toBe(text);
 });
 
 it("asks for the setting of the maker only on the phones that need it", () => {

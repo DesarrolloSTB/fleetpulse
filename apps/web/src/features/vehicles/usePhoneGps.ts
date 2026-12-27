@@ -53,7 +53,7 @@ export function usePhoneGps() {
   }
 
   function jwt() {
-    if (!accessToken) throw new Error("Sign in to manage the phone link");
+    if (!accessToken) throw new Error("SIGN_IN");
     return accessToken;
   }
 
@@ -63,7 +63,7 @@ export function usePhoneGps() {
     unlink: () => run(() => gps.unlink(jwt())),
     start: () => run(async () => {
       if (!granted(await gps.checkPermissions()) && !granted(await gps.requestPermissions())) {
-        throw new Error("Allow location and notifications to start tracking");
+        throw new Error("PERMISSIONS");
       }
       return gps.start();
     }),
