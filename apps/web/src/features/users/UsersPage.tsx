@@ -6,26 +6,29 @@ import type { User } from "../../model/user";
 import { ApiError } from "../../services/apiClient";
 import { fetchUsers } from "../../services/userService";
 import { TopBar } from "../../shell/TopBar";
+import { useTexts } from "../shared/language";
 import { EmptyState, ErrorState } from "../shared/ListStates";
 import { useVehicleList } from "../vehicles/useVehicleList";
+import { USER_TEXTS } from "./texts";
 import { UserForm } from "./UserForm";
 import { UserList } from "./UserList";
 
 // Figma screen 15 (US-04): drivers and vehicle owners of the account, with the same states as Vehicles.
 export function UsersPage({ accessToken }: { accessToken: string }) {
+  const t = useTexts(USER_TEXTS);
   const users = useQuery({ queryKey: ["users"], queryFn: () => fetchUsers(accessToken) });
   const vehicles = useVehicleList(accessToken).data;
   const [editing, setEditing] = useState<User | "new" | null>(null);
 
   let content;
   if (users.isPending) {
-    content = <Loader label="Loading users…" />;
+    content = <Loader label={t.loading} />;
   } else if (users.isError) {
     // A Personal account has no other users; FTW-182 will hide the menu entry for it.
     const personal = users.error instanceof ApiError && users.error.code === "PLAN_NOT_ALLOWED";
     content = (
       <ErrorState
-        message={personal ? "Your plan has no other users." : "Could not load the users."}
+        message={personal ? t.noOthers : t.notLoaded}
         onRetry={() => void users.refetch()}
       />
     );
@@ -33,10 +36,10 @@ export function UsersPage({ accessToken }: { accessToken: string }) {
     content = (
       <EmptyState
         icon={usersIcon}
-        title="No users yet."
-        action={{ label: "Add your first user", onClick: () => setEditing("new") }}
+        title={t.none}
+        action={{ label: t.addFirst, onClick: () => setEditing("new") }}
       >
-        Add your drivers and vehicle owners. Each one gets a temporary password.
+        {t.noneText}
       </EmptyState>
     );
   } else {
@@ -45,9 +48,9 @@ export function UsersPage({ accessToken }: { accessToken: string }) {
 
   return (
     <>
-      <TopBar title="Users">
+      <TopBar title={t.title}>
         <Button type="button" onClick={() => setEditing("new")}>
-          Add user
+          {t.add}
         </Button>
       </TopBar>
       <div className="fp-content">{content}</div>
