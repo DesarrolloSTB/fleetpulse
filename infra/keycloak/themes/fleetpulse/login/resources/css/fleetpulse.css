@@ -71,13 +71,13 @@ html::before {
   content: "";
   background:
     radial-gradient(circle 75vmax, rgba(227, 235, 247, 0.3), rgba(227, 235, 247, 0.8)),
-    url("../img/city-light.webp") center / 100% 100%;
+    url("../img/city-light.webp?v=d9c25320") center / 100% 100%;
 }
 
 html.pf-v5-theme-dark::before {
   background-image:
     radial-gradient(circle 75vmax, rgba(16, 24, 38, 0.3), rgba(16, 24, 38, 0.8)),
-    url("../img/city-dark.webp");
+    url("../img/city-dark.webp?v=d9c25320");
 }
 
 /* js/trucks.js moves them. Only transform and opacity change, so nothing is drawn again. */
@@ -93,7 +93,7 @@ html.pf-v5-theme-dark::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("../img/truck.svg") center / 100% 100%;
+  background: url("../img/truck.svg?v=d9c25320") center / 100% 100%;
 }
 
 #fp-trucks i::before {
@@ -248,12 +248,12 @@ html.pf-v5-theme-dark::before {
   margin: 0 0 22px;
   padding: 0;
   overflow: hidden;
-  background: url("../img/wordmark.svg") left / auto 100% no-repeat;
+  background: url("../img/wordmark.svg?v=d9c25320") left / auto 100% no-repeat;
   text-indent: -999px;
 }
 
 html.pf-v5-theme-dark #kc-header-wrapper {
-  background-image: url("../img/wordmark-dark.svg");
+  background-image: url("../img/wordmark-dark.svg?v=d9c25320");
 }
 
 .pf-v5-c-login__main-header {
@@ -407,7 +407,7 @@ html.pf-v5-theme-dark #kc-header-wrapper {
 #fp-new-here {
   margin: 0;
   padding-left: 26px;
-  background: url("../img/users.svg") left 2px / 16px no-repeat;
+  background: url("../img/users.svg?v=d9c25320") left 2px / 16px no-repeat;
 }
 
 /* Light/dark button at the top right (theme-toggle.js). */
