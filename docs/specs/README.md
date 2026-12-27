@@ -137,6 +137,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-340.md`](FTW-340.md) | The upgrade files run again when the new alerts already exist |
 | [`FTW-341.md`](FTW-341.md) | Two clear links, and a page for the customer with the look of the app |
 | [`FTW-342.md`](FTW-342.md) | Plan a trip or a route on a big map that finds the places |
+| [`FTW-343.md`](FTW-343.md) | Trips section for the driver and the vehicle owner |
 
 ## How to use it
 
