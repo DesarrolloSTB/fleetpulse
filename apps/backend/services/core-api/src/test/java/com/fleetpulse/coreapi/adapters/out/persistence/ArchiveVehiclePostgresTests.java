@@ -3,6 +3,7 @@ package com.fleetpulse.coreapi.adapters.out.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fleetpulse.coreapi.domain.alert.Alert;
 import com.fleetpulse.coreapi.domain.user.ManagedRole;
 import com.fleetpulse.coreapi.domain.user.NewUser;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
@@ -16,6 +17,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -91,5 +93,23 @@ class ArchiveVehiclePostgresTests {
         // Constraint check: archived_at cannot be null when ARCHIVED
         assertThatThrownBy(() -> jdbc.sql("UPDATE vehicle SET state = 'ARCHIVED', archived_at = NULL WHERE id = ?")
                 .param(f.vehicleA2).update()).isInstanceOf(Exception.class);
+    }
+
+    @Test
+    void archiveClosesTheOpenAlertsOfThatVehicleAndKeepsThemInTheHistory() {
+        var jdbc = JdbcClient.create(new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+        var f = VehicleFixtures.seed(jdbc);
+        var registry = new JdbcVehicleRegistryAdapter(jdbc);
+        var alerts = new JdbcAlertAdapter(jdbc, event -> { });
+        for (UUID vehicle : List.of(f.vehicleA1, f.vehicleA2)) {
+            jdbc.sql("INSERT INTO alert (vehicle_id, type) VALUES (?, 'NO_SIGNAL')").param(vehicle).update();
+        }
+
+        assertThat(registry.archive(f.accountA, f.vehicleA2)).isTrue();
+
+        assertThat(alerts.findVisible("admin-a", true)).extracting(Alert::vehicleId).containsExactly(f.vehicleA1);
+        assertThat(alerts.findVisible("admin-a", false)).filteredOn(alert -> alert.vehicleId().equals(f.vehicleA2))
+                .singleElement().satisfies(alert -> assertThat(alert.closedAt()).isNotNull());
     }
 }

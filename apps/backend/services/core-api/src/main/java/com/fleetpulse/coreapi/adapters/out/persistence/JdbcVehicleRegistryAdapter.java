@@ -221,6 +221,12 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
                 SET revoked = TRUE
                 WHERE vehicle_id = :vehicleId AND kind = 'VEHICLE' AND revoked = FALSE
                 """).param("vehicleId", vehicleId).update();
+        // Only an admin closes an SOS, with a note (FTW-186).
+        jdbc.sql("""
+                UPDATE alert
+                SET closed_at = NOW()
+                WHERE vehicle_id = :vehicleId AND type <> 'SOS' AND closed_at IS NULL
+                """).param("vehicleId", vehicleId).update();
         return true;
     }
 
