@@ -2,6 +2,7 @@ import { divIcon, type Marker as LeafletMarker } from "leaflet";
 import { memo, useMemo, useRef, useState } from "react";
 import { Marker, Tooltip, useMap } from "react-leaflet";
 import { VehicleMapState, type MapState, liquidGlass, useSlide, vehiclePin } from "@fleetpulse/ui";
+import { useLanguage } from "../shared/language";
 import { movementText, type VehicleRow } from "../vehicles/vehicleRow";
 import { VehicleCard } from "./VehicleCard";
 
@@ -19,6 +20,7 @@ const hasMouse = () => window.matchMedia("(hover: hover) and (pointer: fine)").m
 
 /** One marker: the mouse over it, or a long press on a phone, opens its card; a click selects it and leaves the state on the map (FTW-240). It renders again only when its own row changes (FTW-223). */
 export const VehicleMarker = memo(function VehicleMarker({ row, state, selected, named = false, onSelect }: VehicleMarkerProps) {
+  const [language] = useLanguage();
   const icon = useMemo(() => divIcon(vehiclePin(row.type, state, selected)), [row.type, state, selected]);
   const map = useMap();
   const marker = useRef<LeafletMarker>(null);
@@ -48,7 +50,7 @@ export const VehicleMarker = memo(function VehicleMarker({ row, state, selected,
       {selected && (
         <Tooltip key="state" permanent direction="bottom" offset={[0, 26]} opacity={1} className="fp-marker__label">
           <span className="fp-marker__state fp-glass" ref={liquidGlass}>
-            <VehicleMapState state={state} label={state === "normal" ? movementText(row) : undefined} />
+            <VehicleMapState state={state} label={state === "normal" ? movementText(row, language) : undefined} language={language} />
           </span>
         </Tooltip>
       )}

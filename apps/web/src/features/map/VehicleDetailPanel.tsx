@@ -6,12 +6,15 @@ import historyIcon from "../../assets/history.svg";
 import shareIcon from "../../assets/share.svg";
 import type { Role } from "../../model/user";
 import type { Navigate } from "../../shell/menu";
+import { useLanguage } from "../shared/language";
+import { SHARED_TEXTS } from "../shared/texts";
 import { SosButton } from "../sos/SosButton";
 import { PhoneGpsControls } from "../vehicles/PhoneGpsControls";
 import { movementText, type VehicleRow } from "../vehicles/vehicleRow";
 import { NowTab } from "./NowTab";
 import { ShareDialog } from "./ShareDialog";
 import { StatsDialog } from "./StatsDialog";
+import { MAP_TEXTS } from "./texts";
 import { TodayTab } from "./TodayTab";
 import { WatchSwitch } from "./WatchSwitch";
 
@@ -36,26 +39,28 @@ export interface VehicleDetailPanelProps {
 
 // View: the selected vehicle, now and today (FTW-312). Share opens its dialog when the user may share links (FTW-181).
 export function VehicleDetailPanel({ row, role, canShareLinks, hasTrips, trip, aboard, floating, accessToken, onNavigate, onClose }: VehicleDetailPanelProps) {
+  const [language] = useLanguage();
+  const t = MAP_TEXTS[language];
   const [open, setOpen] = useState<"share" | "stats" | null>(null);
   const [tab, setTab] = useState<"now" | "today">("now");
   // The driver sees neither the past nor the statistics of the vehicle, and cannot watch it.
   const manages = role === "VEHICLE_OWNER" || role === "ACCOUNT_ADMIN";
   return (
     <>
-      <aside className={`fp-vehicle-panel${floating ? " fp-glass" : ""}`} ref={floating ? liquidGlass : undefined} aria-label={`Vehicle ${row.plate}`}>
+      <aside className={`fp-vehicle-panel${floating ? " fp-glass" : ""}`} ref={floating ? liquidGlass : undefined} aria-label={t.vehicleName(row.plate)}>
         <header className="fp-vehicle-panel__head">
           <h2 className="fp-vehicle-panel__title">{row.plate}</h2>
-          <StatusBadge status={row.status} label={movementText(row)} />
-          <button type="button" className="fp-vehicle-panel__close" aria-label="Close" onClick={onClose}>
+          <StatusBadge status={row.status} label={movementText(row, language)} language={language} />
+          <button type="button" className="fp-vehicle-panel__close" aria-label={SHARED_TEXTS[language].close} onClick={onClose}>
             ×
           </button>
         </header>
         {manages && (
           <GlassPicker
-            label="Data of the vehicle"
+            label={t.data}
             options={[
-              { value: "now", label: "Now" },
-              { value: "today", label: "Today" },
+              { value: "now", label: t.now },
+              { value: "today", label: t.today },
             ]}
             value={tab}
             onChange={setTab}
@@ -74,7 +79,7 @@ export function VehicleDetailPanel({ row, role, canShareLinks, hasTrips, trip, a
             <li>
               <button type="button" className="fp-vehicle-panel__action" onClick={() => setOpen("share")}>
                 <span className="fp-icon" style={{ maskImage: `url("${shareIcon}")` }} aria-hidden="true" />
-                Share
+                {t.share}
               </button>
             </li>
           )}
@@ -82,21 +87,21 @@ export function VehicleDetailPanel({ row, role, canShareLinks, hasTrips, trip, a
             <li>
               <button type="button" className="fp-vehicle-panel__action" onClick={() => onNavigate("history", row.id)}>
                 <span className="fp-icon" style={{ maskImage: `url("${historyIcon}")` }} aria-hidden="true" />
-                History
+                {t.history}
               </button>
             </li>
           )}
           <li>
             <button type="button" className="fp-vehicle-panel__action" onClick={() => onNavigate("alerts", row.id)}>
               <span className="fp-icon" style={{ maskImage: `url("${bellIcon}")` }} aria-hidden="true" />
-              Alerts
+              {t.alerts}
             </button>
           </li>
           {manages && (
             <li>
               <button type="button" className="fp-vehicle-panel__action" onClick={() => setOpen("stats")}>
                 <span className="fp-icon" style={{ maskImage: `url("${chartIcon}")` }} aria-hidden="true" />
-                Statistics
+                {t.statistics}
               </button>
             </li>
           )}
