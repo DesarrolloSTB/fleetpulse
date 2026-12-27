@@ -426,3 +426,6 @@ html.pf-v5-theme-dark #kc-header-wrapper {
   color: var(--fp-text);
   cursor: pointer;
 }
+
+/* The language is the one of the app (FTW-315): Account is the only place to change it. */
+.pf-v5-c-login__main-header-utilities { display: none; }
