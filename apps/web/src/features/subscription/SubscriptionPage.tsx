@@ -4,14 +4,19 @@ import { Button, Loader } from "@fleetpulse/ui";
 import { ApiError } from "../../services/apiClient";
 import { cameBackPaid } from "../../services/checkout";
 import { TopBar } from "../../shell/TopBar";
+import { useTexts } from "../shared/language";
+import { SHARED_TEXTS } from "../shared/texts";
 import { useVehicleList } from "../vehicles/useVehicleList";
 import { CancelSubscription } from "./CancelSubscription";
 import { ChangeSubscriptionForm } from "./ChangeSubscriptionForm";
 import { StatusNotice } from "./StatusNotice";
 import { SubscriptionSummary } from "./SubscriptionSummary";
+import { SUBSCRIPTION_TEXTS } from "./texts";
 import { useSubscription } from "./useSubscription";
 
 export function SubscriptionPage({ accessToken }: { accessToken: string }) {
+  const t = useTexts(SUBSCRIPTION_TEXTS);
+  const { tryAgain } = useTexts(SHARED_TEXTS);
   const subscription = useSubscription(accessToken);
   const vehicles = useVehicleList(accessToken);
   const [changing, setChanging] = useState(false);
@@ -28,23 +33,23 @@ export function SubscriptionPage({ accessToken }: { accessToken: string }) {
   if (subscription.isLoadingError) {
     content = (
       <div className="fp-state">
-        <p role="alert">{mainAdminOnly ? "Only the main admin can manage the subscription" : "Could not load the subscription."}</p>
-        {!mainAdminOnly && <Button type="button" onClick={retry}>Try again</Button>}
+        <p role="alert">{mainAdminOnly ? t.mainAdminOnly : t.notLoaded}</p>
+        {!mainAdminOnly && <Button type="button" onClick={retry}>{tryAgain}</Button>}
       </div>
     );
   } else if (subscription.isPending || vehicles.state === "loading") {
-    content = <Loader label="Loading subscription…" />;
+    content = <Loader label={t.loading} />;
   } else if (vehiclesFailed) {
     content = (
       <div className="fp-state">
-        <p role="alert">Could not load the vehicles used by the account.</p>
-        <Button type="button" onClick={retry}>Try again</Button>
+        <p role="alert">{t.vehiclesNotLoaded}</p>
+        <Button type="button" onClick={retry}>{tryAgain}</Button>
       </div>
     );
   } else if (!subscription.data) {
     content = (
       <div className="fp-state">
-        <p role="status">No subscription found.</p>
+        <p role="status">{t.notFound}</p>
       </div>
     );
   } else {
@@ -52,14 +57,14 @@ export function SubscriptionPage({ accessToken }: { accessToken: string }) {
     content = (
       <div className="fp-subscription">
         {cameBackPaid() && !changed && (
-          <p className="fp-subscription__notice" role="status">Payment received. The change shows here in a few seconds.</p>
+          <p className="fp-subscription__notice" role="status">{t.received}</p>
         )}
         <StatusNotice accessToken={accessToken} subscription={current} />
         <SubscriptionSummary subscription={current} usedVehicles={vehicles.rows.length}>
           {current.status !== "CANCELED" && !changing && (
             // With a payment pending, the main button is "Pay now".
             <Button type="button" variant={current.status === "ACTIVE" ? "primary" : "secondary"} onClick={() => setChanging(true)}>
-              Change plan or vehicles
+              {t.change}
             </Button>
           )}
         </SubscriptionSummary>
@@ -75,7 +80,7 @@ export function SubscriptionPage({ accessToken }: { accessToken: string }) {
 
   return (
     <>
-      <TopBar title="Subscription" />
+      <TopBar title={t.title} />
       <div className="fp-content">{content}</div>
     </>
   );

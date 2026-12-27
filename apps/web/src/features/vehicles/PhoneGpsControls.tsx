@@ -41,7 +41,7 @@ export function PhoneGpsControls({ vehicleId, plate, hasGps }: Props) {
           <Button type="button" variant="secondary" disabled={busy} onClick={gps.openAutostart}>{t.openSetting}</Button>
         </>
       )}
-      {error && <p role="alert">{error.replace(/^[A-Z_]+:\s*/, "")}</p>}
+      {error && <p role="alert">{t.gpsErrors[error.split(":")[0]!] ?? t.gpsFailed}</p>}
       {status && (confirmation === action ? (
         <>
           <p>{linkedHere ? t.unlinkQuestion(plate) : linkText}</p>

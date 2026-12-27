@@ -4,7 +4,11 @@ import { Button } from "@fleetpulse/ui";
 import type { User, UserInput } from "../../model/user";
 import { ApiError } from "../../services/apiClient";
 import { createUser, resetUserPassword, updateUser } from "../../services/userService";
+import { SHELL_TEXTS } from "../../shell/texts";
 import { Dialog } from "../shared/Dialog";
+import { useLanguage } from "../shared/language";
+import { SHARED_TEXTS } from "../shared/texts";
+import { USER_TEXTS } from "./texts";
 
 type Role = UserInput["role"];
 
@@ -16,26 +20,13 @@ export interface UserFormProps {
   onClose: () => void;
 }
 
-function errorMessage(error: unknown): string {
-  switch (error instanceof ApiError ? error.code : undefined) {
-    case "EMAIL_TAKEN":
-      return "This email is already used.";
-    case "PHONE_REQUIRED":
-      return "Phone is required for a driver.";
-    case "ONE_VEHICLE_PER_DRIVER":
-      return "A driver can have only one vehicle at a time.";
-    case "MAIN_ADMIN_PROTECTED":
-      return "Only the main admin can modify this user.";
-    case "UNKNOWN_VEHICLE":
-      return "A vehicle is not in this account.";
-    default:
-      return "Could not save the user. Try again.";
-  }
-}
-
 // View: window of Figma screens 15 (edit) and 15b (add). After a create or a password reset it shows the
 // temporary password once (screen 15c). The engine stop is a future proposal, so canStopEngine is never sent.
 export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps) {
+  const [language] = useLanguage();
+  const t = USER_TEXTS[language];
+  const shared = SHARED_TEXTS[language];
+  const { roles } = SHELL_TEXTS[language];
   const queryClient = useQueryClient();
   const [role, setRole] = useState<Role>(user?.role ?? "DRIVER");
   const [password, setPassword] = useState<string | null>(null);
@@ -60,22 +51,22 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
       <Dialog
         // Another window, not the form with new content: it must not ask about the text of the form.
         key="password"
-        title="Temporary password"
+        title={t.password}
         onClose={onClose}
         actions={
           <>
             <Button type="button" variant="secondary" onClick={() => void navigator.clipboard.writeText(password)}>
-              Copy
+              {shared.copy}
             </Button>
             <Button type="button" onClick={onClose}>
-              Done
+              {t.done}
             </Button>
           </>
         }
       >
-        <p>Give it to the user. Keycloak asks for a new password at the first login.</p>
+        <p>{t.passwordText}</p>
         <code className="fp-password">{password}</code>
-        <p className="fp-panel__error">This password is shown only once.</p>
+        <p className="fp-panel__error">{t.passwordOnce}</p>
       </Dialog>
     );
   }
@@ -96,7 +87,7 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
     });
   }
 
-  const title = user ? "Edit user" : "Add user";
+  const title = user ? t.editUser : t.add;
   const error = save.error ?? reset.error;
   return (
     <Dialog
@@ -106,50 +97,50 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
       actions={
         <>
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            {shared.cancel}
           </Button>
           <Button type="submit" disabled={save.isPending}>
-            {user ? "Save" : "Create user"}
+            {user ? shared.save : t.create}
           </Button>
         </>
       }
     >
       <fieldset>
-        <legend>Person</legend>
+        <legend>{t.person}</legend>
         <label>
-          Full name
+          {t.name}
           <input name="name" required maxLength={150} defaultValue={user?.name} />
         </label>
         <label>
-          Email
+          {t.email}
           <input name="email" type="email" required maxLength={255} defaultValue={user?.email} />
         </label>
         <label>
-          Phone
+          {t.phone}
           <input name="phone" type="tel" maxLength={30} required={role === "DRIVER"} defaultValue={user?.phone ?? ""} />
         </label>
       </fieldset>
       <fieldset>
-        <legend>Access</legend>
+        <legend>{t.access}</legend>
         <label>
-          Role
+          {t.role}
           <select value={role} disabled={user !== undefined} onChange={(event) => setRole(event.target.value as Role)}>
-            {user?.role === "ACCOUNT_ADMIN" && <option value="ACCOUNT_ADMIN">Account admin</option>}
-            <option value="DRIVER">Driver</option>
-            <option value="VEHICLE_OWNER">Vehicle owner</option>
+            {user?.role === "ACCOUNT_ADMIN" && <option value="ACCOUNT_ADMIN">{roles.ACCOUNT_ADMIN}</option>}
+            <option value="DRIVER">{roles.DRIVER}</option>
+            <option value="VEHICLE_OWNER">{roles.VEHICLE_OWNER}</option>
           </select>
-          {user && <small>The role cannot change after the user is created.</small>}
+          {user && <small>{t.roleFixed}</small>}
         </label>
         {role !== "ACCOUNT_ADMIN" && (
           /* A driver has one vehicle, a vehicle owner can have several (US-03 #5). */
           <label key={role}>
-            {role === "DRIVER" ? "Assigned vehicle" : "Vehicles"}
+            {role === "DRIVER" ? t.assigned : t.vehicles}
             <select
               name="vehicleIds"
               multiple={role === "VEHICLE_OWNER"}
               defaultValue={role === "DRIVER" ? (user?.vehicleIds?.[0] ?? "") : (user?.vehicleIds ?? [])}
             >
-              {role === "DRIVER" && <option value="">No vehicle</option>}
+              {role === "DRIVER" && <option value="">{t.noVehicle}</option>}
               {vehicles.map(({ id, plate }) => (
                 <option key={id} value={id}>
                   {plate}
@@ -161,24 +152,24 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
         {role !== "ACCOUNT_ADMIN" && (
           <label className="fp-panel__check">
             <input type="checkbox" name="canShareLinks" defaultChecked={user?.canShareLinks ?? true} />
-            Can share links
+            {t.canShare}
           </label>
         )}
         {role === "DRIVER" && (
           <label className="fp-panel__check">
             <input type="checkbox" name="canAddTrips" defaultChecked={user?.canAddTrips} />
-            Can add trips to their vehicle
+            {t.canAddTrips}
           </label>
         )}
       </fieldset>
       {user && (
         <Button type="button" variant="secondary" disabled={reset.isPending} onClick={() => reset.mutate()}>
-          Reset password
+          {t.resetPassword}
         </Button>
       )}
       {error && (
         <p className="fp-panel__error" role="alert">
-          {errorMessage(error)}
+          {(error instanceof ApiError && t.errors[error.code ?? ""]) || t.notSaved}
         </p>
       )}
     </Dialog>

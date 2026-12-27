@@ -91,7 +91,7 @@ export interface AlertsMapProps {
 export function AlertsMap({ alerts, selectedId, filterKey, small, onSelect }: AlertsMapProps) {
   const placed = alerts.filter(hasPlace);
   return (
-    <section className="fp-map" aria-label="Map of the alerts">
+    <section className="fp-map" aria-label={useTexts(ALERT_TEXTS).map}>
       <BaseMap center={QUITO} zoom={12}>
         <MoveMap alerts={placed} selected={placed.find(({ id }) => id === selectedId)} filterKey={filterKey} small={small} />
         {placed.map((alert) => (

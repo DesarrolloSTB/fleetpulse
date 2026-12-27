@@ -53,7 +53,7 @@ it("shows an error when permission stays denied", async () => {
   const { result } = renderHook(usePhoneGps);
   await act(() => result.current.start());
   expect(gps.start).not.toHaveBeenCalled();
-  expect(result.current.error).toMatch(/notifications/);
+  expect(result.current.error).toBe("PERMISSIONS");
   expect(result.current.busy).toBe(false);
 });
 

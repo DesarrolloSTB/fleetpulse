@@ -18,27 +18,28 @@ export interface AlertFilterBarProps {
 }
 
 export function AlertFilterBar({ filters, vehicles, count, small, onChange }: AlertFilterBarProps) {
+  const t = useTexts(ALERT_TEXTS);
   const [choosing, setChoosing] = useState(false);
   const used = [filters.vehicleId, filters.type, filters.day].filter(Boolean).length;
   const set = (change: Partial<AlertFilters>) => onChange({ ...filters, ...change });
   const clear = used > 0 && (
     <Button type="button" variant="secondary" onClick={() => onChange({ ...NO_FILTERS, open: filters.open })}>
-      Clear
+      {t.clear}
     </Button>
   );
   const fields = (
     <>
-      <select className="fp-input" aria-label="Vehicle" value={filters.vehicleId} onChange={({ target }) => set({ vehicleId: target.value })}>
-        <option value="">All vehicles</option>
+      <select className="fp-input" aria-label={t.vehicle} value={filters.vehicleId} onChange={({ target }) => set({ vehicleId: target.value })}>
+        <option value="">{t.allVehicles}</option>
         {vehicles.map(({ id, plate }) => (
           <option key={id} value={id}>
             {plate}
           </option>
         ))}
       </select>
-      <select className="fp-input" aria-label="Type" value={filters.type} onChange={({ target }) => set({ type: target.value as AlertFilters["type"] })}>
-        <option value="">All types</option>
-        {Object.entries(useTexts(ALERT_TEXTS).types).map(([type, label]) => (
+      <select className="fp-input" aria-label={t.type} value={filters.type} onChange={({ target }) => set({ type: target.value as AlertFilters["type"] })}>
+        <option value="">{t.allTypes}</option>
+        {Object.entries(t.types).map(([type, label]) => (
           <option key={type} value={type}>
             {label}
           </option>
@@ -47,7 +48,7 @@ export function AlertFilterBar({ filters, vehicles, count, small, onChange }: Al
       <input
         type="date"
         className="fp-input"
-        aria-label="Day"
+        aria-label={t.day}
         max={localDay.format(new Date())}
         value={filters.day}
         onChange={({ target }) => set({ day: target.value })}
@@ -57,17 +58,18 @@ export function AlertFilterBar({ filters, vehicles, count, small, onChange }: Al
   return (
     <div className="fp-alerts__filters">
       <GlassPicker
-        label="Alert filter"
+        label={t.filter}
         options={[
-          { value: "open", label: "Open" },
-          { value: "all", label: "All" },
+          { value: "open", label: t.onlyOpen },
+          { value: "all", label: t.all },
         ]}
         value={filters.open ? "open" : "all"}
         onChange={(value) => set({ open: value === "open" })}
       />
       {small ? (
-        <Button type="button" variant="secondary" aria-label={used ? `Filters, ${used} in use` : undefined} onClick={() => setChoosing(true)}>
-          Filters{used > 0 && ` · ${used}`}
+        <Button type="button" variant="secondary" aria-label={used ? t.filtersInUse(used) : undefined} onClick={() => setChoosing(true)}>
+          {t.filters}
+          {used > 0 && ` · ${used}`}
         </Button>
       ) : (
         <>
@@ -77,13 +79,13 @@ export function AlertFilterBar({ filters, vehicles, count, small, onChange }: Al
       )}
       {choosing && (
         <Dialog
-          title="Filters"
+          title={t.filters}
           onClose={() => setChoosing(false)}
           actions={
             <>
               {clear}
               <Button type="button" onClick={() => setChoosing(false)}>
-                Show {count} {count === 1 ? "alert" : "alerts"}
+                {t.showAlerts(count)}
               </Button>
             </>
           }

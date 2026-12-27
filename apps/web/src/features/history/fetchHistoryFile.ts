@@ -6,6 +6,7 @@ import { ApiError } from "../../services/apiClient";
 import { fetchStats } from "../../services/statsService";
 import { fetchTripsBetween } from "../../services/tripService";
 import { addressLabel } from "../shared/format";
+import type { Language } from "../shared/language";
 import { historyFile, type VehicleHistory } from "./historyFile";
 import { positionKey } from "./sheet";
 
@@ -23,7 +24,7 @@ async function patient<T>(request: () => Promise<T>, attempts = 7): Promise<T> {
 }
 
 /** The street of each alert, and of each place of a trip that has no name. One without an answer is left out. */
-async function fetchStreets(token: string, vehicles: VehicleHistory[], onStreet: (done: number, total: number) => void) {
+async function fetchStreets(token: string, vehicles: VehicleHistory[], language: Language, onStreet: (done: number, total: number) => void) {
   const positions = new Map<string, { lat: number; lon: number }>();
   for (const { trips, alerts } of vehicles) {
     for (const place of trips.flatMap(({ origin, destination }) => [origin, destination])) {
@@ -36,14 +37,15 @@ async function fetchStreets(token: string, vehicles: VehicleHistory[], onStreet:
   // One by one: the map service accepts one new place per second.
   for (const [key, { lat, lon }] of positions) {
     onStreet(++done, positions.size);
-    streets.set(key, addressLabel(await patient(() => fetchAddress(token, lat, lon)).catch(() => undefined)));
+    streets.set(key, addressLabel(await patient(() => fetchAddress(token, lat, lon)).catch(() => undefined), language));
   }
   return streets;
 }
 
 /** The Excel file of these vehicles, from one day to another, both included. */
 export async function fetchHistoryFile(
-  token: string, me: Me, chosen: Vehicle[], from: string, to: string, onStreet: (done: number, total: number) => void,
+  token: string, me: Me, chosen: Vehicle[], from: string, to: string, language: Language,
+  onStreet: (done: number, total: number) => void,
 ) {
   const hasTrips = me.plan !== "PERSONAL";
   const alerts = await patient(() => fetchAlertsBetween(token, from, to));
@@ -61,6 +63,6 @@ export async function fetchHistoryFile(
       alerts: alerts.filter(({ vehicleId }) => vehicleId === id),
     });
   }
-  const streets = await fetchStreets(token, vehicles, onStreet);
-  return historyFile({ company: me.accountName, user: me.name, from, to, hasTrips, vehicles, streets });
+  const streets = await fetchStreets(token, vehicles, language, onStreet);
+  return historyFile({ company: me.accountName, user: me.name, from, to, hasTrips, vehicles, streets, language });
 }

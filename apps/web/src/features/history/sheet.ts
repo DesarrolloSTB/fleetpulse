@@ -1,8 +1,10 @@
+import { LOCALES, type Language } from "@fleetpulse/ui";
 import type { CellObject, Row } from "write-excel-file/universal-single-thread";
 import type { Alert } from "../../model/alert";
 import type { TripRoute } from "../../model/trips";
 import type { DailyStats } from "../../services/statsService";
 import { DAY_MS, localDay } from "../map/lastWeek";
+import { FILE_TEXTS } from "./dialogTexts";
 
 export interface VehicleHistory {
   plate: string;
@@ -25,6 +27,7 @@ export interface History {
   vehicles: VehicleHistory[];
   /** By `positionKey`. */
   streets: Map<string, string>;
+  language: Language;
 }
 
 type Maybe<T> = T | null | undefined;
@@ -50,14 +53,14 @@ export function daysBetween(from: string, to: string): string[] {
   return Array.from({ length: days }, (_, index) => new Date(Date.parse(from) + index * DAY_MS).toISOString().slice(0, 10));
 }
 
-export function dates(from: string, to: string, options: Intl.DateTimeFormatOptions = {}): string {
-  const format = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC", ...options });
+export function dates(from: string, to: string, language: Language, options: Intl.DateTimeFormatOptions = {}): string {
+  const format = new Intl.DateTimeFormat(LOCALES[language], { month: "short", day: "numeric", timeZone: "UTC", ...options });
   return format.formatRange(Date.parse(from), Date.parse(to));
 }
 
-// The type makes it a text, never a formula: names come from the user.
+// The type makes it a text, never a formula: names come from the user. `sheet` writes "Not available" in an empty one.
 export const text = (value: Maybe<string>): CellObject =>
-  value ? { value, type: String } : { value: "Not available", type: String, textColor: GREY };
+  value ? { value, type: String } : { value: "", type: String, textColor: GREY };
 export const bold = (cell: CellObject): CellObject => ({ ...cell, fontWeight: "bold" });
 const number = (value: Maybe<number>, format: string): CellObject =>
   value == null ? { ...text(null), align: "right" } : { value, type: Number, format, align: "right" };
@@ -66,7 +69,7 @@ export const count = (value: number) => number(value, '0;-0;"–"');
 export const speed = (value: Maybe<number>) => number(value, "0");
 export const km = (value: Maybe<number>) => number(value, "0.0");
 export const duration = (minutes: Maybe<number>) => number(minutes == null ? null : minutes / 1440, "[h]:mm");
-export const day = (value: string): CellObject => ({ value: new Date(value), type: Date, format: "mmm d", align: "left" });
+export const day = (value: string, format: string): CellObject => ({ value: new Date(value), type: Date, format, align: "left" });
 // Excel has no time zones: the cell keeps the clock of Ecuador.
 export const time = (value: Maybe<string>, format = "hh:mm"): CellObject =>
   value ? { value: new Date(Date.parse(value) + ECUADOR), type: Date, format, align: "right" } : { ...text(null), align: "right" };
@@ -84,12 +87,16 @@ interface Table {
 const letters = (cell: Maybe<CellObject>) => (typeof cell?.value === "string" ? cell.value : (cell?.format ?? "")).length;
 
 /** One sheet with the look of FleetPulse. */
-export function sheet(name: string, { company, from, to }: History, { about, top = [], titles, rows, total }: Table) {
+export function sheet(name: string, { company, from, to, language }: History, { about, top = [], titles, ...table }: Table) {
+  const written = <T extends Row[number]>(cell: T): T =>
+    cell && typeof cell === "object" && "value" in cell && cell.value === "" ? { ...cell, value: FILE_TEXTS[language].notAvailable } : cell;
+  const rows = table.rows.map((row) => row.map(written));
+  const total = table.total?.map(written);
   const data: Row[] = [
     [{ value: ["FleetPulse", company].filter(Boolean).join(" · "), type: String, fontWeight: "bold", fontSize: 14, textColor: BLUE }],
-    [{ value: `${name} · ${dates(from, to, { year: "numeric" })}${about}`, type: String, textColor: GREY }],
+    [{ value: `${name} · ${dates(from, to, language, { year: "numeric" })}${about}`, type: String, textColor: GREY }],
     [],
-    ...top,
+    ...top.map((row) => row.map(written)),
     titles.map((value, index) => ({ value, type: String, align: rows[0]?.[index]?.align, fontWeight: "bold", textColor: "#ffffff", backgroundColor: BLUE, ...LINE })),
   ];
   return {

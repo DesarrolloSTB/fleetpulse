@@ -7,9 +7,10 @@ import { answerAlert } from "../../services/alertService";
 import type { Navigate } from "../../shell/menu";
 import { localDay } from "../map/lastWeek";
 import { timeLabel } from "../shared/format";
-import { useTexts } from "../shared/language";
+import { useLanguage, type Language } from "../shared/language";
 import { NoteDialog } from "../shared/NoteDialog";
 import { PlaceAddress } from "../shared/PlaceAddress";
+import { SHARED_TEXTS } from "../shared/texts";
 import { AttendDialog } from "../sos/AttendDialog";
 import { CallLink, EMERGENCY_PHONE } from "../sos/CallLink";
 import { isOpenSos } from "./alertList";
@@ -17,9 +18,9 @@ import { AlertIcon, AlertState } from "./AlertRow";
 import { ALERT_TEXTS } from "./texts";
 
 /** The position can be older than the alert, so its time is always shown with it. */
-function placeText({ lat, lon, positionAt }: Alert) {
-  if (lat == null || lon == null) return "Location not available";
-  return `${lat.toFixed(5)}, ${lon.toFixed(5)}${positionAt ? ` (${timeLabel(positionAt)})` : ""}`;
+function placeText({ lat, lon, positionAt }: Alert, language: Language) {
+  if (lat == null || lon == null) return ALERT_TEXTS[language].noPlace;
+  return `${lat.toFixed(5)}, ${lon.toFixed(5)}${positionAt ? ` (${timeLabel(positionAt, language)})` : ""}`;
 }
 
 export interface AlertDetailProps {
@@ -35,14 +36,16 @@ export interface AlertDetailProps {
 export function AlertDetail({ accessToken, alert, vehicle, role, onNavigate, onClose }: AlertDetailProps) {
   const [attending, setAttending] = useState(false);
   const [answering, setAnswering] = useState(false);
-  const label = useTexts(ALERT_TEXTS).types[alert.type];
+  const [language] = useLanguage();
+  const t = ALERT_TEXTS[language];
+  const label = t.types[alert.type];
   const openSos = isOpenSos(alert);
-  const plate = vehicle?.plate ?? "the vehicle";
+  const plate = vehicle?.plate ?? t.theVehicle;
   const facts = [
-    ["Vehicle", vehicle?.plate ?? "—"],
-    ["Driver", vehicle?.driverName ?? "—"],
-    ["Started", timeLabel(alert.startedAt)],
-    ["Ended", alert.closedAt ? timeLabel(alert.closedAt) : "Still open"],
+    [t.vehicle, vehicle?.plate ?? "—"],
+    [t.driver, vehicle?.driverName ?? "—"],
+    [t.started, timeLabel(alert.startedAt, language)],
+    [t.ended, alert.closedAt ? timeLabel(alert.closedAt, language) : t.stillOpen],
   ];
   return (
     <>
@@ -54,7 +57,7 @@ export function AlertDetail({ accessToken, alert, vehicle, role, onNavigate, onC
             {alert.value && <p>{alert.value}</p>}
             <AlertState alert={alert} />
           </div>
-          <button type="button" className="fp-vehicle-panel__close" aria-label="Close" autoFocus onClick={onClose}>
+          <button type="button" className="fp-vehicle-panel__close" aria-label={SHARED_TEXTS[language].close} autoFocus onClick={onClose}>
             ×
           </button>
         </header>
@@ -66,38 +69,38 @@ export function AlertDetail({ accessToken, alert, vehicle, role, onNavigate, onC
             </div>
           ))}
           <div className="fp-alert-place">
-            <dt>Place</dt>
+            <dt>{t.place}</dt>
             {alert.lat != null && alert.lon != null && (
               <dd>
                 <PlaceAddress accessToken={accessToken} lat={alert.lat} lon={alert.lon} />
               </dd>
             )}
-            <dd>{placeText(alert)}</dd>
+            <dd>{placeText(alert, language)}</dd>
           </div>
           {alert.answer && (
             <div className="fp-alert-place">
-              <dt>It was</dt>
+              <dt>{t.itWas}</dt>
               <dd>{`${alert.answeredBy}: ${alert.answer}`}</dd>
             </div>
           )}
         </dl>
         <div className="fp-alert-actions">
           {/* A driver does not call themselves, and has no route history. */}
-          {role !== "DRIVER" && vehicle?.driverPhone && <CallLink phone={vehicle.driverPhone}>Call driver</CallLink>}
-          {openSos && <CallLink phone={EMERGENCY_PHONE}>Call 911</CallLink>}
+          {role !== "DRIVER" && vehicle?.driverPhone && <CallLink phone={vehicle.driverPhone}>{t.callDriver}</CallLink>}
+          {openSos && <CallLink phone={EMERGENCY_PHONE}>{t.call911}</CallLink>}
           {role !== "DRIVER" && (
             <Button type="button" variant="secondary" onClick={() => onNavigate("history", alert.vehicleId, localDay.format(Date.parse(alert.startedAt)))}>
-              See the route
+              {t.seeRoute}
             </Button>
           )}
           {alert.type === "POWER_CUT" && !alert.answer && (
             <Button type="button" onClick={() => setAnswering(true)}>
-              It was me
+              {t.itWasMe}
             </Button>
           )}
           {openSos && role === "ACCOUNT_ADMIN" && (
             <Button type="button" variant="danger" onClick={() => setAttending(true)}>
-              Mark as attended
+              {t.attend}
             </Button>
           )}
         </div>
@@ -106,9 +109,9 @@ export function AlertDetail({ accessToken, alert, vehicle, role, onNavigate, onC
       {attending && <AttendDialog accessToken={accessToken} alert={alert} plate={plate} onClose={() => setAttending(false)} />}
       {answering && (
         <NoteDialog
-          title={`The GPS of ${plate} has no power`}
-          question="Why did you disconnect it?"
-          action="It was me"
+          title={t.powerTitle(plate)}
+          question={t.powerQuestion}
+          action={t.itWasMe}
           maxLength={200}
           alreadyDone={404}
           save={(reason) => answerAlert(accessToken, alert.id, reason)}

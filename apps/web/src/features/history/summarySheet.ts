@@ -1,17 +1,20 @@
 import type { CellObject, Row } from "write-excel-file/universal-single-thread";
 import { dayName } from "../map/lastWeek";
 import { timeLabel } from "../shared/format";
+import type { Language } from "../shared/language";
+import { TRIP_TEXTS } from "../trips/texts";
+import { FILE_TEXTS } from "./dialogTexts";
 import { bold, count, dates, dayOf, daysBetween, duration, km, sheet, sum, text, type History, type VehicleHistory } from "./sheet";
 
 /** One column per day, or per week (from Monday) with more than seven days. */
-function periods(days: string[]) {
-  if (days.length <= 7) return days.map((day) => ({ title: `${dayName(day, { weekday: "short" })} ${Number(day.slice(8))}`, days: [day] }));
+function periods(days: string[], language: Language) {
+  if (days.length <= 7) return days.map((day) => ({ title: `${dayName(day, { weekday: "short" }, language)} ${Number(day.slice(8))}`, days: [day] }));
   const weeks: string[][] = [];
   for (const day of days) {
     if (!weeks.length || new Date(day).getUTCDay() === 1) weeks.push([]);
     weeks.at(-1)!.push(day);
   }
-  return weeks.map((week) => ({ title: dates(week[0]!, week.at(-1)!), days: week }));
+  return weeks.map((week) => ({ title: dates(week[0]!, week.at(-1)!, language), days: week }));
 }
 
 /** The numbers in big letters over the table, each one on its part of the columns. */
@@ -27,9 +30,10 @@ function cards(numbers: [CellObject, string][], columns: number): Row[] {
 
 /** What each vehicle did: which one worked more, and which one did not move. */
 export function summarySheet(history: History) {
-  const { from, to, hasTrips, vehicles, user } = history;
+  const { from, to, hasTrips, vehicles, user, language } = history;
+  const t = FILE_TEXTS[language];
   const days = daysBetween(from, to);
-  const columns = periods(days);
+  const columns = periods(days, language);
 
   // The same numbers for one vehicle and for the total, so they always agree.
   const numbers = (list: VehicleHistory[]) => {
@@ -58,16 +62,16 @@ export function summarySheet(history: History) {
   ];
   const all = numbers(vehicles);
   const titles = [
-    "Vehicle", "Driver", ...columns.map(({ title }) => title),
-    ...(hasTrips ? ["Trips", "Without customer"] : []),
-    "km", "Hours moving", "Days without use", "Alerts",
+    t.vehicle, t.driver, ...columns.map(({ title }) => title),
+    ...(hasTrips ? [t.trips, TRIP_TEXTS[language].withoutCustomer] : []),
+    "km", t.hoursMoving, t.daysWithoutUse, t.alerts,
   ];
 
-  return sheet("Summary", history, {
-    about: ` · Downloaded ${timeLabel(new Date().toISOString())} by ${user}`,
+  return sheet(t.summary, history, {
+    about: t.downloaded(timeLabel(new Date().toISOString(), language), user),
     top: [
-      ...cards([...(hasTrips ? [[all.trips, "trips"] as [CellObject, string]] : []), [all.km, "km"], [all.hours, "hours moving"], [all.alerts, "alerts"]], titles.length),
-      [text(`${hasTrips ? "Trips" : "Kilometers"} of each vehicle by ${days.length > 7 ? "week" : "day"}`)],
+      ...cards([...(hasTrips ? [[all.trips, t.cards.trips] as [CellObject, string]] : []), [all.km, "km"], [all.hours, t.cards.hours], [all.alerts, t.cards.alerts]], titles.length),
+      [text((hasTrips ? t.tripsBy : t.kilometersBy)[days.length > 7 ? "week" : "day"])],
     ],
     titles,
     rows: vehicles.map((vehicle) => [
@@ -76,6 +80,6 @@ export function summarySheet(history: History) {
       text([...new Set(vehicle.trips.map(({ driverName }) => driverName).filter(Boolean))].join(", ") || vehicle.driver),
       ...cells(numbers([vehicle])),
     ]),
-    total: [text("Total"), null, ...cells(all)],
+    total: [text(t.total), null, ...cells(all)],
   });
 }

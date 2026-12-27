@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Subscription } from "../../model/subscription";
 import { openCheckout } from "../../services/checkout";
 import { fetchSubscription, updateSubscription } from "../../services/subscriptionService";
+import { LanguageProvider } from "../shared/language";
 import { SubscriptionPage } from "./SubscriptionPage";
 
 vi.mock("../../services/subscriptionService", () => ({
@@ -43,7 +44,9 @@ export function renderPage() {
   });
   render(
     <QueryClientProvider client={client}>
-      <SubscriptionPage accessToken="t" />
+      <LanguageProvider>
+        <SubscriptionPage accessToken="t" />
+      </LanguageProvider>
     </QueryClientProvider>,
   );
 }
@@ -55,6 +58,7 @@ export const form = () => screen.getByRole("form", { name: "Change vehicles or p
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.clearAllMocks();
   vi.restoreAllMocks();
 });

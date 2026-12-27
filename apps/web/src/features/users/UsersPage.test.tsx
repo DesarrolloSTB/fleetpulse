@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { User } from "../../model/user";
 import { ApiError } from "../../services/apiClient";
 import { createUser, fetchUsers, resetUserPassword, updateUser } from "../../services/userService";
+import { LanguageProvider } from "../shared/language";
 import { UsersPage } from "./UsersPage";
 
 vi.mock("../../services/userService", () => ({
@@ -30,7 +31,9 @@ function renderPage(users: Promise<User[]>) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <UsersPage accessToken="t" />
+      <LanguageProvider>
+        <UsersPage accessToken="t" />
+      </LanguageProvider>
     </QueryClientProvider>,
   );
 }
@@ -38,8 +41,20 @@ function renderPage(users: Promise<User[]>) {
 describe("UsersPage", () => {
   afterEach(() => {
     cleanup();
+    localStorage.clear();
     vi.clearAllMocks();
     vi.restoreAllMocks();
+  });
+
+  it("speaks Spanish, also in the form and its errors", async () => {
+    localStorage.setItem("fleetpulse-language", "es");
+    renderPage(Promise.resolve([luis]));
+    vi.mocked(updateUser).mockRejectedValue(new ApiError(409, "EMAIL_TAKEN"));
+    fireEvent.click(await screen.findByRole("button", { name: "Editar a Luis Mena" }));
+    expect(screen.getByRole("heading", { name: "Conductores 1" })).toBeTruthy();
+    expect(screen.getByLabelText("Vehículo asignado")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Este correo ya está en uso.");
   });
 
   it("shows the users of each role with their vehicles", async () => {
