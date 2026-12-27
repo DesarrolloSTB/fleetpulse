@@ -1,16 +1,19 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@fleetpulse/ui";
 import routeIcon from "../../assets/route.svg";
-import type { Trip } from "../../model/trips";
-import { arriveTrip, fetchTrips, startTrip } from "../../services/tripService";
+import shareIcon from "../../assets/share.svg";
 import { ShareDialog } from "../map/ShareDialog";
 import { pathLabel } from "../routes/routeDraft";
 import { placeLabel } from "../shared/format";
-import { useLanguage } from "../shared/language";
+import { useTexts } from "../shared/language";
+import { RowButton } from "../shared/RowButton";
 import { SHARED_TEXTS } from "../shared/texts";
+import { ArriveSlide } from "./ArriveSlide";
 import { TRIP_TEXTS } from "./texts";
-import { driverStep, errorMessage, farWarning, tripFor } from "./tripCard";
+import { TripQuestion } from "./TripQuestion";
+import { useOpenTrips } from "./useTrips";
+import { customerLabel } from "./VehicleTripsCard";
+import "./driverTrip.css";
 
 export interface DriverTripCardProps {
   accessToken: string;
@@ -21,105 +24,56 @@ export interface DriverTripCardProps {
   canShareLinks?: boolean;
 }
 
-// View: the trip card of the driver "My vehicle" screen (FTW-200). Reads the trip again every 15 s.
+// View: the trip of now, or else the next one, in "My vehicle" (FTW-200, FTW-348).
 export function DriverTripCard({ accessToken, vehicleId, plate, position, canShareLinks = false }: DriverTripCardProps) {
-  const [language] = useLanguage();
-  const t = TRIP_TEXTS[language];
-  const shared = SHARED_TEXTS[language];
-  const queryClient = useQueryClient();
-  const [confirming, setConfirming] = useState<string | null>(null);
+  const t = useTexts(TRIP_TEXTS);
+  const shared = useTexts(SHARED_TEXTS);
+  const [starting, setStarting] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const trips = useQuery({
-    queryKey: ["trips", "driver", vehicleId],
-    queryFn: () => fetchTrips(accessToken),
-    enabled: accessToken !== "",
-    refetchInterval: 15_000,
-  });
-  const action = useMutation({
-    mutationFn: ({ kind, trip, routeId }: { kind: "start" | "arrive"; trip: Trip; routeId: string }) =>
-      kind === "start" ? startTrip(accessToken, trip.id) : arriveTrip(accessToken, trip.id, routeId),
-    onSuccess: (updated) => {
-      queryClient.setQueryData<Trip[]>(["trips", "driver", vehicleId], (current) =>
-        current?.map((trip) => (trip.id === updated.id ? updated : trip)),
-      );
-      void queryClient.invalidateQueries({ queryKey: ["trips"], refetchType: "inactive" });
-      setConfirming(null);
-    },
-    onError: () => void trips.refetch(),
-  });
-
-  const trip = tripFor(trips.data ?? [], vehicleId);
-  const step = trip && driverStep(trip);
-  const farText = step ? farWarning(step.route, position, language) : null;
-  const busy = action.isPending;
-  const confirmationId = step && `${step.route.id}-${step.action}`;
-  const showConfirmation = confirming === confirmationId;
+  const trips = useOpenTrips(accessToken, { enabled: accessToken !== "" });
+  const { now, next = [], between } = trips.data?.find((vehicle) => vehicle.vehicleId === vehicleId) ?? {};
+  const step = now ?? next[0];
+  const after = now ? next : next.slice(1);
 
   let info;
-  if (trips.isPending) info = <p>{t.loadingTrip}</p>;
-  else if (trips.isError) info = <p role="alert">{t.tripNotLoaded}</p>;
-  else if (!step) info = <p>{t.noTrip}</p>;
+  if (trips.isPending) info = t.loadingTrip;
+  else if (!trips.data) info = <span role="alert">{t.tripNotLoaded}</span>;
+  else if (!step) info = t.noTrip;
   else
     info = (
-      <p>
-        <strong>{step.route.customerName ?? t.withoutCustomer}</strong>
-        <small>
-          <span>{placeLabel(step.route.origin)}</span> → <span>{placeLabel(step.route.destination)}</span>
-        </small>
-        {step.action === "start" && trip?.status === "ACTIVE" && (
-          <small>{t.youLeave(placeLabel(step.route.origin))}</small>
-        )}
-        {step.after[0] && (
+      <>
+        <strong>{pathLabel(step.trip)}</strong>
+        <small>{customerLabel(step, t)}</small>
+        {between && <small>{t.youLeave(placeLabel(step.trip.origin))}</small>}
+        {after[0] && (
           <small>
-            {t.next}: {pathLabel(step.after[0])}
-            {step.after.length > 1 && t.more(step.after.length - 1)}
+            {t.next}: {pathLabel(after[0].trip)}
+            {after.length > 1 && t.more(after.length - 1)}
           </small>
         )}
-      </p>
+      </>
     );
 
   return (
     <>
-      <section className="fp-mycard__trip fp-driver-trip" aria-label={t.trip}>
-        <div className="fp-driver-trip__row">
+      <section className="fp-driver-trip" aria-label={t.trip}>
+        <ArriveSlide accessToken={accessToken} position={position} step={now} />
+        <div className="fp-driver-trip__info">
           <span className="fp-icon" style={{ maskImage: `url("${routeIcon}")` }} aria-hidden="true" />
-          {info}
-          {step && confirmationId && !showConfirmation && (
-            <Button type="button" disabled={busy} onClick={() => setConfirming(confirmationId)}>
-              {step.action === "arrive" ? t.haveArrived : t.startTrip}
-            </Button>
-          )}
-          {canShareLinks && (
-            <Button type="button" variant="secondary" onClick={() => setSharing(true)}>
-              {shared.share}
-            </Button>
-          )}
+          <p>{info}</p>
         </div>
-        {/* The focus brings the question into view on a small phone. */}
-        {showConfirmation && step && trip && (
-          <div className="fp-driver-trip__confirm">
-            {farText && <p>{farText}</p>}
-            <p>
-              {step.action === "start" ? t.startTo(placeLabel(step.route.destination)) : t.markThis}
-            </p>
-            <Button type="button" autoFocus disabled={busy} onClick={() => action.mutate({ kind: step.action, trip, routeId: step.route.id })}>
-              {t.confirm}
-            </Button>
-            <Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirming(null)}>
-              {shared.cancel}
-            </Button>
-          </div>
+        {step && !now && (
+          <Button type="button" onClick={() => setStarting(true)}>
+            {t.startTrip}
+          </Button>
         )}
-        {action.isError && (
-          <div role="alert" className="fp-panel__error fp-driver-trip__error">
-            {errorMessage(action.error, language)}
-          </div>
-        )}
+        {canShareLinks && <RowButton icon={shareIcon} label={shared.share} onClick={() => setSharing(true)} />}
       </section>
-      {/* Outside the card, as in VehicleDetailPanel. */}
-      {sharing && (
-        <ShareDialog vehicleId={vehicleId} plate={plate} accessToken={accessToken} onClose={() => setSharing(false)} />
+      {starting && step && (
+        <TripQuestion accessToken={accessToken} question={{ step, action: "start" }} position={position} onClose={() => setStarting(false)} />
       )}
+      {/* Outside the card, as in VehicleDetailPanel. */}
+      {sharing && <ShareDialog vehicleId={vehicleId} plate={plate} accessToken={accessToken} onClose={() => setSharing(false)} />}
     </>
   );
 }

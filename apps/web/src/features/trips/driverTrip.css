@@ -1,90 +1,45 @@
-.fp-mycard__trip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-card);
-  color: var(--color-brand-primary);
-}
-
-.fp-mycard__trip .fp-icon {
-  width: 18px;
-  height: 18px;
-}
-
-.fp-mycard__trip p {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  margin: 0;
-  color: var(--color-text-primary);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.fp-mycard__trip small {
-  font-weight: 400;
-}
-
-.fp-mycard__trip .fp-button {
-  padding: 4px 12px;
-  font-size: 0.8125rem;
-}
-
-/* Driver trip card: details row and inline confirmation (FTW-200). */
+/* The trip of the driver in "My vehicle" (FTW-200, FTW-348). */
 .fp-driver-trip {
-  flex-direction: column;
-  align-items: stretch;
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--color-bg-subtle);
 }
 
-.fp-driver-trip__row {
+/* The slide is under the trip, and the arrival that was just marked is over the next one. */
+.fp-driver-trip > .fp-slide {
+  order: 1;
+}
+
+.fp-driver-trip > .fp-row,
+.fp-driver-trip > .fp-button {
+  order: 2;
+}
+
+.fp-driver-trip__info {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
+  gap: 12px;
 }
 
-/* The buttons go under the route: there can be three. 34px is the icon and its gap. */
-.fp-driver-trip__row p {
-  flex-basis: calc(100% - 34px);
+.fp-driver-trip__info > .fp-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: var(--color-action-text);
+}
+
+.fp-driver-trip__info > p {
+  display: grid;
+  gap: 4px;
   min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
   overflow-wrap: anywhere;
 }
 
-.fp-driver-trip__row .fp-button {
-  flex-shrink: 0;
-}
-
-.fp-driver-trip__row p + .fp-button {
-  margin-left: auto;
-}
-
-.fp-driver-trip__confirm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-border-default);
-}
-
-.fp-driver-trip__confirm p {
-  flex-basis: 100%;
-  margin: 0;
-  color: var(--color-text-primary);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.fp-driver-trip__confirm .fp-button {
-  padding: 4px 12px;
-  font-size: 0.8125rem;
-}
-
-.fp-driver-trip__error {
-  margin: 0;
-  color: var(--color-status-danger);
+.fp-driver-trip__info small {
+  color: var(--color-text-secondary);
   font-size: 0.8125rem;
 }
