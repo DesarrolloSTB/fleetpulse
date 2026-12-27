@@ -1,6 +1,8 @@
 package com.fleetpulse.gpsgateway.application.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -8,6 +10,7 @@ import com.fleetpulse.gpsgateway.application.port.out.TrackerTokenPort;
 import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
 import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
 import com.fleetpulse.gpsgateway.domain.device.Plan;
+import com.fleetpulse.gpsgateway.domain.position.InvalidPositionException;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.time.Clock;
 import java.time.Duration;
@@ -32,11 +35,13 @@ class BackupPhoneTest {
     private final List<String> history = new ArrayList<>();
     private final List<DeviceStatus> phoneStatuses = new ArrayList<>();
     private final List<Instant> stops = new ArrayList<>();
+    /** How far from the start the map showed the truck. */
+    private final List<Double> places = new ArrayList<>();
     private final InMemoryGpsTraces traces = new InMemoryGpsTraces();
     private final IngestTrackerDataUseCase tracker = new IngestTrackerDataUseCase(
             imei -> Optional.of(GPS),
             vehicleId -> null,
-            (device, position, movement) -> { },
+            (device, position, movement) -> places.add(position.lat() + 0.18),
             (device, status) -> {
                 if (device.equals(PHONE)) {
                     phoneStatuses.add(status);
@@ -47,6 +52,7 @@ class BackupPhoneTest {
             traces, clock);
     private final TrackerTokenPort tokens = (imei, token) -> Optional.of(PHONE);
     private final IngestPhonePositionsUseCase phone = new IngestPhonePositionsUseCase(tokens, tracker, traces, clock);
+    private final AnswerAboardUseCase answer = new AnswerAboardUseCase(tokens, tracker, traces, clock);
     private final RecordPhoneStopUseCase phoneStop =
             new RecordPhoneStopUseCase(tokens, (device, at) -> stops.add(at), traces);
 
@@ -133,13 +139,36 @@ class BackupPhoneTest {
     }
 
     @Test
-    void aPhoneTurnedOnInAnotherPlaceDoesNotMoveTheTruck() {
+    void aPhoneTurnedOnInAnotherPlaceDoesNotMoveTheTruckUntilItsDriverSaysYes() {
         gps(0, true);
         phone(3600, FAR);
         assertThat(questionAt(3700, 2 * FAR)).isTrue();
         assertThat(history).containsExactly("GT06 0");
 
-        assertThat(phone(3710, 2 * FAR)).isFalse();
+        answer(3705, true);
+        assertThat(phone(3710, 2 * FAR)).isTrue();
+        assertThat(questionAt(3720, 2 * FAR)).isFalse();
+    }
+
+    @Test
+    void withNoTheTruckGoesBackToItsPlace() {
+        gps(0, true);
+        phone(3600, 0);
+        assertThat(questionAt(3700, FAR)).isTrue();
+        assertThat(places.getLast()).isCloseTo(FAR, within(1e-9));
+
+        answer(3705, false);
+        assertThat(places.getLast()).isCloseTo(0, within(1e-9));
+        assertThat(phone(3710, FAR)).isFalse();
+    }
+
+    @Test
+    void aNoBeforeTheTruckMovedChangesNothing() {
+        gps(0, false);
+        phone(5, 0);
+        assertThat(questionAt(600, FAR)).isTrue();
+        answer(605, false);
+        assertThat(history).containsExactly("GT06 0");
     }
 
     @Test
@@ -149,6 +178,7 @@ class BackupPhoneTest {
         assertThat(questionAt(3700, FAR)).isTrue();
         gps(3710, true);
         assertThat(questionAt(3715, 0)).isFalse();
+        answer(3720, true);
         assertThat(phone(3725, 0)).isFalse();
 
         phone(7200, 0);
@@ -166,6 +196,11 @@ class BackupPhoneTest {
         at(200);
         var points = List.of(position(100, FAR, null).withSpeed(null), position(200, 2 * FAR, null).withSpeed(null));
         assertThat(phone.execute("phone", "token", points, null).inUse()).isTrue();
+    }
+
+    @Test
+    void anAnswerNeedsAValue() {
+        assertThatThrownBy(() -> answer.execute("phone", "token", null)).isInstanceOf(InvalidPositionException.class);
     }
 
     @Test
@@ -193,6 +228,11 @@ class BackupPhoneTest {
     private boolean questionAt(long second, double away) {
         at(second);
         return phone.execute("phone", "token", List.of(position(second, away, null)), 80).question();
+    }
+
+    private void answer(long second, boolean aboard) {
+        at(second);
+        answer.execute("phone", "token", aboard);
     }
 
     private void at(long second) {

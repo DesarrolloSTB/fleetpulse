@@ -1,5 +1,6 @@
 package com.fleetpulse.gpsgateway.adapters.in.web;
 
+import com.fleetpulse.gpsgateway.application.usecase.AnswerAboardUseCase;
 import com.fleetpulse.gpsgateway.application.usecase.IngestPhonePositionsUseCase;
 import com.fleetpulse.gpsgateway.application.usecase.IngestPhonePositionsUseCase.Result;
 import com.fleetpulse.gpsgateway.application.usecase.RecordPhoneStopUseCase;
@@ -21,16 +22,20 @@ import org.springframework.web.bind.annotation.RestController;
 public class TrackerController {
     public static final String PATH = "/api/v1/tracker/{imei}/positions";
     public static final String STOP_PATH = "/api/v1/tracker/{imei}/stop";
+    public static final String ABOARD_PATH = "/api/v1/tracker/{imei}/aboard";
     static final String TOKEN_HEADER = "X-Tracker-Token";
     private static final String STANDBY_HEADER = "X-Tracker-Standby";
     private static final String QUESTION_HEADER = "X-Tracker-Question";
 
     private final IngestPhonePositionsUseCase ingest;
     private final RecordPhoneStopUseCase stop;
+    private final AnswerAboardUseCase answer;
 
-    public TrackerController(IngestPhonePositionsUseCase ingest, RecordPhoneStopUseCase stop) {
+    public TrackerController(IngestPhonePositionsUseCase ingest, RecordPhoneStopUseCase stop,
+                             AnswerAboardUseCase answer) {
         this.ingest = ingest;
         this.stop = stop;
+        this.answer = answer;
     }
 
     @PostMapping(PATH)
@@ -57,6 +62,15 @@ public class TrackerController {
         return ResponseEntity.noContent().build();
     }
 
+    /** The driver tells if they travel in the vehicle (FTW-352). */
+    @PostMapping(ABOARD_PATH)
+    ResponseEntity<Void> aboard(@PathVariable String imei,
+                                @RequestHeader(value = TOKEN_HEADER, required = false) @Nullable String token,
+                                @RequestBody AboardRequest body) {
+        answer.execute(imei, token, body.aboard());
+        return ResponseEntity.noContent().build();
+    }
+
     private static Position toPosition(String imei, @Nullable PositionRequest input) {
         if (input == null || input.lat() == null || input.lon() == null) {
             throw new InvalidPositionException("lat and lon are required");
@@ -80,5 +94,8 @@ public class TrackerController {
     }
 
     record StopRequest(@Nullable Instant stoppedAt) {
+    }
+
+    record AboardRequest(@Nullable Boolean aboard) {
     }
 }

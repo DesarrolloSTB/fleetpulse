@@ -42,6 +42,16 @@ public record PhoneTrace(
         return new PhoneTrace(null, null, null, truck, null, coverFrom, coverUntil);
     }
 
+    /** With "Yes" the vehicle leaves its place now, and with "No" it goes back to it. */
+    public PhoneTrace answered(boolean isAboard) {
+        return new PhoneTrace(isAboard, rest, null, isAboard == movedAfterQuestion() ? truck : asked, null,
+                coverFrom, coverUntil);
+    }
+
+    public boolean movedAfterQuestion() {
+        return asked != null && truck != null && !truck.at().isBefore(asked.at());
+    }
+
     PhoneTrace cover(Instant time, boolean sameCover) {
         return new PhoneTrace(aboard, rest, left, truck, asked,
                 sameCover ? coverFrom : time,
