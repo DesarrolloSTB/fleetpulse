@@ -33,9 +33,9 @@ export function liveUrl(): string {
   return wsUrl;
 }
 
-/** Full address of a customer page. The API answers only its path, on the same host. */
+/** Full address of a customer page. The API answers only its path; the page is on the host of the WebSocket (FTW-210). */
 export function publicUrl(path: string): string {
-  return new URL(path, baseUrl).href;
+  return new URL(path, wsUrl.replace(/^ws/, "http")).href;
 }
 
 export function apiGet<T>(path: string, accessToken: string): Promise<T> {
