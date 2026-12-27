@@ -142,6 +142,16 @@ if [ ! -f /opt/fleetpulse/.keycloak-clients-synced ]; then
       -s "redirectUris=[\"tauri://localhost\",\"tauri://localhost/callback\",\"https://app.fleetpulse.systems/callback\",\"http://tauri.localhost/callback\",\"http://localhost:1420/callback\",\"fleetpulse://auth/callback\",\"https://$PUBLIC_HOSTNAME/callback\"]" \
       -s "webOrigins=[\"tauri://localhost\",\"https://app.fleetpulse.systems\",\"http://tauri.localhost\",\"http://localhost:1420\"]" \
       -s "attributes.\"post.logout.redirect.uris\"=\"https://app.fleetpulse.systems/*##http://tauri.localhost/*##tauri://localhost/*##http://localhost:1420/*\""
+    # API Gateway refuses a token without the audience of its client, and older realms do not add it (FTW-211).
+    for CLIENT in "$WEB_ID fleetpulse-web" "$APP_ID fleetpulse-app"; do
+      read -r CLIENT_ID AUDIENCE <<<"$CLIENT"
+      MAPPERS="clients/$CLIENT_ID/protocol-mappers/models"
+      $KCADM get "$MAPPERS" -r fleetpulse | grep oidc-audience-mapper >/dev/null \
+        || $KCADM create "$MAPPERS" -r fleetpulse \
+          -s name=audience -s protocol=openid-connect -s protocolMapper=oidc-audience-mapper \
+          -s "config.\"included.client.audience\"=$AUDIENCE" \
+          -s 'config."id.token.claim"=false' -s 'config."access.token.claim"=true'
+    done
     touch /opt/fleetpulse/.keycloak-clients-synced
   fi
 fi
