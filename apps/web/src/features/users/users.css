@@ -74,3 +74,20 @@
     grid-column: 2 / -1;
   }
 }
+
+/* What the admin lets a user do: a text and its switch (FTW-345). */
+.fp-panel .fp-option {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.fp-option small {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
