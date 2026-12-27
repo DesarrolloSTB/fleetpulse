@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "../../services/apiClient";
 import { openCheckout } from "../../services/checkout";
 import { updateSubscription } from "../../services/subscriptionService";
+import { LanguageProvider } from "../shared/language";
 import { PaymentPending } from "./PaymentPending";
 
 vi.mock("../../services/subscriptionService", () => ({ updateSubscription: vi.fn() }));
@@ -27,9 +28,11 @@ const pending = {
 function renderPending() {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <PaymentPending accessToken="t">
-        <button type="button">Logout</button>
-      </PaymentPending>
+      <LanguageProvider>
+        <PaymentPending accessToken="t">
+          <button type="button">Logout</button>
+        </PaymentPending>
+      </LanguageProvider>
     </QueryClientProvider>,
   );
 }
@@ -37,6 +40,7 @@ function renderPending() {
 describe("PaymentPending", () => {
   afterEach(() => {
     cleanup();
+    localStorage.clear();
     window.history.replaceState(null, "", "/");
     vi.clearAllMocks();
     vi.restoreAllMocks();
@@ -59,6 +63,15 @@ describe("PaymentPending", () => {
     updateMock.mockResolvedValueOnce({ ...pending, checkoutUrl: "https://checkout.stripe.test/session/2" });
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await vi.waitFor(() => expect(openMock).toHaveBeenCalledWith("https://checkout.stripe.test/session/2"));
+  });
+
+  it("speaks Spanish, also in the error", async () => {
+    localStorage.setItem("fleetpulse-language", "es");
+    updateMock.mockRejectedValueOnce(new ApiError(500));
+    renderPending();
+    expect(screen.getByRole("heading", { name: "Completa tu pago" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar al pago" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("No se pudo iniciar el pago. Intenta de nuevo.");
   });
 
   it("does not ask to pay again after the payment", () => {

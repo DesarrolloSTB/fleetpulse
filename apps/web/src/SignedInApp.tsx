@@ -37,7 +37,7 @@ export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
       <SignupLayout step={3}>
         <PaymentPending accessToken={accessToken}>
           <Button type="button" variant="secondary" onClick={session.signOut}>
-            Logout
+            {SHELL_TEXTS[language].logOut}
           </Button>
         </PaymentPending>
       </SignupLayout>
