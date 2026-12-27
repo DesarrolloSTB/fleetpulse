@@ -1,0 +1,77 @@
+/* The credit of the map: always open on a computer, and behind a small "i" on a phone (FTW-291). */
+.leaflet-container .leaflet-control-attribution.leaflet-control {
+  background: color-mix(in srgb, var(--color-surface-card) 80%, transparent);
+  color: var(--color-text-muted);
+}
+
+.fp-credit {
+  display: inline-block;
+}
+
+.fp-credit summary {
+  display: none;
+}
+
+/* The same width as usePhone. */
+@media (max-width: 1023px) {
+  .leaflet-container .leaflet-control-attribution.leaflet-control {
+    padding: 0;
+    background: none;
+  }
+
+  /* The link of Leaflet: the license does not ask for it. */
+  .leaflet-control-attribution > :not(.fp-credit) {
+    display: none;
+  }
+
+  .fp-credit {
+    position: relative;
+    right: 8px;
+  }
+
+  .fp-credit summary {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--color-surface-card);
+    box-shadow: var(--shadow-card);
+    color: var(--color-text-primary);
+    font: 700 0.8125rem/1 var(--font-body);
+    cursor: pointer;
+  }
+
+  /* More space for the finger, only at the sides: other buttons are over and under it. */
+  .fp-credit summary::after {
+    content: "";
+    position: absolute;
+    inset: 0 -12px;
+  }
+
+  .fp-credit span {
+    position: absolute;
+    top: 0;
+    right: 30px;
+    padding: 0 8px;
+    border-radius: 12px;
+    background: var(--color-surface-card);
+    line-height: 24px;
+    white-space: nowrap;
+  }
+
+  .fp-credit span a {
+    color: var(--color-text-brand);
+  }
+
+  /* mapSheet.css puts the credit at the left. */
+  .fp-under-sheet .fp-credit {
+    right: 0;
+  }
+
+  .fp-under-sheet .fp-credit span {
+    right: auto;
+    left: 30px;
+  }
+}

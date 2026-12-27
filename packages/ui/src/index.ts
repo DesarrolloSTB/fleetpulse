@@ -18,6 +18,7 @@ export { Wordmark } from "./Wordmark";
 export { Loader } from "./Loader";
 export { MapSheet } from "./MapSheet";
 export type { MapSheetProps } from "./MapSheet";
+export { useMapCredit } from "./useMapCredit";
 export { usePhone } from "./usePhone";
 export { cutAt, distanceMeters } from "./line";
 export type { Line } from "./line";
