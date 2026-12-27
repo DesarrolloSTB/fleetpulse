@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
+import com.fleetpulse.coreapi.application.port.out.VehicleHistoryPort;
 import com.fleetpulse.coreapi.application.usecase.ResolvePublicTrackUseCase;
 import com.fleetpulse.coreapi.domain.trip.TripLink;
 import com.fleetpulse.coreapi.domain.trip.TripRoute;
@@ -20,7 +21,8 @@ class TripLinksPostgresTests extends TripPostgresFixture {
 
     @BeforeEach
     void tracking() {
-        tracking = new ResolvePublicTrackUseCase(new JdbcShareLinkAdapter(jdbc), positions, Clock.systemUTC());
+        tracking = new ResolvePublicTrackUseCase(new JdbcShareLinkAdapter(jdbc), positions,
+                new JdbcPrivateTrackAdapter(jdbc), mock(VehicleHistoryPort.class), Clock.systemUTC());
     }
 
     @Test
@@ -84,12 +86,12 @@ class TripLinksPostgresTests extends TripPostgresFixture {
 
     private void showsThePathOf(String token, TripRoute expected) {
         assertThat(jdbc.sql("SELECT CAST(? AS jsonb) = planned_geometry FROM trip_route WHERE id = ?")
-                .params(tracking.route(token), expected.id()).query(Boolean.class).single()).isTrue();
+                .params(tracking.route(token, false), expected.id()).query(Boolean.class).single()).isTrue();
     }
 
     private void gone(String token) {
         assertThatThrownBy(() -> tracking.execute(token)).isInstanceOf(ResolvePublicTrackUseCase.LinkGoneException.class);
-        assertThatThrownBy(() -> tracking.route(token)).isInstanceOf(ResolvePublicTrackUseCase.LinkGoneException.class);
+        assertThatThrownBy(() -> tracking.route(token, false)).isInstanceOf(ResolvePublicTrackUseCase.LinkGoneException.class);
     }
 
     @Test

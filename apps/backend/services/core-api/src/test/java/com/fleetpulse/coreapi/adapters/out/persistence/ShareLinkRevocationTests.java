@@ -80,13 +80,14 @@ class ShareLinkRevocationTests {
         jdbc.sql("CREATE TABLE trip (id UUID, vehicle_id UUID, status VARCHAR)").update();
         jdbc.sql("""
                 CREATE TABLE trip_route (id UUID, trip_id UUID, customer_id UUID, position INT, status VARCHAR,
-                                         planned_geometry VARCHAR, started_at TIMESTAMP WITH TIME ZONE,
+                                         planned_geometry VARCHAR, destination VARCHAR, started_at TIMESTAMP WITH TIME ZONE,
                                          arrived_at TIMESTAMP WITH TIME ZONE)
                 """).update();
         jdbc.sql("""
                 CREATE TABLE share_link (id UUID PRIMARY KEY, token VARCHAR, kind VARCHAR, trip_id UUID, vehicle_id UUID,
                                          created_by UUID REFERENCES user_profile(id) ON DELETE SET NULL,
-                                         expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN, customer_id UUID)
+                                         expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN, customer_id UUID,
+                                         created_at TIMESTAMP WITH TIME ZONE, until_route_id UUID)
                 """).update();
     }
 
@@ -127,10 +128,10 @@ class ShareLinkRevocationTests {
 
     @Test
     void reassignDriverFromUserFormRevokesDriverLinkButKeepsAdminLegacyAndOtherAccount() throws Exception {
-        shareLinks.save(VEHICLE_A, "drv-tok", future, DRIVER_A);
-        shareLinks.save(VEHICLE_A, "adm-tok", future, ADMIN_A);
-        shareLinks.save(VEHICLE_A, "legacy-tok", future, null);
-        shareLinks.save(VEHICLE_B, "other-acc-tok", future, DRIVER_B);
+        shareLinks.save(VEHICLE_A, "drv-tok", future, DRIVER_A, null);
+        shareLinks.save(VEHICLE_A, "adm-tok", future, ADMIN_A, null);
+        shareLinks.save(VEHICLE_A, "legacy-tok", future, null, null);
+        shareLinks.save(VEHICLE_B, "other-acc-tok", future, DRIVER_B, null);
 
         userDirectory.update(ACCOUNT_A, DRIVER_A, new NewUser(
                 "Driver A", "driver-a@test.io", ManagedRole.DRIVER, "+593990001111", false, true, List.of()));
@@ -143,7 +144,7 @@ class ShareLinkRevocationTests {
 
     @Test
     void turningOffCanShareLinksRevokesDriverLink() throws Exception {
-        shareLinks.save(VEHICLE_A, "drv-tok", future, DRIVER_A);
+        shareLinks.save(VEHICLE_A, "drv-tok", future, DRIVER_A, null);
 
         userDirectory.update(ACCOUNT_A, DRIVER_A, new NewUser(
                 "Driver A", "driver-a@test.io", ManagedRole.DRIVER, "+593990001111",
@@ -154,8 +155,8 @@ class ShareLinkRevocationTests {
 
     @Test
     void deletingUserRevokesTheirLinksBeforeSettingCreatedByNull() throws Exception {
-        shareLinks.save(VEHICLE_A, "drv-tok", future, DRIVER_A);
-        shareLinks.save(VEHICLE_A, "adm-tok", future, ADMIN_A);
+        shareLinks.save(VEHICLE_A, "drv-tok", future, DRIVER_A, null);
+        shareLinks.save(VEHICLE_A, "adm-tok", future, ADMIN_A, null);
 
         userDirectory.delete(ACCOUNT_A, DRIVER_A);
 
@@ -165,7 +166,7 @@ class ShareLinkRevocationTests {
 
     @Test
     void editingOnlyNameOrPhoneKeepsDriverLinksActive() throws Exception {
-        shareLinks.save(VEHICLE_A, "drv-tok", future, DRIVER_A);
+        shareLinks.save(VEHICLE_A, "drv-tok", future, DRIVER_A, null);
 
         userDirectory.update(ACCOUNT_A, DRIVER_A, new NewUser(
                 "Driver A Renamed", "driver-a@test.io", ManagedRole.DRIVER, "+593999999999",
@@ -180,7 +181,7 @@ class ShareLinkRevocationTests {
                 "Driver A", "driver-a@test.io", ManagedRole.DRIVER, "+593990001111",
                 false, false, List.of(VEHICLE_A)));
 
-        assertThatThrownBy(() -> shareLinks.save(VEHICLE_A, "race-tok", future, DRIVER_A))
+        assertThatThrownBy(() -> shareLinks.save(VEHICLE_A, "race-tok", future, DRIVER_A, null))
                 .isInstanceOf(ShareLinkRejected.class);
         assertThat(shareLinks.findByToken("race-tok")).isEmpty();
     }
