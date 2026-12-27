@@ -9,6 +9,7 @@ describe("resolveConfig", () => {
   it("uses same-origin defaults when nothing is set", () => {
     expect(resolveConfig({}, {}, ORIGIN)).toEqual({
       apiBaseUrl: `${ORIGIN}/api`,
+      wsBaseUrl: "",
       keycloakUrl: `${ORIGIN}/auth`,
       keycloakRealm: "fleetpulse",
       keycloakClientId: "fleetpulse-web",
@@ -35,6 +36,12 @@ describe("resolveConfig", () => {
     );
     expect(config.apiBaseUrl).toBe("https://prod.example.com/api");
     expect(config.keycloakRealm).toBe("other");
+  });
+
+  it("reads the WebSocket address from config.json, then from VITE_*", () => {
+    const env = { wsBaseUrl: "wss://env.example.com/ws/" };
+    expect(resolveConfig({ wsBaseUrl: "wss://qa.example.com/ws" }, env, ORIGIN).wsBaseUrl).toBe("wss://qa.example.com/ws");
+    expect(resolveConfig({ wsBaseUrl: "" }, env, ORIGIN).wsBaseUrl).toBe("wss://env.example.com/ws");
   });
 
   it("skips empty values, like an unset PUBLIC_* variable in the image", () => {

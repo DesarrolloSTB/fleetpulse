@@ -8,6 +8,8 @@
 
 export interface FleetConfig {
   apiBaseUrl: string;
+  /** Empty: the API client gets it from apiBaseUrl. FTW-210. */
+  wsBaseUrl: string;
   keycloakUrl: string;
   keycloakRealm: string;
   keycloakClientId: string;
@@ -18,7 +20,7 @@ export interface FleetConfig {
 
 export type ConfigSource = Partial<Record<keyof FleetConfig, unknown>>;
 
-const URL_FIELDS: ReadonlyArray<keyof FleetConfig> = ["apiBaseUrl", "keycloakUrl", "sentryDsn"];
+const URL_FIELDS: ReadonlyArray<keyof FleetConfig> = ["apiBaseUrl", "wsBaseUrl", "keycloakUrl", "sentryDsn"];
 
 function isAbsoluteUrl(value: string): boolean {
   try {
@@ -48,6 +50,7 @@ const withoutTrailingSlash = (value: string) => value.replace(/\/+$/, "");
 export function resolveConfig(file: ConfigSource, env: ConfigSource, origin: string): FleetConfig {
   return {
     apiBaseUrl: withoutTrailingSlash(pick("apiBaseUrl", file.apiBaseUrl, env.apiBaseUrl) ?? `${origin}/api`),
+    wsBaseUrl: withoutTrailingSlash(pick("wsBaseUrl", file.wsBaseUrl, env.wsBaseUrl) ?? ""),
     keycloakUrl: withoutTrailingSlash(pick("keycloakUrl", file.keycloakUrl, env.keycloakUrl) ?? `${origin}/auth`),
     keycloakRealm: pick("keycloakRealm", file.keycloakRealm, env.keycloakRealm) ?? "fleetpulse",
     keycloakClientId: pick("keycloakClientId", file.keycloakClientId, env.keycloakClientId) ?? "fleetpulse-web",
@@ -59,6 +62,7 @@ export function resolveConfig(file: ConfigSource, env: ConfigSource, origin: str
 function envSource(): ConfigSource {
   return {
     apiBaseUrl: import.meta.env.VITE_API_BASE_URL,
+    wsBaseUrl: import.meta.env.VITE_WS_BASE_URL,
     keycloakUrl: import.meta.env.VITE_KEYCLOAK_URL,
     keycloakRealm: import.meta.env.VITE_KEYCLOAK_REALM,
     keycloakClientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID,

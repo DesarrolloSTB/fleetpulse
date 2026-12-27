@@ -20,6 +20,7 @@ const oidcConfig = (...args: Parameters<typeof buildOidcConfig>) => buildOidcCon
 // The redirect URIs below must match the clients in infra/keycloak/realm-fleetpulse.json.
 const tauriBuild: FleetConfig = {
   apiBaseUrl: "https://qa.fleetpulse.example.com/api",
+  wsBaseUrl: "",
   keycloakUrl: "https://qa.fleetpulse.example.com/auth",
   keycloakRealm: "fleetpulse",
   keycloakClientId: "fleetpulse-app",
