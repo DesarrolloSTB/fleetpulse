@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button, Loader } from "@fleetpulse/ui";
 import { fetchTripShareLinks } from "../../services/tripService";
+import { pathLabel } from "../routes/routeDraft";
 import { Dialog } from "../shared/Dialog";
 import { useTexts } from "../shared/language";
 import { LinkQr } from "../shared/LinkQr";
@@ -24,10 +25,13 @@ export function TripLink({ accessToken, step: { list, trip } }: Omit<TripSharePa
   });
   return (
     <>
+      <p className="fp-share__note">{t.tripLinkText}</p>
       {links.isPending && <Loader label={t.loadingLink} />}
       {links.isLoadingError && <ErrorState message={t.linkNotLoaded} onRetry={() => void links.refetch()} />}
       {links.data?.filter(({ customerId }) => customerId === trip.customerId).map(({ id, url, customerName }) => (
-        <LinkQr key={id} url={url} to={customerName ?? t.theTrip} caption={customerName ?? t.tripLink} />
+        <LinkQr key={id} url={url} to={customerName ?? t.theTrip} caption={customerName ?? t.tripLink} detail={pathLabel(trip)}>
+          <p className="fp-share__note">{t.tripLinkEnds}</p>
+        </LinkQr>
       ))}
     </>
   );

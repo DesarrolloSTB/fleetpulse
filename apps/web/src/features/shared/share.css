@@ -1,9 +1,13 @@
-/* Share windows of a vehicle and of a trip: the QR code is the main thing (FTW-280). */
+/* Share windows of a vehicle and of a trip: the QR code is the main thing (FTW-280, FTW-341). */
 .fp-share__qr {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 18px;
+  text-align: center;
 }
 
 /* Always on white, also in the dark theme: a camera needs the contrast. */
@@ -11,9 +15,39 @@
   border-radius: var(--radius-card);
 }
 
+.fp-share__qr p {
+  margin: 0;
+}
+
+.fp-share__qr strong,
+.fp-share__qr p > small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.fp-share__qr p > small {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
 .fp-share__buttons {
   display: flex;
   gap: 8px;
+  width: 100%;
+}
+
+.fp-share__buttons .fp-button {
+  flex: 1;
+}
+
+.fp-share__remove {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--color-status-danger);
+  font: 600 0.875rem/1.25rem var(--font-body);
+  cursor: pointer;
 }
 
 .fp-share__heading {
@@ -27,29 +61,18 @@
   font-size: 0.875rem;
 }
 
-/* The window keeps its height when the links arrive (FTW-232). */
-.fp-share__list {
-  min-height: 150px;
-}
-
 .fp-share__links {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .fp-share__links li {
-  display: grid;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-button);
   font-size: 0.875rem;
-}
-
-.fp-share__links .fp-button {
-  flex: 1;
-  padding: 6px 0;
 }
