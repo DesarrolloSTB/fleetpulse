@@ -28,9 +28,11 @@ export function ShareDialog({ vehicleId, plate, accessToken, onClose }: ShareDia
       title={t.shareTitle(plate)}
       onClose={onClose}
       actions={
-        <Button type="button" variant="secondary" onClick={onClose}>
-          {close}
-        </Button>
+        <div className="fp-confirm">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            {close}
+          </Button>
+        </div>
       }
     >
       {step && (

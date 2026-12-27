@@ -1,13 +1,16 @@
 import { useState, type ReactNode } from "react";
-import { Button } from "@fleetpulse/ui";
 import { QRCodeSVG } from "qrcode.react";
+import checkIcon from "../../assets/check.svg";
+import linkIcon from "../../assets/link.svg";
+import shareIcon from "../../assets/share.svg";
 import { useTexts } from "./language";
+import { RowButton } from "./RowButton";
 import { SHARED_TEXTS } from "./texts";
 
-/** The share menu of the system. Some browsers and the Android app do not have it: there, to copy is the main action. */
+/** The share menu of the system. Some browsers and the Android app do not have it. */
 const canSend = () => "share" in navigator;
 
-function CopyButton({ url }: { url: string }) {
+function CopyRow({ url }: { url: string }) {
   const t = useTexts(SHARED_TEXTS);
   const [copied, setCopied] = useState(false);
   async function copy() {
@@ -18,11 +21,7 @@ function CopyButton({ url }: { url: string }) {
       setCopied(false);
     }
   }
-  return (
-    <Button type="button" variant={canSend() ? "secondary" : "primary"} onClick={() => void copy()}>
-      {copied ? t.copied : t.copyLink}
-    </Button>
-  );
+  return <RowButton icon={copied ? checkIcon : linkIcon} label={copied ? t.copied : t.copyLink} onClick={() => void copy()} />;
 }
 
 const reveal = (element: HTMLElement | null) => element?.scrollIntoView?.({ block: "nearest" });
@@ -36,7 +35,7 @@ export interface LinkQrProps {
   detail?: string;
   /** The person just asked for it, and it can be out of view. */
   asked?: boolean;
-  /** What is under the buttons. */
+  /** More rows. */
   children?: ReactNode;
 }
 
@@ -50,15 +49,11 @@ export function LinkQr({ url, to, caption, detail, asked, children }: LinkQrProp
         <strong>{caption}</strong>
         {detail && <small>{detail}</small>}
       </p>
-      <div className="fp-share__buttons">
-        <CopyButton url={url} />
-        {canSend() && (
-          <Button type="button" onClick={() => void navigator.share({ url }).catch(() => {})}>
-            {t.send}
-          </Button>
-        )}
+      <div className="fp-share__rows">
+        <CopyRow url={url} />
+        {canSend() && <RowButton icon={shareIcon} label={t.send} onClick={() => void navigator.share({ url }).catch(() => {})} />}
+        {children}
       </div>
-      {children}
     </div>
   );
 }

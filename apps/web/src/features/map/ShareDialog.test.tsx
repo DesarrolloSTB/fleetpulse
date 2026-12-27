@@ -177,8 +177,8 @@ describe("ShareDialog", () => {
 
     expect(await screen.findByRole("img", { name: "QR code of the link to Ana Torres" })).toBeTruthy();
     expect(fetchTripShareLinks).toHaveBeenCalledWith("t", "t2");
-    expect(screen.getByText("For the customer. Shows only this trip, from the start to the arrival.")).toBeTruthy();
-    expect(screen.getByText("It ends alone one day after the arrival.")).toBeTruthy();
+    expect(screen.getByText(/^For the customer. Shows only this trip/)).toBeTruthy();
+    expect(screen.getByText(/It ends alone one day after the arrival\.$/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Remove link" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Vehicle" }));

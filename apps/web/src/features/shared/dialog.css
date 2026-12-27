@@ -44,8 +44,49 @@
   width: 100%;
 }
 
+/* What the person has to know before the answer. */
+.fp-note {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-text-brand) 10%, transparent);
+}
+
+.fp-note > .fp-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+.fp-confirm {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
 /* On a phone it is a sheet at the bottom, near the thumb. */
 @media (max-width: 600px) {
+  /* The main answer goes first, and the other one is only words (FTW-348). */
+  .fp-confirm {
+    flex-direction: column-reverse;
+    gap: 4px;
+  }
+
+  .fp-confirm[data-safe="true"] {
+    flex-direction: column;
+  }
+
+  .fp-confirm .fp-button {
+    min-height: 50px;
+  }
+
+  .fp-confirm .fp-button--secondary {
+    background: none;
+    color: var(--color-action-text);
+  }
+
   .fp-dialog {
     width: auto;
     margin: auto 8px calc(8px + env(safe-area-inset-bottom));
