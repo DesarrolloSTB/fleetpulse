@@ -27,6 +27,8 @@ tags:
     description: Alerts of a parked vehicle that somebody takes
   - name: ShareLinks
     description: Links that share the position of a vehicle
+  - name: Phones
+    description: Phones that ring with an SOS
   - name: Sos
     description: SOS of a vehicle and its attention
   - name: Alerts
@@ -133,6 +135,8 @@ paths:
     $ref: paths/account.yaml#/auditEvents
   /v1/me:
     $ref: paths/account.yaml#/me
+  /v1/me/phones/{phoneId}:
+    $ref: paths/account.yaml#/phone
   /v1/account/subscription:
     $ref: paths/account.yaml#/subscription
   /v1/account/emergency-contact:

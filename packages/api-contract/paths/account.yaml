@@ -13,6 +13,24 @@ me:
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
 
+phone:
+  put:
+    tags: [Phones]
+    operationId: registerPhone
+    summary: Make this phone ring with the SOS of the user
+    description: The id is the Firebase installation ID of the app. A phone with another user changes hands.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER]
+    parameters:
+      - name: phoneId
+        in: path
+        required: true
+        schema: { type: string, pattern: '^[A-Za-z0-9_-]{22}$' }
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+
 subscription:
   get:
     tags: [Account]
