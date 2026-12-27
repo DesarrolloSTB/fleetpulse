@@ -135,6 +135,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-334.md`](FTW-334.md) | A driver can add a trip when the admin allows it |
 | [`FTW-335.md`](FTW-335.md) | Save the other ways of a route |
 | [`FTW-340.md`](FTW-340.md) | The upgrade files run again when the new alerts already exist |
+| [`FTW-342.md`](FTW-342.md) | Plan a trip or a route on a big map that finds the places |
 
 ## How to use it
 

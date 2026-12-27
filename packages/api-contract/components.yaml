@@ -449,6 +449,17 @@ schemas:
       street: { type: string }
       nearPlace: { type: string }
       city: { type: string }
+  FoundPlace:
+    type: object
+    description: The street, city and province tell it from another with the same name. A city has no city.
+    required: [name, lat, lon]
+    properties:
+      name: { type: string, example: Quitumbe }
+      street: { type: string }
+      city: { type: string, example: Quito }
+      province: { type: string, example: Pichincha }
+      lat: { type: number, format: double }
+      lon: { type: number, format: double }
   LineString:
     type: object
     description: GeoJSON LineString, coordinates as [lon, lat]

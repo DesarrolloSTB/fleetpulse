@@ -17,11 +17,9 @@ const en = {
   savedRoute: "Saved route",
   thatRoute: "The route of that trip",
   saveRoute: "Save it to use it again",
-  useSaved: "Use a saved route",
   opposite: "Opposite direction",
   notForTrucks: "This path is not for trucks: a truck cannot use some of its roads.",
   makeTruckPath: "Make the truck path",
-  drawRoute: "Draw a new route",
   questions: {
     start: (path: string, plate: string) => `Start the trip ${path} of ${plate}?`,
     arrive: (path: string, plate: string) => `Mark the trip ${path} of ${plate} as arrived?`,
@@ -55,11 +53,9 @@ export const TRIP_DIALOG_TEXTS: Record<Language, typeof en> = {
     savedRoute: "Ruta guardada",
     thatRoute: "La ruta de ese viaje",
     saveRoute: "Guardarla para usarla otra vez",
-    useSaved: "Usar una ruta guardada",
     opposite: "Sentido contrario",
     notForTrucks: "Este recorrido no es para camiones: un camión no puede usar algunas de sus vías.",
     makeTruckPath: "Crear el recorrido para camiones",
-    drawRoute: "Dibujar una ruta nueva",
     questions: {
       start: (path, plate) => `¿Iniciar el viaje ${path} de ${plate}?`,
       arrive: (path, plate) => `¿Marcar la llegada del viaje ${path} de ${plate}?`,

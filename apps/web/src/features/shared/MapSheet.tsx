@@ -13,7 +13,17 @@ export function MapSheet({ label, view, map, children }: MapSheetProps) {
   const sheet = useRef<HTMLDivElement>(null);
   const middle = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    sheet.current!.scrollTop = middle.current!.offsetTop;
+    const box = sheet.current!;
+    const toMiddle = () => (box.scrollTop = middle.current!.offsetTop);
+    toMiddle();
+    // Inside a window that is not open yet the card has no size, and it goes to the middle when it gets one.
+    let hidden = true;
+    const observer = new ResizeObserver(() => {
+      if (hidden && box.clientHeight > 0) toMiddle();
+      hidden = box.clientHeight === 0;
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
   }, [view]);
   return (
     <div className="fp-sheet" ref={sheet}>

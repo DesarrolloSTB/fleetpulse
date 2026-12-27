@@ -3,9 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "../../services/apiClient";
 import { fetchCustomers } from "../../services/customerService";
-import { createRoute, fetchRoutes } from "../../services/routeService";
+import { calculateRoute, createRoute, fetchRoutes } from "../../services/routeService";
 import { fetchTrips, planTrip } from "../../services/tripService";
-import type { RouteDraft } from "../routes/routeDraft";
+import type { RoutePlanMapProps } from "../routes/RoutePlanMap";
 import { active, planned, savedRoute, savedRoutes } from "./tripFixtures";
 import { TripForm, type TripStart } from "./TripForm";
 
@@ -13,13 +13,16 @@ vi.mock("../../services/tripService");
 vi.mock("../../services/customerService");
 vi.mock("../../services/routeService");
 vi.mock("../vehicles/useVehicleList", () => ({
-  useVehicleList: () => ({ data: [{ id: "v1", plate: "PBA-1234", type: "TRUCK" }, { id: "v2", plate: "PBB-5678", type: "CAR" }] }),
+  useVehicleList: () => ({ data: [{ id: "v1", plate: "PBA-1234", type: "TRUCK" }, { id: "v2", plate: "PBB-5678", type: "CAR" }], rows: [] }),
 }));
-// Drawing on the map has its own tests: this draws one route with one click.
-vi.mock("../routes/RouteFields", () => ({
-  RouteFields: ({ draft, onChange }: { draft: RouteDraft; onChange: (draft: RouteDraft) => void }) => (
-    <button type="button" onClick={() => onChange({ ...draft, from: "Tulcán", to: "Quito", origin: { lat: 0.8, lon: -77.7 }, destination: { lat: -0.2, lon: -78.5 } })}>
-      Draw
+vi.mock("../../services/addressService", () => ({
+  fetchAddress: vi.fn(async (_token: string, lat: number) => ({ street: "Olmedo", city: lat > 0 ? "Tulcán" : "Quito" })),
+}));
+// Drawing on the map has its own tests: here each click is a tap on the next place.
+vi.mock("../routes/RoutePlanMap", () => ({
+  RoutePlanMap: ({ origin, hint, onPick }: RoutePlanMapProps) => (
+    <button type="button" title={hint} onClick={() => onPick?.(origin ? { lat: -0.2, lon: -78.5 } : { lat: 0.8, lon: -77.7 })}>
+      Tap
     </button>
   ),
 }));
@@ -31,6 +34,7 @@ function renderForm(start: Partial<TripStart> = {}, routes = savedRoutes, byDriv
   vi.mocked(fetchCustomers).mockResolvedValue([{ id: "c1", name: "Ana Torres" }]);
   vi.mocked(fetchRoutes).mockResolvedValue(routes);
   vi.mocked(planTrip).mockResolvedValue(planned);
+  vi.mocked(calculateRoute).mockResolvedValue({ geometry: savedRoute.geometry!, distanceKm: 274, durationMin: 300, calculationType: "TRUCK" });
   vi.mocked(createRoute).mockResolvedValue({ ...savedRoute, id: "new" });
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -39,6 +43,12 @@ function renderForm(start: Partial<TripStart> = {}, routes = savedRoutes, byDriv
   );
 }
 
+const saved = async () => fireEvent.click(await screen.findByRole("button", { name: "Saved route" }));
+const draw = async () => {
+  press("Tap");
+  press("Tap");
+  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Add trip" }).disabled).toBe(false));
+};
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 afterEach(() => {
@@ -48,7 +58,9 @@ afterEach(() => {
 
 it("adds one trip on a saved route, after the ones of the vehicle", async () => {
   renderForm();
-  expect(await screen.findByText("Quito → Guayaquil")).toBeTruthy();
+  await saved();
+  expect(screen.getByText("Quito → Guayaquil")).toBeTruthy();
+  expect(screen.getByTitle("274 km · For trucks")).toBeTruthy();
   expect(await screen.findByText("It goes after Quito → Guayaquil.")).toBeTruthy();
   fireEvent.click(screen.getByLabelText("Opposite direction"));
   expect(screen.getByText("Guayaquil → Quito")).toBeTruthy();
@@ -61,10 +73,10 @@ it("adds one trip on a saved route, after the ones of the vehicle", async () => 
 
 it("draws a new route for one trip only, without keeping it in Saved routes", async () => {
   renderForm({ vehicleId: "v2" });
-  await screen.findByText("Quito → Guayaquil");
   expect(screen.getByText("The driver starts it with a button.")).toBeTruthy();
-  press("Draw a new route");
-  press("Draw");
+  await draw();
+  expect(screen.getByLabelText<HTMLInputElement>("Start").value).toBe("Olmedo, Tulcán");
+  expect(screen.getByLabelText<HTMLInputElement>("Name of the route").value).toBe("Tulcán → Quito");
   fireEvent.click(screen.getByLabelText("Save it to use it again"));
   press("Add trip");
   await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -75,7 +87,7 @@ it("draws a new route for one trip only, without keeping it in Saved routes", as
 it("gives a truck a path for trucks, and warns when the route is for cars", async () => {
   const forCars = { ...savedRoute, id: "car", name: "By the coast", calculationType: "CAR" as const };
   renderForm({}, [forCars, ...savedRoutes]);
-  await screen.findByText("Quito → Guayaquil");
+  await saved();
   expect(screen.getByLabelText<HTMLSelectElement>("Saved route").value).toBe("r1");
   expect(screen.queryByText(/not for trucks/)).toBeNull();
   fireEvent.change(screen.getByLabelText("Saved route"), { target: { value: "car" } });
@@ -100,13 +112,14 @@ it("lets a car use any path", async () => {
 
 it("starts with a drawing when the account has no routes", async () => {
   renderForm({}, []);
-  expect(await screen.findByRole("group", { name: "New route" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Use a saved route" })).toBeNull();
+  await waitFor(() => expect(fetchRoutes).toHaveBeenCalled());
+  expect(screen.getByLabelText("Start")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Saved route" })).toBeNull();
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Add trip" }).disabled).toBe(true);
 });
 
 it("stays open to plan another one of the same vehicle", async () => {
-  renderForm({ vehicleId: "v2", customerId: "c1" });
+  renderForm({ vehicleId: "v2", routeId: "r1", customerId: "c1" });
   await screen.findByText("Quito → Guayaquil");
   fireEvent.click(screen.getByLabelText("Plan another trip after this one"));
   press("Add trip");
@@ -125,7 +138,7 @@ it("closes with Cancel, which a phone without a Back button needs", () => {
 });
 
 it("says why the trip was not added", async () => {
-  renderForm();
+  renderForm({ routeId: "r1" });
   await screen.findByText("Quito → Guayaquil");
   vi.mocked(planTrip).mockRejectedValue(new ApiError(403, "PLAN_NOT_ALLOWED"));
   press("Add trip");
@@ -134,13 +147,11 @@ it("says why the trip was not added", async () => {
 
 it("lets a driver add a trip to their own vehicle, without the customers", async () => {
   renderForm({ vehicleId: "v1" }, savedRoutes, true);
-  expect(await screen.findByText("Quito → Guayaquil")).toBeTruthy();
   expect(screen.queryByLabelText("Vehicle")).toBeNull();
   expect(screen.queryByLabelText("Customer")).toBeNull();
   expect(fetchCustomers).not.toHaveBeenCalled();
-  press("Draw a new route");
   expect(screen.queryByLabelText("Save it to use it again")).toBeNull();
-  press("Draw");
+  await draw();
   press("Add trip");
   await waitFor(() => expect(onClose).toHaveBeenCalled());
   expect(createRoute).toHaveBeenCalledWith("t", expect.objectContaining({ listed: false }));
@@ -148,7 +159,7 @@ it("lets a driver add a trip to their own vehicle, without the customers", async
 });
 
 it("tells the driver when the admin turned the option off", async () => {
-  renderForm({ vehicleId: "v1" }, savedRoutes, true);
+  renderForm({ vehicleId: "v1", routeId: "r1" }, savedRoutes, true);
   vi.mocked(planTrip).mockRejectedValue(new ApiError(403, "ROLE_NOT_ALLOWED"));
   await screen.findByText("Quito → Guayaquil");
   press("Add trip");
