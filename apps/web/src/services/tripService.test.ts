@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setApiBaseUrl } from "./apiClient";
-import { arriveTrip, cancelTripRoute, changeTripRoutes, fetchTripShareLinks, fetchTrips, fetchTripsBetween, planTrip, startTrip } from "./tripService";
+import { arriveTrip, cancelTripRoute, changeTripRoutes, emailTripLink, fetchTripShareLinks, fetchTrips, fetchTripsBetween, planTrip, startTrip } from "./tripService";
 
 const auth = { Accept: "application/json", Authorization: "Bearer t" };
 const trip = { id: "t1", vehicleId: "v1", status: "PLANNED" };
 
-function mockFetch(body: unknown) {
-  const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), { status: 200 }));
+function mockFetch(body: unknown, status = 200) {
+  const fetchMock = vi.fn(async () => new Response(status === 204 ? null : JSON.stringify(body), { status }));
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
@@ -55,6 +55,12 @@ describe("tripService", () => {
   it("gives the customer link with its full address", async () => {
     mockFetch([{ id: "l1", url: "/track/tok" }, { id: "l2", url: "/track/two" }]);
     await expect(fetchTripShareLinks("t", "t1")).resolves.toMatchObject([{ url: "http://localhost:8000/track/tok" }, { url: "http://localhost:8000/track/two" }]);
+  });
+
+  it("sends the link of one customer by email", async () => {
+    const fetchMock = mockFetch(undefined, 204);
+    await emailTripLink("t", "t1", "leg1");
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/trips/t1/share/email?tripRouteId=leg1", { method: "POST", headers: auth });
   });
 
   it("lists the trips of a range of days", async () => {

@@ -63,10 +63,33 @@ class TripNoticesPostgresTests extends TripPostgresFixture {
         assertThat(notices()).isEmpty();
     }
 
+    /** The email of the start always goes, also when somebody just sent the link. */
+    @Test
+    void aPersonSendsTheLinkOnceEachFiveMinutes() {
+        var ana = new JdbcCustomerAdapter(jdbc).create(f.accountA, "Ana", "ana@example.invalid", null);
+        var trip = plan(TripRoute.plan(route, ana, false));
+        var first = trip.routes().getFirst().id();
+        var url = "[\"ana@example.invalid\"] https://fleet.test/track/" + trips.links("admin-a", trip.id()).getFirst().token();
+
+        assertThat(trips.emailLink(first)).isTrue();
+        assertThat(trips.emailLink(first)).isFalse();
+        jdbc.sql("UPDATE share_link SET emailed_at = now() - interval '5 minutes'").update();
+        assertThat(trips.emailLink(first)).isTrue();
+        assertThat(notices("CustomerLinkShared")).containsExactly(url, url);
+
+        trips.change(trip.id(), t -> t.start(now));
+        assertThat(notices()).containsExactly(url);
+        assertThat(trips.emailLink(first)).isFalse();
+    }
+
     private List<String> notices() {
+        return notices("CustomerRouteStarted");
+    }
+
+    private List<String> notices(String type) {
         return jdbc.sql("""
                 SELECT (data->>'recipients') || ' ' || (data->>'url') FROM outbox_event
-                WHERE type = 'CustomerRouteStarted' ORDER BY occurred_at
-                """).query(String.class).list();
+                WHERE type = :type ORDER BY occurred_at
+                """).param("type", type).query(String.class).list();
     }
 }

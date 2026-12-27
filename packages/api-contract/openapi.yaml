@@ -169,6 +169,8 @@ paths:
     $ref: paths/trips.yaml#/tripEnd
   /v1/trips/{tripId}/share:
     $ref: paths/trips.yaml#/tripShare
+  /v1/trips/{tripId}/share/email:
+    $ref: paths/trips.yaml#/tripShareEmail
   /v1/routes:
     $ref: paths/trips.yaml#/routes
   /v1/routes/{routeId}:

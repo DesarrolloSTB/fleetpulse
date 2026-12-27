@@ -35,12 +35,13 @@ export interface LinkQrProps {
   detail?: string;
   /** The person just asked for it, and it can be out of view. */
   asked?: boolean;
-  /** More rows. */
+  /** Rows before the ones of every link, and after them. */
+  first?: ReactNode;
   children?: ReactNode;
 }
 
 /** The QR code of a link, with the ways to send it (FTW-280). */
-export function LinkQr({ url, to, caption, detail, asked, children }: LinkQrProps) {
+export function LinkQr({ url, to, caption, detail, asked, first, children }: LinkQrProps) {
   const t = useTexts(SHARED_TEXTS);
   return (
     <div className="fp-share__qr" ref={asked ? reveal : undefined}>
@@ -50,6 +51,7 @@ export function LinkQr({ url, to, caption, detail, asked, children }: LinkQrProp
         {detail && <small>{detail}</small>}
       </p>
       <div className="fp-share__rows">
+        {first}
         <CopyRow url={url} />
         {canSend() && <RowButton icon={shareIcon} label={t.send} onClick={() => void navigator.share({ url }).catch(() => {})} />}
         {children}

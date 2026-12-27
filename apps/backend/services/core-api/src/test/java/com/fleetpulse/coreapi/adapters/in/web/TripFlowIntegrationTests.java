@@ -198,6 +198,40 @@ class TripFlowIntegrationTests {
         driver(put(other + "/cancel-route")).andExpect(status().isNotFound());
     }
 
+    @Test
+    void theLinkGoesToTheEmailOfTheCustomer() throws Exception {
+        UUID ana = created("/api/v1/customers", "{\"name\":\"Ana\",\"email\":\"ana@example.invalid\"}");
+        UUID luis = created("/api/v1/customers", "{\"name\":\"Luis\"}");
+        UUID route = created("/api/v1/routes", ROUTE.formatted("North"));
+        String plan = "{\"vehicleId\":\"%s\",\"routes\":[{\"routeId\":\"%s\",\"customerId\":\"%s\"},{\"routeId\":\"%2$s\",\"customerId\":\"%s\"}]}";
+        String path = "/api/v1/trips/" + created("/api/v1/trips", plan.formatted(fixtures.vehicleA1, route, ana, luis));
+        String json = admin(get(path), "").andReturn().getResponse().getContentAsString();
+        String toAna = JsonPath.read(json, "$.routes[0].id");
+        String toLuis = JsonPath.read(json, "$.routes[1].id");
+        admin(get(path + "/share"), "").andExpect(jsonPath("$[0].customerHasEmail").value(true))
+                .andExpect(jsonPath("$[1].customerHasEmail").value(false));
+
+        admin(email(path, toLuis), "").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CUSTOMER_WITHOUT_EMAIL"));
+        admin(email(path, UUID.randomUUID().toString()), "").andExpect(status().isNotFound());
+        driver(email(path, toAna)).andExpect(status().isForbidden());
+        jdbc.sql("UPDATE user_profile SET can_share_customer = TRUE WHERE keycloak_id = 'driver-a'").update();
+        driver(email(path, toAna)).andExpect(status().isNoContent());
+        admin(email(path, toAna), "").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("EMAIL_JUST_SENT"));
+
+        admin(put(path + "/cancel-route").param("tripRouteId", toAna), "").andExpect(status().isOk());
+        admin(email(path, toAna), "").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_TRIP_STATUS"));
+        jdbc.sql("UPDATE account SET status = 'READ_ONLY' WHERE id = ?").param(fixtures.accountA).update();
+        admin(email(path, toLuis), "").andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_READ_ONLY"));
+    }
+
+    private static MockHttpServletRequestBuilder email(String path, String tripRoute) {
+        return post(path + "/share/email").param("tripRouteId", tripRoute);
+    }
+
     private UUID created(String path, String body) throws Exception {
         String json = admin(post(path), body).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return UUID.fromString(JsonPath.read(json, "$.id"));
