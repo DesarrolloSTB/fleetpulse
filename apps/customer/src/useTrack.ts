@@ -6,6 +6,8 @@ import type { Line } from "@fleetpulse/ui";
 export const POLL_MS = 5000;
 /** A phone can lose the network in the middle of a request: the page asks again. */
 const TIMEOUT_MS = 15_000;
+/** Cloudflare blocks a whole network for 10 seconds (FTW-339): these answers in a row are not a problem yet. */
+const LIMITED_POLLS = 3;
 
 export type Track = components["schemas"]["PublicTrack"];
 type LineString = components["schemas"]["LineString"];
@@ -38,6 +40,7 @@ export function useTrack(token: string) {
     let drawn: Track["tripStatus"];
     // One request at a time: an old answer that is slow must not come after a new one.
     let busy = false;
+    let limited = 0;
     const load = async () => {
       if (busy) return;
       busy = true;
@@ -52,12 +55,13 @@ export function useTrack(token: string) {
           }
           setTrack(next);
           setProblem(undefined);
+          limited = 0;
           // Delivered: nothing else changes.
           if (next.tripStatus === "ARRIVED" && drawn === "ARRIVED") clearInterval(timer);
         } else if (res.status === 404 || res.status === 410) {
           setProblem(res.status === 410 ? "ended" : "unknown");
           clearInterval(timer);
-        } else {
+        } else if (res.status !== 429 || ++limited > LIMITED_POLLS) {
           setProblem("server");
         }
       } catch {
