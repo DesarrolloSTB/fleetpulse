@@ -8,6 +8,7 @@ import type { SavedRoute } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
 import { calculateRoute, createRoute, deleteRoute, deleteRouteWay, fetchRoutes, fetchRouteWays, updateRoute } from "../../services/routeService";
 import { RoutesPage } from "./RoutesPage";
+import { LanguageProvider } from "../shared/language";
 
 vi.mock("../../services/routeService", () => ({
   fetchRoutes: vi.fn(),
@@ -54,7 +55,9 @@ const route: SavedRoute = {
 function renderPage() {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <RoutesPage accessToken="t" />
+      <LanguageProvider>
+        <RoutesPage accessToken="t" />
+      </LanguageProvider>
     </QueryClientProvider>,
   );
 }
@@ -64,6 +67,7 @@ const tap = (lat: number, lon: number) => act(() => leaflet.click!({ latlng: { l
 describe("RoutesPage", () => {
   afterEach(() => {
     cleanup();
+    localStorage.clear();
     vi.clearAllMocks();
     leaflet.click = null;
   });
@@ -202,5 +206,19 @@ describe("RoutesPage", () => {
     await waitFor(() => expect(screen.queryByRole("list", { name: "Other ways" })).toBeNull());
     expect(deleteRouteWay).toHaveBeenCalledWith("t", "w1");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("speaks Spanish (FTW-315)", async () => {
+    localStorage.setItem("fleetpulse-language", "es");
+    vi.mocked(fetchRoutes).mockResolvedValue([route]);
+    vi.mocked(calculateRoute).mockResolvedValue({ distanceKm: 88, durationMin: 125, calculationType: "CAR", geometry: route.geometry });
+    renderPage();
+    expect((await screen.findByText("Port → Warehouse")).closest("li")!.textContent).toContain("Para camiones");
+    fireEvent.click(screen.getByRole("button", { name: "Nueva ruta" }));
+    expect(screen.getByText("Toca la salida en el mapa.")).toBeTruthy();
+    tap(-0.2, -78.5);
+    tap(-0.25, -78.4);
+    expect(await screen.findByText("88 km · 2 h 5 min · Para autos")).toBeTruthy();
+    expect(screen.getByText(/El servicio de camiones no respondió/)).toBeTruthy();
   });
 });

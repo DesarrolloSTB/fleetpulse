@@ -4,8 +4,11 @@ import { Button } from "@fleetpulse/ui";
 import type { SavedRoute, SavedRouteInput } from "../../model/trips";
 import { createRoute, updateRoute } from "../../services/routeService";
 import { Dialog } from "../shared/Dialog";
+import { useTexts } from "../shared/language";
+import { SHARED_TEXTS } from "../shared/texts";
 import { draftOf, EMPTY_DRAFT, toRouteInput } from "./routeDraft";
 import { RouteFields } from "./RouteFields";
+import { ROUTE_TEXTS } from "./texts";
 
 export interface RouteFormProps {
   accessToken: string;
@@ -16,6 +19,8 @@ export interface RouteFormProps {
 
 // View: window to make or change a saved route (FTW-331).
 export function RouteForm({ accessToken, route, onClose }: RouteFormProps) {
+  const t = useTexts(ROUTE_TEXTS);
+  const { cancel } = useTexts(SHARED_TEXTS);
   const queryClient = useQueryClient();
   const [initial] = useState(() => (route ? draftOf(route) : EMPTY_DRAFT));
   const [draft, setDraft] = useState(initial);
@@ -30,7 +35,7 @@ export function RouteForm({ accessToken, route, onClose }: RouteFormProps) {
   });
   return (
     <Dialog
-      title={route ? "Change route" : "New route"}
+      title={route ? t.changeRoute : t.newRoute}
       onClose={onClose}
       onSubmit={(event) => {
         event.preventDefault();
@@ -40,18 +45,18 @@ export function RouteForm({ accessToken, route, onClose }: RouteFormProps) {
       actions={
         <>
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            {cancel}
           </Button>
           <Button type="submit" disabled={!input || save.isPending}>
-            Save route
+            {t.saveRoute}
           </Button>
         </>
       }
     >
-      {route && <p>The trips that already have this route do not change.</p>}
+      {route && <p>{t.tripsStay}</p>}
       <RouteFields accessToken={accessToken} draft={draft} onChange={setDraft} />
       <label>
-        Name (optional)
+        {t.name}
         <input
           value={draft.name}
           maxLength={120}
@@ -61,7 +66,7 @@ export function RouteForm({ accessToken, route, onClose }: RouteFormProps) {
       </label>
       {save.isError && (
         <p className="fp-panel__error" role="alert">
-          Could not save the route. Try again.
+          {t.notSaved}
         </p>
       )}
     </Dialog>
