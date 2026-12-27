@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import { pathLabel } from "../routes/routeDraft";
 import type { Line } from "../map/lines";
 import { placeLabel } from "../shared/format";
+import { useTexts } from "../shared/language";
+import { TRIP_TEXTS } from "./texts";
 import { TripProgress } from "./TripProgress";
 import { useOpenTrips, useTripLines } from "./useTrips";
 import type { TripStep, VehicleTrips } from "./vehicleTrips";
@@ -42,12 +44,13 @@ export function LiveTripLine({ trip: { now, line }, position }: { trip: LiveTrip
 
 /** View: the trip of now in the panel of the vehicle. */
 export function LiveTripCard({ trip: { now, next, line }, position }: { trip: LiveTrip; position: Place }) {
+  const t = useTexts(TRIP_TEXTS);
   return (
-    <section className="fp-live-trip" aria-label="Trip">
+    <section className="fp-live-trip" aria-label={t.trip}>
       <b>{pathLabel(now.trip)}</b>
-      <span>{now.trip.customerName ?? "Without customer"}</span>
+      <span>{now.trip.customerName ?? t.withoutCustomer}</span>
       {line && <TripProgress line={line} position={position} />}
-      {next && <small>Next: {pathLabel(next.trip)}</small>}
+      {next && <small>{t.next}: {pathLabel(next.trip)}</small>}
     </section>
   );
 }

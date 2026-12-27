@@ -1,3 +1,4 @@
+import { LOCALES, type Language } from "@fleetpulse/ui";
 import type { Place } from "../../model/trips";
 import type { PlaceAddress } from "../../services/addressService";
 
@@ -10,6 +11,10 @@ export const placeLabel = (place: Place | null) =>
 /** "Avenida Amazonas · Near Parque El Ejido". Empty when nothing is known (FTW-306). */
 export const addressLabel = (address?: PlaceAddress) =>
   [address?.street, address?.nearPlace && `Near ${address.nearPlace}`].filter(Boolean).join(" · ") || address?.city || "";
+
+/** "12.4", or "12,4" in Spanish. */
+export const decimal = (value: number, language: Language = "en") =>
+  value.toLocaleString(LOCALES[language], { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** Letters of the avatar: "Ana Pérez" -> "AP". */
 export const initials = (name = "") =>
