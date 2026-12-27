@@ -167,7 +167,7 @@ schemas:
       canAddTrips:
         type: boolean
         default: false
-        description: Driver may add trips to the vehicle that they drive now (FTW-334). Only for DRIVER.
+        description: Driver may create, order and cancel the trips of the vehicle that they drive now (FTW-334, FTW-343). Only for DRIVER.
       vehicleIds:
         type: array
         items: { type: string, format: uuid }

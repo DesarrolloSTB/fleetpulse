@@ -57,13 +57,13 @@ public class TripsController implements TripsApi {
     }
 
     @Override
-    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    @PreAuthorize(OPERATE)
     public ResponseEntity<Trip> changeTripRoutes(UUID tripId, TripRoutesInput input) {
         return ResponseEntity.ok(map(trips.changeRoutes(CurrentUser.subject(), tripId, toRoutes(input.getRoutes()))));
     }
 
     @Override
-    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    @PreAuthorize(OPERATE)
     public ResponseEntity<Trip> cancelTripRoute(UUID tripId, @Nullable UUID tripRouteId) {
         return ResponseEntity.ok(map(trips.cancelRoute(CurrentUser.subject(), tripId, tripRouteId)));
     }

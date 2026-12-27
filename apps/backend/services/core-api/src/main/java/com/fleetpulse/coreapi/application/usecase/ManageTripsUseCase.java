@@ -29,18 +29,15 @@ public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, Cus
                                  Clock clock) {
     public Trip plan(String subject, UUID vehicle, List<PlannedRoute> routes) {
         UserProfile user = access.requirePlannerWrite(subject);
-        UUID account = user.accountId();
-        var copies = routes.stream().map(planned -> copy(account, planned));
-        if ("ACCOUNT_ADMIN".equals(user.role())) return trips.plan(account, vehicle, copies.toList());
-        // A driver adds only to the vehicle that they drive now, and does not see the customers (FTW-334).
-        if (vehicles.findVisibleById(subject, vehicle).isEmpty()) throw new TripRejected(VEHICLE_NOT_FOUND);
-        if (routes.stream().anyMatch(route -> route.customerId() != null)) throw new TripRejected(ROLE_NOT_ALLOWED);
-        return trips.plan(account, vehicle, copies.map(route -> route.addedBy(user.name())).toList());
+        // A driver adds only to the vehicle that they drive now (FTW-334).
+        if (isDriver(user) && vehicles.findVisibleById(subject, vehicle).isEmpty()) throw new TripRejected(VEHICLE_NOT_FOUND);
+        return trips.plan(user.accountId(), vehicle, routes.stream().map(planned -> copy(user, planned)).toList());
     }
+    /** The driver changes the list of their vehicle too, when the admin allows it (FTW-343). */
     public Trip changeRoutes(String subject, UUID id, List<PlannedRoute> routes) {
-        UUID account = access.requireAdminWrite(subject).accountId();
+        UserProfile user = access.requirePlannerWrite(subject);
         return change(subject, id, trip -> trip.withPending(routes.stream()
-                .map(planned -> planned.tripRouteId() == null ? copy(account, planned) : waiting(trip, planned.tripRouteId()))
+                .map(planned -> planned.tripRouteId() == null ? copy(user, planned) : waiting(trip, planned.tripRouteId()))
                 .toList(), now()));
     }
     public Trip start(String subject, UUID id) {
@@ -54,7 +51,7 @@ public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, Cus
         return change(subject, id, trip -> isOn(trip, seenRoute) ? trip.arrive(position, now()) : trip);
     }
     public Trip cancelRoute(String subject, UUID id, @Nullable UUID seenRoute) {
-        access.requireAdminWrite(subject);
+        access.requirePlannerWrite(subject);
         return change(subject, id, trip -> trip.cancelRoute(seenRoute, now()));
     }
     public Trip end(String subject, UUID id) {
@@ -92,12 +89,16 @@ public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, Cus
     private static boolean isOn(Trip trip, @Nullable UUID seenRoute) {
         return seenRoute == null || trip.first(RouteStatus.ACTIVE).filter(route -> seenRoute.equals(route.id())).isPresent();
     }
-    private TripRoute copy(UUID account, PlannedRoute planned) {
+    /** A driver does not see the customers, and the trip keeps who added it (FTW-334). */
+    private TripRoute copy(UserProfile user, PlannedRoute planned) {
+        if (isDriver(user) && planned.customerId() != null) throw new TripRejected(ROLE_NOT_ALLOWED);
+        UUID account = user.accountId();
         if (planned.savedRouteId() == null) throw new TripRejected(ROUTE_NOT_FOUND);
         var customer = planned.customerId() == null ? null : customers.findById(account, planned.customerId())
                 .orElseThrow(() -> new TripRejected(CUSTOMER_NOT_FOUND));
         return savedRoutes.findById(account, planned.savedRouteId())
                 .map(route -> TripRoute.plan(route, customer, planned.reverse()))
+                .map(route -> isDriver(user) ? route.addedBy(user.name()) : route)
                 .orElseThrow(() -> new TripRejected(ROUTE_NOT_FOUND));
     }
     /** It can start while the admin changes the order: then it does not wait any more, and it must not be added again. */
@@ -113,9 +114,12 @@ public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, Cus
         if (!user.plan().allowsUserManagement()) throw new TripRejected(PLAN_NOT_ALLOWED);
         return user;
     }
+    private static boolean isDriver(UserProfile user) {
+        return "DRIVER".equals(user.role());
+    }
     private void requireOperator(String subject) {
         UserProfile user = profile(subject);
         if (!user.accountStatus().allowsWrites()) throw new TripRejected(ACCOUNT_READ_ONLY);
-        if (!"DRIVER".equals(user.role()) && !"ACCOUNT_ADMIN".equals(user.role())) throw new TripRejected(ROLE_NOT_ALLOWED);
+        if (!isDriver(user) && !"ACCOUNT_ADMIN".equals(user.role())) throw new TripRejected(ROLE_NOT_ALLOWED);
     }
 }

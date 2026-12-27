@@ -170,6 +170,33 @@ class TripFlowIntegrationTests {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void driverOrdersAndCancelsTripsOnlyWhenTheAdminAllowsIt() throws Exception {
+        UUID route = created("/api/v1/routes", ROUTE.formatted("North"));
+        UUID customer = created("/api/v1/customers", "{\"name\":\"Client\"}");
+        String plan = "{\"vehicleId\":\"%s\",\"routes\":[{\"routeId\":\"%s\",\"customerId\":\"%s\"},{\"routeId\":\"%2$s\"}]}";
+        String path = "/api/v1/trips/" + created("/api/v1/trips", plan.formatted(fixtures.vehicleA1, route, customer));
+        String other = "/api/v1/trips/" + created("/api/v1/trips", plan.formatted(fixtures.vehicleA2, route, customer));
+        String json = admin(get(path), "").andReturn().getResponse().getContentAsString();
+        String first = JsonPath.read(json, "$.routes[0].id");
+        String second = JsonPath.read(json, "$.routes[1].id");
+        String order = "{\"routes\":[{\"tripRouteId\":\"%s\"},{\"tripRouteId\":\"%s\"}]}".formatted(second, first);
+        driver(put(path + "/routes"), order).andExpect(status().isForbidden());
+        driver(put(path + "/cancel-route").param("tripRouteId", first)).andExpect(status().isForbidden());
+
+        jdbc.sql("UPDATE user_profile SET can_add_trips = TRUE WHERE keycloak_id = 'driver-a'").update();
+        driver(put(path + "/routes"), order).andExpect(jsonPath("$.routes[0].id").value(second))
+                .andExpect(jsonPath("$.routes[1].customerName").value("Client"));
+        driver(put(path + "/cancel-route").param("tripRouteId", second))
+                .andExpect(jsonPath("$.routes[0].status").value("CANCELED")).andExpect(jsonPath("$.status").value("PLANNED"));
+        String withCustomer = "{\"routes\":[{\"routeId\":\"%s\",\"customerId\":\"%s\"}]}".formatted(route, customer);
+        driver(put(path + "/routes"), withCustomer).andExpect(status().isForbidden());
+        driver(put(path + "/end")).andExpect(status().isForbidden());
+
+        driver(put(other + "/routes"), order).andExpect(status().isNotFound());
+        driver(put(other + "/cancel-route")).andExpect(status().isNotFound());
+    }
+
     private UUID created(String path, String body) throws Exception {
         String json = admin(post(path), body).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return UUID.fromString(JsonPath.read(json, "$.id"));
