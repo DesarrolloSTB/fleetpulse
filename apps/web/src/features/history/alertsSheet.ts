@@ -1,4 +1,5 @@
 import type { TripRoute } from "../../model/trips";
+import { alertValue } from "../alerts/alertValue";
 import { ALERT_TEXTS } from "../alerts/texts";
 import { FILE_TEXTS } from "./dialogTexts";
 import { duration, minutesBetween, positionKey, sheet, text, time, type History } from "./sheet";
@@ -22,7 +23,7 @@ export function alertsSheet(history: History) {
       text(plate),
       text(driverAt(trips, startedAt)),
       text(ALERT_TEXTS[history.language].types[type]),
-      text(value),
+      text(alertValue(value, history.language)),
       text(lat != null && lon != null ? history.streets.get(positionKey({ lat, lon })) : null),
       time(startedAt, t.whenFormat),
       time(closedAt, t.whenFormat),

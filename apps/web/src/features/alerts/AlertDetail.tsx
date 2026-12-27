@@ -15,6 +15,7 @@ import { AttendDialog } from "../sos/AttendDialog";
 import { CallLink, EMERGENCY_PHONE } from "../sos/CallLink";
 import { isOpenSos } from "./alertList";
 import { AlertIcon, AlertState } from "./AlertRow";
+import { alertValue } from "./alertValue";
 import { ALERT_TEXTS } from "./texts";
 
 /** The position can be older than the alert, so its time is always shown with it. */
@@ -54,7 +55,7 @@ export function AlertDetail({ accessToken, alert, vehicle, role, onNavigate, onC
           <AlertIcon type={alert.type} />
           <div>
             <h2 className="fp-vehicle-panel__title">{label}</h2>
-            {alert.value && <p>{alert.value}</p>}
+            {alert.value && <p>{alertValue(alert.value, language)}</p>}
             <AlertState alert={alert} />
           </div>
           <button type="button" className="fp-vehicle-panel__close" aria-label={SHARED_TEXTS[language].close} autoFocus onClick={onClose}>
