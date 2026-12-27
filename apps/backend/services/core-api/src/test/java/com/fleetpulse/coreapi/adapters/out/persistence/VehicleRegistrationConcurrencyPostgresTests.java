@@ -89,6 +89,7 @@ class VehicleRegistrationConcurrencyPostgresTests {
     /** The driver and the owner press the button at the same time: the last one stays, and nobody gets an error (FTW-344). */
     @Test
     void phonesThatLinkAtTheSameTimeLeaveOneLink() throws Exception {
+        jdbc.sql("UPDATE user_profile SET also_drives = TRUE WHERE role = 'VEHICLE_OWNER'").update();
         CountDownLatch start = new CountDownLatch(1);
         List<Future<String>> links = new ArrayList<>();
         try (var pool = Executors.newFixedThreadPool(6)) {

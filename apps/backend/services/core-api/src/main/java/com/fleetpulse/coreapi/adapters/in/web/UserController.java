@@ -19,6 +19,7 @@ import com.fleetpulse.coreapi.application.usecase.SosRejectedException;
 import com.fleetpulse.coreapi.application.usecase.SubscriptionRejected;
 import com.fleetpulse.coreapi.application.usecase.UserManagementRejected;
 import com.fleetpulse.coreapi.domain.user.ManagedUser;
+import com.fleetpulse.coreapi.domain.user.Permissions;
 import com.fleetpulse.coreapi.domain.user.UserProfile;
 import java.net.URI;
 import java.security.Principal;
@@ -93,6 +94,7 @@ class UserController implements AccountApi {
     public ResponseEntity<Me> getMe() {
         UserProfile profile = getMe.execute(CurrentUser.subject())
                 .orElseThrow(UserNotFoundException::new);
+        Permissions can = profile.permissions();
         return ResponseEntity.ok(new Me(
                 profile.userId(),
                 profile.accountId(),
@@ -100,7 +102,8 @@ class UserController implements AccountApi {
                 Role.fromValue(profile.role()),
                 PlanCode.fromValue(profile.plan().name()),
                 AccountStatus.fromValue(profile.accountStatus().name()),
-                profile.canShareLinks()).canAddTrips(profile.canAddTrips())
+                can.sharePrivate()).canShareCustomer(can.shareCustomer())
+                .canAddTrips(can.changeTrips()).alsoDrives(can.alsoDrives())
                 .accountName(profile.accountName()));
     }
 

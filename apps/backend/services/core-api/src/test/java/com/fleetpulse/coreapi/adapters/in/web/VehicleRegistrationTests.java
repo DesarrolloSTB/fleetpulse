@@ -359,6 +359,7 @@ class VehicleRegistrationTests {
     /** The driver and the owner can both use their phone in the same vehicle, but only one at a time (FTW-344). */
     @Test
     void aPhoneThatWasReplacedCannotUnlinkTheNewOne() throws Exception {
+        jdbc.sql("UPDATE user_profile SET also_drives = TRUE WHERE role = 'VEHICLE_OWNER'").update();
         var path = "/api/v1/vehicles/{id}/phone";
         String driver = "Bearer " + token("driver-a", "DRIVER");
         String owner = "Bearer " + token("owner-a", "VEHICLE_OWNER");

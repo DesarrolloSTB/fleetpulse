@@ -73,7 +73,7 @@ public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, Cus
     public List<TripLink> links(String subject, UUID id) {
         UserProfile user = profile(subject);
         var links = trips.links(subject, id);
-        if (!"ACCOUNT_ADMIN".equals(user.role()) && !user.canShareLinks()) throw new TripRejected(SHARE_LINKS_NOT_ALLOWED);
+        if (!"ACCOUNT_ADMIN".equals(user.role()) && !user.permissions().shareCustomer()) throw new TripRejected(SHARE_LINKS_NOT_ALLOWED);
         return links;
     }
     /** The user must see the trip. A change that is not allowed returns the same trip. */
