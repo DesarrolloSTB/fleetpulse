@@ -25,14 +25,17 @@ export interface MenuItem {
 }
 
 // Figma "Menus by plan" (FTW-182). The first item is the home page of the user.
-export function menuFor({ role, plan }: Me, language: Language = "en"): [MenuItem, ...MenuItem[]] {
+export function menuFor({ role, plan, canAddTrips }: Me, language: Language = "en"): [MenuItem, ...MenuItem[]] {
   const t = SHELL_TEXTS[language];
   const account = { id: "account", label: t.account, icon: userIcon } as const;
   const alerts = { id: "alerts", label: t.alerts, icon: bellIcon } as const;
+  const trips: MenuItem = { id: "trips", label: t.trips, icon: routeIcon };
   // The driver sees only the assigned vehicle (FTW-183). The phone as GPS is in "My vehicle" (FTW-194).
+  // The trip of now is there too: Trips is only for a driver who can change the list (FTW-343).
   if (role === "DRIVER") {
     return [
       { id: "map", label: t.myVehicle, icon: carIcon },
+      ...(canAddTrips ? [trips] : []),
       alerts,
       account,
     ];
@@ -40,13 +43,13 @@ export function menuFor({ role, plan }: Me, language: Language = "en"): [MenuIte
   const map = { id: "map", label: t.map, icon: mapIcon } as const;
   const history: MenuItem = { id: "history", label: t.history, icon: historyIcon };
   // The owner sees only their vehicles: the API filters them too.
-  if (role === "VEHICLE_OWNER") return [map, { id: "vehicles", label: t.myVehicles, icon: truckIcon }, alerts, history, account];
+  if (role === "VEHICLE_OWNER") return [map, trips, { id: "vehicles", label: t.myVehicles, icon: truckIcon }, alerts, history, account];
   const vehicles: MenuItem = { id: "vehicles", label: t.vehicles, icon: truckIcon };
   const tail = [alerts, history, { id: "subscription", label: t.subscription, icon: cardIcon } as const, account];
   if (plan === "PERSONAL") return [map, vehicles, ...tail];
   return [
     map,
-    { id: "trips", label: t.trips, icon: routeIcon },
+    trips,
     vehicles,
     { id: "routes", label: t.routes, icon: bookmarkIcon },
     { id: "customers", label: t.customers, icon: buildingIcon },

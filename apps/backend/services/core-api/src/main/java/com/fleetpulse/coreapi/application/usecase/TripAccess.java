@@ -20,7 +20,7 @@ public class TripAccess {
         return writable(requireAdmin(subject));
     }
 
-    /** The admin, or a driver when the admin lets them add trips (FTW-334). */
+    /** The admin, or a driver when the admin lets them create and change trips (FTW-334, FTW-343). */
     public UserProfile requirePlanner(String subject) {
         return require(subject, true);
     }

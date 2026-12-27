@@ -27,7 +27,11 @@ vi.mock("./TripsMap", () => ({
 
 const waiting: Trip = { ...planned, id: "t9", vehicleId: "v2", vehiclePlate: "PBC-9012", routes: [{ ...route, id: "w1" }, { ...second, id: "w2" }] };
 
-function renderPage(lists: Trip[] = [active, waiting], error?: Error) {
+const admin: Me = { userId: "u1", accountId: "a1", name: "Ana", role: "ACCOUNT_ADMIN", plan: "FLEET", accountStatus: "ACTIVE", canShareLinks: true, canAddTrips: false, accountName: "Fleet" };
+const driver: Me = { ...admin, role: "DRIVER", canShareLinks: false, canAddTrips: true };
+const owner: Me = { ...driver, role: "VEHICLE_OWNER" };
+
+function renderPage(lists: Trip[] = [active, waiting], error?: Error, me = admin) {
   vi.mocked(fetchTrips).mockResolvedValue(lists);
   if (error) vi.mocked(fetchTrips).mockRejectedValueOnce(error);
   vi.mocked(fetchTripLines).mockResolvedValue([]);
@@ -35,7 +39,7 @@ function renderPage(lists: Trip[] = [active, waiting], error?: Error) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <LanguageProvider>
-        <TripsPage accessToken="t" />
+        <TripsPage accessToken="t" me={me} />
       </LanguageProvider>
     </QueryClientProvider>,
   );
@@ -172,6 +176,51 @@ describe("TripsPage", () => {
       await waitFor(() => expect(screen.queryByText("It took another way")).toBeNull());
       expect(deleteRouteWay).toHaveBeenLastCalledWith("t", "w1");
     });
+  });
+
+  describe("of a driver (FTW-343)", () => {
+    it("has all that is left to do in one open card, without the customers of the account", async () => {
+      renderPage([active], undefined, driver);
+      expect(await screen.findByRole("button", { name: "Mark as arrived" })).toBeTruthy();
+      expect(screen.getByRole("list", { name: "Next trips of PBB-5678" }).textContent).toContain("Without customer");
+      expect(screen.getByTestId("map").textContent).toBe("leg1,leg2");
+      expect(screen.queryByRole("button", { name: "Planned" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Share link" })).toBeNull();
+      expect(fetchRouteWays).not.toHaveBeenCalled();
+      await open("PBB-5678");
+      expect(screen.queryByRole("button", { name: "Mark as arrived" })).toBeNull();
+    });
+
+    it("adds, orders and cancels", async () => {
+      renderPage([waiting], undefined, driver);
+      fireEvent.click(await screen.findByRole("button", { name: "Add a trip" }));
+      expect(screen.getByTestId("form").textContent).toContain("v2");
+      press("Do it later");
+      await waitFor(() => expect(changeTripRoutes).toHaveBeenCalled());
+      fireEvent.click(screen.getAllByRole("button", { name: "Cancel trip" })[0]!);
+      confirm("Cancel trip");
+      await waitFor(() => expect(cancelTripRoute).toHaveBeenCalledWith("t", "t9", "w1"));
+    });
+
+    it("sees the trips that ended, only to read them", async () => {
+      vi.mocked(fetchTripsBetween).mockResolvedValue([arrived]);
+      renderPage([], undefined, driver);
+      expect(await screen.findByText("No trips to do.")).toBeTruthy();
+      press("Done");
+      fireEvent.click((await screen.findAllByText(arrived.vehiclePlate))[0]!.closest("button")!);
+      expect(screen.queryByRole("button", { name: "Repeat" })).toBeNull();
+    });
+  });
+
+  it("only shows the trips to the vehicle owner (FTW-343)", async () => {
+    renderPage([active, waiting], undefined, owner);
+    await open("PBB-5678");
+    expect(screen.getByRole("list", { name: "Next trips of PBB-5678" }).textContent).toContain("Without customer");
+    press("Planned");
+    await open("PBC-9012");
+    const buttons = screen.getAllByRole("button").map((button) => button.textContent);
+    for (const name of ["New trip", "Add a trip", "Start trip", "Mark as arrived", "Cancel trip", "Do it later", "Share link"]) expect(buttons).not.toContain(name);
+    expect(fetchRouteWays).not.toHaveBeenCalled();
   });
 
   it("speaks Spanish (FTW-315)", async () => {

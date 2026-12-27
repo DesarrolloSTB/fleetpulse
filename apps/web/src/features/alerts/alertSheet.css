@@ -17,11 +17,6 @@
   visibility: hidden;
 }
 
-/* In the driver app the page ends above the bottom bar, but the map goes under it. */
-.fp-phone .fp-alerts {
-  margin-bottom: calc(-88px - env(safe-area-inset-bottom));
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .fp-alerts .fp-sheet__panel {
     transition: translate 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);

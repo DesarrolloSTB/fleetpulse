@@ -132,7 +132,7 @@ describe("UsersPage", () => {
     vi.mocked(updateUser).mockResolvedValue(luis);
     renderPage(Promise.resolve([luis]));
     fireEvent.click(await screen.findByRole("button", { name: "Edit Luis Mena" }));
-    const option = screen.getByLabelText<HTMLInputElement>("Can add trips to their vehicle");
+    const option = screen.getByLabelText<HTMLInputElement>("Can create and change the trips of their vehicle");
     expect(option.checked).toBe(false);
     fireEvent.click(option);
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -142,7 +142,7 @@ describe("UsersPage", () => {
   it("does not offer that option for a vehicle owner", async () => {
     renderPage(Promise.resolve([andres]));
     fireEvent.click(await screen.findByRole("button", { name: "Edit Andrés Paz" }));
-    expect(screen.queryByLabelText("Can add trips to their vehicle")).toBeNull();
+    expect(screen.queryByLabelText("Can create and change the trips of their vehicle")).toBeNull();
   });
 
   it.each([
