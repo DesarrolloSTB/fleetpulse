@@ -6,23 +6,26 @@ import type { RouteWay, SavedRoute } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
 import { deleteRoute, fetchRoutes } from "../../services/routeService";
 import { TopBar } from "../../shell/TopBar";
+import { SHELL_TEXTS } from "../../shell/texts";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
+import { useTexts } from "../shared/language";
 import { EmptyState, ErrorState } from "../shared/ListStates";
 import { MapPage } from "../shared/MapPage";
+import { SHARED_TEXTS } from "../shared/texts";
+import { TRIP_TEXTS } from "../trips/texts";
 import { TripForm } from "../trips/TripForm";
 import { RouteCard } from "./RouteCard";
 import { RouteForm } from "./RouteForm";
 import { RoutesMap } from "./RoutesMap";
+import { ROUTE_TEXTS } from "./texts";
 import { useRouteWays, useWayAnswer } from "./useRouteWays";
-
-function deleteError(error: unknown): string {
-  return error instanceof ApiError && error.code === "ROUTE_IN_USE"
-    ? "A planned trip still uses this route."
-    : "Could not delete the route. Try again.";
-}
 
 // Admin screen: the known paths of the account, on a map (FTW-331). A route has no vehicle, no customer and no date.
 export function RoutesPage({ accessToken }: { accessToken: string }) {
+  const t = useTexts(ROUTE_TEXTS);
+  const { remove: deleteText } = useTexts(SHARED_TEXTS);
+  const { newTrip } = useTexts(TRIP_TEXTS);
+  const { routes: title } = useTexts(SHELL_TEXTS);
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string>();
   const [editing, setEditing] = useState<{ route?: SavedRoute } | null>(null);
@@ -44,17 +47,17 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
 
   let list;
   if (routes.isPending) {
-    list = <Loader label="Loading saved routes…" />;
+    list = <Loader label={t.loading} />;
   } else if (!routes.data) {
-    list = <ErrorState message="Could not load the saved routes." onRetry={() => void routes.refetch()} />;
+    list = <ErrorState message={t.notLoaded} onRetry={() => void routes.refetch()} />;
   } else if (routes.data.length === 0) {
     list = (
       <EmptyState
         icon={bookmarkIcon}
-        title="No saved routes yet."
-        action={{ label: "Create your first route", onClick: () => setEditing({}) }}
+        title={t.empty}
+        action={{ label: t.createFirst, onClick: () => setEditing({}) }}
       >
-        Draw a path that your vehicles do many times, and use it in every trip.
+        {t.emptyText}
       </EmptyState>
     );
   } else {
@@ -70,13 +73,13 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
             onDeleteWay={(way) => { removeWay.reset(); setLeaving(way); }}
           >
             <Button type="button" onClick={() => setPlanning(route.id)}>
-              Use in a trip
+              {t.use}
             </Button>
             <Button type="button" variant="secondary" onClick={() => setEditing({ route })}>
-              Change
+              {t.change}
             </Button>
             <Button type="button" variant="secondary" onClick={() => { remove.reset(); setDeleting(route); }}>
-              Delete
+              {deleteText}
             </Button>
           </RouteCard>
         ))}
@@ -86,40 +89,40 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
 
   return (
     <>
-      <TopBar title="Saved routes">
+      <TopBar title={title}>
         <Button type="button" onClick={() => setEditing({})}>
-          New route
+          {t.newRoute}
         </Button>
       </TopBar>
       <MapPage
-        label="Saved routes"
+        label={title}
         view="list"
         map={<RoutesMap routes={routes.data ?? []} ways={ways.filter(({ routeId }) => routeId === selectedId)} selectedId={selectedId} onSelect={toggle} />}
       >
         {list}
       </MapPage>
       {editing && <RouteForm accessToken={accessToken} route={editing.route} onClose={() => setEditing(null)} />}
-      {planning && <TripForm accessToken={accessToken} start={{ title: "New trip", routeId: planning }} onClose={() => setPlanning(null)} />}
+      {planning && <TripForm accessToken={accessToken} start={{ title: newTrip, routeId: planning }} onClose={() => setPlanning(null)} />}
       {deleting && (
         <ConfirmDialog
-          title="Delete route"
-          message={`Delete ${deleting.name}? The trips that already have it do not change.`}
-          confirmLabel="Delete"
+          title={t.deleteTitle}
+          message={t.deleteText(deleting.name)}
+          confirmLabel={deleteText}
           danger
           busy={remove.isPending}
-          error={remove.error && deleteError(remove.error)}
+          error={remove.error && (remove.error instanceof ApiError && remove.error.code === "ROUTE_IN_USE" ? t.inUse : t.notDeleted)}
           onCancel={() => setDeleting(null)}
           onConfirm={() => remove.mutate(deleting.id)}
         />
       )}
       {leaving && (
         <ConfirmDialog
-          title="Delete way"
-          message={`Delete ${leaving.name}? A vehicle on it will get an off route alert again.`}
-          confirmLabel="Delete"
+          title={t.deleteWay}
+          message={t.deleteWayText(leaving.name ?? "")}
+          confirmLabel={deleteText}
           danger
           busy={removeWay.isPending}
-          error={removeWay.error && "Could not delete the way. Try again."}
+          error={removeWay.error && t.wayNotDeleted}
           onCancel={() => setLeaving(null)}
           onConfirm={() => removeWay.mutate({ id: leaving.id }, { onSuccess: () => setLeaving(null) })}
         />
