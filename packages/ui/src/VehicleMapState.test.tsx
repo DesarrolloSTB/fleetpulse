@@ -37,4 +37,10 @@ describe("VehicleMapState", () => {
     expect(marker.textContent).toBe("▲");
     expect(screen.getByText("▲").getAttribute("aria-hidden")).toBe("true");
   });
+
+  it("speaks Spanish, also in the accessible text of a custom label", () => {
+    const { container } = render(<VehicleMapState state="normal" label="Detenido" language="es" />);
+
+    expect(container.textContent).toBe("●En línea: Detenido");
+  });
 });
