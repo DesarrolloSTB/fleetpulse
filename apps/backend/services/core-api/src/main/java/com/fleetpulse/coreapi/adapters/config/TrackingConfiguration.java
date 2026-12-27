@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.adapters.config;
 
 import com.fleetpulse.coreapi.application.port.out.AlertPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
+import com.fleetpulse.coreapi.application.port.out.PrivateTrackPort;
 import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
 import com.fleetpulse.coreapi.application.port.out.TripPort;
 import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
@@ -37,8 +38,9 @@ class TrackingConfiguration {
     }
 
     @Bean
-    ResolvePublicTrackUseCase resolvePublicTrackUseCase(ShareLinkPort shareLinks, LiveStatePort liveStatePort) {
-        return new ResolvePublicTrackUseCase(shareLinks, liveStatePort, Clock.systemUTC());
+    ResolvePublicTrackUseCase resolvePublicTrackUseCase(ShareLinkPort shareLinks, LiveStatePort liveStatePort,
+                                                        PrivateTrackPort privateTracks, VehicleHistoryPort history) {
+        return new ResolvePublicTrackUseCase(shareLinks, liveStatePort, privateTracks, history, Clock.systemUTC());
     }
 
     @Bean
