@@ -17,6 +17,9 @@ const en = {
   qrCode: (to: string) => `QR code of the link to ${to}`,
   notSaved: "Could not save it. Try again.",
   readOnly: "Your account is read-only until the payment is made.",
+  findingAddress: "Looking for the address…",
+  noAddress: "Address not available",
+  near: (place: string) => `Near ${place}`,
 };
 
 export const SHARED_TEXTS: Record<Language, typeof en> = {
@@ -38,5 +41,8 @@ export const SHARED_TEXTS: Record<Language, typeof en> = {
     qrCode: (to) => `Código QR del enlace de ${to}`,
     notSaved: "No se pudo guardar. Intenta de nuevo.",
     readOnly: "Tu cuenta es solo de lectura hasta que se haga el pago.",
+    findingAddress: "Buscando la dirección…",
+    noAddress: "Dirección no disponible",
+    near: (place) => `Cerca de ${place}`,
   },
 };
