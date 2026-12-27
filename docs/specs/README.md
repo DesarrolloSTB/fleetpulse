@@ -94,6 +94,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-209.md`](FTW-209.md) | Internal listener of the ALB and Caddy routes without the Spring gateway |
 | [`FTW-206.md`](FTW-206.md) | Terraform module for the API Gateway HTTP API (QA) |
 | [`FTW-207.md`](FTW-207.md) | CORS and the address of the API Gateway (QA) |
+| [`FTW-211.md`](FTW-211.md) | Keycloak tokens and core-api CORS for the API Gateway |
 | [`FTW-210.md`](FTW-210.md) | Separate addresses for the API and the WebSocket in the apps |
 | [`FTW-234.md`](FTW-234.md) | Keep the vehicle limit when a downgrade and a new vehicle happen at the same time |
 | [`FTW-232.md`](FTW-232.md) | The same loading, empty and error states on every screen |
