@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "../../model/user";
+import { LanguageProvider } from "../shared/language";
 import { Entrance } from "./Entrance";
 import { RoleWelcome } from "./RoleWelcome";
 import { askPhone, missingSteps } from "./phoneSteps";
@@ -36,7 +37,7 @@ afterEach(() => {
 });
 
 describe("general welcome", () => {
-  const open = () => render(<Entrance><p>The app</p></Entrance>);
+  const open = () => render(<LanguageProvider><Entrance><p>The app</p></Entrance></LanguageProvider>);
 
   it("shows its windows by itself, in the chosen language, and goes to the sign-in once", async () => {
     open();

@@ -1,4 +1,5 @@
-export type Language = "en" | "es";
+import type { Language } from "../shared/language";
+
 /** Title, text and button. "{name}" is the first name of the user. */
 type Text = readonly [title: string, text: string, button: string];
 

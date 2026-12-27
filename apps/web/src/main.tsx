@@ -53,6 +53,7 @@ import "./features/welcome/welcome.css";
 import "./features/welcome/stepCard.css";
 import { App } from "./App";
 import { Entrance } from "./features/welcome/Entrance";
+import { LanguageProvider } from "./features/shared/language";
 import { PLANS_URL } from "./features/signup/plans";
 import { SignupPage, planFrom } from "./features/signup/SignupPage";
 import { oidcConfig } from "./auth/oidcConfig";
@@ -89,9 +90,11 @@ async function start() {
             <SignupPage plan={plan} />
           ) : (
             <AuthProvider {...oidcConfig(config, window.location.origin, import.meta.env.BASE_URL)}>
-              <Entrance>
-                <App />
-              </Entrance>
+              <LanguageProvider>
+                <Entrance>
+                  <App />
+                </Entrance>
+              </LanguageProvider>
             </AuthProvider>
           )}
         </QueryClientProvider>
