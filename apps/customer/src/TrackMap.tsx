@@ -2,7 +2,7 @@ import "leaflet/dist/leaflet.css";
 import { divIcon, type Marker as LeafletMarker } from "leaflet";
 import { useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, Polyline, TileLayer } from "react-leaflet";
-import { cutAt, routePin, useSlide, vehiclePin, type Line } from "@fleetpulse/ui";
+import { cutAt, routePin, useMapCredit, useSlide, vehiclePin, type Line } from "@fleetpulse/ui";
 import { MapMovement } from "./MapMovement";
 import { signalOf } from "./signal";
 import { pageTexts } from "./texts";
@@ -54,7 +54,7 @@ export function TrackMap({ track, at, route, way, step }: TrackMapProps) {
   return (
     <MapContainer center={at ?? route[0]} zoom={15} zoomSnap={0.25} zoomControl={false} className="fp-map track-map">
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        attribution={useMapCredit(pageTexts().credits)}
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       {step !== undefined && route.length > 1 && <Route route={route} at={track.details ? undefined : at} step={step} />}
