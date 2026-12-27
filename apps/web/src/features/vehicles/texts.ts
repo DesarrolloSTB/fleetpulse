@@ -36,8 +36,6 @@ const en = {
   notAssigned: "No vehicle assigned",
   notAssignedText: "Your account does not have a vehicle yet. Ask your account admin to assign one to you.",
   refresh: "Refresh",
-  speed: "Speed",
-  lastReport: "Last report",
 };
 
 export const VEHICLE_TEXTS: Record<Language, typeof en> = {
@@ -78,7 +76,5 @@ export const VEHICLE_TEXTS: Record<Language, typeof en> = {
     notAssigned: "Sin vehículo asignado",
     notAssignedText: "Tu cuenta aún no tiene un vehículo. Pide al administrador de tu cuenta que te asigne uno.",
     refresh: "Actualizar",
-    speed: "Velocidad",
-    lastReport: "Último reporte",
   },
 };
