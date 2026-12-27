@@ -384,3 +384,22 @@ addresses:
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
+
+places:
+  get:
+    tags: [Addresses]
+    operationId: searchPlaces
+    summary: The places of Ecuador with a name like the written text
+    description: >
+      At most 5 places, the best one first. The same text is asked to the map service once in 30 days.
+      A new text can take some seconds. Without data the answer is an empty list, not an error.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    parameters:
+      - { name: q, in: query, required: true, schema: { type: string, minLength: 3, maxLength: 80 } }
+    responses:
+      '200':
+        description: Places
+        content: { application/json: { schema: { type: array, items: { $ref: '../components.yaml#/schemas/FoundPlace' } } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }

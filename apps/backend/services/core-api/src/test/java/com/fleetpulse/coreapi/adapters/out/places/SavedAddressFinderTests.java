@@ -3,6 +3,7 @@ package com.fleetpulse.coreapi.adapters.out.places;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fleetpulse.coreapi.domain.place.Address;
+import com.fleetpulse.coreapi.domain.place.FoundPlace;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.RedisFixtures;
 import com.sun.net.httpserver.HttpServer;
@@ -32,6 +33,11 @@ class SavedAddressFinderTests {
             {"features":[
             {"properties":{"osm_key":"highway","name":"Avenida Amazonas","city":"Quito"}},
             {"properties":{"osm_key":"leisure","name":"Parque El Ejido","city":"Quito"}}]}
+            """;
+
+    private static final FoundPlace QUITO_FOUND = new FoundPlace("Quito", null, null, "Pichincha", -0.22, -78.51);
+    private static final String QUITO = """
+            {"features":[{"geometry":{"coordinates":[-78.51,-0.22]},"properties":{"name":"Quito","state":"Pichincha"}}]}
             """;
 
     @Container
@@ -117,9 +123,29 @@ class SavedAddressFinderTests {
     }
 
     @Test
+    void theSameTextIsSearchedOnce() {
+        answer = QUITO;
+
+        assertThat(addresses.search(" Quito ")).containsExactly(QUITO_FOUND);
+        assertThat(addresses.search("quito")).containsExactly(QUITO_FOUND);
+        assertThat(requests).hasSize(1);
+    }
+
+    @Test
+    void aSearchThatFailsIsNotSaved() {
+        status = 503;
+        assertThat(addresses.search("quito")).isEmpty();
+
+        status = 200;
+        answer = QUITO;
+        assertThat(addresses.search("quito")).hasSize(1);
+    }
+
+    @Test
     void withoutRedisTheAnswerIsEmpty() {
         connections.destroy();
 
+        assertThat(addresses.search("quito")).isEmpty();
         assertThat(addresses.find(-0.201, -78.492)).isEqualTo(Address.UNKNOWN);
         assertThat(requests).isEmpty();
     }

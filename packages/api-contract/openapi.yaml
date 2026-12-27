@@ -125,6 +125,8 @@ paths:
     $ref: paths/vehicles.yaml#/alertAnswer
   /v1/addresses:
     $ref: paths/vehicles.yaml#/addresses
+  /v1/places:
+    $ref: paths/vehicles.yaml#/places
 
   # Account: subscription and users
   /v1/audit-events:
