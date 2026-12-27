@@ -177,7 +177,7 @@ main {
 
 .track-badge--done {
   background: var(--color-brand-primary-tint);
-  color: var(--color-brand-primary);
+  color: var(--color-text-brand);
 }
 
 /* The page without a map: the link ended, or it is still loading. */
