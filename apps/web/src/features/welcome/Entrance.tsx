@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { hasAuthParams, useAuth } from "react-oidc-context";
+import { savedLanguage } from "../shared/language";
 import { Opening } from "../opening/Opening";
 import { Intro } from "./Intro";
 import { isPhoneApp, remember, wasSeen } from "./memory";
@@ -18,7 +19,7 @@ export function Entrance({ children }: { children: ReactNode }) {
         // The map stays on the screen until the sign-in page, which has the same one.
         remember("intro");
         setLeaving(true);
-        void auth.signinRedirect();
+        void auth.signinRedirect({ ui_locales: savedLanguage() });
       }}
     />
   );
