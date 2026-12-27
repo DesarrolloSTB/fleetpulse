@@ -1,18 +1,19 @@
-import { Button } from "@fleetpulse/ui";
+import { Button, GlassPicker } from "@fleetpulse/ui";
 import type { CalculationType, SavedRoute } from "../../model/trips";
 import { lineKm, toLine } from "../map/lines";
 import { canUse } from "../routes/pathType";
-import { draftOf, pathLabel, type RouteDraft } from "../routes/routeDraft";
+import { draftOf, pathLabel } from "../routes/routeDraft";
 import { RouteFields } from "../routes/RouteFields";
+import { RouteNameField } from "../routes/RouteNameField";
 import { ROUTE_TEXTS } from "../routes/texts";
-import { useTexts } from "../shared/language";
+import type { RoutePlan } from "../routes/useRoutePlan";
+import { useTexts, type Language } from "../shared/language";
 import { TRIP_DIALOG_TEXTS } from "./dialogTexts";
 
-/** The route of a new trip: a saved one, in one direction, or one that is drawn now. */
+/** The route of a new trip: a new one on the map, or a saved one in one direction. */
 export interface TripRouteChoice {
   id?: string;
   reverse: boolean;
-  draft: RouteDraft;
   /** The new route stays in Saved routes. */
   listed: boolean;
   drawing: boolean;
@@ -26,70 +27,85 @@ export interface TripRouteFieldsProps {
   pathType: CalculationType;
   /** The new route can stay in Saved routes. */
   canSave: boolean;
-  drawing: boolean;
+  plan: RoutePlan;
   value: TripRouteChoice;
   onChange: (value: TripRouteChoice) => void;
 }
 
-// View: which known path the trip does, or a new one (FTW-330).
-export function TripRouteFields({ accessToken, routes, routeId, pathType, canSave, drawing, value, onChange }: TripRouteFieldsProps) {
+/** The two ends in the order that the vehicle drives them. */
+const endsOf = (route: SavedRoute, reverse: boolean) =>
+  reverse ? { origin: route.destination, destination: route.origin } : { origin: route.origin, destination: route.destination };
+
+/** A saved route on the map of the form. */
+export function savedOnMap(route: SavedRoute, reverse: boolean, language: Language) {
+  const line = toLine(route.geometry);
+  return { ...endsOf(route, reverse), line, hint: `${lineKm(line).toFixed(0)} km · ${ROUTE_TEXTS[language].paths[route.calculationType]}` };
+}
+
+// View: a new route on the map, or which known path the trip does (FTW-330, FTW-342).
+export function TripRouteFields({ accessToken, routes, routeId, pathType, canSave, plan, value, onChange }: TripRouteFieldsProps) {
   const t = useTexts(TRIP_DIALOG_TEXTS);
   const { paths, newRoute } = useTexts(ROUTE_TEXTS);
-  if (drawing) {
-    return (
-      <fieldset className="fp-trip-route">
-        <legend>{newRoute}</legend>
-        <RouteFields accessToken={accessToken} draft={{ ...value.draft, type: pathType }} askType={false} onChange={(draft) => onChange({ ...value, draft })} />
-        {canSave && (
-          <label className="fp-panel__check">
-            <input type="checkbox" checked={value.listed} onChange={(event) => onChange({ ...value, listed: event.target.checked })} />
-            {t.saveRoute}
-          </label>
-        )}
-        {routes.length > 0 && (
-          <Button type="button" variant="secondary" onClick={() => onChange({ ...value, drawing: false })}>
-            {t.useSaved}
-          </Button>
-        )}
-      </fieldset>
-    );
-  }
   const route = routes.find(({ id }) => id === routeId);
-  const ends = route && (value.reverse ? { origin: route.destination, destination: route.origin } : route);
+  const ends = route && endsOf(route, value.reverse);
   return (
-    <fieldset className="fp-trip-route">
-      <legend>{t.route}</legend>
-      <label>
-        {t.savedRoute}
-        <select value={routeId} onChange={(event) => onChange({ ...value, id: event.target.value })}>
-          {routeId && !route && <option value={routeId}>{t.thatRoute}</option>}
-          {routes.map(({ id, name, calculationType }) => (
-            <option key={id} value={id}>
-              {name} · {paths[calculationType]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="fp-panel__check">
-        <input type="checkbox" checked={value.reverse} onChange={(event) => onChange({ ...value, reverse: event.target.checked })} />
-        {t.opposite}
-      </label>
-      {route && ends && (
-        <p>
-          <b>{pathLabel(ends)}</b> · {lineKm(toLine(route.geometry)).toFixed(0)} km
-        </p>
+    <>
+      {(routes.length > 0 || !value.drawing) && (
+        <GlassPicker
+          label={t.route}
+          options={[
+            { value: "new", label: newRoute },
+            { value: "saved", label: t.savedRoute },
+          ]}
+          value={value.drawing ? "new" : "saved"}
+          onChange={(way) => onChange({ ...value, drawing: way === "new" })}
+        />
       )}
-      {route && ends && !canUse(pathType, route) && (
+      {value.drawing ? (
         <>
-          <p className="fp-path-warning">{t.notForTrucks}</p>
-          <Button type="button" onClick={() => onChange({ ...value, drawing: true, draft: { ...draftOf({ ...route, ...ends }), name: "" } })}>
-            {t.makeTruckPath}
-          </Button>
+          <RouteFields accessToken={accessToken} plan={plan} askType={false} />
+          {canSave && (
+            <label className="fp-panel__check">
+              <input type="checkbox" checked={value.listed} onChange={(event) => onChange({ ...value, listed: event.target.checked })} />
+              {t.saveRoute}
+            </label>
+          )}
+          {canSave && value.listed && <RouteNameField plan={plan} />}
+        </>
+      ) : (
+        <>
+          <label>
+            {t.savedRoute}
+            <select value={routeId} onChange={(event) => onChange({ ...value, id: event.target.value })}>
+              {routeId && !route && <option value={routeId}>{t.thatRoute}</option>}
+              {routes.map(({ id, name, calculationType }) => (
+                <option key={id} value={id}>
+                  {name} · {paths[calculationType]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="fp-panel__check">
+            <input type="checkbox" checked={value.reverse} onChange={(event) => onChange({ ...value, reverse: event.target.checked })} />
+            {t.opposite}
+          </label>
+          {ends && <p>{pathLabel(ends)}</p>}
+          {route && ends && !canUse(pathType, route) && (
+            <>
+              <p className="fp-path-warning">{t.notForTrucks}</p>
+              <Button
+                type="button"
+                onClick={() => {
+                  plan.change({ ...draftOf({ ...route, ...ends }), name: null });
+                  onChange({ ...value, drawing: true });
+                }}
+              >
+                {t.makeTruckPath}
+              </Button>
+            </>
+          )}
         </>
       )}
-      <Button type="button" variant="secondary" onClick={() => onChange({ ...value, drawing: true })}>
-        {t.drawRoute}
-      </Button>
-    </fieldset>
+    </>
   );
 }
