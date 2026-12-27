@@ -36,6 +36,16 @@ describe("timeAgo", () => {
     ["2026-12-18T12:00:00Z", "5 days ago"],
     ["not-a-date", "—"],
   ])("says how old %s is: %s", (iso, text) => {
-    expect(timeAgo(iso, now)).toBe(text);
+    expect(timeAgo(iso, "en", now)).toBe(text);
   });
+});
+
+it("writes in Spanish when the app is in Spanish", () => {
+  const now = Date.parse("2026-12-26T05:00:00Z");
+  expect(plain(timeLabel("2026-12-26T04:59:41Z", "es"))).toBe("25 dic 2026, 11:59 p. m.");
+  expect(plain(hourLabel("2026-12-26T04:59:41Z", "es"))).toBe("11:59 p. m.");
+  expect(plain(clockLabel("2026-12-26T04:59:41Z", "es"))).toBe("11:59:41 p. m.");
+  expect(timeAgo("2026-12-26T04:59:41Z", "es", now)).toBe("ahora");
+  expect(timeAgo("2026-12-26T04:55:00Z", "es", now)).toBe("hace 5 min");
+  expect(timeAgo("2026-12-25T05:00:00Z", "es", now)).toBe("ayer");
 });
