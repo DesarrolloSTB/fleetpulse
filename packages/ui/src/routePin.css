@@ -1,0 +1,35 @@
+/* White on these two passes WCAG AA, in light and dark mode. */
+:root {
+  --route-start: #15803d;
+  --route-end: #3b62ad;
+}
+
+/* The marks where a route starts and ends. The box is 44 pixels for the finger, and its lower corner is at the place (FTW-342). */
+.fp-route-pin {
+  display: grid;
+  justify-items: center;
+}
+
+.fp-route-pin i {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 4px;
+  background: var(--route-start);
+  box-shadow: -3px 3px 10px rgba(15, 23, 42, 0.4);
+  rotate: -45deg;
+  transition: scale 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.fp-route-pin b {
+  color: #fff;
+  font: 700 0.9375rem/1 var(--font-body);
+  rotate: 45deg;
+}
+
+.fp-route-pin--B i {
+  background: var(--route-end);
+}

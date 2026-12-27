@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { divIcon } from "leaflet";
 import { useMap } from "react-leaflet";
-import { usePhone } from "../../shell/usePhone";
+import { usePhone } from "@fleetpulse/ui";
 import type { Line } from "./lines";
 import { showPlaces } from "./showPlaces";
 

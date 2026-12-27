@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
-import { liquidGlass } from "@fleetpulse/ui";
-import { usePhone } from "../../shell/usePhone";
-import { MapSheet } from "./MapSheet";
+import { liquidGlass, MapSheet, usePhone } from "@fleetpulse/ui";
 
 export interface MapWindowProps {
   title: string;

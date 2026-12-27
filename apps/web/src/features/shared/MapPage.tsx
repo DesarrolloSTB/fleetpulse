@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { usePhone } from "../../shell/usePhone";
-import { MapSheet } from "./MapSheet";
+import { MapSheet, usePhone } from "@fleetpulse/ui";
 
 export interface MapPageProps {
   /** Name of the list for screen readers. */

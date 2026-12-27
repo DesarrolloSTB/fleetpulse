@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { liquidGlass } from "@fleetpulse/ui";
+import { liquidGlass, MapSheet, usePhone } from "@fleetpulse/ui";
 import chevronIcon from "../../assets/chevron.svg";
 import type { Role } from "../../model/user";
 import { useTexts } from "../shared/language";
-import { MapSheet } from "../shared/MapSheet";
 import { LiveTripCard, LiveTripLine, useLiveTrips } from "../trips/LiveTrip";
 import { useDetailedLine } from "../trips/useTrips";
 import { useOpenSos } from "../sos/useOpenSos";
@@ -11,7 +10,6 @@ import type { VehicleListState } from "../vehicles/useVehicleList";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import type { Navigate } from "../../shell/menu";
 import { useCollapsed } from "../../shell/useCollapsed";
-import { usePhone } from "../../shell/usePhone";
 import { LiveMapView } from "./LiveMapView";
 import { LiveVehicleList, type SignalFilter } from "./LiveVehicleList";
 import { MAP_TEXTS } from "./texts";

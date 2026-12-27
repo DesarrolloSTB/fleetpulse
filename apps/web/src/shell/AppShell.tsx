@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { usePhone } from "@fleetpulse/ui";
 import chevronIcon from "../assets/chevron.svg";
 import logoutIcon from "../assets/logout.svg";
 import { useTexts } from "../features/shared/language";
@@ -9,7 +10,6 @@ import { SideMenu } from "./SideMenu";
 import { TabBar } from "./TabBar";
 import { SHELL_TEXTS } from "./texts";
 import { useCollapsed } from "./useCollapsed";
-import { usePhone } from "./usePhone";
 
 export interface AppShellProps {
   menu: MenuItem[];
