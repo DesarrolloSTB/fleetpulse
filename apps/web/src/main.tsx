@@ -53,12 +53,13 @@ import "./features/welcome/welcome.css";
 import "./features/welcome/stepCard.css";
 import { App } from "./App";
 import { Entrance } from "./features/welcome/Entrance";
-import { LanguageProvider } from "./features/shared/language";
+import { LanguageProvider, savedLanguage } from "./features/shared/language";
 import { PLANS_URL } from "./features/signup/plans";
 import { SignupPage, planFrom } from "./features/signup/SignupPage";
 import { oidcConfig } from "./auth/oidcConfig";
 import { loadConfig } from "./config/runtimeConfig";
 import { initSentry } from "./observability/sentry";
+import { SHELL_TEXTS } from "./shell/texts";
 import { setApiBaseUrl } from "./services/apiClient";
 import { queryClient } from "./services/queryClient";
 
@@ -84,7 +85,7 @@ async function start() {
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       {/* Reports render errors to Sentry; a no-op when Sentry is off. */}
-      <ErrorBoundary fallback={<p role="alert">Something went wrong. Reload the page to try again.</p>}>
+      <ErrorBoundary fallback={<p role="alert">{SHELL_TEXTS[savedLanguage()].crashed}</p>}>
         <QueryClientProvider client={queryClient}>
           {signup && plan ? (
             <SignupPage plan={plan} />

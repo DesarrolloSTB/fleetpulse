@@ -5,10 +5,13 @@ import { useSession } from "./auth/useSession";
 import { fetchMe } from "./services/userService";
 import { Opening } from "./features/opening/Opening";
 import type { OpeningKind } from "./features/opening/playOpening";
+import { useLanguage } from "./features/shared/language";
 import { ErrorState } from "./features/shared/ListStates";
+import { SHARED_TEXTS } from "./features/shared/texts";
 import { isPhoneApp, remember, wasSeen } from "./features/welcome/memory";
 import { RoleWelcome } from "./features/welcome/RoleWelcome";
 import { SignedInApp } from "./SignedInApp";
+import { SHELL_TEXTS } from "./shell/texts";
 
 /** The opening is for each time that the app opens, not for a page that is loaded again. */
 const OPENED = "fleetpulse-opened";
@@ -18,6 +21,8 @@ const firstOpening = (): OpeningKind =>
 
 export function App() {
   const session = useSession();
+  const [language] = useLanguage();
+  const t = SHELL_TEXTS[language];
   const [welcomed, setWelcomed] = useState(false);
   const [opening, setOpening] = useState<OpeningKind | null>(firstOpening);
   // Role, plan and account status are read once after login (FTW-182).
@@ -37,7 +42,7 @@ export function App() {
   if (session.status === "error") {
     return (
       <main className="fp-splash">
-        <ErrorState message={session.error ?? "Sign in failed."} onRetry={session.signIn} />
+        <ErrorState message={session.error ?? ""} onRetry={session.signIn} />
       </main>
     );
   }
@@ -46,12 +51,12 @@ export function App() {
     return (
       <main className="fp-splash">
         <div>
-          <p role="alert">Could not load your account.</p>
+          <p role="alert">{t.accountNotLoaded}</p>
           <Button type="button" onClick={() => void me.refetch()}>
-            Try again
+            {SHARED_TEXTS[language].tryAgain}
           </Button>
           <Button type="button" variant="secondary" onClick={session.signOut}>
-            Logout
+            {t.logOut}
           </Button>
         </div>
       </main>
