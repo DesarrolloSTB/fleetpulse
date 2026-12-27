@@ -104,6 +104,24 @@ vehicleRestore:
 
 phone:
   parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
+  get:
+    tags: [Vehicles]
+    operationId: getVehiclePhone
+    summary: Whose phone is the GPS of a visible vehicle now
+    description: The app asks before it links another phone, because only one phone can be linked.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    responses:
+      '200':
+        description: The person who linked the phone, or null when no phone is linked
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                linkedBy: { type: string, nullable: true }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
   post:
     tags: [Vehicles]
     operationId: linkVehiclePhone
@@ -130,9 +148,14 @@ phone:
   delete:
     tags: [Vehicles]
     operationId: unlinkVehiclePhone
-    summary: Revoke the active phone link for a visible vehicle
-    description: If the vehicle has no linked phone, leave its current device unchanged and return 204.
+    summary: Revoke the link of this phone for a visible vehicle
+    description: If this phone is not the linked one, leave the current device unchanged and return 204.
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    parameters:
+      - name: deviceId
+        in: query
+        description: The ID of this phone. Without it, only a phone that the same user linked is revoked.
+        schema: { type: string, pattern: '^[0-9]{15}$' }
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }

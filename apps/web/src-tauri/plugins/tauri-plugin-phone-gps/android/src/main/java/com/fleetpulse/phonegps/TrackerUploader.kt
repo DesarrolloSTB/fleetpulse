@@ -55,6 +55,8 @@ object TrackerUploader {
                 }
                 // The answer can be about an old link: the user may have linked the phone again meanwhile.
                 UploadOutcome.REVOKED -> if (store.load() == link) {
+                    // Another phone took its place in the middle of an emergency: the driver has to call (FTW-344).
+                    if (head.kind == RowKind.SOS) SosNotification.showNotSent(context, sosPlace(link.plate, head.body))
                     LocationTrackingService.endRevoked(context)
                     queue.clear()
                     store.clear()

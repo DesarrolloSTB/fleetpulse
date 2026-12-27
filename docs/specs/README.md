@@ -139,6 +139,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-341.md`](FTW-341.md) | Two clear links, and a page for the customer with the look of the app |
 | [`FTW-342.md`](FTW-342.md) | Plan a trip or a route on a big map that finds the places |
 | [`FTW-343.md`](FTW-343.md) | Trips section for the driver and the vehicle owner |
+| [`FTW-344.md`](FTW-344.md) | Ask before a second phone takes the place of the first one |
 
 ## How to use it
 

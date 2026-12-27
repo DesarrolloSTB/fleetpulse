@@ -23,7 +23,7 @@ data class StoredLink(
     val trackerToken: String,
 )
 
-data class LinkTarget(val apiBaseUrl: String, val vehicleId: String)
+data class LinkTarget(val apiBaseUrl: String, val vehicleId: String, val deviceId: String)
 
 class LinkStore(context: Context) {
     private val file = AtomicFile(File(context.noBackupFilesDir, FILE_NAME))
@@ -52,7 +52,7 @@ class LinkStore(context: Context) {
     }
 
     fun loadTarget(): LinkTarget? = read { json ->
-        LinkTarget(json.getString("apiBaseUrl"), json.getString("vehicleId"))
+        LinkTarget(json.getString("apiBaseUrl"), json.getString("vehicleId"), json.getString("deviceId"))
     }
 
     fun load(): StoredLink? = read { json ->

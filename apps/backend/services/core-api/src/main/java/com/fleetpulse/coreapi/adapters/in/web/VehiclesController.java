@@ -1,6 +1,7 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.VehiclesApi;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.GetVehiclePhone200Response;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.LinkVehiclePhone201Response;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Position;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
@@ -226,6 +227,13 @@ class VehiclesController implements VehiclesApi {
 
     @Override
     @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
+    public ResponseEntity<GetVehiclePhone200Response> getVehiclePhone(UUID vehicleId) {
+        var phone = phones.find(CurrentUser.subject(), vehicleId).orElseThrow(VehicleNotFoundException::new);
+        return ResponseEntity.ok(new GetVehiclePhone200Response().linkedBy(phone.linkedBy()));
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<LinkVehiclePhone201Response> linkVehiclePhone(UUID vehicleId) {
         var credential = phones.link(CurrentUser.subject(), vehicleId).orElseThrow(VehicleNotFoundException::new);
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
@@ -234,9 +242,9 @@ class VehiclesController implements VehiclesApi {
 
     @Override
     @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
-    public ResponseEntity<Void> unlinkVehiclePhone(UUID vehicleId) {
+    public ResponseEntity<Void> unlinkVehiclePhone(UUID vehicleId, @Nullable String deviceId) {
         String subject = CurrentUser.subject();
-        if (!phoneUnlinks.unlink(subject, vehicleId)) {
+        if (!phoneUnlinks.unlink(subject, vehicleId, deviceId)) {
             throw new VehicleNotFoundException();
         }
         log.info("Phone unlinked user={} vehicle={}", subject, vehicleId);

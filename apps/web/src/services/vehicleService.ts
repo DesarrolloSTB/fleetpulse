@@ -26,6 +26,11 @@ export function unwatchVehicle(accessToken: string, id: string): Promise<void> {
   return apiDelete(`/v1/vehicles/${id}/watch`, accessToken);
 }
 
+/** GET /api/v1/vehicles/{id}/phone (FTW-344): the person whose phone is linked to the vehicle, if there is one. */
+export function fetchPhoneLink(accessToken: string, id: string): Promise<{ linkedBy?: string | null }> {
+  return apiGet(`/v1/vehicles/${id}/phone`, accessToken);
+}
+
 /** DELETE /api/v1/vehicles/{id} (FTW-203): archives the vehicle instead of deleting it. */
 export function archiveVehicle(accessToken: string, id: string): Promise<void> {
   return apiDelete(`/v1/vehicles/${id}`, accessToken);
