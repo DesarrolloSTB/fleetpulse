@@ -4,7 +4,7 @@ import type { PlaceAddress } from "../../services/addressService";
 import { SHARED_TEXTS } from "./texts";
 
 // The customer page uses the same format, so it lives in the shared package (FTW-286).
-export { clockLabel, hourLabel, timeAgo, timeLabel } from "@fleetpulse/ui";
+export { clockLabel, hourLabel, initials, timeAgo, timeLabel } from "@fleetpulse/ui";
 
 export const placeLabel = (place: Place) => place.name ?? `${place.lat.toFixed(5)}, ${place.lon.toFixed(5)}`;
 
@@ -15,12 +15,3 @@ export const addressLabel = (address?: PlaceAddress, language: Language = "en") 
 /** "12.4", or "12,4" in Spanish. */
 export const decimal = (value: number, language: Language = "en") =>
   value.toLocaleString(LOCALES[language], { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-/** Letters of the avatar: "Ana Pérez" -> "AP". */
-export const initials = (name = "") =>
-  name
-    .split(" ")
-    .map((word) => word.charAt(0))
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();

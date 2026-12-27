@@ -10,6 +10,8 @@
   --color-action: #2563eb;
   --color-action-text: #2563eb;
   --color-action-danger: #c62828;
+  /* The same in light and dark mode: an emergency must always look the same. White on it is 5.6:1 (WCAG AA). */
+  --fp-sos-red: #c62828;
   --color-brand-primary-soft: #ecf1f9;
   --color-brand-primary-tint: #dde6ff;
 
