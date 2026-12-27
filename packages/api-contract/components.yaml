@@ -363,9 +363,10 @@ schemas:
       since: { type: string, format: date-time, description: Not in the page of the customer. }
   ShareLinkInput:
     type: object
-    required: [expiresAt]
+    description: One of the two (FTW-346).
     properties:
       expiresAt: { type: string, format: date-time }
+      untilArrival: { type: boolean, description: 'Ends when the trip of now arrives, or the next one if the vehicle has no trip now.' }
   ShareLink:
     type: object
     properties:
@@ -377,6 +378,9 @@ schemas:
       revoked: { type: boolean }
       customerId: { type: string, format: uuid, nullable: true, description: Only in the link of a trip }
       customerName: { type: string, nullable: true, description: Only in the link of a trip }
+      arrivalPlace: { type: string, nullable: true, description: The private link ends on the arrival at this place }
+      createdByName: { type: string, nullable: true, description: Only in a private link }
+      mine: { type: boolean, description: The user who asks created this private link }
   SosInput:
     type: object
     properties:
@@ -442,6 +446,18 @@ schemas:
       arrivedAt: { type: string, format: date-time, nullable: true }
       expiresAt: { type: string, format: date-time }
       live: { $ref: '#/schemas/LiveState' }
+      details: { $ref: '#/schemas/PrivateTrack' }
+  PrivateTrack:
+    type: object
+    description: Only in a private link (FTW-346). It never has the name of a customer.
+    required: [untilArrival, hasNextTrip]
+    properties:
+      untilArrival: { type: boolean }
+      driverName: { type: string }
+      driverPhone: { type: string }
+      tripStartedAt: { type: string, format: date-time, description: The trip of now. Without it the vehicle has no trip. }
+      hasNextTrip: { type: boolean }
+      sosAt: { type: string, format: date-time, description: Only while an SOS is open }
 
   # Trips, routes and customers
   Place:
