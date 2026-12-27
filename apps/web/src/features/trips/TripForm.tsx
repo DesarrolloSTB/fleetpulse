@@ -8,7 +8,11 @@ import { planTrip } from "../../services/tripService";
 import { canUse, pathTypeOf } from "../routes/pathType";
 import { EMPTY_DRAFT, pathLabel, toRouteInput } from "../routes/routeDraft";
 import { Dialog } from "../shared/Dialog";
+import { useLanguage, useTexts, type Language } from "../shared/language";
+import { SHARED_TEXTS } from "../shared/texts";
 import { useVehicleList } from "../vehicles/useVehicleList";
+import { TRIP_DIALOG_TEXTS } from "./dialogTexts";
+import { TRIP_TEXTS } from "./texts";
 import { TripRouteFields, type TripRouteChoice } from "./TripRouteFields";
 import { useOpenTrips } from "./useTrips";
 
@@ -29,25 +33,27 @@ export interface TripFormProps {
   onClose: () => void;
 }
 
-function errorMessage(error: unknown): string {
+function errorMessage(error: unknown, language: Language): string {
+  const t = TRIP_DIALOG_TEXTS[language];
   switch (error instanceof ApiError ? error.code : undefined) {
     case "VEHICLE_NOT_FOUND":
     case "CUSTOMER_NOT_FOUND":
     case "ROUTE_NOT_FOUND":
-      return "The vehicle, customer or route was not found.";
+      return t.notFound;
     case "ROLE_NOT_ALLOWED":
-      return "Your account admin does not let you add trips now.";
+      return t.notAllowed;
     case "PLAN_NOT_ALLOWED":
-      return "Your account cannot plan trips.";
+      return t.planNotAllowed;
     case "ACCOUNT_READ_ONLY":
-      return "Your account is read-only until the payment is made.";
+      return SHARED_TEXTS[language].readOnly;
     default:
-      return "Could not add the trip. Try again.";
+      return t.notAdded;
   }
 }
 
 /** The window opens again, empty, when the user plans another trip after this one. */
 export function TripForm(props: TripFormProps) {
+  const { newTrip } = useTexts(TRIP_TEXTS);
   const [again, setAgain] = useState<{ start: TripStart; added: string; times: number } | null>(null);
   return (
     <TripFields
@@ -55,7 +61,7 @@ export function TripForm(props: TripFormProps) {
       {...props}
       start={again?.start ?? props.start}
       added={again?.added}
-      onAnother={(vehicleId, added) => setAgain({ start: { title: "New trip", vehicleId }, added, times: (again?.times ?? 0) + 1 })}
+      onAnother={(vehicleId, added) => setAgain({ start: { title: newTrip, vehicleId }, added, times: (again?.times ?? 0) + 1 })}
     />
   );
 }
@@ -68,6 +74,8 @@ interface TripFieldsProps extends TripFormProps {
 
 // View: a trip is one vehicle on one route, with a customer or without one (FTW-330).
 function TripFields({ accessToken, start, byDriver = false, added, onAnother, onClose }: TripFieldsProps) {
+  const [language] = useLanguage();
+  const t = TRIP_DIALOG_TEXTS[language];
   const queryClient = useQueryClient();
   const vehicles = useVehicleList(accessToken).data;
   const customers = useQuery({ queryKey: ["customers"], queryFn: () => fetchCustomers(accessToken), enabled: !byDriver }).data ?? [];
@@ -115,18 +123,18 @@ function TripFields({ accessToken, start, byDriver = false, added, onAnother, on
       actions={
         <>
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            {SHARED_TEXTS[language].cancel}
           </Button>
           <Button type="submit" disabled={!ready || save.isPending}>
-            Add trip
+            {TRIP_TEXTS[language].addTripShort}
           </Button>
         </>
       }
     >
-      {added && <p role="status">Added: {added}.</p>}
+      {added && <p role="status">{t.added(added)}</p>}
       {!byDriver && (
         <label>
-          Vehicle
+          {t.vehicle}
           <select value={vehicle} required onChange={(event) => setVehicleId(event.target.value)}>
             {vehicles.map(({ id, plate }) => (
               <option key={id} value={id}>
@@ -136,13 +144,13 @@ function TripFields({ accessToken, start, byDriver = false, added, onAnother, on
           </select>
         </label>
       )}
-      <p>{last ? `It goes after ${pathLabel(last.trip)}.` : `${byDriver ? "You start" : "The driver starts"} it with a button.`}</p>
+      <p>{last ? t.goesAfter(pathLabel(last.trip)) : byDriver ? t.youStart : t.driverStarts}</p>
       <TripRouteFields accessToken={accessToken} routes={saved} routeId={routeId} pathType={pathType} canSave={!byDriver} drawing={drawing} value={route} onChange={setRoute} />
       {!byDriver && (
         <label>
-          Customer
+          {t.customer}
           <select value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
-            <option value="">Without customer (empty or own trip)</option>
+            <option value="">{t.noCustomer}</option>
             {customers.map(({ id, name }) => (
               <option key={id} value={id}>
                 {name}
@@ -153,11 +161,11 @@ function TripFields({ accessToken, start, byDriver = false, added, onAnother, on
       )}
       <label className="fp-panel__check">
         <input type="checkbox" checked={another} onChange={(event) => setAnother(event.target.checked)} />
-        Plan another trip after this one
+        {t.another}
       </label>
       {save.isError && (
         <p className="fp-panel__error" role="alert">
-          {errorMessage(save.error)}
+          {errorMessage(save.error, language)}
         </p>
       )}
     </Dialog>
