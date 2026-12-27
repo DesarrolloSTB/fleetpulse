@@ -508,6 +508,7 @@ services:
     environment:
       SITE_ADDRESS: "${SITE_ADDRESS:?Define SITE_ADDRESS in .env}"
       ACME_EMAIL: "${ACME_EMAIL:?Define ACME_EMAIL in .env}"
+      PUBLIC_API_ORIGIN: "${PUBLIC_API_ORIGIN:-}"
       GATEWAY_UPSTREAM: api-gateway:8080
       # PROD keeps the Spring gateway (rate limits) until the QA check of FTW-208 passes (FTW-209).
       CORE_API_UPSTREAM: api-gateway:8080
