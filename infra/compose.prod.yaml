@@ -454,7 +454,8 @@ services:
       - /var/cache/nginx:uid=101,gid=101
       - /etc/nginx/conf.d:uid=101,gid=101
     environment:
-      PUBLIC_API_URL: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}/api"
+      # Empty PUBLIC_API_ORIGIN: the API stays on the web host (FTW-210).
+      PUBLIC_API_URL: "${PUBLIC_API_ORIGIN:-https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}}/api"
       PUBLIC_WS_URL: "wss://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}/ws"
       PUBLIC_KEYCLOAK_URL: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}/auth"
       PUBLIC_KEYCLOAK_REALM: "${PUBLIC_KEYCLOAK_REALM:-fleetpulse}"
