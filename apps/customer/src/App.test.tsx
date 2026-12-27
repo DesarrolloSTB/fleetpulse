@@ -84,6 +84,7 @@ describe("App", () => {
   afterEach(() => {
     expect(document.body.textContent).not.toMatch(HOUR);
     cleanup();
+    vi.restoreAllMocks();
     vi.clearAllMocks();
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -93,6 +94,22 @@ describe("App", () => {
     const { fetchMock } = await openLink("/", { track: reply(404) });
     expect(screen.getByRole("alert").textContent).toContain("Open your tracking link");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [404, "Este enlace no existe"],
+    [410, "Este enlace ya terminó"],
+  ])("is in Spanish on a phone in Spanish, also after a %s", async (status, ended) => {
+    vi.spyOn(navigator, "language", "get").mockReturnValue("es-EC");
+    const { server } = await openLink("/track/trip", { track: reply(200, trip), route: reply(200, line), streets: { VEHICLE: reply(200, { nearPlace: "Parque El Ejido" }) } });
+    expect(title()).toBe("Tu carga está en camino");
+    expect(stepNow()).toBe("En camino");
+    expect(screen.getByText("En vivo")).toBeTruthy();
+    expect(screen.getByText("Cerca de Parque El Ejido")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Seguir" })).toBeTruthy();
+    server.track = reply(status);
+    await wait();
+    expect(screen.getByRole("heading").textContent).toBe(ended);
   });
 
   it("keeps retrying on a server or network error", async () => {
@@ -197,7 +214,7 @@ describe("App", () => {
       expect(title()).toBe("Your load is ready to leave");
       expect(stepNow()).toBe("Ready");
       expect(screen.getByText("Ibarra → Quito")).toBeTruthy();
-      expect(screen.getByText("You will see the truck here when it leaves.")).toBeTruthy();
+      expect(screen.getByText("You will see the vehicle here when it leaves.")).toBeTruthy();
       expect(vehicle()).toBeNull();
       expect(drawn("plan")).toBe("0.35,-78.12 -0.2,-78.5 -0.3,-78.5");
       expect(map.flyToBounds).toHaveBeenLastCalledWith(ALL, expect.objectContaining({ animate: false }));

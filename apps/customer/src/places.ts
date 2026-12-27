@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { components } from "@fleetpulse/api-contract";
+import { pageTexts } from "./texts";
 import type { Track } from "./useTrack";
 
 /** A new street can take some seconds to find, and the map service is shared: this is enough to follow the vehicle. */
@@ -18,7 +19,7 @@ async function fetchPlace(token: string, of: "VEHICLE" | "ORIGIN" | "DESTINATION
     const res = await fetch(`/api/public/track/${encodeURIComponent(token)}/address?of=${of}`);
     if (!res.ok) return NOWHERE;
     const { street, nearPlace, city = "" }: components["schemas"]["Address"] = await res.json();
-    return { street: street ?? (nearPlace ? `Near ${nearPlace}` : ""), city };
+    return { street: street ?? (nearPlace ? pageTexts().near(nearPlace) : ""), city };
   } catch {
     return NOWHERE;
   }

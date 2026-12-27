@@ -1,18 +1,18 @@
-import type { ReactNode } from "react";
 import { distanceMeters, Loader, MapSheet, usePhone, Wordmark } from "@fleetpulse/ui";
 import { useTripEnds, useVehiclePlace } from "./places";
 import { TrackCard } from "./TrackCard";
 import { TrackMap } from "./TrackMap";
+import { pageTexts } from "./texts";
 import { useTrack } from "./useTrack";
 
 const NEAR_METERS = 1000;
 
 /** The whole page, when there is no map to show. */
-const Notice = ({ title, children }: { title: string; children: ReactNode }) => (
+const Notice = ({ text: [title, detail] }: { text: string[] }) => (
   <main className="track-notice" role="alert">
     <Wordmark />
     <h1>{title}</h1>
-    <p>{children}</p>
+    <p>{detail}</p>
   </main>
 );
 
@@ -20,6 +20,7 @@ const Notice = ({ title, children }: { title: string; children: ReactNode }) => 
 export function App() {
   const token = location.pathname.split("/").filter(Boolean).pop() ?? "";
   const phone = usePhone();
+  const t = pageTexts();
   const { track, route, problem } = useTrack(token);
   const trip = track?.kind === "TRIP" ? track.tripStatus : undefined;
   // The customer never sees the vehicle outside their trip, whatever the server says (FTW-341).
@@ -27,15 +28,15 @@ export function App() {
   const place = useVehiclePlace(token, live !== undefined);
   const ends = useTripEnds(token, trip);
 
-  if (!token) return <Notice title="Open your tracking link">It is in the message that you received.</Notice>;
-  if (problem === "ended") return <Notice title="This link has ended">Ask for a new one to the person who sent it.</Notice>;
-  if (problem === "unknown") return <Notice title="This link does not exist">Check that you copied all of it.</Notice>;
+  if (!token) return <Notice text={t.noToken} />;
+  if (problem === "ended") return <Notice text={t.ended} />;
+  if (problem === "unknown") return <Notice text={t.unknown} />;
   if (!track) {
     return problem ? (
-      <Notice title="Could not open the link">Retrying…</Notice>
+      <Notice text={t.notOpened} />
     ) : (
       <main className="track-notice">
-        <Loader label="Opening the map…" />
+        <Loader label={t.opening} />
       </main>
     );
   }
@@ -50,7 +51,7 @@ export function App() {
   if (phone) {
     return (
       <main className="fp-under-sheet">
-        <MapSheet label="Tracking" view={String(step)} map={map}>
+        <MapSheet label={t.tracking} view={String(step)} map={map}>
           {card}
         </MapSheet>
       </main>
@@ -59,7 +60,7 @@ export function App() {
   return (
     <main>
       {map}
-      <section className="track-card" aria-label="Tracking">
+      <section className="track-card" aria-label={t.tracking}>
         {card}
       </section>
     </main>

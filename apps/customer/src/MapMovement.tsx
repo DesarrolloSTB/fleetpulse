@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { DomEvent, type Map } from "leaflet";
 import { useMap, useMapEvent } from "react-leaflet";
 import { GlassPicker, stepTime, useMapSlide, type Line } from "@fleetpulse/ui";
+import { pageTexts } from "./texts";
 
 const FOLLOW_ZOOM = 15;
 /** The time to move the map when the vehicle did not move, for example when the page changes its size. */
@@ -87,15 +88,16 @@ export function MapMovement({ at, recordedAt, route, near }: MapMovementProps) {
   }, [map, movement, route, near]);
 
   if (!at) return null;
+  const t = pageTexts();
   return (
     // Without this, a drag of the glass also drags the map.
     <div className="track-movement" ref={(element) => void (element && DomEvent.disableClickPropagation(element))}>
       <GlassPicker<Movement>
-        label="Map movement"
+        label={t.movement}
         options={[
-          ...(all === "trip" ? [{ value: "trip" as const, label: "Trip" }] : []),
-          { value: "follow", label: "Follow" },
-          { value: "free", label: "Free map" },
+          ...(all === "trip" ? [{ value: "trip" as const, label: t.trip }] : []),
+          { value: "follow", label: t.follow },
+          { value: "free", label: t.free },
         ]}
         value={movement}
         onChange={(next) => {

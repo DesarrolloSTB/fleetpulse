@@ -5,6 +5,7 @@ import { MapContainer, Marker, Polyline, TileLayer } from "react-leaflet";
 import { cutAt, routePin, useSlide, vehiclePin, type Line } from "@fleetpulse/ui";
 import { MapMovement } from "./MapMovement";
 import { signalOf } from "./signal";
+import { pageTexts } from "./texts";
 import type { Track } from "./useTrack";
 
 const START = divIcon(routePin("A"));
@@ -24,14 +25,15 @@ function Vehicle({ track, at }: { track: Track; at: [number, number] }) {
 
 /** The planned route: strong where the vehicle passed, light in the rest, and with dots before the start. */
 function Route({ route, at, step }: { route: Line; at?: [number, number]; step: number }) {
+  const t = pageTexts();
   const { done, rest } = step === 3 ? { done: route, rest: [] } : at ? cutAt(route, at) : { done: [], rest: route };
   return (
     <>
       {/* Leaflet reads the class only once. */}
       <Polyline key={step === 0 ? "plan" : "rest"} positions={rest} className={step === 0 ? "track-line--plan" : "track-line--rest"} weight={6} />
       <Polyline positions={done} className="track-line--done" weight={6} />
-      <Marker position={route[0]!} icon={START} alt="Start" interactive={false} />
-      <Marker position={route.at(-1)!} icon={step === 3 ? DELIVERED : END} alt="Destination" interactive={false} />
+      <Marker position={route[0]!} icon={START} alt={t.start} interactive={false} />
+      <Marker position={route.at(-1)!} icon={step === 3 ? DELIVERED : END} alt={t.destination} interactive={false} />
     </>
   );
 }
