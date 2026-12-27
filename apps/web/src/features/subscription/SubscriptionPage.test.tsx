@@ -21,6 +21,18 @@ describe("SubscriptionPage", () => {
     expect(screen.queryByRole("form")).toBeNull();
   });
 
+  it("speaks Spanish, also in the form and the cancellation", async () => {
+    localStorage.setItem("fleetpulse-language", "es");
+    fetchMock.mockResolvedValue({ ...fleet, status: "GRACE", graceUntil: "2026-12-30T15:00:00Z" });
+    renderPage();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Paga antes del 30 dic 2026/);
+    expect(screen.getByRole("region", { name: "Suscripción actual" }).textContent).toContain("3 de 10 vehículos en uso");
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar plan o vehículos" }));
+    expect(screen.getByLabelText("Vehículos con GPS")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar suscripción" }));
+    expect(screen.getByRole("heading", { name: "¿Cancelar la suscripción?" })).toBeTruthy();
+  });
+
   it("shows only the message to a second admin", async () => {
     fetchMock.mockRejectedValue(new ApiError(403, "MAIN_ADMIN_REQUIRED"));
     renderPage();
