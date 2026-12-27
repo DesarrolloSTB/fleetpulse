@@ -76,6 +76,12 @@ class ArchiveVehicleHttpTests {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("VEHICLE_HAS_TRIPS"));
 
+        doThrow(new VehicleRegistrationRejected(Reason.VEHICLE_HAS_SOS))
+                .when(archiveVehicle).archive("sub-ACCOUNT_ADMIN", VEHICLE_ID);
+        mvc.perform(delete("/api/v1/vehicles/{id}", VEHICLE_ID).header("Authorization", "Bearer tok-ACCOUNT_ADMIN"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("VEHICLE_HAS_SOS"));
+
         doThrow(new VehicleRegistrationRejected(Reason.VEHICLE_NOT_FOUND))
                 .when(archiveVehicle).archive("sub-ACCOUNT_ADMIN", VEHICLE_ID);
         mvc.perform(delete("/api/v1/vehicles/{id}", VEHICLE_ID).header("Authorization", "Bearer tok-ACCOUNT_ADMIN"))

@@ -3,6 +3,7 @@ package com.fleetpulse.coreapi.application.usecase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -72,6 +73,19 @@ class ArchiveVehicleUseCaseTest {
         when(registry.hasBlockingTrips(VEHICLE_ID)).thenReturn(true);
         assertThatThrownBy(() -> useCase.archive("adm", VEHICLE_ID))
                 .isInstanceOf(VehicleHasTripsException.class);
+    }
+
+    @Test
+    void archiveRejectsAnOpenSosAndChangesNothing() {
+        when(accounts.findBySubject("adm")).thenReturn(Optional.of(account(Plan.FLEET, 5)));
+        when(registry.existsInAccount(VEHICLE_ID, ACCOUNT_ID)).thenReturn(true);
+        when(registry.hasOpenSos(VEHICLE_ID)).thenReturn(true);
+
+        assertThatThrownBy(() -> useCase.archive("adm", VEHICLE_ID))
+                .isInstanceOfSatisfying(VehicleRegistrationRejected.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.VEHICLE_HAS_SOS));
+        verify(registry, never()).archive(ACCOUNT_ID, VEHICLE_ID);
+        assertThat(events).isEmpty();
     }
 
     @Test
