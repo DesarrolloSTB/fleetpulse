@@ -48,6 +48,11 @@
   scroll-padding: calc(64px + env(safe-area-inset-top)) 0 calc(96px + env(safe-area-inset-bottom));
 }
 
+/* The page ends above the bottom bar, but a map goes under it. */
+.fp-phone__main > .fp-under-sheet {
+  margin-bottom: calc(-88px - env(safe-area-inset-bottom));
+}
+
 /* Top bar of the driver app: the page scrolls below it (FTW-264). */
 .fp-phone__bar {
   position: sticky;
