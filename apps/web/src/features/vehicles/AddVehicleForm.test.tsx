@@ -159,6 +159,14 @@ describe("AddVehicleForm", () => {
     expect(updateMock.mock.calls[0]?.[2]).not.toHaveProperty("speedLimit");
   });
 
+  it("asks to attend the SOS before the archive (FTW-268)", async () => {
+    archiveMock.mockRejectedValueOnce(new ApiError(409, "VEHICLE_HAS_SOS"));
+    renderForm({ id: "v-1", plate: "PBA-5678", type: "TRUCK", model: "Hino 500", device: { imei: null, type: "GT06" } });
+    fireEvent.click(screen.getByRole("button", { name: "Archive vehicle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Attend the SOS of this vehicle first.");
+  });
+
   it("confirms and archives an existing vehicle and shows trip conflict errors", async () => {
     const existing: Vehicle = {
       id: "v-1",
