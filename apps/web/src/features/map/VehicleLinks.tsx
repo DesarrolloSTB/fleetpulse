@@ -35,7 +35,7 @@ function errorMessage(error: unknown, t: Texts, fallback = t.linksNotUpdated): s
 }
 
 // View: create the link of a vehicle with its end, and see, send or remove the active ones (FTW-181, FTW-280).
-export function VehicleLinks({ vehicleId, plate, accessToken }: Omit<ShareDialogProps, "onClose">) {
+export function VehicleLinks({ vehicleId, plate, accessToken }: Omit<ShareDialogProps, "canShare" | "onClose">) {
   const [language] = useLanguage();
   const t = DIALOG_TEXTS[language];
   const ends = (link: ShareLink) => t.ends(timeLabel(link.expiresAt, language));

@@ -57,7 +57,7 @@ function renderPage(props: Partial<MyVehiclePageProps> = {}) {
         state="ready"
         rows={[row]}
         connected
-        canShareLinks
+        canShare={{ customer: false, personal: true }}
         onRetry={vi.fn()}
         onSignIn={vi.fn()}
         {...props}
@@ -135,7 +135,7 @@ describe("MyVehiclePage", () => {
   });
 
   it("has no Share button when the driver cannot share links", () => {
-    renderPage({ canShareLinks: false });
+    renderPage({ canShare: { customer: false, personal: false } });
     expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
   });
 });

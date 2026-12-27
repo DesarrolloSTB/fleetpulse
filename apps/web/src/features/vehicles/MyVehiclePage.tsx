@@ -7,6 +7,7 @@ import { MAP_TEXTS } from "../map/texts";
 import { useLanguage } from "../shared/language";
 import { SosButton } from "../sos/SosButton";
 import { DriverTripCard } from "../trips/DriverTripCard";
+import type { Sharing } from "../users/permissions";
 import { PhoneGpsControls } from "./PhoneGpsControls";
 import { VEHICLE_TEXTS } from "./texts";
 import type { VehicleListState } from "./useVehicleList";
@@ -17,13 +18,13 @@ export interface MyVehiclePageProps {
   state: VehicleListState;
   rows: VehicleRow[];
   connected: boolean;
-  canShareLinks: boolean;
+  canShare: Sharing;
   onRetry: () => void;
   onSignIn: () => void;
 }
 
 // View: Figma owner-driver "My vehicle" (FTW-183). The API returns only the vehicle of the driver.
-export function MyVehiclePage({ state, rows, connected, canShareLinks, onRetry, onSignIn }: MyVehiclePageProps) {
+export function MyVehiclePage({ state, rows, connected, canShare, onRetry, onSignIn }: MyVehiclePageProps) {
   const [language] = useLanguage();
   const t = VEHICLE_TEXTS[language];
   const map = MAP_TEXTS[language];
@@ -70,7 +71,7 @@ export function MyVehiclePage({ state, rows, connected, canShareLinks, onRetry, 
             vehicleId={row.id}
             plate={row.plate}
             position={row.position}
-            canShareLinks={canShareLinks}
+            canShare={canShare}
           />
         </section>
       </aside>

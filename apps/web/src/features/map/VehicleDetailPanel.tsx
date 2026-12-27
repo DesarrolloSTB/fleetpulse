@@ -9,6 +9,7 @@ import type { Navigate } from "../../shell/menu";
 import { useLanguage } from "../shared/language";
 import { SHARED_TEXTS } from "../shared/texts";
 import { SosButton } from "../sos/SosButton";
+import type { Sharing } from "../users/permissions";
 import { PhoneGpsControls } from "../vehicles/PhoneGpsControls";
 import { movementText, type VehicleRow } from "../vehicles/vehicleRow";
 import { NowTab } from "./NowTab";
@@ -22,8 +23,8 @@ export interface VehicleDetailPanelProps {
   row: VehicleRow;
   /** From GET /v1/me (FTW-182). */
   role: Role | null;
-  /** From GET /v1/me (FTW-180): gates the Share button of the dialog (FTW-181). */
-  canShareLinks: boolean;
+  /** From GET /v1/me: which links the user can send (FTW-345). */
+  canShare: Sharing;
   /** The Personal plan has no trips. */
   hasTrips: boolean;
   /** The trip that the vehicle does now, if any (FTW-333). */
@@ -38,7 +39,7 @@ export interface VehicleDetailPanelProps {
 }
 
 // View: the selected vehicle, now and today (FTW-312). Share opens its dialog when the user may share links (FTW-181).
-export function VehicleDetailPanel({ row, role, canShareLinks, hasTrips, trip, aboard, floating, accessToken, onNavigate, onClose }: VehicleDetailPanelProps) {
+export function VehicleDetailPanel({ row, role, canShare, hasTrips, trip, aboard, floating, accessToken, onNavigate, onClose }: VehicleDetailPanelProps) {
   const [language] = useLanguage();
   const t = MAP_TEXTS[language];
   const [open, setOpen] = useState<"share" | "stats" | null>(null);
@@ -74,8 +75,8 @@ export function VehicleDetailPanel({ row, role, canShareLinks, hasTrips, trip, a
         {aboard && <PhoneGpsControls key={row.id} vehicleId={row.id} plate={row.plate} hasGps={row.deviceType !== "PHONE"} />}
         {aboard && <SosButton key={`sos ${row.id}`} accessToken={accessToken} vehicle={row} className="fp-sos fp-sos--wide" />}
         <ul className="fp-vehicle-panel__menu">
-          {/* Only with "Can share links" (GET /v1/me); the API checks it again. */}
-          {canShareLinks && (
+          {/* The API checks it again. */}
+          {(canShare.customer || canShare.personal) && (
             <li>
               <button type="button" className="fp-vehicle-panel__action" onClick={() => setOpen("share")}>
                 <span className="fp-icon" style={{ maskImage: `url("${shareIcon}")` }} aria-hidden="true" />
@@ -109,7 +110,7 @@ export function VehicleDetailPanel({ row, role, canShareLinks, hasTrips, trip, a
       </aside>
       {/* Outside the panel: glass would keep the dialogs inside it. */}
       {open === "share" && (
-        <ShareDialog vehicleId={row.id} plate={row.plate} accessToken={accessToken} onClose={() => setOpen(null)} />
+        <ShareDialog vehicleId={row.id} plate={row.plate} canShare={canShare} accessToken={accessToken} onClose={() => setOpen(null)} />
       )}
       {open === "stats" && (
         <StatsDialog vehicleId={row.id} plate={row.plate} accessToken={accessToken} onClose={() => setOpen(null)} />

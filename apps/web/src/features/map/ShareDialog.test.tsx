@@ -26,14 +26,16 @@ const link: ShareLink = {
   customerId: null,
 };
 
-function renderDialog(links: () => Promise<ShareLink[]>, trips: Trip[] = []) {
+const both = { customer: true, personal: true };
+
+function renderDialog(links: () => Promise<ShareLink[]>, trips: Trip[] = [], canShare = both) {
   vi.mocked(fetchShareLinks).mockImplementation(links);
   vi.mocked(fetchTrips).mockResolvedValue(trips);
   const onClose = vi.fn();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <ShareDialog vehicleId="v1" plate="PBA-1234" accessToken="t" onClose={onClose} />
+      <ShareDialog vehicleId="v1" plate="PBA-1234" canShare={canShare} accessToken="t" onClose={onClose} />
     </QueryClientProvider>,
   );
   return { onClose };
@@ -181,7 +183,7 @@ describe("ShareDialog", () => {
     expect(screen.getByText(/It ends alone one day after the arrival\.$/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Remove link" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Vehicle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Private" }));
     expect(await screen.findByRole("img", { name: "QR code of the link to PBA-1234" })).toBeTruthy();
     expect(screen.queryByText(/For the customer/)).toBeNull();
   });
@@ -191,8 +193,27 @@ describe("ShareDialog", () => {
 
     await waitFor(() => expect(fetchTrips).toHaveBeenCalled());
     expect(screen.getByText("Shows the vehicle live until the link ends. It has no route.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Trip" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Customer" })).toBeNull();
     expect(fetchTripShareLinks).not.toHaveBeenCalled();
+  });
+
+  it("shows only the link that the user can send (FTW-345)", async () => {
+    vi.mocked(fetchTripShareLinks).mockResolvedValue([{ ...link, kind: "TRIP", customerId: "c1", customerName: "Ana Torres" }]);
+    renderDialog(() => Promise.resolve([link]), [active], { customer: true, personal: false });
+    expect(await screen.findByRole("img", { name: "QR code of the link to Ana Torres" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Private" })).toBeNull();
+    cleanup();
+
+    renderDialog(() => Promise.resolve([link]), [active], { customer: false, personal: true });
+    expect(await screen.findByRole("img", { name: "QR code of the link to PBA-1234" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Customer" })).toBeNull();
+  });
+
+  it("says that there is no trip to share", async () => {
+    renderDialog(() => Promise.resolve([]), [], { customer: true, personal: false });
+
+    expect(await screen.findByText("This vehicle has no trip with a customer now.")).toBeTruthy();
+    expect(fetchShareLinks).not.toHaveBeenCalled();
   });
 
   it("closes with its Close button", async () => {

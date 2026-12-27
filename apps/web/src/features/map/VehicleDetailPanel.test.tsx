@@ -35,7 +35,7 @@ const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
   ...over,
 });
 
-function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true, aboard = false, floating = true) {
+function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShare = true, aboard = false, floating = true) {
   vi.mocked(fetchShareLinks).mockResolvedValue([]);
   const onNavigate = vi.fn();
   const onClose = vi.fn();
@@ -46,7 +46,7 @@ function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUN
         <VehicleDetailPanel
           row={row(over)}
           role={role}
-          canShareLinks={canShareLinks}
+          canShare={{ customer: false, personal: canShare }}
           hasTrips
           aboard={aboard}
           floating={floating}

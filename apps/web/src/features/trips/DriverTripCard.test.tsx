@@ -27,7 +27,7 @@ function renderCard(trips: Trip[], position: [number, number] | null = [-0.18, -
   render(
     <QueryClientProvider client={client}>
       <LanguageProvider>
-        <DriverTripCard accessToken="t" vehicleId="v1" plate="PBA-1234" position={position} />
+        <DriverTripCard accessToken="t" vehicleId="v1" plate="PBA-1234" position={position} canShare={{ customer: false, personal: false }} />
       </LanguageProvider>
     </QueryClientProvider>,
   );
