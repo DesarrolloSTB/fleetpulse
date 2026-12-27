@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.adapters.out.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fleetpulse.coreapi.application.usecase.LinkVehiclePhoneUseCase;
 import com.fleetpulse.coreapi.application.usecase.RegisterVehicleUseCase;
 import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
@@ -37,6 +38,8 @@ class VehicleRegistrationConcurrencyPostgresTests {
 
     @Autowired
     private RegisterVehicleUseCase registerVehicle;
+    @Autowired
+    private LinkVehiclePhoneUseCase phones;
     @Autowired
     private JdbcClient jdbc;
     @MockitoBean
@@ -81,6 +84,31 @@ class VehicleRegistrationConcurrencyPostgresTests {
                 .containsExactly(VehicleRegistrationRejected.Reason.PLAN_LIMIT_REACHED);
         assertThat(jdbc.sql("SELECT count(*) FROM vehicle WHERE account_id = ?")
                 .param(f.accountA).query(Long.class).single()).isEqualTo(4);
+    }
+
+    /** The driver and the owner press the button at the same time: the last one stays, and nobody gets an error (FTW-344). */
+    @Test
+    void phonesThatLinkAtTheSameTimeLeaveOneLink() throws Exception {
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<String>> links = new ArrayList<>();
+        try (var pool = Executors.newFixedThreadPool(6)) {
+            for (int i = 0; i < 6; i++) {
+                String user = i % 2 == 0 ? "driver-a" : "owner-a";
+                links.add(pool.submit(() -> {
+                    start.await();
+                    return phones.link(user, f.vehicleA1).orElseThrow().deviceId();
+                }));
+            }
+            start.countDown();
+        }
+
+        List<String> devices = new ArrayList<>();
+        for (Future<String> link : links) devices.add(link.get());
+        String linked = jdbc.sql("""
+                SELECT d.imei FROM gps_device d JOIN phone_tracker_link l ON l.device_id = d.id
+                WHERE d.vehicle_id = ? AND l.token_digest IS NOT NULL
+                """).param(f.vehicleA1).query(String.class).single();
+        assertThat(devices).doesNotHaveDuplicates().contains(linked);
     }
 
     private Callable<Object> registerTask(String plate, CountDownLatch ready, CountDownLatch start) {

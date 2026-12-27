@@ -65,6 +65,7 @@ class CrossAccountTests {
         if (!role.equals("ACCOUNT_ADMIN")) {
             denied(caller, post(vehicle + "/phone"));
             denied(caller, delete(vehicle + "/phone"));
+            denied(caller, get(vehicle + "/phone"));
             denied(caller, post(links).content("{\"expiresAt\":\"" + now.plusSeconds(3600) + "\"}"));
             denied(caller, put(vehicle).content("""
                     {"plate":"changed","type":"CAR","model":"test","device":{"type":"PHONE"}}
