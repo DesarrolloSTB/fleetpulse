@@ -28,12 +28,13 @@ public class ResolvePublicTrackUseCase {
                 .filter(live -> link.shows(live.recordedAt())).orElse(null) : null);
     }
 
+    /** The planned path of the trip of the customer: also before it starts and after it arrives, without the vehicle (FTW-341). */
     public String route(String token) {
-        ShareLink link = resolve(token, clock.instant());
-        if (!"TRIP".equals(link.kind()) || !"ACTIVE".equals(link.tripStatus()) || link.activeRoute() == null) {
+        String route = resolve(token, clock.instant()).route();
+        if (route == null) {
             throw new LinkNotFoundException();
         }
-        return link.activeRoute();
+        return route;
     }
 
     private ShareLink resolve(String token, Instant now) {

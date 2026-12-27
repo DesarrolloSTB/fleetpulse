@@ -38,7 +38,7 @@ public class JdbcShareLinkAdapter implements ShareLinkPort {
                        CASE WHEN l.kind = 'TRIP' AND (t.status = 'ENDED' OR r.id IS NULL
                             OR r.status = 'ARRIVED' AND r.arrived_at <= now() - interval '1' day) THEN 'ENDED'
                             ELSE r.status END AS trip_status,
-                       CASE WHEN r.status = 'ACTIVE' THEN CAST(r.planned_geometry AS text) END AS active_route
+                       CAST(r.planned_geometry AS text) AS route
                 FROM share_link l
                 LEFT JOIN trip t ON t.id = l.trip_id
                 LEFT JOIN trip_route r ON r.id = (
@@ -52,7 +52,7 @@ public class JdbcShareLinkAdapter implements ShareLinkPort {
                 """).param("token", token).query(LinkRow.class).optional()
                 .map(row -> new ShareLink(row.kind(), row.vehicleId(), row.plate(), VehicleType.valueOf(row.vehicleType()),
                         row.tripStatus(), row.expiresAt().toInstant(), row.revoked(), instant(row.startedAt()),
-                        instant(row.arrivedAt()), row.activeRoute()));
+                        instant(row.arrivedAt()), row.route()));
     }
 
     @Override
@@ -201,7 +201,7 @@ public class JdbcShareLinkAdapter implements ShareLinkPort {
 
     record LinkRow(String kind, UUID vehicleId, String plate, String vehicleType, String tripStatus,
                    OffsetDateTime expiresAt, boolean revoked, @Nullable OffsetDateTime startedAt,
-                   @Nullable OffsetDateTime arrivedAt, @Nullable String activeRoute) {
+                   @Nullable OffsetDateTime arrivedAt, @Nullable String route) {
     }
 
     record VehicleLinkRow(UUID id, String token, String kind, UUID vehicleId,

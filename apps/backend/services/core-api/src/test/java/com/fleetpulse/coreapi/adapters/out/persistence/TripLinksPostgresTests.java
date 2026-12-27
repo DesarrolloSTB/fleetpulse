@@ -38,19 +38,20 @@ class TripLinksPostgresTests extends TripPostgresFixture {
         trips.change(id, t -> t.arrive(null, now));
         trips.change(id, t -> t.start(now));
         assertThat(tracking.execute(token).link().tripStatus()).isEqualTo("PLANNED");
-        assertThatThrownBy(() -> tracking.route(token)).isInstanceOf(ResolvePublicTrackUseCase.LinkNotFoundException.class);
+        showsThePathOf(token, last);
         verifyNoInteractions(positions);
         trips.change(id, t -> t.arrive(null, now));
         trips.change(id, t -> t.start(now));
         assertThat(tracking.execute(token).link().tripStatus()).isEqualTo("ACTIVE");
         verify(positions).findLiveState(eq(f.vehicleA1), any());
-        assertThat(jdbc.sql("SELECT CAST(? AS jsonb) = planned_geometry FROM trip_route WHERE id = ?")
-                .params(tracking.route(token), last.id()).query(Boolean.class).single()).isTrue();
+        showsThePathOf(token, last);
         var lastArrival = now.plusHours(2);
         trips.change(id, t -> t.arrive(null, lastArrival));
         var arrived = tracking.execute(token).link();
         assertThat(arrived.tripStatus()).isEqualTo("ARRIVED");
         assertThat(arrived.arrivedAt()).isEqualTo(lastArrival.toInstant());
+        showsThePathOf(token, last);
+        verifyNoMoreInteractions(positions);
         trips.change(id, t -> t.end(lastArrival));
         gone(token);
     }
@@ -79,6 +80,11 @@ class TripLinksPostgresTests extends TripPostgresFixture {
         assertThat(tracking.execute(token).link().tripStatus()).isEqualTo("ARRIVED");
         jdbc.sql("UPDATE trip_route SET arrived_at = now() - interval '25 hours' WHERE status = 'ARRIVED'").update();
         gone(token);
+    }
+
+    private void showsThePathOf(String token, TripRoute expected) {
+        assertThat(jdbc.sql("SELECT CAST(? AS jsonb) = planned_geometry FROM trip_route WHERE id = ?")
+                .params(tracking.route(token), expected.id()).query(Boolean.class).single()).isTrue();
     }
 
     private void gone(String token) {
