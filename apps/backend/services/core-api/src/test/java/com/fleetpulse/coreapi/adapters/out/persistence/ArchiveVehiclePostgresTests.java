@@ -45,8 +45,8 @@ class ArchiveVehiclePostgresTests {
         var users = new JdbcUserDirectoryAdapter(jdbc, shareLinks);
 
         // Seed an admin share link and a phone tracker link on vehicleA2 (GT06 IMEI 350000000000002)
-        shareLinks.save(f.vehicleA2, "adm-v2-tok", Instant.now().plus(1, ChronoUnit.HOURS), f.adminA);
-        shareLinks.save(f.vehicleA1, "adm-v1-tok", Instant.now().plus(1, ChronoUnit.HOURS), f.adminA);
+        shareLinks.save(f.vehicleA2, "adm-v2-tok", Instant.now().plus(1, ChronoUnit.HOURS), f.adminA, null);
+        shareLinks.save(f.vehicleA1, "adm-v1-tok", Instant.now().plus(1, ChronoUnit.HOURS), f.adminA, null);
         jdbc.sql("INSERT INTO phone_tracker_link (device_id, linked_by, token_digest) SELECT id, ?, digest('tok', 'sha256') FROM gps_device WHERE vehicle_id = ?")
                 .params(f.driverA, f.vehicleA1).update();
 

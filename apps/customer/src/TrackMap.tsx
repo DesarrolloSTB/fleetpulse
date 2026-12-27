@@ -18,8 +18,9 @@ function Vehicle({ track, at }: { track: Track; at: [number, number] }) {
   const [start] = useState(at);
   useSlide(marker, at, track.live?.recordedAt);
   const { state } = signalOf(track.live);
+  const sos = Boolean(track.details?.sosAt);
   const type = track.vehicleType ?? "CAR";
-  const icon = useMemo(() => divIcon(vehiclePin(type, state)), [type, state]);
+  const icon = useMemo(() => divIcon(vehiclePin(type, sos ? "sos" : state)), [type, state, sos]);
   return <Marker ref={marker} position={start} icon={icon} title={track.plate} alt={track.plate} zIndexOffset={1000} />;
 }
 
@@ -43,18 +44,21 @@ export interface TrackMapProps {
   /** Where the vehicle is, only while the link can show it. */
   at?: [number, number];
   route: Line;
+  /** Where the vehicle really passed: only a private link has it. */
+  way: Line;
   step?: number;
 }
 
 /** The map of the link: the route of a trip, and the vehicle while it is on the way. */
-export function TrackMap({ track, at, route, step }: TrackMapProps) {
+export function TrackMap({ track, at, route, way, step }: TrackMapProps) {
   return (
     <MapContainer center={at ?? route[0]} zoom={15} zoomSnap={0.25} zoomControl={false} className="fp-map track-map">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      {step !== undefined && route.length > 1 && <Route route={route} at={at} step={step} />}
+      {step !== undefined && route.length > 1 && <Route route={route} at={track.details ? undefined : at} step={step} />}
+      {track.details && <Polyline positions={way} className="track-line--done" weight={6} />}
       {at && <Vehicle track={track} at={at} />}
       <MapMovement at={at} recordedAt={track.live?.recordedAt} route={route} near={step === 2} />
     </MapContainer>

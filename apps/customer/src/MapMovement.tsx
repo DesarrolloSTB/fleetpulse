@@ -7,8 +7,9 @@ import { pageTexts } from "./texts";
 const FOLLOW_ZOOM = 15;
 /** The time to move the map when the vehicle did not move, for example when the page changes its size. */
 const SHORT_MS = 250;
-/** Space around the route, and pixels of the map under the buttons. */
+/** Space around the route, the height of its pins, and pixels of the map under the buttons. */
 const EDGE = 32;
+const PIN = 48;
 const BUTTONS = 76;
 
 type Movement = "trip" | "follow" | "free";
@@ -17,9 +18,10 @@ type Movement = "trip" | "follow" | "free";
 function covered(map: Map) {
   const box = map.getContainer().getBoundingClientRect();
   const sheet = document.querySelector(".fp-sheet__panel")?.getBoundingClientRect();
-  if (sheet) return { left: 0, top: BUTTONS, bottom: Math.min(box.bottom - sheet.top, box.height * 0.45) };
+  const band = document.querySelector(".track-sos")?.clientHeight ?? 0;
+  if (sheet) return { left: 0, top: BUTTONS + band, bottom: Math.min(box.bottom - sheet.top, box.height * 0.45) };
   const card = document.querySelector(".track-card")?.getBoundingClientRect();
-  return { left: (card?.right ?? box.left) - box.left, top: 0, bottom: BUTTONS };
+  return { left: (card?.right ?? box.left) - box.left, top: band, bottom: BUTTONS };
 }
 
 export interface MapMovementProps {
@@ -35,8 +37,8 @@ export function MapMovement({ at, recordedAt, route, near }: MapMovementProps) {
   const map = useMap();
   const [chosen, setChosen] = useState<Movement>();
   const all: Movement = route.length > 1 ? "trip" : "follow";
-  // Without the vehicle there is nothing to follow.
-  const movement = chosen === "free" || at ? (chosen ?? all) : all;
+  // Without the vehicle there is nothing to follow, and a private link can stay without a trip.
+  const movement = chosen === "free" || (chosen === "follow" && at) ? chosen : all;
   const opened = useRef(false);
   const arrived = useRef(false);
   const last = useRef(at);
@@ -78,7 +80,7 @@ export function MapMovement({ at, recordedAt, route, near }: MapMovementProps) {
     if (movement !== "trip") return;
     const { left, top, bottom } = covered(map);
     map.flyToBounds(near && last.current ? [last.current, route.at(-1)!] : route, {
-      paddingTopLeft: [left + EDGE, top + EDGE],
+      paddingTopLeft: [left + EDGE, top + PIN],
       paddingBottomRight: [EDGE, bottom + EDGE],
       maxZoom: FOLLOW_ZOOM + 1,
       duration: 1,

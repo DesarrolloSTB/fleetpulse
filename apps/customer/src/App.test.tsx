@@ -51,7 +51,7 @@ const ALL = [[0.35, -78.12], [-0.2, -78.5], [-0.3, -78.5]];
 const reply = (status: number, body: unknown = {}) => ({ ok: status === 200, status, json: async () => body });
 
 type Reply = ReturnType<typeof reply> | Error;
-type Server = { track: Reply | Promise<Reply>; route?: Reply; streets?: Partial<Record<"VEHICLE" | "ORIGIN" | "DESTINATION", Reply>> };
+type Server = { track: Reply | Promise<Reply>; route?: Reply; way?: Reply; streets?: Partial<Record<"VEHICLE" | "ORIGIN" | "DESTINATION" | "NEXT_ORIGIN" | "NEXT_DESTINATION", Reply>> };
 
 /** A false server: a test changes its answers, and the page sees them in its next request. */
 async function openLink(path: string, server: Server) {
@@ -59,7 +59,9 @@ async function openLink(path: string, server: Server) {
   const fetchMock = vi.fn(async (address: string) => {
     const url = new URL(address, "http://page");
     const of = url.searchParams.get("of") as "VEHICLE" | null;
-    const answer = await (of ? (server.streets?.[of] ?? reply(200)) : url.pathname.endsWith("/route") ? (server.route ?? reply(404)) : server.track);
+    const lines = { route: server.route, positions: server.way };
+    const line = url.pathname.split("/").at(-1) as "route";
+    const answer = await (of ? (server.streets?.[of] ?? reply(200)) : line in lines ? (lines[line] ?? reply(404)) : server.track);
     if (answer instanceof Error) throw answer;
     return answer;
   });
@@ -73,7 +75,7 @@ async function openLink(path: string, server: Server) {
 const wait = (ms = POLL_MS) => act(async () => vi.advanceTimersByTimeAsync(ms));
 const title = () => screen.getByRole("status").textContent;
 const vehicle = () => screen.queryByTitle("PBA-1234");
-const drawn = (part: "done" | "rest" | "plan") => screen.queryByTestId(`track-line--${part}`)?.textContent;
+const drawn = (part: "done" | "rest" | "plan") => screen.queryAllByTestId(`track-line--${part}`).map((part) => part.textContent).join("") || undefined;
 const stepNow = () => document.querySelector('[aria-current="step"]')?.textContent;
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 /** 6:05, 18:05 or 6:05 PM. */
@@ -82,7 +84,8 @@ const HOUR = /\d:\d\d/;
 describe("App", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => {
-    expect(document.body.textContent).not.toMatch(HOUR);
+    // Only a private link says when it ends.
+    if (!document.querySelector(".track-end")) expect(document.body.textContent).not.toMatch(HOUR);
     cleanup();
     vi.restoreAllMocks();
     vi.clearAllMocks();
@@ -215,6 +218,104 @@ describe("App", () => {
       await wait();
       expect(count("VEHICLE")).toBe(2);
       expect(screen.getByText("On the map")).toBeTruthy();
+    });
+  });
+
+  describe("private link", () => {
+    const details = { untilArrival: true, hasNextTrip: true, driverName: "Carlos M.", driverPhone: "+593 99 000 0002", tripStartedAt: "2026-12-10T15:00:00Z" };
+    const moving = { ...live, movement: { moving: true, since: "2026-12-10T16:40:00Z" }, gpsSignal: "GOOD" };
+    const shared = { ...car, live: moving, details, expiresAt: "2027-01-09T18:00:00Z" };
+    const city = (name: string) => reply(200, { street: "Calle Sucre", city: name });
+    const streets = { VEHICLE: city("Ibarra"), ORIGIN: city("Tulcán"), DESTINATION: city("Quito"), NEXT_ORIGIN: city("Quito"), NEXT_DESTINATION: city("Ambato") };
+    const way = { ...line, coordinates: [[-78.3, 0], [-78.5, -0.2]] };
+    const call = () => screen.queryAllByRole("link", { name: "Call" });
+    beforeEach(() => vi.setSystemTime("2026-12-10T18:00:00Z"));
+
+    it("has the driver, the trip of now with its route, the next one and the signal", async () => {
+      const { count } = await openLink("/track/car", { track: reply(200, shared), route: reply(200, line), way: reply(200, way), streets });
+      expect(title()).toBe("PBA-1234 is going to Quito");
+      expect(screen.getByText("Moving")).toBeTruthy();
+      expect(screen.getByText("Ibarra · moving for 1 h 20 min")).toBeTruthy();
+      expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+        "CMCarlos M.DriverCall",
+        "→Tulcán → QuitoNext: Quito → Ambato",
+        "Good signalLast position: now",
+      ]);
+      expect(call()[0]!.getAttribute("href")).toBe("tel:+593990000002");
+      expect(screen.getByText("This link ends on the arrival in Quito.")).toBeTruthy();
+      expect(drawn("rest")).toBe("0.35,-78.12 -0.2,-78.5 -0.3,-78.5");
+      expect(drawn("done")).toBe("0,-78.3 -0.2,-78.5");
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(count("/route")).toBe(1);
+    });
+
+    it("draws the way since the link was created, and each new place goes after it", async () => {
+      const server: Server = { track: reply(200, { ...shared, details: { ...details, tripStartedAt: undefined } }), way: new Error("offline") };
+      const { count } = await openLink("/track/car", server);
+      expect(drawn("done")).toBeUndefined();
+      server.way = reply(200, way);
+      await wait();
+      expect(drawn("done")).toBe("0,-78.3 -0.2,-78.5");
+      server.track = reply(200, { ...shared, live: { ...moving, lat: -0.25 } });
+      await wait();
+      // The vehicle is still on its way to the new place.
+      expect(drawn("done")).toBe("0,-78.3 -0.2,-78.5");
+      await wait();
+      await wait();
+      expect(drawn("done")).toBe("0,-78.3 -0.2,-78.5 -0.25,-78.5");
+      expect(count("/positions")).toBe(2);
+    });
+
+    it("has a red band while the driver asks for help, with only one button to call", async () => {
+      const sos = { ...details, sosAt: "2026-12-10T17:58:00Z" };
+      const { server } = await openLink("/track/car", { track: reply(200, { ...shared, details: sos }), route: reply(200, line), streets });
+      expect(screen.getByRole("alert").textContent).toBe("Carlos M. asked for help2 min ago · IbarraCall");
+      expect(call()).toHaveLength(1);
+      expect(title()).toBe("PBA-1234 was going to Quito");
+      expect(vehicle()?.dataset.icon).toContain("fp-pin--sos");
+      server.track = reply(200, shared);
+      await wait();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(vehicle()?.dataset.icon).toContain("fp-pin--normal");
+    });
+
+    it("goes on with the next trip, and stays with the vehicle when there are no more", async () => {
+      const { server, count } = await openLink("/track/car", { track: reply(200, shared), route: reply(200, line), streets });
+      press("Trip");
+      server.track = reply(200, { ...shared, details: { untilArrival: false, hasNextTrip: true } });
+      await wait();
+      expect(title()).toBe("PBA-1234");
+      expect(screen.getByText("Next trip").previousSibling!.textContent).toBe("Quito → Ambato");
+      expect(screen.getByText(/^This link ends on Jan 9, 2027/).textContent).toBeTruthy();
+      expect(drawn("rest")).toBeUndefined();
+      expect(screen.queryByRole("button", { name: "Trip" })).toBeNull();
+      expect(count("/route")).toBe(1);
+
+      server.track = reply(200, { ...shared, live: { ...moving, status: "NO_SIGNAL" }, details: { ...details, hasNextTrip: false, tripStartedAt: "2026-12-10T17:59:00Z" } });
+      server.route = reply(200, { ...line, coordinates: [[-78.5, 1], [-78.4, 2]] });
+      await wait();
+      expect(drawn("rest")).toBe("1,-78.5 2,-78.4");
+      expect(screen.getByText("No signal")).toBeTruthy();
+      expect(screen.queryByText(/moving for/)).toBeNull();
+    });
+
+    it("says the streets of a trip inside one city, and no time in the first minute", async () => {
+      const near = { VEHICLE: city("Quito"), ORIGIN: reply(200, { street: "Calle Sucre", city: "Quito" }), DESTINATION: reply(200, { street: "Avenida Amazonas", city: "Quito" }) };
+      const live = { ...moving, movement: { moving: true, since: "2026-12-10T17:59:30Z" } };
+      await openLink("/track/car", { track: reply(200, { ...shared, live, details: { ...details, hasNextTrip: false } }), route: reply(200, line), streets: near });
+      expect(title()).toBe("PBA-1234 is going to Avenida Amazonas");
+      expect(screen.getByText("Calle Sucre → Avenida Amazonas")).toBeTruthy();
+      expect(screen.getByText("This link ends on the arrival in Avenida Amazonas.")).toBeTruthy();
+      expect(screen.queryByText(/moving for/)).toBeNull();
+    });
+
+    it("works without a driver, a trip or a position", async () => {
+      await openLink("/track/car", { track: reply(200, { ...car, live: undefined, details: { untilArrival: true, hasNextTrip: false, sosAt: "2026-12-10T17:58:00Z" } }) });
+      expect(title()).toBe("PBA-1234");
+      expect(screen.getByRole("alert").textContent).toBe("Driver asked for help2 min ago");
+      expect(screen.getByText("Waiting for the first position…")).toBeTruthy();
+      expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+      expect(screen.getByText("This link ends on the arrival.")).toBeTruthy();
     });
   });
 

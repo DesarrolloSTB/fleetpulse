@@ -25,7 +25,4 @@ export function kilometers(km: number, language: Language = "en"): string {
   return `${decimal(km, language)} km`;
 }
 
-export function duration(minutes: number): string {
-  const total = Math.round(minutes);
-  return total < 60 ? `${total} min` : `${Math.floor(total / 60)} h ${total % 60} min`;
-}
+export { duration } from "@fleetpulse/ui";

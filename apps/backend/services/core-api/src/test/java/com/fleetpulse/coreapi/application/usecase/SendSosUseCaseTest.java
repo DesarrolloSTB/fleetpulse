@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -159,9 +160,9 @@ class SendSosUseCaseTest {
         when(emergencyEmail.isConfigured()).thenReturn(true);
         EmergencyContact contact = new EmergencyContact("Ana", "+593991112222", "ana@example.org");
         when(emergencyContacts.findByAccountId(ACCOUNT)).thenReturn(Optional.of(contact));
-        when(shareLinks.save(eq(VEHICLE), anyString(), eq(NOW.plus(Duration.ofHours(24))), eq(ADMIN)))
+        when(shareLinks.save(eq(VEHICLE), anyString(), eq(NOW.plus(Duration.ofHours(24))), eq(ADMIN), isNull()))
                 .thenReturn(new VehicleShareLink(UUID.randomUUID(), "tok24h", "VEHICLE", VEHICLE,
-                        NOW.plus(Duration.ofHours(24)), false));
+                        NOW.plus(Duration.ofHours(24)), false, null, null, null));
         doThrow(new IllegalStateException("SMTP down"))
                 .when(emergencyEmail).sendSosAlert(contact, "P-001", "/track/tok24h", NOW);
 
@@ -186,9 +187,9 @@ class SendSosUseCaseTest {
         when(emergencyEmail.isConfigured()).thenReturn(true);
         EmergencyContact contact = new EmergencyContact("Ana", "+593991112222", "ana@example.org");
         when(emergencyContacts.findByAccountId(ACCOUNT)).thenReturn(Optional.of(contact));
-        when(shareLinks.save(eq(VEHICLE), anyString(), eq(NOW.plus(Duration.ofHours(24))), eq(ADMIN)))
+        when(shareLinks.save(eq(VEHICLE), anyString(), eq(NOW.plus(Duration.ofHours(24))), eq(ADMIN), isNull()))
                 .thenReturn(new VehicleShareLink(UUID.randomUUID(), "tok24h", "VEHICLE", VEHICLE,
-                        NOW.plus(Duration.ofHours(24)), false));
+                        NOW.plus(Duration.ofHours(24)), false, null, null, null));
         doThrow(new IllegalStateException("Redis down"))
                 .doNothing()
                 .when(alertPublisher).publishSos(alert);
@@ -217,9 +218,9 @@ class SendSosUseCaseTest {
         EmergencyContact contact = new EmergencyContact("Ana", "+593991112222", "ana@example.org");
         when(emergencyContacts.findByAccountId(ACCOUNT)).thenReturn(Optional.of(contact));
         ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
-        when(shareLinks.save(eq(VEHICLE), tokenCaptor.capture(), eq(NOW.plus(Duration.ofHours(24))), eq(ADMIN)))
+        when(shareLinks.save(eq(VEHICLE), tokenCaptor.capture(), eq(NOW.plus(Duration.ofHours(24))), eq(ADMIN), isNull()))
                 .thenReturn(new VehicleShareLink(UUID.randomUUID(), "tok", "VEHICLE", VEHICLE,
-                        NOW.plus(Duration.ofHours(24)), false));
+                        NOW.plus(Duration.ofHours(24)), false, null, null, null));
 
         useCase.send("personal-admin", VEHICLE, new SendSosCommand(null, -0.22, -78.51, future));
         verify(sosRepo).saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW, NOW);
@@ -238,7 +239,7 @@ class SendSosUseCaseTest {
         when(emergencyEmail.isConfigured()).thenReturn(false);
 
         useCase.send("personal-admin", VEHICLE, new SendSosCommand(null, -0.22, -78.51, NOW));
-        verify(shareLinks, never()).save(any(), anyString(), any(), any());
+        verify(shareLinks, never()).save(any(), anyString(), any(), any(), any());
         verify(sosNotices, never()).markContactNotified(any(), any());
     }
 

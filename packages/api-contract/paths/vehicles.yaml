@@ -258,7 +258,8 @@ shareLinks:
   get:
     tags: [ShareLinks]
     operationId: listVehicleShareLinks
-    summary: Share links of a vehicle
+    summary: Private links of a vehicle that work now
+    description: The admin sees the links of everybody. A driver and an owner see only their own (FTW-346).
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     responses:
       '200':
@@ -272,7 +273,7 @@ shareLinks:
   post:
     tags: [ShareLinks]
     operationId: createVehicleShareLink
-    summary: Create a vehicle link with expiry
+    summary: Create a private link, with an expiry or until the arrival
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     requestBody:
       required: true
@@ -285,6 +286,7 @@ shareLinks:
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
 
 shareLink:
   parameters:

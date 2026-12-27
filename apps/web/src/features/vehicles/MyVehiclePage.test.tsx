@@ -111,6 +111,9 @@ describe("MyVehiclePage", () => {
       expiresAt: "2026-12-26T10:00:00.000Z",
       revoked: false,
       customerId: null,
+      arrivalPlace: null,
+      createdByName: "Driver A",
+      mine: true,
     };
     vi.mocked(fetchShareLinks).mockResolvedValue([]);
     vi.mocked(createShareLink).mockResolvedValue(link);

@@ -24,6 +24,9 @@ const link: ShareLink = {
   expiresAt: "2026-12-18T10:00:00.000Z",
   revoked: false,
   customerId: null,
+  arrivalPlace: null,
+  createdByName: "Admin A",
+  mine: true,
 };
 
 const both = { customer: true, personal: true };
@@ -45,7 +48,7 @@ function renderDialog(links: () => Promise<ShareLink[]>, trips: Trip[] = [], can
 function createdExpiry(): Date {
   const call = vi.mocked(createShareLink).mock.calls[0];
   if (call === undefined) throw new Error("createShareLink was not called");
-  return new Date(call[2].expiresAt);
+  return new Date(call[2].expiresAt!);
 }
 
 const create = () => screen.getByRole<HTMLButtonElement>("button", { name: "Create link" });
@@ -100,6 +103,28 @@ describe("ShareDialog", () => {
     expect(await screen.findByRole("button", { name: "Remove link" })).toBeTruthy();
   });
 
+  it("creates a link that ends on the arrival when the vehicle has a trip (FTW-346)", async () => {
+    vi.mocked(createShareLink).mockResolvedValue({ ...link, arrivalPlace: "Guayaquil" });
+    renderDialog(() => Promise.resolve([]), [active], { customer: false, personal: true });
+
+    expect((await screen.findByRole("button", { name: "Arrival" })).getAttribute("aria-pressed")).toBe("true");
+    await pressCreate();
+
+    await waitFor(() => expect(createShareLink).toHaveBeenCalledWith("t", "v1", { untilArrival: true }));
+    expect(await screen.findByText("Ends on the arrival in Guayaquil")).toBeTruthy();
+    expect(screen.getByText("You created it")).toBeTruthy();
+  });
+
+  it("says who created each link, and that the trip already ended (FTW-346)", async () => {
+    vi.mocked(createShareLink).mockRejectedValue(new ApiError(409, "NO_OPEN_TRIP"));
+    renderDialog(() => Promise.resolve([{ ...link, mine: false }, { ...link, id: "l2", arrivalPlace: "", mine: false, createdByName: "Carlos" }]), [active], { customer: false, personal: true });
+
+    expect(await screen.findByText("Created by Admin A")).toBeTruthy();
+    expect(screen.getByRole("listitem").textContent).toContain("Ends on the arrivalCreated by Carlos");
+    await pressCreate();
+    expect((await screen.findByRole("alert")).textContent).toBe("The vehicle has no trip now. Choose a time.");
+  });
+
   it("creates a link with the default 1 hour expiry and shows its QR and copy button", async () => {
     vi.mocked(createShareLink).mockResolvedValue(link);
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -121,12 +146,12 @@ describe("ShareDialog", () => {
     expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
   });
 
-  it("creates a link with the 24 hours expiry", async () => {
+  it("creates a link of 24 hours", async () => {
     vi.mocked(createShareLink).mockResolvedValue(link);
     renderDialog(() => Promise.resolve([]));
 
     const before = Date.now();
-    fireEvent.click(screen.getByRole("button", { name: "24 hours" }));
+    fireEvent.click(screen.getByRole("button", { name: "24 h" }));
     await pressCreate();
 
     await waitFor(() => expect(createShareLink).toHaveBeenCalledOnce());
@@ -139,7 +164,7 @@ describe("ShareDialog", () => {
     vi.mocked(createShareLink).mockResolvedValue(link);
     renderDialog(() => Promise.resolve([]));
 
-    fireEvent.click(screen.getByRole("button", { name: "Pick a date" }));
+    fireEvent.click(screen.getByRole("button", { name: "Date" }));
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(create().disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Expiry date"), { target: { value: "2026-12-20T18:30" } });
@@ -192,7 +217,7 @@ describe("ShareDialog", () => {
     renderDialog(() => Promise.resolve([]), [{ ...active, routes: [{ ...second, status: "ACTIVE" }] }]);
 
     await waitFor(() => expect(fetchTrips).toHaveBeenCalled());
-    expect(screen.getByText("Shows the vehicle live until the link ends. It has no route.")).toBeTruthy();
+    expect(screen.getByText(/^For the person you choose/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Customer" })).toBeNull();
     expect(fetchTripShareLinks).not.toHaveBeenCalled();
   });

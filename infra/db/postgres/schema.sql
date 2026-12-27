@@ -199,6 +199,8 @@ CREATE TABLE IF NOT EXISTS share_link (
     created_by UUID REFERENCES user_profile (id) ON DELETE SET NULL,
     expires_at TIMESTAMPTZ NOT NULL,
     revoked BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT now(), -- null: from before FTW-346, so it shows only the vehicle
+    until_route_id UUID REFERENCES trip_route (id) ON DELETE CASCADE, -- a private link that ends on the arrival
     CHECK (
         (kind = 'TRIP' AND trip_id IS NOT NULL AND vehicle_id IS NULL) OR
         (kind = 'VEHICLE' AND vehicle_id IS NOT NULL AND trip_id IS NULL)

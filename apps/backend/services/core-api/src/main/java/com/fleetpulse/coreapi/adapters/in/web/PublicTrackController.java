@@ -105,9 +105,12 @@ class PublicTrackController implements PublicApi {
         ShareLink link = track.link();
         var live = VehicleMapper.toLiveState(track.live());
         // The state of the device is for the account only: a phone used as GPS belongs to the driver.
-        if (live != null) live.battery(null).powered(null).gpsSignal(null).mobileSignal(null);
-        // The customer sees if it moves, but no hours.
-        if (live != null && live.getMovement() != null) live.getMovement().since(null);
+        if (live != null) live.battery(null).powered(null).mobileSignal(null);
+        // The customer sees if it moves, but no hours. Only a private link says since when, and how good the signal is.
+        if (live != null && track.details() == null) {
+            live.gpsSignal(null);
+            if (live.getMovement() != null) live.getMovement().since(null);
+        }
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new PublicTrack()
                 .kind(PublicTrack.KindEnum.fromValue(link.kind()))
                 .plate(link.plate())
@@ -115,14 +118,21 @@ class PublicTrackController implements PublicApi {
                 .tripStatus(link.tripStatus() == null ? null : PublicTrack.TripStatusEnum.fromValue(link.tripStatus()))
                 .expiresAt(link.expiresAt().atOffset(ZoneOffset.UTC))
                 .arrivedAt("ARRIVED".equals(link.tripStatus()) && link.arrivedAt() != null ? link.arrivedAt().atOffset(ZoneOffset.UTC) : null)
-                .live(live));
+                .live(live)
+                .details(PrivateTrackMapper.toDetails(track)));
     }
 
     @Override
     @PreAuthorize("permitAll()")
     public ResponseEntity<LineString> getPublicTrackRoute(String token) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(json.readValue(resolvePublicTrack.route(token), LineString.class));
+                .body(json.readValue(resolvePublicTrack.route(token, false), LineString.class));
+    }
+
+    @Override
+    @PreAuthorize("permitAll()")
+    public ResponseEntity<LineString> getPublicTrackPositions(String token) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(RouteMapper.toLineString(resolvePublicTrack.way(token)));
     }
 
     /** The customer does not send a position: a link only gives the streets of what it already shows (FTW-311). */
@@ -143,8 +153,8 @@ class PublicTrackController implements PublicApi {
             var live = resolvePublicTrack.execute(token).live();
             return live == null ? null : new double[] {live.lat(), live.lon()};
         }
-        var points = json.readValue(resolvePublicTrack.route(token), LineString.class).getCoordinates();
-        var end = "ORIGIN".equals(of) ? points.getFirst() : points.getLast();
+        var points = json.readValue(resolvePublicTrack.route(token, of.startsWith("NEXT")), LineString.class).getCoordinates();
+        var end = of.endsWith("ORIGIN") ? points.getFirst() : points.getLast();
         return new double[] {end.get(1).doubleValue(), end.get(0).doubleValue()};
     }
 

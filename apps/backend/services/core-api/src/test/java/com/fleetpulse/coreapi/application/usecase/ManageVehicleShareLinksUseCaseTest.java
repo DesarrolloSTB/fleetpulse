@@ -18,6 +18,7 @@ import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -45,7 +46,7 @@ class ManageVehicleShareLinksUseCaseTest {
 
         VehicleShareLink created = useCase.create("admin-sub", VEHICLE_ID, EXPIRES);
         assertThat(created.token()).isEqualTo("tok-1");
-        assertThat(useCase.list("admin-sub", VEHICLE_ID)).containsExactly(created);
+        assertThat(useCase.list("admin-sub", VEHICLE_ID).links()).containsExactly(created);
 
         useCase.revoke("admin-sub", VEHICLE_ID, created.id());
         assertThat(events).extracting(AuditEvent::action)
@@ -75,6 +76,37 @@ class ManageVehicleShareLinksUseCaseTest {
         assertThatThrownBy(() -> forbidden.revoke("driver-sub", VEHICLE_ID, created.id()))
                 .isInstanceOfSatisfying(ShareLinkRejected.class,
                         err -> assertThat(err.reason()).isEqualTo(Reason.SHARE_LINKS_NOT_ALLOWED));
+    }
+
+    @Test
+    void anAdminSeesAndRemovesEveryLinkAndADriverOnlyTheirOwn() {
+        var driver = profile("DRIVER", AccountStatus.ACTIVE, true);
+        var own = useCase(driver, true);
+        UUID link = own.create("driver-sub", VEHICLE_ID, EXPIRES).id();
+
+        own.list("driver-sub", VEHICLE_ID);
+        own.revoke("driver-sub", VEHICLE_ID, link);
+        assertThat(shareLinks.askedOwners).containsExactly(driver.userId(), driver.userId());
+
+        shareLinks.askedOwners.clear();
+        var admin = useCase(profile("ACCOUNT_ADMIN", AccountStatus.ACTIVE, false), true);
+        admin.list("admin-sub", VEHICLE_ID);
+        admin.revoke("admin-sub", VEHICLE_ID, link);
+        assertThat(shareLinks.askedOwners).containsExactly(null, null);
+    }
+
+    @Test
+    void aLinkUntilTheArrivalFollowsTheOpenTripAndNeedsOne() {
+        var useCase = useCase(profile("DRIVER", AccountStatus.ACTIVE, true), true);
+        assertThatThrownBy(() -> useCase.createUntilArrival("driver-sub", VEHICLE_ID))
+                .isInstanceOfSatisfying(ShareLinkRejected.class,
+                        err -> assertThat(err.reason()).isEqualTo(Reason.NO_OPEN_TRIP));
+
+        shareLinks.openRoute = UUID.randomUUID();
+        VehicleShareLink created = useCase.createUntilArrival("driver-sub", VEHICLE_ID);
+
+        assertThat(shareLinks.lastUntilRoute).isEqualTo(shareLinks.openRoute);
+        assertThat(created.expiresAt()).isEqualTo(NOW.plus(Duration.ofDays(30)));
     }
 
     @Test
@@ -121,7 +153,10 @@ class ManageVehicleShareLinksUseCaseTest {
     private static final class FakeShareLinks implements ShareLinkPort {
         final List<VehicleShareLink> saved = new ArrayList<>();
         final List<UUID> revokedIds = new ArrayList<>();
+        final List<UUID> askedOwners = new ArrayList<>();
         UUID lastCreatedBy;
+        UUID lastUntilRoute;
+        UUID openRoute;
 
         @Override
         public Optional<ShareLink> findByToken(String token) {
@@ -129,20 +164,28 @@ class ManageVehicleShareLinksUseCaseTest {
         }
 
         @Override
-        public VehicleShareLink save(UUID vehicleId, String token, Instant expiresAt, UUID createdBy) {
+        public VehicleShareLink save(UUID vehicleId, String token, Instant expiresAt, UUID createdBy, UUID untilRoute) {
             this.lastCreatedBy = createdBy;
-            VehicleShareLink link = new VehicleShareLink(UUID.randomUUID(), token, "VEHICLE", vehicleId, expiresAt, false);
+            this.lastUntilRoute = untilRoute;
+            VehicleShareLink link = new VehicleShareLink(UUID.randomUUID(), token, "VEHICLE", vehicleId, expiresAt, false, null, createdBy, "User");
             saved.add(link);
             return link;
         }
 
         @Override
-        public List<VehicleShareLink> listActiveByVehicle(UUID vehicleId, Instant now) {
+        public Optional<UUID> findOpenRoute(UUID vehicleId) {
+            return Optional.ofNullable(openRoute);
+        }
+
+        @Override
+        public List<VehicleShareLink> listActiveByVehicle(UUID vehicleId, Instant now, UUID createdBy) {
+            askedOwners.add(createdBy);
             return saved.stream().filter(l -> l.vehicleId().equals(vehicleId) && !l.revoked()).toList();
         }
 
         @Override
-        public boolean revoke(UUID vehicleId, UUID linkId) {
+        public boolean revoke(UUID vehicleId, UUID linkId, UUID createdBy) {
+            askedOwners.add(createdBy);
             revokedIds.add(linkId);
             return saved.stream().anyMatch(l -> l.id().equals(linkId) && l.vehicleId().equals(vehicleId));
         }

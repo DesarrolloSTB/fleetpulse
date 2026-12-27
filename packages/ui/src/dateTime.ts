@@ -33,3 +33,9 @@ export function timeAgo(iso: string, language: Language = "en", now = Date.now()
   if (minutes > -24 * 60) return format(minutes / 60, "hour");
   return format(minutes / 60 / 24, "day");
 }
+
+/** "35 min", "1 h 20 min". */
+export function duration(minutes: number): string {
+  const total = Math.round(minutes);
+  return total < 60 ? `${total} min` : `${Math.floor(total / 60)} h ${total % 60} min`;
+}

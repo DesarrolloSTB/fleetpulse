@@ -33,19 +33,24 @@ class ShareLinksController implements ShareLinksApi {
     @Override
     @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<List<ShareLink>> listVehicleShareLinks(UUID vehicleId) {
-        List<ShareLink> links = shareLinks.list(CurrentUser.subject(), vehicleId).stream()
-                .map(ShareLinksController::toShareLink)
-                .toList();
-        return ResponseEntity.ok(links);
+        var found = shareLinks.list(CurrentUser.subject(), vehicleId);
+        return ResponseEntity.ok(found.links().stream()
+                .map(link -> toShareLink(link).mine(found.userId().equals(link.createdBy()))).toList());
     }
 
     @Override
     @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
     public ResponseEntity<ShareLink> createVehicleShareLink(UUID vehicleId, ShareLinkInput shareLinkInput) {
         String subject = CurrentUser.subject();
-        VehicleShareLink created = shareLinks.create(subject, vehicleId, shareLinkInput.getExpiresAt().toInstant());
+        VehicleShareLink created = create(subject, vehicleId, shareLinkInput);
         log.info("Share link created user={} vehicle={} link={}", subject, vehicleId, created.id());
-        return ResponseEntity.status(HttpStatus.CREATED).body(toShareLink(created));
+        return ResponseEntity.status(HttpStatus.CREATED).body(toShareLink(created).mine(true));
+    }
+
+    private VehicleShareLink create(String subject, UUID vehicleId, ShareLinkInput input) {
+        if (Boolean.TRUE.equals(input.getUntilArrival())) return shareLinks.createUntilArrival(subject, vehicleId);
+        if (input.getExpiresAt() == null) throw new ShareLinkRejected(ShareLinkRejected.Reason.INVALID_EXPIRY);
+        return shareLinks.create(subject, vehicleId, input.getExpiresAt().toInstant());
     }
 
     @Override
@@ -70,6 +75,9 @@ class ShareLinksController implements ShareLinksApi {
             case INVALID_EXPIRY ->
                 ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(new ErrorResponse(code, "expiresAt must be in the future"));
+            case NO_OPEN_TRIP ->
+                ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(new ErrorResponse(code, "The vehicle has no trip to follow"));
         };
     }
 
@@ -80,6 +88,8 @@ class ShareLinksController implements ShareLinksApi {
                 .kind(ShareLink.KindEnum.fromValue(link.kind()))
                 .url(URI.create("/track/" + link.token()))
                 .expiresAt(link.expiresAt().atOffset(ZoneOffset.UTC))
-                .revoked(link.revoked());
+                .revoked(link.revoked())
+                .arrivalPlace(link.arrivalPlace())
+                .createdByName(link.createdByName());
     }
 }
