@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Button, GlassPicker, GlassSlider, liquidGlass } from "@fleetpulse/ui";
 import type { Position } from "../../services/historyService";
 import { clockLabel } from "../shared/format";
+import { useLanguage } from "../shared/language";
+import { HISTORY_TEXTS } from "./texts";
 
 const RouteMap = lazy(() => import("./RouteMap").then(({ RouteMap }) => ({ default: RouteMap })));
 
@@ -18,6 +20,8 @@ export interface RoutePlayerProps {
 
 // View: the route on the map, with the controls to play it (US-07).
 export function RoutePlayer({ points, line }: RoutePlayerProps) {
+  const [language] = useLanguage();
+  const t = HISTORY_TEXTS[language];
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState(1);
@@ -44,18 +48,18 @@ export function RoutePlayer({ points, line }: RoutePlayerProps) {
 
   return (
     <div className="fp-history__route">
-      <Suspense fallback={<p role="status">Loading map…</p>}>
+      <Suspense fallback={<p role="status">{t.loadingMap}</p>}>
         <RouteMap line={line} point={point} />
       </Suspense>
       <div className="fp-history__player">
         {/* A layer of its own: glass inside glass only bends what is in the outer one. */}
         <span className="fp-history__glass fp-glass" ref={liquidGlass} aria-hidden="true" />
         <Button type="button" disabled={last === 0} onClick={toggle}>
-          {playing ? "Pause" : "Play"}
+          {playing ? t.pause : t.play}
         </Button>
-        <GlassPicker label="Playback speed" options={RATES} value={rate} onChange={setRate} />
+        <GlassPicker label={t.playSpeed} options={RATES} value={rate} onChange={setRate} />
         <GlassSlider
-          aria-label="Route position"
+          aria-label={t.position}
           min={0}
           max={last}
           value={current}
@@ -65,7 +69,7 @@ export function RoutePlayer({ points, line }: RoutePlayerProps) {
           }}
         />
         <output>
-          {clockLabel(point.recordedAt)} · {point.speed == null ? "Speed unavailable" : `${Math.round(point.speed)} km/h`}
+          {clockLabel(point.recordedAt, language)} · {point.speed == null ? t.noSpeed : `${Math.round(point.speed)} km/h`}
         </output>
       </div>
     </div>

@@ -5,10 +5,12 @@ import truckIcon from "../../assets/truck.svg";
 import type { Me } from "../../model/user";
 import { TopBar } from "../../shell/TopBar";
 import { ApiError } from "../../services/apiClient";
+import { useTexts } from "../shared/language";
 import { EmptyState, ErrorState } from "../shared/ListStates";
 import { DaySummary } from "./DaySummary";
 import { DownloadDialog } from "./DownloadDialog";
 import { RoutePlayer } from "./RoutePlayer";
+import { HISTORY_TEXTS } from "./texts";
 import { useHistory } from "./useHistory";
 
 export interface HistoryPageProps {
@@ -20,38 +22,36 @@ export interface HistoryPageProps {
   initialDay?: string;
 }
 
-const OUTSIDE_PLAN = "This data is no longer available.";
-const errorText = (error: Error) =>
-  error instanceof ApiError && error.code === "HISTORY_OUTSIDE_PLAN" ? OUTSIDE_PLAN : "Could not load the route history.";
-
 // View: route of one vehicle in one day (Figma "Web · 10 Route history", US-07).
 export function HistoryPage({ token, me, initial, initialDay }: HistoryPageProps) {
   const { vehicles, route, vehicle, setSelected, day, setDay, min, max } = useHistory(token, me.plan, initial, initialDay);
   const [downloading, setDownloading] = useState(false);
+  const t = useTexts(HISTORY_TEXTS);
   const error = vehicles.error ?? route.error;
 
   let content;
   if (error) {
-    content = <ErrorState message={errorText(error)} onRetry={() => void (vehicles.error ? vehicles : route).refetch()} />;
-  } else if (vehicles.isPending) content = <Loader label="Loading vehicles…" />;
+    const outsidePlan = error instanceof ApiError && error.code === "HISTORY_OUTSIDE_PLAN";
+    content = <ErrorState message={outsidePlan ? t.outsidePlan : t.notLoaded} onRetry={() => void (vehicles.error ? vehicles : route).refetch()} />;
+  } else if (vehicles.isPending) content = <Loader label={t.loadingVehicles} />;
   else if (!vehicle)
     content = (
-      <EmptyState icon={truckIcon} title="No vehicles yet.">
-        The routes appear here when your account has a vehicle with GPS.
+      <EmptyState icon={truckIcon} title={t.noVehicles}>
+        {t.noVehiclesText}
       </EmptyState>
     );
   // The server is not asked for these days, so there is no answer to wait for.
   else if (day < min || day > max)
     content = (
-      <EmptyState icon={historyIcon} title={OUTSIDE_PLAN} action={{ label: "See today", onClick: () => setDay(max) }}>
-        Your plan does not keep the routes of this day. Pick a newer one.
+      <EmptyState icon={historyIcon} title={t.outsidePlan} action={{ label: t.seeToday, onClick: () => setDay(max) }}>
+        {t.outsidePlanText}
       </EmptyState>
     );
-  else if (!route.data) content = <Loader label="Loading route…" />;
+  else if (!route.data) content = <Loader label={t.loadingRoute} />;
   else if (route.data.points.length === 0)
     content = (
-      <EmptyState icon={historyIcon} title="No positions for this day.">
-        The vehicle did not send its position. Pick another day or another vehicle.
+      <EmptyState icon={historyIcon} title={t.noPositions}>
+        {t.noPositionsText}
       </EmptyState>
     );
   else
@@ -64,11 +64,11 @@ export function HistoryPage({ token, me, initial, initialDay }: HistoryPageProps
 
   return (
     <>
-      <TopBar title="Route history" />
+      <TopBar title={t.title} />
       <div className="fp-content fp-history">
         <div className="fp-history__filters">
           <label>
-            Vehicle
+            {t.vehicle}
             <select className="fp-input" value={vehicle} onChange={(event) => setSelected(event.target.value)}>
               {vehicles.data?.map(({ id, plate }) => (
                 <option key={id} value={id}>
@@ -78,7 +78,7 @@ export function HistoryPage({ token, me, initial, initialDay }: HistoryPageProps
             </select>
           </label>
           <label>
-            Day
+            {t.day}
             <input
               className="fp-input"
               type="date"
@@ -92,7 +92,7 @@ export function HistoryPage({ token, me, initial, initialDay }: HistoryPageProps
           </label>
           {vehicle && (
             <Button type="button" variant="secondary" onClick={() => setDownloading(true)}>
-              Download Excel
+              {t.downloadExcel}
             </Button>
           )}
         </div>

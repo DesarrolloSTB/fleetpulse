@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { fetchVehicles } from "../../services/vehicleService";
 import { fetchHistory } from "../../services/historyService";
 import { ApiError } from "../../services/apiClient";
+import { LanguageProvider } from "../shared/language";
 import { HistoryPage } from "./HistoryPage";
 
 vi.mock("../../services/vehicleService");
@@ -24,9 +25,9 @@ const points = [
 ];
 function open(plan: "PERSONAL" | "FLEET" | "BUSINESS", initialDay?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><HistoryPage token="t" me={{ plan } as Me} initial="v" initialDay={initialDay} /></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><LanguageProvider><HistoryPage token="t" me={{ plan } as Me} initial="v" initialDay={initialDay} /></LanguageProvider></QueryClientProvider>);
 }
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); localStorage.clear(); vi.useRealTimers(); vi.restoreAllMocks(); vi.clearAllMocks(); });
 
 it.each([["PERSONAL", "2026-11-25"], ["FLEET", "2026-11-02"], ["BUSINESS", "2026-09-03"]] as const)(
   "limits the picker to local dates for %s", async (plan, min) => {
@@ -53,6 +54,19 @@ it("opens the day of an alert, but does not wait for a day that the plan does no
   expect(fetchHistory).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole("button", { name: "See today" }));
   expect(await screen.findByText("No positions for this day.")).toBeTruthy();
+});
+
+it("speaks Spanish, from the numbers of the day to the window of the file", async () => {
+  localStorage.setItem("fleetpulse-language", "es");
+  vi.mocked(fetchVehicles).mockResolvedValue([vehicle]);
+  vi.mocked(fetchHistory).mockResolvedValue(points);
+  open("FLEET");
+  expect(await screen.findByText("Distancia")).toBeTruthy();
+  expect(screen.getByText("0,0")).toBeTruthy();
+  expect(await screen.findByRole("region", { name: "Mapa de la ruta" }, { timeout: 5000 })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Reproducir" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Descargar Excel" }));
+  expect(screen.getByRole("button", { name: "7 días" })).toBeTruthy();
 });
 
 it("shows the loading state, and the error state with Try again", async () => {
