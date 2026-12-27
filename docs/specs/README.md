@@ -103,6 +103,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-280.md`](FTW-280.md) | Buttons of the vehicle panel, Share and QR windows |
 | [`FTW-287.md`](FTW-287.md) | SOS from the notification of the phone GPS |
 | [`FTW-288.md`](FTW-288.md) | "Can share links" in the user form |
+| [`FTW-291.md`](FTW-291.md) | The map credit does not open by accident on the phone |
 | [`FTW-208.md`](FTW-208.md) | API Gateway decision record, proposal and QA check (preparation) |
 | [`FTW-296.md`](FTW-296.md) | More positions of the phone GPS on the road, fewer when it is parked |
 | [`FTW-303.md`](FTW-303.md) | The first sign-in does not ask for the last name |
