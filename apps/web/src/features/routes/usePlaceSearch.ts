@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { searchPlaces } from "../../services/placeService";
+import { retryLimited } from "../../services/queryClient";
 import { useDebounced } from "../shared/useDebounced";
 
 const LETTERS = 3;
@@ -16,7 +17,7 @@ export function usePlaceSearch(accessToken: string, written: string) {
     enabled: wanted && text.length >= LETTERS,
     staleTime: Infinity,
     placeholderData: keepPreviousData,
-    retry: false,
+    retry: retryLimited,
   });
   return { wanted, places: (wanted && data) || [], looking: isFetching || now !== text, failed: isError };
 }
