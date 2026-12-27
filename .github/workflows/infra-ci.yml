@@ -2,7 +2,8 @@
 #
 # Validates Terraform formatting and configuration syntax on changes to
 # `infra/terraform/**` (no plan, apply, credentials, or remote backend), and the
-# syntax of `infra/Caddyfile`.
+# syntax of `infra/Caddyfile`. It also checks the version of the sign-in theme
+# (FTW-338).
 #
 # All actions are pinned to a full commit SHA (policy FTW-42). Never replace a
 # SHA with a floating tag.
@@ -15,12 +16,16 @@ on:
     paths:
       - 'infra/terraform/**'
       - 'infra/Caddyfile'
+      - 'infra/keycloak/themes/**'
+      - 'infra/compose.aws.yaml'
       - '.github/workflows/infra-ci.yml'
   pull_request:
     branches: [refactor, dev]
     paths:
       - 'infra/terraform/**'
       - 'infra/Caddyfile'
+      - 'infra/keycloak/themes/**'
+      - 'infra/compose.aws.yaml'
       - '.github/workflows/infra-ci.yml'
 
 concurrency:
@@ -72,3 +77,26 @@ jobs:
           docker run --rm -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" \
             -e SITE_ADDRESS=:80 -e ACME_EMAIL=ci@example.com \
             caddy:2.9.1-alpine caddy validate --config /etc/caddy/Caddyfile
+
+  login-theme:
+    name: Sign-in theme version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      # The versions are the git hashes of the folders, so they change with any file (FTW-338).
+      - name: Check the version of the theme and of its pictures
+        run: |
+          theme=infra/keycloak/themes/fleetpulse
+          pictures=$(git rev-parse "HEAD:$theme/login/resources/img" | cut -c1-8)
+          if grep -F '../img/' "$theme/login/resources/css/fleetpulse.css" | grep -vF "?v=$pictures\""; then
+            echo "::error::The pictures changed. Write ?v=$pictures in the lines above of fleetpulse.css."
+            exit 1
+          fi
+          version=$(git rev-parse "HEAD:$theme" | cut -c1-8)
+          if ! grep -F "LOGIN_THEME_VERSION: \"$version\"" infra/compose.aws.yaml; then
+            echo "::error file=infra/compose.aws.yaml::The sign-in theme changed. Write LOGIN_THEME_VERSION: \"$version\"."
+            exit 1
+          fi
