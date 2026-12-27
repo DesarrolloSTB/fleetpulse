@@ -13,6 +13,7 @@ import "./features/shared/state.css";
 import "./features/shared/table.css";
 import "./features/shared/panel.css";
 import "./features/shared/share.css";
+import "./features/shared/mapWindow.css";
 import "./features/shared/mapSheet.css";
 import "./features/shared/mapPage.css";
 import "./features/shared/mapCards.css";

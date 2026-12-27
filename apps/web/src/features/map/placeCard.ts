@@ -13,8 +13,9 @@ const edge = (selector: string, side: "top" | "bottom" | "left", otherwise: numb
 /** Bottom of the glass bar at the top of the page, which floats over the map; 0 on a page without it. */
 export const barBottom = () => edge(".fp-topbar", "bottom", 0);
 
-/** Pixels of the map under that bar. The band of an SOS moves the map down. */
-export const barHeight = (map: Map) => Math.max(barBottom() - map.getContainer().getBoundingClientRect().top, 0);
+/** Pixels of the map under that bar, or under the hint of a map window (FTW-342). The band of an SOS moves the map down. */
+export const barHeight = (map: Map) =>
+  Math.max(edge(".fp-map__hint", "bottom", barBottom()) - map.getContainer().getBoundingClientRect().top, 0);
 
 /** Pixels of the map under the card of a phone. At its top it covers all: then, as in the middle (FTW-328). */
 export const sheetHeight = () => Math.min(window.innerHeight - edge(".fp-sheet__panel", "top", window.innerHeight), window.innerHeight / 2);

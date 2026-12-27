@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button, liquidGlass } from "@fleetpulse/ui";
 import { useTexts } from "./language";
+import { MapWindow } from "./MapWindow";
 import { SHARED_TEXTS } from "./texts";
 
 export interface DialogProps {
@@ -14,10 +15,14 @@ export interface DialogProps {
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
   /** Something changed that is not in a field, such as a place of the map. It asks too. */
   changed?: boolean;
+  /** It fills the window, and the rest goes over it. */
+  map?: ReactNode;
+  /** What the map shows. Each new one takes the fields of a phone out of its way. */
+  mapView?: string;
 }
 
 /** The shared window (FTW-285). The browser closes it with Escape, keeps the focus inside and gives it back. */
-export function Dialog({ title, onClose, actions, children, onSubmit, changed = false }: DialogProps) {
+export function Dialog({ title, onClose, actions, children, onSubmit, changed = false, map, mapView = "" }: DialogProps) {
   const t = useTexts(SHARED_TEXTS);
   const ref = useRef<HTMLDialogElement>(null);
   const written = useRef(false);
@@ -45,25 +50,32 @@ export function Dialog({ title, onClose, actions, children, onSubmit, changed = 
       <div className="fp-panel__actions">{actions}</div>
     </>
   );
+  const body = map ? (
+    <MapWindow title={title} view={mapView} map={map}>
+      {content}
+    </MapWindow>
+  ) : (
+    <div className="fp-panel fp-glass" ref={liquidGlass}>
+      {content}
+    </div>
+  );
 
   return (
     <>
       <dialog
         ref={ref}
-        className="fp-dialog"
+        className={map ? "fp-dialog fp-dialog--map" : "fp-dialog"}
         aria-label={title}
         onClose={closed}
         // Only the backdrop is the <dialog> itself: the panel covers the rest.
         onClick={(event) => event.target === ref.current && ref.current.close()}
       >
         {onSubmit ? (
-          <form className="fp-panel fp-glass" ref={liquidGlass} onChange={() => (written.current = true)} onSubmit={onSubmit}>
-            {content}
+          <form onChange={() => (written.current = true)} onSubmit={onSubmit}>
+            {body}
           </form>
         ) : (
-          <div className="fp-panel fp-glass" ref={liquidGlass}>
-            {content}
-          </div>
+          body
         )}
       </dialog>
       {asking && (

@@ -54,6 +54,13 @@ describe("freeArea (FTW-243)", () => {
     expect(freeArea(map)).toEqual({ left: 0, top: 76, right: 348, bottom: 700 });
   });
 
+  it("leaves out the hint of a map window, and not the bar of the page behind it (FTW-342)", () => {
+    document.body.innerHTML = '<header class="fp-topbar"></header><p class="fp-map__hint"></p>';
+    vi.spyOn(document.querySelector("header")!, "getBoundingClientRect").mockReturnValue(box(182, 374, 246, 8));
+    vi.spyOn(document.querySelector("p")!, "getBoundingClientRect").mockReturnValue(box(16, 324, 56, 66));
+    expect(freeArea(map).top).toBe(56);
+  });
+
   it("is the part of the map inside the window when nothing covers it", () => {
     expect(freeArea(map)).toEqual({ left: 0, top: 0, right: window.innerWidth - 600, bottom: window.innerHeight });
   });
