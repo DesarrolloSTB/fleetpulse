@@ -62,21 +62,17 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--end);
   color: #fff;
   font: 700 0.75rem/24px var(--font-body);
   text-align: center;
 }
 
-/* White on these two passes WCAG AA, in light and dark mode. */
-.fp-end__letter--A,
-.fp-route-pin--A {
-  --end: #15803d;
+.fp-end__letter--A {
+  background: var(--route-start);
 }
 
-.fp-end__letter--B,
-.fp-route-pin--B {
-  --end: #3b62ad;
+.fp-end__letter--B {
+  background: var(--route-end);
 }
 
 .fp-end__clear {

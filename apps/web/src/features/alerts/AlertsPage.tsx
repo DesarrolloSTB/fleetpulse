@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Loader } from "@fleetpulse/ui";
+import { Loader, MapSheet, usePhone } from "@fleetpulse/ui";
 import bellIcon from "../../assets/bell.svg";
 import type { Alert } from "../../model/alert";
 import type { Role } from "../../model/user";
 import type { Navigate } from "../../shell/menu";
 import { TopBar } from "../../shell/TopBar";
-import { usePhone } from "../../shell/usePhone";
 import { EmptyState, ErrorState } from "../shared/ListStates";
 import { useLanguage, useTexts } from "../shared/language";
-import { MapSheet } from "../shared/MapSheet";
 import { useMinute } from "../shared/useMinute";
 import { AlertDetail } from "./AlertDetail";
 import { AlertFilterBar } from "./AlertFilterBar";

@@ -1,7 +1,7 @@
 import type { Marker as Pin } from "leaflet";
 import { divIcon } from "leaflet";
 import { Marker, Polyline, useMapEvents } from "react-leaflet";
-import { liquidGlass } from "@fleetpulse/ui";
+import { liquidGlass, routePin } from "@fleetpulse/ui";
 import { BaseMap } from "../map/BaseMap";
 import type { Line } from "../map/lines";
 import { ECUADOR, ShowLines } from "../map/ShowLines";
@@ -12,10 +12,7 @@ import { ROUTE_TEXTS } from "./texts";
 
 const ENDS = ["origin", "destination"] as const;
 
-/** Only fixed letters: no user text in this HTML. The finger needs 44 pixels, and the tip is at the place. */
-const pinIcon = (letter: string) =>
-  divIcon({ className: `fp-route-pin fp-route-pin--${letter}`, html: `<i><b>${letter}</b></i>`, iconSize: [44, 44], iconAnchor: [22, 42] });
-const ICONS = { origin: pinIcon("A"), destination: pinIcon("B") };
+const ICONS = { origin: divIcon(routePin("A")), destination: divIcon(routePin("B")) };
 
 function PickPlace({ onPick }: { onPick: (place: Point) => void }) {
   useMapEvents({ click: ({ latlng }) => onPick({ lat: latlng.lat, lon: latlng.lng }) });

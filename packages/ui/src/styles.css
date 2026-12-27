@@ -5,5 +5,7 @@
 @import "./loader.css";
 @import "./vehicleIcon.css";
 @import "./vehiclePin.css";
+@import "./routePin.css";
+@import "./mapSheet.css";
 @import "./glass/glass.css";
 @import "./glass/drop.css";

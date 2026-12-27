@@ -84,7 +84,7 @@ trackRoute:
   get:
     tags: [Public]
     operationId: getPublicTrackRoute
-    summary: "Planned route of an ACTIVE trip link"
+    summary: "Planned route of a trip link: also before the start and after the arrival, when the vehicle is not visible"
     security: []
     x-roles: [PUBLIC]
     responses:
@@ -99,7 +99,7 @@ trackAddress:
     - $ref: '../components.yaml#/parameters/Token'
     - name: of
       in: query
-      description: The vehicle now, or one end of the planned route of an ACTIVE trip link.
+      description: The vehicle now, or one end of the planned route of a trip link.
       schema: { type: string, enum: [VEHICLE, ORIGIN, DESTINATION], default: VEHICLE }
   get:
     tags: [Public]

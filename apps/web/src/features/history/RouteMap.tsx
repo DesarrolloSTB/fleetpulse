@@ -1,7 +1,7 @@
 import { CircleMarker, Polyline, Tooltip } from "react-leaflet";
+import { usePhone } from "@fleetpulse/ui";
 import type { Position } from "../../services/historyService";
 import { BaseMap } from "../map/BaseMap";
-import { usePhone } from "../../shell/usePhone";
 import { FitRoute } from "../map/FitRoute";
 import { useTexts } from "../shared/language";
 import { HISTORY_TEXTS } from "./texts";

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ShareLink } from "../../model/vehicle";
@@ -110,7 +110,7 @@ describe("MyVehiclePage", () => {
       revoked: false,
       customerId: null,
     };
-    vi.mocked(fetchShareLinks).mockResolvedValueOnce([]).mockResolvedValueOnce([link]).mockResolvedValue([]);
+    vi.mocked(fetchShareLinks).mockResolvedValue([]);
     vi.mocked(createShareLink).mockResolvedValue(link);
     vi.mocked(revokeShareLink).mockResolvedValue(undefined);
     renderPage();
@@ -118,12 +118,14 @@ describe("MyVehiclePage", () => {
 
     const dialog = screen.getByRole("dialog", { name: "Share PBA-1234" });
     expect(dialog.closest(".fp-driver-trip")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Create link" }));
+    const create = screen.getByRole<HTMLButtonElement>("button", { name: "Create link" });
+    await waitFor(() => expect(create.disabled).toBe(false));
+    fireEvent.click(create);
     expect(await screen.findByRole("img", { name: "QR code of the link to PBA-1234" })).toBeTruthy();
     expect(createShareLink).toHaveBeenCalledWith("t", "v1", expect.anything());
 
-    fireEvent.click(await screen.findByRole("button", { name: "Revoke" }));
-    expect(await screen.findByText("No active links.")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Remove link" }));
+    await waitFor(() => expect(screen.queryByRole("img", { name: /QR code/ })).toBeNull());
     expect(revokeShareLink).toHaveBeenCalledWith("t", "v1", "l1");
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));

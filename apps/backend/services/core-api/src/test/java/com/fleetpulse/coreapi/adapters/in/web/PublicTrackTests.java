@@ -73,6 +73,7 @@ class PublicTrackTests {
         JdbcShareLinkAdapterTests.seedLinks(jdbc);
         UUID trip = UUID.randomUUID();
         UUID customer = UUID.randomUUID();
+        UUID waiting = UUID.randomUUID();
         jdbc.sql("INSERT INTO trip VALUES (?, ?, 'ACTIVE')").params(trip, JdbcShareLinkAdapterTests.VEHICLE).update();
         jdbc.sql("""
                 INSERT INTO trip_route (id, trip_id, customer_id, position, status, planned_geometry)
@@ -80,6 +81,12 @@ class PublicTrackTests {
                 """).params(UUID.randomUUID(), trip, customer).update();
         jdbc.sql("INSERT INTO share_link VALUES (?, 'active-trip-link', 'TRIP', ?, NULL, NULL, ?, FALSE, ?)")
                 .params(UUID.randomUUID(), trip, JdbcShareLinkAdapterTests.EXPIRES.atOffset(ZoneOffset.UTC), customer).update();
+        jdbc.sql("""
+                INSERT INTO trip_route (id, trip_id, customer_id, position, status, planned_geometry)
+                VALUES (?, ?, ?, 1, 'PLANNED', '{"type":"LineString","coordinates":[[-78.49,-0.22],[-79.0,-2.9]]}')
+                """).params(UUID.randomUUID(), trip, waiting).update();
+        jdbc.sql("INSERT INTO share_link VALUES (?, 'waiting-trip-link', 'TRIP', ?, NULL, NULL, ?, FALSE, ?)")
+                .params(UUID.randomUUID(), trip, JdbcShareLinkAdapterTests.EXPIRES.atOffset(ZoneOffset.UTC), waiting).update();
     }
 
     @Test
@@ -162,6 +169,17 @@ class PublicTrackTests {
     void anExpiredLinkNeverAsksForAStreet() throws Exception {
         mvc.perform(get("/api/public/track/{token}/address", "expired-link")).andExpect(status().isGone());
         verifyNoInteractions(addresses);
+    }
+
+    @Test
+    void aTripThatWaitsShowsItsOwnPathButNotTheVehicle() throws Exception {
+        mvc.perform(get("/api/public/track/{token}", "waiting-trip-link"))
+                .andExpect(jsonPath("$.tripStatus").value("PLANNED"))
+                .andExpect(jsonPath("$.live").doesNotExist());
+        mvc.perform(get("/api/public/track/{token}/route", "waiting-trip-link"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.coordinates.length()").value(2))
+                .andExpect(jsonPath("$.coordinates[1][1]").value(-2.9));
     }
 
     @Test

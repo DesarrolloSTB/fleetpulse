@@ -46,25 +46,27 @@ function createdExpiry(): Date {
   return new Date(call[2].expiresAt);
 }
 
+const create = () => screen.getByRole<HTMLButtonElement>("button", { name: "Create link" });
+
+async function pressCreate() {
+  await waitFor(() => expect(create().disabled).toBe(false));
+  fireEvent.click(create());
+}
+
 describe("ShareDialog", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
   });
 
-  it("shows the QR code of an old link again, until the link is revoked", async () => {
-    vi.mocked(revokeShareLink).mockResolvedValue(undefined);
-    renderDialog(() => Promise.resolve([link]));
+  it("opens with the QR code of an active link, and shows the others on demand", async () => {
+    renderDialog(() => Promise.resolve([link, { ...link, id: "l2", url: "https://fleetpulse.app/t/other", expiresAt: "2026-12-19T10:00:00.000Z" }]));
 
-    const item = within(await screen.findByRole("listitem"));
-    expect(item.getByText(/^Ends .*2026/)).toBeTruthy();
-    expect(screen.queryByRole("img")).toBeNull();
-
-    fireEvent.click(item.getByRole("button", { name: "See QR" }));
-    expect(screen.getByRole("img", { name: "QR code of the link to PBA-1234" })).toBeTruthy();
-
-    fireEvent.click(item.getByRole("button", { name: "Revoke" }));
-    await waitFor(() => expect(screen.queryByRole("img")).toBeNull());
+    expect((await screen.findByRole("img", { name: "QR code of the link to PBA-1234" })).parentElement!.textContent).toMatch(/Ends .*18.*2026/);
+    const other = within(screen.getByRole("listitem"));
+    fireEvent.click(other.getByRole("button", { name: "See QR" }));
+    expect(screen.getByRole("img").parentElement!.textContent).toMatch(/Ends .*19.*2026/);
+    expect(screen.getByRole("listitem").textContent).toMatch(/18.*2026/);
   });
 
   it("opens the share menu of the system when there is one", async () => {
@@ -72,18 +74,19 @@ describe("ShareDialog", () => {
     Object.defineProperty(navigator, "share", { value: share, configurable: true });
     renderDialog(() => Promise.resolve([link]));
 
-    fireEvent.click(await screen.findByRole("button", { name: "See QR" }));
-    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Send" }));
     Reflect.deleteProperty(navigator, "share");
 
     expect(share).toHaveBeenCalledWith({ url: link.url });
   });
 
-  it("shows the loading state, and then the empty state without active links", async () => {
+  it("shows the loading state, and then only how to create one without active links", async () => {
     renderDialog(() => Promise.resolve([]));
 
     expect(screen.getByRole("status").textContent).toBe("Loading links…");
-    expect(await screen.findByText("No active links.")).toBeTruthy();
+    await waitFor(() => expect(create().disabled).toBe(false));
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("img")).toBeNull();
   });
 
   it("shows the error state and tries again", async () => {
@@ -92,7 +95,7 @@ describe("ShareDialog", () => {
 
     expect((await screen.findByRole("alert")).textContent).toContain("Could not load the share links.");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("button", { name: "Revoke" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Remove link" })).toBeTruthy();
   });
 
   it("creates a link with the default 1 hour expiry and shows its QR and copy button", async () => {
@@ -102,7 +105,7 @@ describe("ShareDialog", () => {
     renderDialog(() => Promise.resolve([]));
 
     const before = Date.now();
-    fireEvent.click(await screen.findByRole("button", { name: "Create link" }));
+    await pressCreate();
 
     await waitFor(() => expect(createShareLink).toHaveBeenCalledOnce());
     // One hour ahead, without pinning the clock: a slow CI must not flake the test.
@@ -111,7 +114,7 @@ describe("ShareDialog", () => {
     expect(ms).toBeLessThan(60 * 60 * 1000 + 10_000);
     expect(await screen.findByRole("img", { name: "QR code of the link to PBA-1234" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://fleetpulse.app/t/tok"));
     expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
   });
@@ -122,7 +125,7 @@ describe("ShareDialog", () => {
 
     const before = Date.now();
     fireEvent.click(screen.getByRole("button", { name: "24 hours" }));
-    fireEvent.click(screen.getByRole("button", { name: "Create link" }));
+    await pressCreate();
 
     await waitFor(() => expect(createShareLink).toHaveBeenCalledOnce());
     const ms = createdExpiry().getTime() - before;
@@ -135,9 +138,10 @@ describe("ShareDialog", () => {
     renderDialog(() => Promise.resolve([]));
 
     fireEvent.click(screen.getByRole("button", { name: "Pick a date" }));
-    expect(screen.getByRole("button", { name: "Create link" }).hasAttribute("disabled")).toBe(true);
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(create().disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Expiry date"), { target: { value: "2026-12-20T18:30" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create link" }));
+    await pressCreate();
 
     // The input is in the time of Ecuador, on any machine timezone.
     await waitFor(() =>
@@ -145,18 +149,14 @@ describe("ShareDialog", () => {
     );
   });
 
-  it("revokes a link and refreshes the list", async () => {
+  it("removes a link, and the window stays open", async () => {
     vi.mocked(revokeShareLink).mockResolvedValue(undefined);
-    let calls = 0;
-    const { onClose } = renderDialog(
-      () => Promise.resolve(calls++ === 0 ? [link] : []),
-    );
+    const { onClose } = renderDialog(() => Promise.resolve([link]));
 
-    fireEvent.click(await screen.findByRole("button", { name: "Revoke" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove link" }));
 
     await waitFor(() => expect(revokeShareLink).toHaveBeenCalledWith("t", "v1", "l1"));
-    expect(await screen.findByText("No active links.")).toBeTruthy();
-    expect(fetchShareLinks).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(screen.queryByRole("img")).toBeNull());
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -164,32 +164,34 @@ describe("ShareDialog", () => {
     vi.mocked(createShareLink).mockRejectedValue(new ApiError(403, "ACCOUNT_READ_ONLY"));
     const { onClose } = renderDialog(() => Promise.resolve([]));
 
-    fireEvent.click(screen.getByRole("button", { name: "Create link" }));
+    await pressCreate();
 
     expect((await screen.findByRole("alert")).textContent).toContain("read-only");
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("offers the link of the trip first when the vehicle goes to a customer", async () => {
+  it("opens with the link of the trip when the vehicle goes to a customer, and has the vehicle in the other tab", async () => {
     const url = "https://fleetpulse.app/track/trip";
     vi.mocked(fetchTripShareLinks).mockResolvedValue([{ ...link, kind: "TRIP", url, customerId: "c1", customerName: "Ana Torres" }]);
-    renderDialog(() => Promise.resolve([]), [active]);
+    renderDialog(() => Promise.resolve([link]), [active]);
 
     expect(await screen.findByRole("img", { name: "QR code of the link to Ana Torres" })).toBeTruthy();
     expect(fetchTripShareLinks).toHaveBeenCalledWith("t", "t2");
-    expect(screen.getAllByRole("heading", { level: 3 }).map((title) => title.textContent)).toEqual([
-      "Link for the customer of this trip",
-      "Link of the vehicle",
-      "Active links",
-    ]);
+    expect(screen.getByText("For the customer. Shows only this trip, from the start to the arrival.")).toBeTruthy();
+    expect(screen.getByText("It ends alone one day after the arrival.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Remove link" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Vehicle" }));
+    expect(await screen.findByRole("img", { name: "QR code of the link to PBA-1234" })).toBeTruthy();
+    expect(screen.queryByText(/For the customer/)).toBeNull();
   });
 
-  it("only has the link of the vehicle, with its warning, when the trip has no customer", async () => {
+  it("only has the link of the vehicle when the trip has no customer", async () => {
     renderDialog(() => Promise.resolve([]), [{ ...active, routes: [{ ...second, status: "ACTIVE" }] }]);
 
     await waitFor(() => expect(fetchTrips).toHaveBeenCalled());
-    expect(await screen.findByText("No active links.")).toBeTruthy();
-    expect(screen.getByText("Shows all the movement of the vehicle until it expires.")).toBeTruthy();
+    expect(screen.getByText("Shows the vehicle live until the link ends. It has no route.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Trip" })).toBeNull();
     expect(fetchTripShareLinks).not.toHaveBeenCalled();
   });
 

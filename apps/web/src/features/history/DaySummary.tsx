@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { Loader } from "@fleetpulse/ui";
+import { Loader, usePhone } from "@fleetpulse/ui";
 import routeIcon from "../../assets/route.svg";
 import type { Position } from "../../services/historyService";
 import { fetchStats } from "../../services/statsService";
-import { usePhone } from "../../shell/usePhone";
 import { dayLine } from "../map/dayLine";
 import { duration, fillWeek } from "../map/lastWeek";
 import "../map/todayTab.css";

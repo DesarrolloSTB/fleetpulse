@@ -2,29 +2,39 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { DivIcon } from "leaflet";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { App, POLL_MS } from "./App";
-import { STREET_MS } from "./streets";
+import { App } from "./App";
+import { STREET_MS } from "./places";
+import { POLL_MS } from "./useTrack";
 
 const map = vi.hoisted(() => ({
+  flyToBounds: vi.fn(),
+  flyTo: vi.fn(),
+  setView: vi.fn(),
   panTo: vi.fn(),
   drag: () => {},
+  land: () => {},
+  once: (_: string, listener: () => void) => {
+    map.land = listener;
+  },
+  off: () => {},
+  getZoom: () => 15,
+  // One pixel is one degree here, so the middle of the free map is easy to read.
+  project: ([lat, lon]: [number, number]) => ({ add: () => [lat, lon] }),
+  unproject: (place: [number, number]) => place,
   getContainer: () => document.body,
   getPane: () => undefined,
-  invalidateSize: () => {},
 }));
 
-// jsdom cannot draw Leaflet layers: the map pieces only render their children here.
+// jsdom cannot draw Leaflet layers: the map pieces only render what they get.
 vi.mock("react-leaflet", () => {
-  const Box = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
-  const Polyline = ({ positions }: { positions: [number, number][] }) => (
-    <div data-testid="route">{positions.map(([lat, lon]) => `${lat},${lon}`).join(" ")}</div>
-  );
+  const text = (line: [number, number][]) => line.map(([lat, lon]) => `${lat},${lon}`).join(" ");
   return {
-    MapContainer: Box,
-    CircleMarker: ({ center }: { center: [number, number] }) => <div data-testid="destination">{center.join()}</div>,
-    Marker: ({ icon, alt }: { icon: DivIcon; alt: string }) => <div data-testid="vehicle" title={alt} data-icon={icon.options.html} />,
+    MapContainer: ({ children }: { children?: ReactNode }) => <div data-testid="map">{children}</div>,
+    Marker: ({ icon, alt, position }: { icon: DivIcon; alt: string; position: [number, number] }) => (
+      <div title={alt} data-icon={icon.options.html} data-at={position.join()} />
+    ),
     TileLayer: () => null,
-    Polyline,
+    Polyline: ({ positions, className }: { positions: [number, number][]; className: string }) => <div data-testid={className}>{text(positions)}</div>,
     useMap: () => map,
     useMapEvent: (_: string, listener: () => void) => {
       map.drag = listener;
@@ -36,11 +46,12 @@ const live = { lat: -0.2, lon: -78.5, speed: 42.4, recordedAt: "2026-12-10T18:00
 const car = { kind: "VEHICLE", plate: "PBA-1234", vehicleType: "TRUCK", live };
 const trip = { ...car, kind: "TRIP", tripStatus: "ACTIVE" };
 /** From Ibarra to Quito: its end is 11 km from the vehicle. */
-const line = { type: "LineString", coordinates: [[-78.12, 0.35], [-78.5, -0.3]] };
+const line = { type: "LineString", coordinates: [[-78.12, 0.35], [-78.5, -0.2], [-78.5, -0.3]] };
+const ALL = [[0.35, -78.12], [-0.2, -78.5], [-0.3, -78.5]];
 const reply = (status: number, body: unknown = {}) => ({ ok: status === 200, status, json: async () => body });
 
 type Reply = ReturnType<typeof reply> | Error;
-type Server = { track: Reply; route?: Reply; streets?: Partial<Record<"VEHICLE" | "ORIGIN" | "DESTINATION", Reply>> };
+type Server = { track: Reply | Promise<Reply>; route?: Reply; streets?: Partial<Record<"VEHICLE" | "ORIGIN" | "DESTINATION", Reply>> };
 
 /** A false server: a test changes its answers, and the page sees them in its next request. */
 async function openLink(path: string, server: Server) {
@@ -48,7 +59,7 @@ async function openLink(path: string, server: Server) {
   const fetchMock = vi.fn(async (address: string) => {
     const url = new URL(address, "http://page");
     const of = url.searchParams.get("of") as "VEHICLE" | null;
-    const answer = of ? (server.streets?.[of] ?? reply(200)) : url.pathname.endsWith("/route") ? (server.route ?? reply(404)) : server.track;
+    const answer = await (of ? (server.streets?.[of] ?? reply(200)) : url.pathname.endsWith("/route") ? (server.route ?? reply(404)) : server.track);
     if (answer instanceof Error) throw answer;
     return answer;
   });
@@ -60,9 +71,11 @@ async function openLink(path: string, server: Server) {
 }
 
 const wait = (ms = POLL_MS) => act(async () => vi.advanceTimersByTimeAsync(ms));
-const title = () => screen.getByRole("heading").textContent;
-const icon = () => screen.getByTestId("vehicle").dataset.icon;
+const title = () => screen.getByRole("status").textContent;
+const vehicle = () => screen.queryByTitle("PBA-1234");
+const drawn = (part: "done" | "rest" | "plan") => screen.queryByTestId(`track-line--${part}`)?.textContent;
 const stepNow = () => document.querySelector('[aria-current="step"]')?.textContent;
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 /** 6:05, 18:05 or 6:05 PM. */
 const HOUR = /\d:\d\d/;
 
@@ -71,155 +84,216 @@ describe("App", () => {
   afterEach(() => {
     expect(document.body.textContent).not.toMatch(HOUR);
     cleanup();
+    vi.clearAllMocks();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
   it("asks for the link when the page has no token", async () => {
     const { fetchMock } = await openLink("/", { track: reply(404) });
-    expect(screen.getByRole("alert").textContent).toContain("tracking link");
+    expect(screen.getByRole("alert").textContent).toContain("Open your tracking link");
     expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("follows the vehicle until the customer drags the map", async () => {
-    const { server } = await openLink("/track/abc", { track: reply(200, car) });
-    expect(map.panTo).toHaveBeenLastCalledWith([-0.2, -78.5], expect.anything());
-    act(() => map.drag());
-    server.track = reply(200, { ...car, live: { ...live, lat: -0.3 } });
-    await wait();
-    expect(map.panTo).toHaveBeenLastCalledWith([-0.2, -78.5], expect.anything());
-    fireEvent.click(screen.getByRole("button", { name: "Follow vehicle" }));
-    expect(map.panTo).toHaveBeenLastCalledWith([-0.3, -78.5], { animate: false });
   });
 
   it("keeps retrying on a server or network error", async () => {
     const { server } = await openLink("/track/abc", { track: reply(503) });
     expect(screen.getByRole("alert").textContent).toContain("Retrying");
+    server.track = reply(200, car);
+    await wait();
+    expect(screen.queryByRole("alert")).toBeNull();
     server.track = new Error("offline");
     await wait();
-    expect(screen.getByRole("alert").textContent).toContain("No connection");
+    expect(screen.getByRole("alert").textContent).toBe("No connection. Retrying…");
+    expect(vehicle()).toBeTruthy();
   });
 
-  it("stops when the link expired", async () => {
-    const { fetchMock } = await openLink("/track/old", { track: reply(410) });
-    expect(screen.getByRole("alert").textContent).toContain("no longer available");
+  it.each([
+    [410, "This link has ended"],
+    [404, "This link does not exist"],
+  ])("stops and has no map after a %s", async (status, text) => {
+    const { fetchMock } = await openLink("/track/old", { track: reply(status) });
+    expect(screen.getByRole("heading").textContent).toBe(text);
+    expect(screen.queryByTestId("map")).toBeNull();
     await wait(STREET_MS);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("slides the card over the map on a phone", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    await openLink("/track/car", { track: reply(200, car) });
+    expect(screen.getByRole("region", { name: "Tracking" }).className).toBe("fp-sheet__panel");
+  });
+
   describe("link of a vehicle", () => {
-    it("has the icon of its type, the street, the speed and the state, and no steps", async () => {
-      const { count } = await openLink("/track/car", { track: reply(200, car), streets: { VEHICLE: reply(200, { street: "Avenida Amazonas" }) } });
-      expect(title()).toBe("Vehicle PBA-1234");
+    it("has the icon of its type, the place, the speed and the state, and no steps", async () => {
+      const { count } = await openLink("/track/car", { track: reply(200, car), streets: { VEHICLE: reply(200, { street: "Avenida Amazonas", city: "Quito" }) } });
+      expect(title()).toBe("PBA-1234");
       expect(screen.getByText("Live")).toBeTruthy();
-      expect(screen.getByText("Avenida Amazonas · 42 km/h")).toBeTruthy();
-      expect(icon()).toContain("fp-pin--normal");
-      expect(icon()).toContain("fp-vehicle-icon--truck");
+      expect(screen.getByText("Avenida Amazonas")).toBeTruthy();
+      expect(screen.getByText("Quito")).toBeTruthy();
+      expect(screen.getByText("42").textContent).toBe("42 km/h");
+      expect(vehicle()?.dataset.icon).toContain("fp-pin--normal");
+      expect(vehicle()?.dataset.icon).toContain("fp-vehicle-icon--truck");
       expect(screen.queryByRole("list")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Trip" })).toBeNull();
       expect(count("/route")).toBe(0);
       expect(count("ORIGIN")).toBe(0);
     });
 
+    it("opens where the vehicle is and follows it until the customer drags the map", async () => {
+      const { server } = await openLink("/track/abc", { track: reply(200, car) });
+      expect(map.setView).toHaveBeenCalledExactlyOnceWith([-0.2, -78.5], 15, { animate: false });
+      server.track = reply(200, { ...car, live: { ...live, lat: -0.25 } });
+      await wait();
+      expect(map.panTo).toHaveBeenLastCalledWith([-0.25, -78.5], expect.anything());
+      act(() => map.drag());
+      server.track = reply(200, { ...car, live: { ...live, lat: -0.3 } });
+      await wait();
+      expect(map.panTo).toHaveBeenLastCalledWith([-0.25, -78.5], expect.anything());
+      press("Follow");
+      expect(map.flyTo).toHaveBeenLastCalledWith([-0.3, -78.5], 15, expect.anything());
+    });
+
     it.each([
       ["PARKED", "Parked", "parked", "0 km/h"],
-      ["TRACKING_STOPPED", "Tracking stopped", "stopped", null],
-      ["NO_SIGNAL", "No signal", "no-signal", null],
-      ["FUTURE_STATUS", "No signal", "no-signal", null],
+      ["TRACKING_STOPPED", "Tracking stopped", "stopped", undefined],
+      ["NO_SIGNAL", "No signal", "no-signal", undefined],
+      ["FUTURE_STATUS", "No signal", "no-signal", undefined],
     ])("shows %s without a reload and without an hour", async (status, label, state, speed) => {
       const { server } = await openLink("/track/car", { track: reply(200, car) });
       server.track = reply(200, { ...car, live: { ...live, speed: 0, status, stoppedAt: live.recordedAt } });
       await wait();
       expect(screen.getByText(label)).toBeTruthy();
-      expect(icon()).toContain(`fp-pin--${state}`);
-      expect(screen.queryByText(/km\/h/)?.textContent ?? null).toBe(speed);
+      expect(vehicle()?.dataset.icon).toContain(`fp-pin--${state}`);
+      expect(document.querySelector(".track-speed")?.textContent).toBe(speed);
     });
 
     it("waits for the first position", async () => {
       await openLink("/track/car", { track: reply(200, { ...car, live: undefined }) });
       expect(screen.getByText(/Waiting for the first position/)).toBeTruthy();
-      expect(screen.queryByTestId("vehicle")).toBeNull();
+      expect(screen.queryByTestId("map")).toBeNull();
     });
 
     it("asks for the street again only every 30 s, and works without it", async () => {
       const streets: Server["streets"] = { VEHICLE: reply(200, { nearPlace: "Parque El Ejido", city: "Quito" }) };
       const { count } = await openLink("/track/car", { track: reply(200, car), streets });
-      expect(screen.getByText("Near Parque El Ejido · 42 km/h")).toBeTruthy();
+      expect(screen.getByText("Near Parque El Ejido")).toBeTruthy();
       await wait(STREET_MS - POLL_MS);
       expect(count("VEHICLE")).toBe(1);
       streets.VEHICLE = new Error("offline");
       await wait();
       expect(count("VEHICLE")).toBe(2);
-      expect(screen.getByText("42 km/h")).toBeTruthy();
+      expect(screen.getByText("On the map")).toBeTruthy();
     });
   });
 
   describe("link of a trip", () => {
-    const streets = { ORIGIN: reply(200, { street: "Calle Sucre" }), DESTINATION: reply(200, { city: "Quito" }) };
+    const streets = { ORIGIN: reply(200, { street: "Calle Sucre", city: "Ibarra" }), DESTINATION: reply(200, { street: "Avenida Amazonas", city: "Quito" }) };
+    const waiting = { ...trip, tripStatus: "PLANNED", live: undefined };
+    const arrived = { ...trip, tripStatus: "ARRIVED", arrivedAt: "2026-12-11T09:30:00Z", live: undefined };
 
     it("goes through its steps alone, without a reload", async () => {
-      const { server, count } = await openLink("/track/trip", { track: reply(200, { ...trip, tripStatus: "PLANNED", live: undefined }), route: reply(200, line), streets });
-      expect(title()).toBe("Your delivery has not started yet");
-      expect(stepNow()).toBeUndefined();
-      expect(count("/route")).toBe(0);
+      const { server } = await openLink("/track/trip", { track: reply(200, waiting), route: reply(200, line), streets });
+      expect(title()).toBe("Your load is ready to leave");
+      expect(stepNow()).toBe("Ready");
+      expect(screen.getByText("Ibarra → Quito")).toBeTruthy();
+      expect(screen.getByText("You will see the truck here when it leaves.")).toBeTruthy();
+      expect(vehicle()).toBeNull();
+      expect(drawn("plan")).toBe("0.35,-78.12 -0.2,-78.5 -0.3,-78.5");
+      expect(map.flyToBounds).toHaveBeenLastCalledWith(ALL, expect.objectContaining({ animate: false }));
 
       server.track = reply(200, { ...trip, live: undefined });
       await wait();
-      expect(title()).toBe("Your delivery is on the way");
-      expect(stepNow()).toBe("Left the originCalle Sucre");
+      expect(title()).toBe("Your load is on the way");
+      expect(screen.getByText(/Waiting for the first position/)).toBeTruthy();
 
       server.track = reply(200, trip);
       await wait();
-      expect(stepNow()).toBe("On the way42 km/h");
+      expect(stepNow()).toBe("On the way");
+      expect(vehicle()).toBeTruthy();
+      expect(drawn("done")).toBe("0.35,-78.12 -0.2,-78.5");
+      expect(drawn("rest")).toBe("-0.2,-78.5 -0.3,-78.5");
+      expect(map.flyToBounds).toHaveBeenLastCalledWith(ALL, expect.anything());
 
-      // 890 m from the end of the route.
+      // 890 m from the end of the route: the map gets closer.
       server.track = reply(200, { ...trip, live: { ...live, lat: -0.292 } });
       await wait();
-      expect(title()).toBe("Your delivery is near you");
-      expect(stepNow()).toBe("Near you42 km/h");
+      expect(title()).toBe("Your load is near you");
+      expect(stepNow()).toBe("Near you");
+      expect(map.flyToBounds).toHaveBeenLastCalledWith([[-0.292, -78.5], [-0.3, -78.5]], expect.anything());
 
-      server.track = reply(200, { ...trip, tripStatus: "ARRIVED", arrivedAt: "2026-12-11T09:30:00Z", live: undefined });
+      server.track = reply(200, arrived);
       await wait();
-      expect(title()).toBe("Your delivery has arrived");
-      expect(stepNow()).toBe("DeliveredQuito");
-      expect(screen.queryByText("Less than 1 km away")).toBeNull();
-      expect(screen.queryByTestId("vehicle")).toBeNull();
-      expect(count("/route")).toBe(1);
+      expect(title()).toBe("Your load has arrived");
+      expect(stepNow()).toBe("Delivered");
+      expect(screen.getByText("Avenida Amazonas")).toBeTruthy();
+      expect(vehicle()).toBeNull();
+      expect(screen.getByTitle("Destination").dataset.icon).toContain("✓");
+      expect(map.flyToBounds).toHaveBeenLastCalledWith(ALL, expect.anything());
+      expect(screen.queryByRole("button", { name: "Follow" })).toBeNull();
     });
 
     it("stops asking after the delivery", async () => {
-      const { fetchMock } = await openLink("/track/trip", { track: reply(200, { ...trip, tripStatus: "ARRIVED", live: undefined }) });
+      const { count } = await openLink("/track/trip", { track: reply(200, arrived), route: reply(200, line) });
       await wait(STREET_MS);
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(count("/track/trip")).toBe(1);
+      expect(count("/route")).toBe(1);
     });
 
-    it("draws the planned route with its destination", async () => {
-      await openLink("/track/trip", { track: reply(200, trip), route: reply(200, line) });
-      expect(screen.getByTestId("route").textContent).toBe("0.35,-78.12 -0.3,-78.5");
-      expect(screen.getByTestId("destination").textContent).toBe("-0.3,-78.5");
-    });
-
-    it("reads the line again when another route of the customer starts", async () => {
+    it("does not go back when a slow answer comes after the delivery", async () => {
       const { server } = await openLink("/track/trip", { track: reply(200, trip), route: reply(200, line) });
-      server.track = reply(200, { ...trip, tripStatus: "PLANNED", live: undefined });
+      let answerNow = (_: Reply) => {};
+      server.track = new Promise((resolve) => {
+        answerNow = resolve;
+      });
       await wait();
-      expect(screen.queryByTestId("route")).toBeNull();
-      server.track = reply(200, trip);
+      server.track = reply(200, { ...trip, tripStatus: "ARRIVED", live: undefined });
+      await wait();
+      answerNow(reply(200, trip));
+      await wait();
+      expect(stepNow()).toBe("Delivered");
+    });
+
+    it("follows the vehicle when the customer asks, and goes back to the trip", async () => {
+      const { server } = await openLink("/track/trip", { track: reply(200, trip), route: reply(200, line) });
+      expect(map.setView).not.toHaveBeenCalled();
+      press("Follow");
+      expect(map.flyTo).toHaveBeenLastCalledWith([-0.2, -78.5], 15, expect.anything());
+      act(() => map.land());
+      server.track = reply(200, { ...trip, live: { ...live, lat: -0.21 } });
+      await wait();
+      expect(map.panTo).toHaveBeenLastCalledWith([-0.21, -78.5], expect.anything());
+      press("Trip");
+      expect(map.flyToBounds).toHaveBeenCalledTimes(2);
+    });
+
+    it("says the streets when the trip stays in one city", async () => {
+      await openLink("/track/trip", { track: reply(200, trip), streets: { ...streets, ORIGIN: reply(200, { street: "Calle Sucre", city: "Quito" }) } });
+      expect(screen.getByText("Calle Sucre → Avenida Amazonas")).toBeTruthy();
+    });
+
+    it("reads the route again when another trip of the customer comes", async () => {
+      const { server } = await openLink("/track/trip", { track: reply(200, trip), route: reply(200, line) });
+      server.track = reply(200, waiting);
       server.route = reply(200, { ...line, coordinates: [[-78.5, 1], [-78.4, 2]] });
       await wait();
-      expect(screen.getByTestId("destination").textContent).toBe("2,-78.4");
+      expect(drawn("plan")).toBe("1,-78.5 2,-78.4");
     });
 
     it("never shows a position when the trip is not active", async () => {
-      await openLink("/track/trip", { track: reply(200, { ...trip, tripStatus: "PLANNED" }) });
-      expect(screen.queryByTestId("vehicle")).toBeNull();
+      await openLink("/track/trip", { track: reply(200, { ...trip, tripStatus: "PLANNED" }), route: reply(200, line) });
+      expect(vehicle()).toBeNull();
       expect(screen.queryByText("Live")).toBeNull();
     });
 
-    it("keeps the vehicle when the route fails", async () => {
-      await openLink("/track/trip", { track: reply(200, trip), route: new Error("route") });
-      expect(screen.getByTestId("vehicle")).toBeTruthy();
-      expect(stepNow()).toBe("On the way42 km/h");
-      expect(screen.queryByTestId("route")).toBeNull();
+    it("keeps the vehicle when the route fails, and asks for it again", async () => {
+      const { server } = await openLink("/track/trip", { track: reply(200, trip), route: new Error("route") });
+      expect(vehicle()).toBeTruthy();
+      expect(stepNow()).toBe("On the way");
+      expect(drawn("rest")).toBeUndefined();
+      server.route = reply(200, line);
+      await wait();
+      expect(drawn("rest")).toBe("-0.2,-78.5 -0.3,-78.5");
     });
   });
 });

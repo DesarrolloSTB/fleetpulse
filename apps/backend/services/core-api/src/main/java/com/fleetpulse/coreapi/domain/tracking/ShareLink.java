@@ -7,11 +7,11 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A customer tracking link ({@code share_link}) with the vehicle it shows. {@code tripStatus} is
- * {@code null} for a {@code VEHICLE} link.
+ * {@code null} for a {@code VEHICLE} link, and so is {@code route}, the planned path.
  */
 public record ShareLink(String kind, UUID vehicleId, String plate, VehicleType vehicleType, @Nullable String tripStatus,
                         Instant expiresAt, boolean revoked, @Nullable Instant startedAt, @Nullable Instant arrivedAt,
-                        @Nullable String activeRoute) {
+                        @Nullable String route) {
     public ShareLink(String kind, UUID vehicleId, String plate, VehicleType vehicleType, @Nullable String tripStatus,
                      Instant expiresAt, boolean revoked) {
         this(kind, vehicleId, plate, vehicleType, tripStatus, expiresAt, revoked, null, null, null);
