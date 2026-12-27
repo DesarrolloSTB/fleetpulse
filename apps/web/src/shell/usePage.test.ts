@@ -55,6 +55,17 @@ describe("usePage", () => {
     expect(result.current[2]).toBe("v2");
   });
 
+  it("opens another vehicle in the same page without a new entry", () => {
+    const { result } = renderHook(() => usePage());
+    const entries = window.history.length;
+    act(() => result.current[1]("map", "v1"));
+    drop();
+    rest();
+    expect(result.current[0]).toBe("map");
+    expect(result.current[2]).toBe("v1");
+    expect(window.history.length).toBe(entries);
+  });
+
   it("gives the day of a page too", () => {
     const { result } = renderHook(() => usePage());
     act(() => result.current[1]("history", "v1", "2026-12-23"));

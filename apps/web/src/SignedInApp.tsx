@@ -15,6 +15,7 @@ import { AlertsPage } from "./features/alerts/AlertsPage";
 import { UsersPage } from "./features/users/UsersPage";
 import { SubscriptionPage } from "./features/subscription/SubscriptionPage";
 import { SosBand } from "./features/sos/SosBand";
+import { SosPhone } from "./features/sos/SosPhone";
 import { VehiclesPage } from "./features/vehicles/VehiclesPage";
 import { CustomersPage } from "./features/customers/CustomersPage";
 import { RoutesPage } from "./features/routes/RoutesPage";
@@ -24,10 +25,12 @@ interface SignedInAppProps {
   session: Session;
   accessToken: string;
   me: Me;
+  /** The opening or the first windows are over the app: it does not ask for anything yet. */
+  covered: boolean;
 }
 
 /** The app of a signed-in user, with the menu of the role and the plan. */
-export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
+export function SignedInApp({ session, accessToken, me, covered }: SignedInAppProps) {
   const [page, setPage, vehicleId, day] = usePage();
   const [language] = useLanguage();
 
@@ -78,6 +81,9 @@ export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
       <SubscriptionPage accessToken={accessToken} />
     ) : (
       <VehiclesPage
+        // The map opens again with the vehicle of a notification.
+        key={vehicleId}
+        vehicleId={vehicleId}
         page={currentPage}
         title={current.label}
         accessToken={accessToken}
@@ -98,6 +104,8 @@ export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
   return (
     <>
       <SosBand accessToken={accessToken} me={me} />
+      {/* In a Personal account the person in the vehicle is the admin. */}
+      {me.plan !== "PERSONAL" && <SosPhone accessToken={accessToken} covered={covered} onOpen={(id) => setPage("map", id)} />}
       <AppShell
         menu={menu}
         page={currentPage}

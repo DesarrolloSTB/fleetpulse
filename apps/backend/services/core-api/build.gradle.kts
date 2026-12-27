@@ -28,6 +28,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-graphql")
     // FTW-77: Stripe Checkout and Customer Portal (test mode only).
     implementation(libs.stripe.java)
+    // FTW-120: the access token of Firebase Cloud Messaging.
+    implementation(libs.google.auth)
     runtimeOnly("org.postgresql:postgresql")
     testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
     testImplementation("org.springframework.boot:spring-boot-starter-validation-test")

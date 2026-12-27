@@ -37,10 +37,15 @@ let queryClient: QueryClient;
 // jsdom has no screen size: these tests see the desktop menu, the phone bar is in TabBar.test.tsx.
 vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 // jsdom cannot draw Leaflet: the map is tested in LiveMapView.test.tsx.
-vi.mock("./features/map/LiveMapView", () => ({ LiveMapView: () => null }));
+vi.mock("./features/map/LiveMapView", () => ({ LiveMapView: ({ selectedId }: { selectedId: string | null }) => selectedId && <p>Map of {selectedId}</p> }));
 vi.mock("./features/welcome/CityMap", () => ({ CityMap: () => null }));
 vi.mock("./features/alerts/AlertsPage", () => ({ AlertsPage: () => <p>Alert list</p> }));
 vi.mock("./features/sos/SosBand", () => ({ SosBand: () => <p>Red band</p> }));
+vi.mock("./features/sos/SosPhone", () => ({
+  SosPhone: ({ covered, onOpen }: { covered: boolean; onOpen: (vehicleId: string) => void }) => (
+    <button type="button" disabled={covered} onClick={() => onOpen("v9")}>SOS notification</button>
+  ),
+}));
 vi.mock("./services/alertService", () => ({ fetchAlerts: vi.fn().mockResolvedValue([]), fetchAlertsBetween: vi.fn().mockResolvedValue([]) }));
 const live = vi.hoisted(() => vi.fn((_token: string, _ids: string[]) => false));
 vi.mock("./features/map/useLivePositions", () => ({ useLivePositions: live }));
@@ -95,11 +100,15 @@ describe("App", () => {
     current = signedIn;
     renderApp();
     const welcome = await screen.findByRole("dialog", { name: "Welcome" });
+    // It asks for its permission when nothing is over the app.
+    const sosPhone = screen.getByText<HTMLButtonElement>("SOS notification");
+    expect(sosPhone.disabled).toBe(true);
     expect(document.querySelector(".fp-app")?.hasAttribute("inert")).toBe(true);
     fireEvent.click(within(welcome).getByRole("button", { name: "Skip" }));
     fireEvent.click(within(welcome).getByRole("button", { name: "Open the live map" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: 2_000 });
     expect(document.querySelector(".fp-app")?.hasAttribute("inert")).toBe(false);
+    await waitFor(() => expect(sosPhone.disabled).toBe(false), { timeout: 4_000 });
     cleanup();
     renderApp();
     await waitFor(() => expect(document.querySelector(".fp-app")).not.toBeNull());
@@ -258,6 +267,29 @@ describe("App", () => {
     renderApp(who);
     await home();
     expect(screen.queryByText("Red band") !== null).toBe(shown);
+  });
+
+  it.each([
+    ["an admin", admin, true],
+    ["an owner", { ...admin, role: "VEHICLE_OWNER" } as Me, true],
+    ["a driver", { ...admin, role: "DRIVER" } as Me, false],
+    ["a Personal admin", { ...admin, plan: "PERSONAL" } as Me, false],
+  ])("rings with an SOS for %s: %s (FTW-120)", async (_, who, rings) => {
+    current = signedIn;
+    renderApp(who);
+    await home();
+    expect(screen.queryByText("SOS notification") !== null).toBe(rings);
+  });
+
+  it("opens the live map from the notification of an SOS (FTW-120)", async () => {
+    current = signedIn;
+    renderApp();
+    await home();
+    fireEvent.click(screen.getByRole("button", { name: "Users" }));
+    await screen.findByRole("heading", { name: "Users" });
+    await waitFor(() => expect(screen.getByText<HTMLButtonElement>("SOS notification").disabled).toBe(false), { timeout: 4_000 });
+    fireEvent.click(screen.getByText("SOS notification"));
+    expect(await screen.findByText("Map of v9")).toBeTruthy();
   });
 
   it("shows the number of open alerts on the live map", async () => {

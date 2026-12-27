@@ -187,6 +187,7 @@ services:
       STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET:-}"
       N8N_WEBHOOK_URL: http://n8n:5678/webhook
       N8N_WEBHOOK_SECRET: "${N8N_WEBHOOK_SECRET:-}"
+      FIREBASE_KEY_BASE64: "${FIREBASE_KEY_BASE64:-}"
       AWS_REGION: "${AWS_REGION:-us-east-1}"
       DYNAMODB_ENDPOINT: ""
       DYNAMODB_AUDIT_TABLE: "fleetpulse-qa-command-audit"

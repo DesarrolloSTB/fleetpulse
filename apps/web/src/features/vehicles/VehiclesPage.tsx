@@ -25,6 +25,8 @@ interface VehiclesPageProps {
   title: string;
   accessToken: string;
   me: Me;
+  /** The vehicle that the map opens with, if any. */
+  vehicleId?: string;
   onSignIn: () => void;
   onNavigate: Navigate;
 }
@@ -43,7 +45,7 @@ function restoreErrorMessage(error: unknown, language: Language): string {
 }
 
 // Figma operator app screens 4 (Live map) and 11 (Vehicles), both fed by the same hooks.
-export function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigate }: VehiclesPageProps) {
+export function VehiclesPage({ page, title, accessToken, me, vehicleId, onSignIn, onNavigate }: VehiclesPageProps) {
   const [language] = useLanguage();
   const t = VEHICLE_TEXTS[language];
   const [editing, setEditing] = useState<Vehicle | "new" | null>(null);
@@ -161,6 +163,7 @@ export function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigat
         aboard={isAboard(me)}
         accessToken={accessToken}
         query={query}
+        initialId={vehicleId}
         onNavigate={onNavigate}
         onRetry={vehicles.retry}
         onSignIn={onSignIn}

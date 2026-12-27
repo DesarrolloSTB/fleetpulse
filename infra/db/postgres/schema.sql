@@ -259,11 +259,20 @@ CREATE TABLE IF NOT EXISTS sos_event (
     attended_by UUID REFERENCES user_profile (id) ON DELETE SET NULL,
     attended_at TIMESTAMPTZ,
     attend_note VARCHAR(500),
-    escalated BOOLEAN NOT NULL DEFAULT FALSE
+    escalated BOOLEAN NOT NULL DEFAULT FALSE,
+    phones_rang_at TIMESTAMPTZ, -- the notification on the phones (FTW-120)
+    phones_cleared_at TIMESTAMPTZ
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_sos_event_vehicle_client
     ON sos_event (vehicle_id, client_id) WHERE client_id IS NOT NULL;
+
+-- The phones that ring with an SOS: each app has its Firebase installation ID and only one user (FTW-120).
+CREATE TABLE IF NOT EXISTS sos_phone (
+    id VARCHAR(22) PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES user_profile (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_sos_phone_user ON sos_phone (user_id);
 
 -- FTW-186: Personal account emergency contact notified on SOS.
 CREATE TABLE IF NOT EXISTS emergency_contact (

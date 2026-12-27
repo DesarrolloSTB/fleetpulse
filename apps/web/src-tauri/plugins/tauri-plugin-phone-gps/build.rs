@@ -7,6 +7,8 @@ const COMMANDS: &[&str] = &[
     "ask_battery",
     "open_autostart",
     "clear_session",
+    "start_sos",
+    "take_sos",
     "check_permissions",
     "request_permissions",
 ];

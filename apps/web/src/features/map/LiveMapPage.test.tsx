@@ -54,7 +54,7 @@ const row = (id: string, plate: string, status: VehicleRow["status"]): VehicleRo
 const rows = [row("1", "PBA-1234", "online"), row("2", "PBB-5678", "offline"), row("3", "PCC-90", "no-data"), row("4", "PDD-12", "parked"),
   { ...row("5", "PEE-15", "stopped"), stoppedAt: "10/12/26, 11:00 AM" }];
 
-function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "", hasTrips = true) {
+function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "", hasTrips = true, initialId?: string) {
   vi.mocked(fetchShareLinks).mockResolvedValue([]);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -69,6 +69,7 @@ function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "", hasTrips = 
         aboard={false}
         accessToken="t"
         query={query}
+        initialId={initialId}
         onNavigate={vi.fn()}
         onRetry={vi.fn()}
         onSignIn={vi.fn()}
@@ -122,6 +123,11 @@ describe("LiveMapPage", () => {
 
     expect(screen.getByRole("heading", { name: "PBA-1234" })).toBeTruthy();
     expect(card("PBA-1234").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("opens with the vehicle of the notification of an SOS (FTW-120)", () => {
+    renderPage("ACCOUNT_ADMIN", "", true, "1");
+    expect(screen.getByRole("heading", { name: "PBA-1234" })).toBeTruthy();
   });
 
   it("opens the panel of the vehicle whose marker is clicked", () => {
