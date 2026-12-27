@@ -42,8 +42,8 @@ export function usePage() {
     const save = () => {
       if (entryOf(window.history.state).page !== page) window.history.pushState(next, "");
     };
-    // The same page again: only its entry can be missing.
-    if (page === entry.page) return save();
+    // The same page again: only its entry can be missing. A notification opens another vehicle in it (FTW-120).
+    if (page === entry.page && !vehicleId) return save();
     timer.current = setTimeout(() => {
       startTransition(() => setEntry(next));
       timer.current = setTimeout(save, REST_MILLIS);

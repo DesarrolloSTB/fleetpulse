@@ -68,7 +68,7 @@ export function App() {
     <>
       {user && (
         <div className="fp-app" inert={welcome}>
-          <SignedInApp session={session} accessToken={session.accessToken ?? ""} me={user} />
+          <SignedInApp session={session} accessToken={session.accessToken ?? ""} me={user} covered={welcome || opening !== null} />
         </div>
       )}
       {welcome && (

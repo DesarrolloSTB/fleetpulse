@@ -42,14 +42,16 @@ export interface LiveMapPageProps {
   onNavigate: Navigate;
   /** Plate search of the top bar (Figma screen 4). */
   query: string;
+  /** The vehicle that is open at the start, if any (FTW-120). */
+  initialId?: string;
   onRetry: () => void;
   onSignIn: () => void;
 }
 
 // View model of the live map screen: the selected vehicle, and what the list shows (FTW-178).
-export function LiveMapPage({ state, rows, connected, role, canShare, hasTrips, aboard, accessToken, query, onNavigate, onRetry, onSignIn }: LiveMapPageProps) {
+export function LiveMapPage({ state, rows, connected, role, canShare, hasTrips, aboard, accessToken, query, initialId, onNavigate, onRetry, onSignIn }: LiveMapPageProps) {
   const t = useTexts(MAP_TEXTS);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialId ?? null);
   const [filter, setFilter] = useState<SignalFilter>("all");
   const phone = usePhone();
   const [collapsed, toggle] = useCollapsed("vehicles");

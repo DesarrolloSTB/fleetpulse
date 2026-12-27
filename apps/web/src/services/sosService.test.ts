@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setApiBaseUrl } from "./apiClient";
-import { attendSos, sendSos } from "./sosService";
+import { attendSos, registerPhone, sendSos } from "./sosService";
 
 describe("sosService", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -29,5 +29,14 @@ describe("sosService", () => {
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("https://example.com/api/v1/sos/a1/attend");
     expect(JSON.parse(init.body as string)).toEqual({ note: "The driver is fine" });
+  });
+
+  it("gives the phone of the user to the server", async () => {
+    const fetchMock = answer();
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await registerPhone("t", "the-phone");
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://example.com/api/v1/me/phones/the-phone");
+    expect(init.method).toBe("PUT");
   });
 });
