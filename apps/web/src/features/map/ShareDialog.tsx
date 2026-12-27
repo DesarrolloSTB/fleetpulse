@@ -25,7 +25,8 @@ export function ShareDialog({ vehicleId, plate, canShare, accessToken, onClose }
   const [what, setWhat] = useState<keyof Sharing>("customer");
   // Without an answer (the Personal plan has no trips) the window is the one of the private link.
   const trips = useOpenTrips(accessToken);
-  const now = trips.data?.find((vehicle) => vehicle.vehicleId === vehicleId)?.now;
+  const open = trips.data?.find((vehicle) => vehicle.vehicleId === vehicleId);
+  const now = open?.now;
   const step = canShare.customer && now?.trip.customerId ? now : undefined;
   const personal = canShare.personal && (!step || what === "personal");
   return (
@@ -52,7 +53,7 @@ export function ShareDialog({ vehicleId, plate, canShare, accessToken, onClose }
         />
       )}
       {personal ? (
-        <VehicleLinks vehicleId={vehicleId} plate={plate} accessToken={accessToken} />
+        <VehicleLinks vehicleId={vehicleId} plate={plate} hasTrip={now !== undefined || Boolean(open?.next.length)} accessToken={accessToken} />
       ) : step ? (
         <TripLink accessToken={accessToken} step={step} />
       ) : trips.isLoading ? (
