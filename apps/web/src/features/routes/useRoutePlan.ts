@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { CalculationType } from "../../model/trips";
 import { fetchAddress } from "../../services/addressService";
 import { ApiError } from "../../services/apiClient";
+import { retryLimited } from "../../services/queryClient";
 import { calculateRoute } from "../../services/routeService";
 import { duration } from "../map/lastWeek";
 import { toLine } from "../map/lines";
@@ -20,7 +21,7 @@ function useNamed(accessToken: string, place: RoutePlace | null) {
     queryFn: () => fetchAddress(accessToken, place!.lat, place!.lon),
     enabled: place !== null && !place.name,
     staleTime: Infinity,
-    retry: false,
+    retry: retryLimited,
   });
   return { place: named(place, address.data), near: address.data?.nearPlace, looking: address.isFetching };
 }

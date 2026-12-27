@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchAddress } from "../../services/addressService";
+import { retryLimited } from "../../services/queryClient";
 import { addressLabel } from "./format";
 import { useLanguage } from "./language";
 import { SHARED_TEXTS } from "./texts";
@@ -17,7 +18,7 @@ export function PlaceAddress({ accessToken, lat, lon }: PlaceAddressProps) {
   const { data, isPending } = useQuery({
     queryKey: ["address", lat, lon],
     queryFn: () => fetchAddress(accessToken, lat, lon),
-    retry: false,
+    retry: retryLimited,
   });
   if (isPending) return <span>{t.findingAddress}</span>;
   return <span>{addressLabel(data, language) || t.noAddress}</span>;

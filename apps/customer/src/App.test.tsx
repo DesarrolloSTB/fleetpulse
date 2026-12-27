@@ -124,6 +124,20 @@ describe("App", () => {
     expect(vehicle()).toBeTruthy();
   });
 
+  it("says nothing about a short limit of the network, only about a long one", async () => {
+    const { server } = await openLink("/track/abc", { track: reply(429) });
+    await wait(2 * POLL_MS);
+    expect(screen.queryByRole("alert")).toBeNull();
+    server.track = reply(200, car);
+    await wait();
+    expect(vehicle()).toBeTruthy();
+    server.track = reply(429);
+    await wait(3 * POLL_MS);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await wait();
+    expect(screen.getByRole("alert").textContent).toContain("Retrying");
+  });
+
   it.each([
     [410, "This link has ended"],
     [404, "This link does not exist"],
