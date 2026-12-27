@@ -38,11 +38,13 @@ public class JdbcTripAdapter implements TripPort {
             """;
 
     private final JdbcClient jdbc;
+    private final TripNotices notices;
     private final TripRows rows;
 
     public JdbcTripAdapter(JdbcClient jdbc, @Value("${PUBLIC_BASE_URL:http://localhost:5173}") String publicUrl) {
         this.jdbc = jdbc;
-        this.rows = new TripRows(jdbc, new TripNotices(jdbc, publicUrl));
+        this.notices = new TripNotices(jdbc, publicUrl);
+        this.rows = new TripRows(jdbc, notices);
     }
 
     @Override
@@ -84,12 +86,18 @@ public class JdbcTripAdapter implements TripPort {
     public List<TripLink> links(String subject, UUID id) {
         get(subject, id);
         return jdbc.sql("""
-                SELECT l.id, l.token, l.expires_at, l.revoked, c.id AS customer_id, c.name AS customer_name
+                SELECT l.id, l.token, l.expires_at, l.revoked, c.id AS customer_id, c.name AS customer_name,
+                       COALESCE(c.email LIKE '%_@_%', FALSE) AS customer_has_email
                 FROM share_link l JOIN customer c ON c.id = l.customer_id
                 WHERE l.trip_id = :id AND l.kind = 'TRIP' AND EXISTS (
                     SELECT FROM trip_route r WHERE r.trip_id = l.trip_id AND r.customer_id = c.id AND r.status <> 'CANCELED')
                 ORDER BY c.name
                 """).param("id", id).query(TripLink.class).list();
+    }
+
+    @Override
+    public boolean emailLink(UUID route) {
+        return notices.linkShared(route);
     }
 
     @Override

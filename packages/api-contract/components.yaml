@@ -378,6 +378,7 @@ schemas:
       revoked: { type: boolean }
       customerId: { type: string, format: uuid, nullable: true, description: Only in the link of a trip }
       customerName: { type: string, nullable: true, description: Only in the link of a trip }
+      customerHasEmail: { type: boolean, description: Only in the link of a trip }
       arrivalPlace: { type: string, nullable: true, description: The private link ends on the arrival at this place }
       createdByName: { type: string, nullable: true, description: Only in a private link }
       mine: { type: boolean, description: The user who asks created this private link }

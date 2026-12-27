@@ -178,6 +178,22 @@ tripShare:
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
 
+tripShareEmail:
+  parameters: [{ $ref: '../components.yaml#/parameters/TripId' }]
+  post:
+    tags: [Trips]
+    operationId: emailTripShareLink
+    summary: "Send the link to the email of the customer of one route, that waits or is on its way"
+    description: At most one email each 5 minutes (409 EMAIL_JUST_SENT). 409 CUSTOMER_WITHOUT_EMAIL without an address.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    parameters:
+      - { name: tripRouteId, in: query, required: true, schema: { type: string, format: uuid } }
+    responses:
+      '204': { description: The email is on its way }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
 routes:
   get:
     tags: [Routes]

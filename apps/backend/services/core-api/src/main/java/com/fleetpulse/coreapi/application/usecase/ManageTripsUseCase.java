@@ -76,6 +76,18 @@ public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, Cus
         if (!"ACCOUNT_ADMIN".equals(user.role()) && !user.permissions().shareCustomer()) throw new TripRejected(SHARE_LINKS_NOT_ALLOWED);
         return links;
     }
+    /** Sends the link of a route that waits or is on its way to the email of its customer (FTW-347). */
+    public void emailLink(String subject, UUID id, UUID routeId) {
+        if (!profile(subject).accountStatus().allowsWrites()) throw new TripRejected(ACCOUNT_READ_ONLY);
+        var links = links(subject, id);
+        TripRoute route = trips.get(subject, id).routes().stream().filter(r -> r.id().equals(routeId)).findFirst()
+                .orElseThrow(() -> new TripRejected(ROUTE_NOT_FOUND));
+        if (route.status() != RouteStatus.PLANNED && route.status() != RouteStatus.ACTIVE) throw new TripRejected(INVALID_TRIP_STATUS);
+        if (links.stream().noneMatch(link -> link.customerId().equals(route.customerId()) && link.customerHasEmail())) {
+            throw new TripRejected(CUSTOMER_WITHOUT_EMAIL);
+        }
+        if (!trips.emailLink(routeId)) throw new TripRejected(EMAIL_JUST_SENT);
+    }
     /** The user must see the trip. A change that is not allowed returns the same trip. */
     private Trip change(String subject, UUID id, UnaryOperator<Trip> change) {
         trips.get(subject, id);
