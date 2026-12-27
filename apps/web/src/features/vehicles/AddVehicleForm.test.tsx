@@ -96,7 +96,7 @@ describe("AddVehicleForm", () => {
     renderForm();
     fireEvent.change(screen.getByLabelText("GPS device"), { target: { value: "PHONE" } });
     expect(screen.queryByLabelText("IMEI of the GPS device (optional)")).toBeNull();
-    expect(screen.getByText("Log in to the Android app on that phone and press Use this phone as GPS.")).toBeTruthy();
+    expect(screen.getByText("Log in to the Android app on that phone and turn on Phone GPS.")).toBeTruthy();
   });
 
   it("edits with PUT, sends the IMEI and keeps the driver and the owner", async () => {
