@@ -7,13 +7,14 @@ import { answerAlert } from "../../services/alertService";
 import type { Navigate } from "../../shell/menu";
 import { localDay } from "../map/lastWeek";
 import { timeLabel } from "../shared/format";
+import { useTexts } from "../shared/language";
 import { NoteDialog } from "../shared/NoteDialog";
 import { PlaceAddress } from "../shared/PlaceAddress";
 import { AttendDialog } from "../sos/AttendDialog";
 import { CallLink, EMERGENCY_PHONE } from "../sos/CallLink";
 import { isOpenSos } from "./alertList";
 import { AlertIcon, AlertState } from "./AlertRow";
-import { ALERT_TYPES } from "./alertTypes";
+import { ALERT_TEXTS } from "./texts";
 
 /** The position can be older than the alert, so its time is always shown with it. */
 function placeText({ lat, lon, positionAt }: Alert) {
@@ -34,7 +35,7 @@ export interface AlertDetailProps {
 export function AlertDetail({ accessToken, alert, vehicle, role, onNavigate, onClose }: AlertDetailProps) {
   const [attending, setAttending] = useState(false);
   const [answering, setAnswering] = useState(false);
-  const { label } = ALERT_TYPES[alert.type];
+  const label = useTexts(ALERT_TEXTS).types[alert.type];
   const openSos = isOpenSos(alert);
   const plate = vehicle?.plate ?? "the vehicle";
   const facts = [

@@ -4,7 +4,9 @@ import { Marker, useMap } from "react-leaflet";
 import type { Alert } from "../../model/alert";
 import { BaseMap } from "../map/BaseMap";
 import { showPlaces } from "../map/showPlaces";
+import { useTexts } from "../shared/language";
 import { ALERT_TYPES } from "./alertTypes";
+import { ALERT_TEXTS } from "./texts";
 
 const QUITO: [number, number] = [-0.18, -78.47];
 /** What the detail covers on a computer, and with the bottom bar on a phone. In pixels. */
@@ -35,7 +37,8 @@ interface AlertMarkerProps {
 const AlertMarker = memo(function AlertMarker({ alert, selected, onSelect }: AlertMarkerProps) {
   const icon = useMemo(() => pinIcon(alert.type, selected), [alert.type, selected]);
   const handlers = useMemo(() => ({ click: () => onSelect(alert) }), [alert, onSelect]);
-  const { label, level } = ALERT_TYPES[alert.type];
+  const label = useTexts(ALERT_TEXTS).types[alert.type];
+  const { level } = ALERT_TYPES[alert.type];
   return (
     <Marker
       position={[alert.lat, alert.lon]}

@@ -3,8 +3,9 @@ import { Button, GlassPicker } from "@fleetpulse/ui";
 import type { Vehicle } from "../../model/vehicle";
 import { localDay } from "../map/lastWeek";
 import { Dialog } from "../shared/Dialog";
+import { useTexts } from "../shared/language";
 import { NO_FILTERS, type AlertFilters } from "./alertList";
-import { ALERT_TYPES } from "./alertTypes";
+import { ALERT_TEXTS } from "./texts";
 
 export interface AlertFilterBarProps {
   filters: AlertFilters;
@@ -37,7 +38,7 @@ export function AlertFilterBar({ filters, vehicles, count, small, onChange }: Al
       </select>
       <select className="fp-input" aria-label="Type" value={filters.type} onChange={({ target }) => set({ type: target.value as AlertFilters["type"] })}>
         <option value="">All types</option>
-        {Object.entries(ALERT_TYPES).map(([type, { label }]) => (
+        {Object.entries(useTexts(ALERT_TEXTS).types).map(([type, label]) => (
           <option key={type} value={type}>
             {label}
           </option>

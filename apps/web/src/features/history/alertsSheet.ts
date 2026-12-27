@@ -1,5 +1,5 @@
 import type { TripRoute } from "../../model/trips";
-import { ALERT_TYPES } from "../alerts/alertTypes";
+import { ALERT_TEXTS } from "../alerts/texts";
 import { duration, minutesBetween, positionKey, sheet, text, time, type History } from "./sheet";
 
 const WHEN = "mmm d, hh:mm";
@@ -21,7 +21,7 @@ export function alertsSheet(history: History) {
     rows: alerts.map(({ plate, trips, alert: { type, value, lat, lon, startedAt, closedAt } }) => [
       text(plate),
       text(driverAt(trips, startedAt)),
-      text(ALERT_TYPES[type].label),
+      text(ALERT_TEXTS.en.types[type]),
       text(value),
       text(lat != null && lon != null ? history.streets.get(positionKey({ lat, lon })) : null),
       time(startedAt, WHEN),
