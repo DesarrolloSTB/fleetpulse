@@ -18,6 +18,7 @@ it("starts the page with the settings of the environment", async () => {
   await import("./main");
   await waitFor(() => expect(screen.getByText("Tracking page")).toBeTruthy());
   expect(initSentry).toHaveBeenCalledWith({ sentryEnvironment: "qa" });
+  expect(document.documentElement.lang).toBe("en");
   // The device is in dark mode.
   expect(document.documentElement.dataset.theme).toBe("dark");
 });

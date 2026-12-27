@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import "@fleetpulse/ui/styles.css";
 import "./customer.css";
 import { App } from "./App";
+import { pageLanguage, pageTexts } from "./texts";
 
 type RuntimeConfig = {
   sentryDsn?: string;
@@ -12,6 +13,7 @@ type RuntimeConfig = {
 };
 
 async function start() {
+  document.documentElement.lang = pageLanguage();
   // The customer has no theme button: the page follows the phone or the computer.
   if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark";
   const response = await fetch("/config.json");
@@ -21,7 +23,7 @@ async function start() {
 
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
-      <ErrorBoundary fallback={<p role="alert">The tracking page could not load.</p>}>
+      <ErrorBoundary fallback={<p role="alert">{pageTexts().failed}</p>}>
         <App />
       </ErrorBoundary>
     </StrictMode>
@@ -30,6 +32,6 @@ async function start() {
 
 void start().catch(() => {
   createRoot(document.getElementById("root")!).render(
-    <p role="alert">The tracking page could not load.</p>
+    <p role="alert">{pageTexts().failed}</p>
   );
 });
