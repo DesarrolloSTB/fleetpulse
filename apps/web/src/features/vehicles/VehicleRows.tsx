@@ -1,4 +1,5 @@
 import { Button, StatusBadge, VehicleIcon } from "@fleetpulse/ui";
+import { useLanguage } from "../shared/language";
 import { lastPosition, movementText, type VehicleRow } from "./vehicleRow";
 
 export interface VehicleRowsProps {
@@ -11,6 +12,7 @@ export interface VehicleRowsProps {
 
 // View: the Vehicles screen, one row for each vehicle (FTW-281). The speed shows only when the vehicle moves.
 export function VehicleRows({ rows, onEdit, onRestore, restoringId }: VehicleRowsProps) {
+  const [language] = useLanguage();
   return (
     <ul className="fp-people" aria-label="Vehicles">
       {rows.map((row) => (
@@ -25,11 +27,11 @@ export function VehicleRows({ rows, onEdit, onRestore, restoringId }: VehicleRow
             </small>
           </span>
           <span className="fp-vehicle-row__status">
-            <StatusBadge status={row.status} label={movementText(row)} />
+            <StatusBadge status={row.status} label={movementText(row, language)} language={language} />
           </span>
           <span className="fp-vehicle-row__now">
             {Boolean(row.kmh) && <b>{row.speed}</b>}
-            <small>{lastPosition(row)}</small>
+            <small>{lastPosition(row, language)}</small>
           </span>
           {row.pending && <span className="fp-tag fp-tag--pending">{row.pending}</span>}
           {onEdit && (

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "../../services/apiClient";
 import type { Vehicle, VehicleState } from "../../model/vehicle";
 import { fetchVehicles } from "../../services/vehicleService";
+import { useLanguage, type Language } from "../shared/language";
 import { toVehicleRow, type VehicleRow } from "./vehicleRow";
 
 export type VehicleListState = "loading" | "error" | "unauthorized" | "empty" | "ready";
@@ -18,19 +19,20 @@ export interface VehicleList {
 const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401;
 
 // Unchanged Vehicle objects keep their row object, so memoized markers do not render again (FTW-223).
-const rowsByVehicle = new WeakMap<Vehicle, VehicleRow>();
+const rowsByVehicle: Record<Language, WeakMap<Vehicle, VehicleRow>> = { en: new WeakMap(), es: new WeakMap() };
 
-function cachedRow(vehicle: Vehicle): VehicleRow {
-  let row = rowsByVehicle.get(vehicle);
+function cachedRow(vehicle: Vehicle, language: Language): VehicleRow {
+  let row = rowsByVehicle[language].get(vehicle);
   if (row === undefined) {
-    row = toVehicleRow(vehicle);
-    rowsByVehicle.set(vehicle, row);
+    row = toVehicleRow(vehicle, language);
+    rowsByVehicle[language].set(vehicle, row);
   }
   return row;
 }
 
 // View model of the vehicle list: TanStack Query does the fetching and caching.
 export function useVehicleList(accessToken: string | null, stateFilter: VehicleState = "ACTIVE"): VehicleList {
+  const [language] = useLanguage();
   const query = useQuery({
     queryKey: stateFilter === "ACTIVE" ? ["vehicles"] : ["vehicles", stateFilter],
     queryFn: () => fetchVehicles(accessToken ?? "", stateFilter),
@@ -39,7 +41,7 @@ export function useVehicleList(accessToken: string | null, stateFilter: VehicleS
     retry: (failures, error) => !isUnauthorized(error) && failures < 2,
   });
 
-  const rows = useMemo(() => (query.data ?? []).map(cachedRow), [query.data]);
+  const rows = useMemo(() => (query.data ?? []).map((vehicle) => cachedRow(vehicle, language)), [query.data, language]);
 
   let state: VehicleListState = "ready";
   if (query.isPending) state = "loading";

@@ -11,8 +11,10 @@ import { AlertsBell } from "../alerts/AlertsBell";
 import { FleetCounters } from "../map/FleetCounters";
 import { LiveMapPage } from "../map/LiveMapPage";
 import { useLivePositions } from "../map/useLivePositions";
+import { useTexts } from "../shared/language";
 import { AddVehicleForm } from "./AddVehicleForm";
 import { MyVehiclePage } from "./MyVehiclePage";
+import { VEHICLE_TEXTS } from "./texts";
 import { VehicleListView } from "./VehicleListView";
 import { useVehicleList } from "./useVehicleList";
 
@@ -39,6 +41,7 @@ function restoreErrorMessage(error: unknown): string {
 
 // Figma operator app screens 4 (Live map) and 11 (Vehicles), both fed by the same hooks.
 export function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigate }: VehiclesPageProps) {
+  const t = useTexts(VEHICLE_TEXTS);
   const [editing, setEditing] = useState<Vehicle | "new" | null>(null);
   const [vehicleState, setVehicleState] = useState<VehicleState>("ACTIVE");
   const [query, setQuery] = useState("");
@@ -138,8 +141,8 @@ export function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigat
         <input
           type="search"
           className="fp-input fp-topbar__search"
-          aria-label="Search by plate"
-          placeholder="Search plate"
+          aria-label={t.searchLabel}
+          placeholder={t.search}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
