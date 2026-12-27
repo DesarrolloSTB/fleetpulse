@@ -49,7 +49,7 @@ main {
   position: absolute;
   z-index: 1000;
   bottom: 24px;
-  left: calc(50% + 158px);
+  left: calc(50% + 174px);
   width: max-content;
   translate: -50%;
 }
@@ -61,7 +61,7 @@ main {
   top: 16px;
   left: 16px;
   box-sizing: border-box;
-  width: 316px;
+  width: 348px;
   max-height: calc(100% - 32px);
   padding: 18px;
   overflow-y: auto;
@@ -180,6 +180,116 @@ main {
   color: var(--color-text-brand);
 }
 
+/* What only a private link has: the driver, the trips and the signal (FTW-346). */
+.track-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.track-rows li {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+}
+
+.track-rows li + li {
+  border-top: 1px solid var(--color-border-default);
+}
+
+.track-rows :is(strong, small) {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.track-rows small,
+.track-data .track-end {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.track-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-brand-primary-soft);
+  color: var(--color-text-brand);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+/* Three bars that grow; a weak signal has only the first one. */
+.track-signal {
+  width: 16px;
+  height: 14px;
+  background:
+    linear-gradient(currentColor 0 0) 0 100% / 4px 5px,
+    linear-gradient(var(--more, currentColor) 0 0) 50% 100% / 4px 9px,
+    linear-gradient(var(--more, currentColor) 0 0) 100% 100% / 4px 14px;
+  background-repeat: no-repeat;
+}
+
+.track-signal:not([data-signal="GOOD"]) {
+  --more: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.track-call {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--color-brand-primary-tint);
+  color: var(--color-text-brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The driver asks for help: the same red as the app, over all the page. */
+.track-sos {
+  position: absolute;
+  z-index: 1001;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  height: calc(68px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 16px 0;
+  background: var(--fp-sos-red);
+  color: #fff;
+}
+
+.track-sos p {
+  margin: 0;
+}
+
+.track-sos :is(strong, small) {
+  display: block;
+}
+
+.track-sos small::first-letter {
+  text-transform: uppercase;
+}
+
+.track-sos .track-call {
+  background: #fff;
+  color: var(--fp-sos-red);
+}
+
+main:has(.track-sos) .track-card {
+  top: 84px;
+  max-height: calc(100% - 100px);
+}
+
 /* The page without a map: the link ended, or it is still loading. */
 .track-notice {
   display: grid;
@@ -225,5 +335,14 @@ main {
     top: calc(36px + env(safe-area-inset-top));
     bottom: auto;
     left: 50%;
+  }
+
+  /* Under the red band. */
+  .fp-under-sheet:has(.track-sos) {
+    --under-bar: calc(80px + env(safe-area-inset-top));
+  }
+
+  main:has(.track-sos) .track-movement {
+    top: calc(104px + env(safe-area-inset-top));
   }
 }
