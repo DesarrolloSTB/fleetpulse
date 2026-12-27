@@ -112,4 +112,28 @@ class ArchiveVehiclePostgresTests {
         assertThat(alerts.findVisible("admin-a", false)).filteredOn(alert -> alert.vehicleId().equals(f.vehicleA2))
                 .singleElement().satisfies(alert -> assertThat(alert.closedAt()).isNotNull());
     }
+
+    @Test
+    void anSosStaysOpenUntilAnAdminAttendsIt() {
+        var jdbc = JdbcClient.create(new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+        var f = VehicleFixtures.seed(jdbc);
+        var registry = new JdbcVehicleRegistryAdapter(jdbc);
+        var sos = new JdbcSosAdapter(jdbc);
+        var now = Instant.now();
+        // The SOS of a tracker waits for its alert.
+        jdbc.sql("INSERT INTO sos_event (vehicle_id, source) VALUES (?, 'GT06')").param(f.vehicleA2).update();
+        assertThat(registry.hasOpenSos(f.vehicleA2)).isTrue();
+        assertThat(registry.hasOpenSos(f.vehicleA1)).isFalse();
+
+        sos.openWaitingSos(1);
+        assertThat(registry.hasOpenSos(f.vehicleA2)).isTrue();
+        // An SOS that arrives during the archive is not lost.
+        registry.archive(f.accountA, f.vehicleA2);
+        var open = new JdbcAlertAdapter(jdbc, event -> { }).findVisible("admin-a", true);
+        assertThat(open).hasSize(1);
+
+        sos.attendAlert(f.accountA, open.getFirst().id(), f.adminA, "Called the driver", now);
+        assertThat(registry.hasOpenSos(f.vehicleA2)).isFalse();
+    }
 }

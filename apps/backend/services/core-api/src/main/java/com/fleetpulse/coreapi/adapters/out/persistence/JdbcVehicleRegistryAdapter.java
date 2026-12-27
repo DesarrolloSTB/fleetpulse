@@ -115,6 +115,16 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
                 .param("vehicleId", vehicleId).query(Integer.class).single() > 0;
     }
 
+    /** Also true for an SOS that still waits for its alert. */
+    @Override
+    public boolean hasOpenSos(UUID vehicleId) {
+        return jdbc.sql("""
+                SELECT COUNT(*) FROM sos_event s LEFT JOIN alert a ON a.id = s.alert_id
+                WHERE s.vehicle_id = :vehicleId AND a.closed_at IS NULL
+                """)
+                .param("vehicleId", vehicleId).query(Integer.class).single() > 0;
+    }
+
     @Override
     @Transactional
     public <T> T withLockedAccount(UUID accountId, Supplier<T> work) {
