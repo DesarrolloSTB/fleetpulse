@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTexts } from "../shared/language";
 import { SHARED_TEXTS } from "../shared/texts";
 import { VEHICLE_TEXTS } from "./texts";
+import { useLinkedPhone } from "./useLinkedPhone";
 import { usePhoneGps } from "./usePhoneGps";
 
 interface Props {
@@ -12,11 +13,15 @@ interface Props {
   hasGps: boolean;
 }
 
+// The bottom bar of the phone must not cover the question and its buttons.
+const center = (element: HTMLElement | null) => element?.scrollIntoView?.({ block: "center" });
+
 export function PhoneGpsControls({ vehicleId, plate, hasGps }: Props) {
   const t = useTexts(VEHICLE_TEXTS);
   const { cancel } = useTexts(SHARED_TEXTS);
   const gps = usePhoneGps();
   const [confirmation, setConfirmation] = useState<"link" | "unlink" | null>(null);
+  const { owner, asking } = useLinkedPhone(vehicleId, confirmation === "link");
   if (!gps.available) return null;
 
   const { status, busy, error } = gps;
@@ -44,8 +49,9 @@ export function PhoneGpsControls({ vehicleId, plate, hasGps }: Props) {
       {error && <p role="alert">{t.gpsErrors[error.split(":")[0]!] ?? t.gpsFailed}</p>}
       {status && (confirmation === action ? (
         <>
-          <p>{linkedHere ? t.unlinkQuestion(plate) : linkText}</p>
-          <Button type="button" disabled={busy} onClick={confirm}>{t.confirm}</Button>
+          <p ref={center}>{linkedHere ? t.unlinkQuestion(plate) : linkText}</p>
+          {!linkedHere && owner && <p role="alert" ref={center}>{t.otherPhone(owner, plate)}</p>}
+          <Button type="button" disabled={busy || asking} onClick={confirm}>{t.confirm}</Button>
           <Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirmation(null)}>{cancel}</Button>
         </>
       ) : (

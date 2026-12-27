@@ -2,9 +2,11 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { LanguageProvider } from "../shared/language";
 import { PhoneGpsControls } from "./PhoneGpsControls";
+import { useLinkedPhone } from "./useLinkedPhone";
 import { usePhoneGps } from "./usePhoneGps";
 
 vi.mock("./usePhoneGps");
+vi.mock("./useLinkedPhone", () => ({ useLinkedPhone: vi.fn(() => ({ owner: undefined, asking: false })) }));
 afterEach(() => {
   cleanup();
   localStorage.clear();
@@ -37,6 +39,22 @@ it("links the selected vehicle only after confirmation", () => {
   click("Use this phone as GPS");
   click("Confirm");
   expect(gps.link).toHaveBeenCalledExactlyOnceWith("v1", "ABC-123");
+});
+
+it("says whose phone stops, and waits for that answer (FTW-344)", () => {
+  vi.mocked(useLinkedPhone).mockReturnValue({ owner: undefined, asking: true });
+  const { gps } = show();
+  click("Use this phone as GPS");
+  click("Confirm");
+  expect(gps.link).not.toHaveBeenCalled();
+  cleanup();
+
+  vi.mocked(useLinkedPhone).mockReturnValue({ owner: "Carlos M.", asking: false });
+  show();
+  click("Use this phone as GPS");
+  expect(useLinkedPhone).toHaveBeenLastCalledWith("v1", true);
+  expect(screen.getByRole("alert").textContent).toBe("The phone of Carlos M. is linked to ABC-123 now. It stops if you continue.");
+  vi.mocked(useLinkedPhone).mockReturnValue({ owner: undefined, asking: false });
 });
 
 it("starts tracking and confirms before unlinking", () => {
