@@ -106,7 +106,10 @@ public record PhoneTrace(
         if (position.speedKmh() != null) {
             return position.speedKmh();
         }
-        double seconds = rest == null ? 0 : Duration.between(rest.at(), position.recordedAt()).toMillis() / 1000.0;
+        if (rest == null) {
+            return 0;
+        }
+        double seconds = Duration.between(rest.at(), position.recordedAt()).toMillis() / 1000.0;
         return seconds <= 0 ? 0 : position.metresTo(rest.lat(), rest.lon()) / seconds * 3.6;
     }
 }
