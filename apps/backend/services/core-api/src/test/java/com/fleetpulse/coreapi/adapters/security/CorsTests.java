@@ -61,6 +61,14 @@ class CorsTests {
                 .andExpect(header().string("Access-Control-Allow-Headers", "authorization, content-type"));
     }
 
+    /** Without the CORS headers the browser hides the 401, and the app cannot send the user to the login. */
+    @Test
+    void addsTheCorsHeaderToARequestWithoutAToken() throws Exception {
+        mvc.perform(get(VEHICLES).header("Origin", "https://qa.fleetpulse.test"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("Access-Control-Allow-Origin", "https://qa.fleetpulse.test"));
+    }
+
     @Test
     void blocksThePreflightOfAnUnknownOrigin() throws Exception {
         mvc.perform(options(VEHICLES)
