@@ -6,64 +6,54 @@ import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What the server remembers of the GPS of a vehicle, to know when the phone takes its place (FTW-289).
- * {@code phoneNear} is null until both could be compared. The phone covers from {@code coverFrom} to {@code coverUntil}.
+ * What the server remembers of the GPS of a vehicle and of its backup phone, to know which one gives
+ * the location (FTW-289).
  */
-public record GpsTrace(
-        Instant seenAt,
-        @Nullable Fix fix,
-        @Nullable Boolean ignition,
-        @Nullable Boolean phoneNear,
-        @Nullable Instant coverFrom,
-        @Nullable Instant coverUntil) {
+public record GpsTrace(Instant seenAt, @Nullable Place fix, @Nullable Boolean ignition, PhoneTrace phone) {
 
     /** A GPS that never reported: the phone covers from its first point. */
-    public static final GpsTrace NOTHING = new GpsTrace(Instant.EPOCH, null, null, null, null, null);
+    public static final GpsTrace NOTHING = new GpsTrace(Instant.EPOCH, null, null, PhoneTrace.NOTHING);
 
-    /** The GPS reports every 10 seconds with the engine on, and every 5 minutes with the engine off. */
+    /** The GPS reports every 10 seconds with the engine on. With the engine off it rests up to 31 minutes (FTW-352). */
     private static final Duration SILENCE_MOVING = Duration.ofMinutes(2);
-    private static final Duration SILENCE_PARKED = Duration.ofMinutes(7);
+    private static final Duration SILENCE_PARKED = Duration.ofMinutes(40);
     /** At 120 km/h a vehicle runs 500 metres in 15 seconds. */
     private static final Duration SAME_MOMENT = Duration.ofSeconds(15);
-    private static final int NEAR_METRES = 500;
 
-    /** Last location of the GPS. */
-    public record Fix(Instant at, double lat, double lon) {
+    /** The phone sent a position: starts or extends the time that it covers, or asks the driver. */
+    public GpsTrace check(Position position) {
+        return with(fix == null ? phone.cover(position.recordedAt(), phoneInUse()) : phone.next(position, this));
     }
 
-    /** Compares the phone with the GPS, and starts or extends the time that the phone covers. */
-    public GpsTrace check(Position phone) {
-        Instant time = phone.recordedAt();
-        boolean silent = time.isAfter(lastSignal().plus(parked() ? SILENCE_PARKED : SILENCE_MOVING));
-        Boolean near = phoneNear;
-        if (fix != null) {
-            boolean close = phone.metresTo(fix.lat(), fix.lon()) <= NEAR_METRES;
-            boolean comparable = parked() || Duration.between(fix.at(), time).abs().compareTo(SAME_MOMENT) <= 0;
-            if (close || (!silent && comparable)) {
-                near = close;
-            }
-        }
-        if (!silent || Boolean.FALSE.equals(near)) {
-            return new GpsTrace(seenAt, fix, ignition, near, coverFrom, coverUntil);
-        }
-        boolean sameCover = phoneInUse();
-        return new GpsTrace(seenAt, fix, ignition, near,
-                sameCover ? coverFrom : time,
-                sameCover && coverUntil.isAfter(time) ? coverUntil : time);
-    }
-
-    /** True for the time that the phone covers: its points are saved, and late points of the GPS are not. */
-    public boolean coveredAt(Instant time) {
-        return coverFrom != null && !time.isBefore(coverFrom) && !time.isAfter(coverUntil);
+    public GpsTrace with(PhoneTrace changed) {
+        return new GpsTrace(seenAt, fix, ignition, changed);
     }
 
     /** True until the GPS comes back. */
     public boolean phoneInUse() {
-        return coverUntil != null && coverUntil.isAfter(lastSignal());
+        return phone.coverUntil() != null && phone.coverUntil().isAfter(lastSignal());
     }
 
-    private boolean parked() {
+    boolean parked() {
         return Boolean.FALSE.equals(ignition);
+    }
+
+    boolean reportsAt(Instant time) {
+        return fix != null && Duration.between(fix.at(), time).abs().compareTo(SAME_MOMENT) <= 0;
+    }
+
+    /** Longer than a GPS of a vehicle that moves. */
+    boolean quietAt(Instant time) {
+        return time.isAfter(lastSignal().plus(SILENCE_MOVING));
+    }
+
+    /** With the engine off the GPS only rests, unless the phone took the truck away after its last report. */
+    boolean restsWith(@Nullable Place truck) {
+        return parked() && (truck == null || !quietAt(truck.at()));
+    }
+
+    boolean silentAt(Instant time, @Nullable Place truck) {
+        return quietAt(time) && (!restsWith(truck) || time.isAfter(lastSignal().plus(SILENCE_PARKED)));
     }
 
     /** With the engine on only a location counts: the GPS can be connected but without satellites. */

@@ -3,6 +3,7 @@ package com.fleetpulse.gpsgateway.application.usecase;
 import com.fleetpulse.gpsgateway.application.port.out.GpsTracePort;
 import com.fleetpulse.gpsgateway.application.port.out.RecordStopPort;
 import com.fleetpulse.gpsgateway.application.port.out.TrackerTokenPort;
+import com.fleetpulse.gpsgateway.domain.backup.GpsTrace;
 import com.fleetpulse.gpsgateway.domain.device.DeviceIdentity;
 import com.fleetpulse.gpsgateway.domain.position.InvalidPositionException;
 import java.time.Instant;
@@ -27,10 +28,10 @@ public class RecordPhoneStopUseCase {
             throw new InvalidPositionException("stoppedAt is required");
         }
         if (device.backup()) {
-            boolean onStandby = !traces.find(device.vehicleId()).phoneInUse();
-            traces.forgetPhone(device.vehicleId());
+            GpsTrace trace = traces.find(device.vehicleId());
+            traces.savePhone(device.vehicleId(), trace.phone().forgotten());
             // The vehicle still has its GPS: only the phone stopped.
-            if (onStandby) {
+            if (!trace.phoneInUse()) {
                 return;
             }
         }
