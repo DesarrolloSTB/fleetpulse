@@ -109,8 +109,9 @@ class TripFlowIntegrationTests {
         driver(put(path + "/start")).andExpect(jsonPath("$.routes[2].status").value("ACTIVE"));
         String last = JsonPath.read(driver(get(path)).andReturn().getResponse().getContentAsString(), "$.routes[2].id");
         driver(put(path + "/arrive").param("tripRouteId", last)).andExpect(jsonPath("$.status").value("ARRIVED"));
-        jdbc.sql("UPDATE user_profile SET can_share_links = FALSE WHERE keycloak_id = 'driver-a'").update();
         driver(get("/api/v1/trips/{id}/share", trip)).andExpect(status().isForbidden());
+        jdbc.sql("UPDATE user_profile SET can_share_customer = TRUE WHERE keycloak_id = 'driver-a'").update();
+        driver(get("/api/v1/trips/{id}/share", trip)).andExpect(jsonPath("$.length()").value(1));
         admin(get("/api/v1/trips/{id}/share", trip), "").andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].kind").value("TRIP"));
         admin(put("/api/v1/trips/{id}/end", trip), "").andExpect(jsonPath("$.status").value("ENDED"));

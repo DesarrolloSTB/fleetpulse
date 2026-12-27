@@ -39,12 +39,13 @@ class MeAndPlansTests {
         jdbc.sql("""
                 CREATE TABLE user_profile (id UUID, account_id UUID, keycloak_id VARCHAR,
                                            role VARCHAR, name VARCHAR, can_share_links BOOLEAN,
-                                           can_add_trips BOOLEAN)
+                                           can_add_trips BOOLEAN, can_share_customer BOOLEAN DEFAULT FALSE,
+                                           also_drives BOOLEAN DEFAULT FALSE)
                 """).update();
         accountId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE', 'Transportes Andinos')").param(accountId).update();
-        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-sub', 'DRIVER', 'Carlos', FALSE, FALSE)")
+        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-sub', 'DRIVER', 'Carlos', FALSE, FALSE, TRUE, FALSE)")
                 .param(userId).param(accountId).update();
     }
 
@@ -63,7 +64,9 @@ class MeAndPlansTests {
                 .andExpect(jsonPath("$.role").value("DRIVER"))
                 .andExpect(jsonPath("$.plan").value("FLEET"))
                 .andExpect(jsonPath("$.accountStatus").value("ACTIVE"))
-                .andExpect(jsonPath("$.canShareLinks").value(false));
+                .andExpect(jsonPath("$.canShareLinks").value(false))
+                .andExpect(jsonPath("$.canShareCustomer").value(true))
+                .andExpect(jsonPath("$.alsoDrives").value(false));
     }
 
     @Test

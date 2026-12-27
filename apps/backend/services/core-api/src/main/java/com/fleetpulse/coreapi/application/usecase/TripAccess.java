@@ -32,7 +32,7 @@ public class TripAccess {
     private UserProfile require(String subject, boolean drivers) {
         UserProfile profile = profiles.findBySubject(subject)
                 .orElseThrow(() -> new TripRejected(TripRejected.Reason.NO_ACCOUNT));
-        boolean allowedDriver = drivers && "DRIVER".equals(profile.role()) && profile.canAddTrips();
+        boolean allowedDriver = drivers && "DRIVER".equals(profile.role()) && profile.permissions().changeTrips();
         if (!"ACCOUNT_ADMIN".equals(profile.role()) && !allowedDriver) {
             throw new TripRejected(TripRejected.Reason.ROLE_NOT_ALLOWED);
         }

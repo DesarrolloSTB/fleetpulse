@@ -42,7 +42,9 @@ CREATE TABLE IF NOT EXISTS user_profile (
     is_main_admin BOOLEAN NOT NULL DEFAULT FALSE,
     can_stop_engine BOOLEAN NOT NULL DEFAULT FALSE,
     can_share_links BOOLEAN NOT NULL DEFAULT TRUE,
-    can_add_trips BOOLEAN NOT NULL DEFAULT FALSE
+    can_add_trips BOOLEAN NOT NULL DEFAULT FALSE,
+    can_share_customer BOOLEAN NOT NULL DEFAULT FALSE, -- the link of a trip; can_share_links is the private one (FTW-345)
+    also_drives BOOLEAN NOT NULL DEFAULT FALSE -- only for VEHICLE_OWNER: phone as GPS and SOS button (FTW-345)
 );
 
 -- 3. Vehicles

@@ -13,11 +13,11 @@ public record UserProfile(
         String role,
         Plan plan,
         AccountStatus accountStatus,
-        boolean canShareLinks,
-        boolean canAddTrips,
+        Permissions permissions,
         @Nullable String accountName) {
     public UserProfile(UUID userId, UUID accountId, String name, String role, Plan plan,
                        AccountStatus accountStatus, boolean canShareLinks) {
-        this(userId, accountId, name, role, plan, accountStatus, canShareLinks, false, null);
+        this(userId, accountId, name, role, plan, accountStatus,
+                new Permissions(canShareLinks, canShareLinks, false, false), null);
     }
 }

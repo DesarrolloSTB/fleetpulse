@@ -163,11 +163,18 @@ schemas:
       canShareLinks:
         type: boolean
         default: true
-        description: Driver or vehicle owner may create and revoke share links for their vehicles.
+        description: Driver or vehicle owner may create and revoke the private links of their vehicles.
+      canShareCustomer:
+        type: boolean
+        description: Driver or vehicle owner may see and send the link of a trip, for its customer (FTW-345). Without it, true for DRIVER and false for VEHICLE_OWNER.
       canAddTrips:
         type: boolean
         default: false
         description: Driver may create, order and cancel the trips of the vehicle that they drive now (FTW-334, FTW-343). Only for DRIVER.
+      alsoDrives:
+        type: boolean
+        default: false
+        description: The vehicle owner also drives, so their phone can be the GPS and they have the SOS button (FTW-345). Only for VEHICLE_OWNER.
       vehicleIds:
         type: array
         items: { type: string, format: uuid }
@@ -202,7 +209,9 @@ schemas:
       plan: { $ref: '#/schemas/PlanCode' }
       accountStatus: { $ref: '#/schemas/AccountStatus' }
       canShareLinks: { type: boolean }
+      canShareCustomer: { type: boolean }
       canAddTrips: { type: boolean }
+      alsoDrives: { type: boolean }
       accountName: { type: string, description: Name of the company }
 
   # Vehicles and positions

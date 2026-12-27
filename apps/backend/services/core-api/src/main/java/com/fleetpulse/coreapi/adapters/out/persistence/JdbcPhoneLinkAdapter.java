@@ -21,6 +21,8 @@ public class JdbcPhoneLinkAdapter implements PhoneLinkPort {
               AND (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'DRIVER' AND v.driver_id = p.id)
                    OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id))
             """;
+    /** An owner puts their phone only when the admin says that they also drive (FTW-345). */
+    private static final String ABOARD = VISIBLE_VEHICLE + " AND (p.role <> 'VEHICLE_OWNER' OR p.also_drives)";
     private final JdbcClient jdbc;
 
     public JdbcPhoneLinkAdapter(JdbcClient jdbc) {
@@ -31,7 +33,7 @@ public class JdbcPhoneLinkAdapter implements PhoneLinkPort {
     @Transactional
     public Optional<String> link(String subject, UUID vehicleId, byte[] tokenDigest) {
         // The GPS of the vehicle stays (FTW-289). Lock the vehicle before replacing its phone so reassignment and relinking serialize.
-        var userId = lockVisibleUser(subject, vehicleId);
+        var userId = lockUser(ABOARD, subject, vehicleId);
         if (userId.isEmpty()) {
             return Optional.empty();
         }
@@ -65,7 +67,7 @@ public class JdbcPhoneLinkAdapter implements PhoneLinkPort {
     @Override
     @Transactional
     public boolean unlink(String subject, UUID vehicleId, @Nullable String deviceId) {
-        var userId = lockVisibleUser(subject, vehicleId);
+        var userId = lockUser(VISIBLE_VEHICLE, subject, vehicleId);
         if (userId.isEmpty()) {
             return false;
         }
@@ -78,7 +80,7 @@ public class JdbcPhoneLinkAdapter implements PhoneLinkPort {
         return true;
     }
 
-    private Optional<UUID> lockVisibleUser(String subject, UUID vehicleId) {
-        return jdbc.sql("SELECT p.id " + VISIBLE_VEHICLE + " FOR UPDATE OF v").param("vehicle", vehicleId).param("subject", subject).query(UUID.class).optional();
+    private Optional<UUID> lockUser(String from, String subject, UUID vehicleId) {
+        return jdbc.sql("SELECT p.id " + from + " FOR UPDATE OF v").param("vehicle", vehicleId).param("subject", subject).query(UUID.class).optional();
     }
 }

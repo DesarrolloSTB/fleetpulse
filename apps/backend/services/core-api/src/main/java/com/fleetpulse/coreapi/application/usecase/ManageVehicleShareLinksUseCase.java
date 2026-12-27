@@ -20,7 +20,7 @@ import java.util.function.Supplier;
  * Create, list and revoke vehicle share links (FTW-179, US-09).
  *
  * <p>Admins can manage links for any vehicle of their account; drivers and vehicle owners only for
- * their assigned vehicles and only when {@code canShareLinks} is enabled. Vehicles outside the
+ * their assigned vehicles and only when the admin lets them share a private link. Vehicles outside the
  * caller's visibility return 404.
  */
 public class ManageVehicleShareLinksUseCase {
@@ -84,7 +84,7 @@ public class ManageVehicleShareLinksUseCase {
         if (vehicles.findVisibleById(subject, vehicleId).isEmpty()) {
             throw new ShareLinkRejected(ShareLinkRejected.Reason.VEHICLE_NOT_FOUND);
         }
-        if (!"ACCOUNT_ADMIN".equals(profile.role()) && !profile.canShareLinks()) {
+        if (!"ACCOUNT_ADMIN".equals(profile.role()) && !profile.permissions().sharePrivate()) {
             throw new ShareLinkRejected(ShareLinkRejected.Reason.SHARE_LINKS_NOT_ALLOWED);
         }
         if (write && !profile.accountStatus().allowsWrites()) {

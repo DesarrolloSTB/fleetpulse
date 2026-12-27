@@ -126,7 +126,7 @@ phone:
     tags: [Vehicles]
     operationId: linkVehiclePhone
     summary: Link this phone to a visible vehicle
-    description: Replace the active device and revoke its previous credentials. Return the new token once.
+    description: Replace the active phone and revoke its previous credentials. Return the new token once. A vehicle owner needs the option alsoDrives, or gets 404 (FTW-345).
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     responses:
       '201':

@@ -64,7 +64,7 @@ function renderPage(role: Role | null = "ACCOUNT_ADMIN", query = "", hasTrips = 
         rows={rows}
         connected
         role={role}
-        canShareLinks
+        canShare={{ customer: true, personal: true }}
         hasTrips={hasTrips}
         aboard={false}
         accessToken="t"

@@ -8,6 +8,8 @@ import { SHELL_TEXTS } from "../../shell/texts";
 import { Dialog } from "../shared/Dialog";
 import { useLanguage } from "../shared/language";
 import { SHARED_TEXTS } from "../shared/texts";
+import { PermissionFields } from "./PermissionFields";
+import { permissionsOf } from "./permissions";
 import { USER_TEXTS } from "./texts";
 
 type Role = UserInput["role"];
@@ -80,9 +82,7 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
       email: String(form.get("email")).trim(),
       role,
       phone: phone || null,
-      // An admin can always share, so the form does not show the option (FTW-288).
-      canShareLinks: role === "ACCOUNT_ADMIN" || form.has("canShareLinks"),
-      canAddTrips: role === "DRIVER" && form.has("canAddTrips"),
+      ...permissionsOf(form, role),
       vehicleIds: role === "ACCOUNT_ADMIN" ? [] : form.getAll("vehicleIds").map(String).filter(Boolean),
     });
   }
@@ -149,19 +149,8 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
             </select>
           </label>
         )}
-        {role !== "ACCOUNT_ADMIN" && (
-          <label className="fp-panel__check">
-            <input type="checkbox" name="canShareLinks" defaultChecked={user?.canShareLinks ?? true} />
-            {t.canShare}
-          </label>
-        )}
-        {role === "DRIVER" && (
-          <label className="fp-panel__check">
-            <input type="checkbox" name="canAddTrips" defaultChecked={user?.canAddTrips} />
-            {t.canAddTrips}
-          </label>
-        )}
       </fieldset>
+      <PermissionFields role={role} user={user} />
       {user && (
         <Button type="button" variant="secondary" disabled={reset.isPending} onClick={() => reset.mutate()}>
           {t.resetPassword}

@@ -9,6 +9,7 @@ import { useRouteWays } from "../routes/useRouteWays";
 import { useTexts } from "../shared/language";
 import { EmptyState, ErrorState } from "../shared/ListStates";
 import { MapPage } from "../shared/MapPage";
+import { sharingOf } from "../users/permissions";
 import { VEHICLE_TEXTS } from "../vehicles/texts";
 import { useVehicleList } from "../vehicles/useVehicleList";
 import { DoneTrips } from "./DoneTrips";
@@ -112,7 +113,7 @@ export function TripsPage({ accessToken, me }: { accessToken: string; me: Me }) 
           canPlan
             ? {
                 run: act,
-                share: admin || me.canShareLinks ? setSharing : undefined,
+                share: sharingOf(me).customer ? setSharing : undefined,
                 add: () => setPlanning({ title: t.newTrip, vehicleId: vehicle.vehicleId }),
               }
             : undefined

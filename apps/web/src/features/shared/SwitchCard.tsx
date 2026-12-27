@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import "./switchCard.css";
+import "./toggle.css";
 
 export interface SwitchCardProps {
   icon: string;
@@ -24,7 +25,7 @@ export function SwitchCard({ icon, title, text, error, on, disabled, onChange, c
           <b>{title}</b>
           {error ? <small role="alert">{error}</small> : <small>{text}</small>}
         </span>
-        <input type="checkbox" role="switch" checked={on} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
+        <input type="checkbox" role="switch" className="fp-toggle" checked={on} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
       </label>
       {children && <div className="fp-switch__more">{children}</div>}
     </div>

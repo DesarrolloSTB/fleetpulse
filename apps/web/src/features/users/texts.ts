@@ -1,4 +1,5 @@
 import type { Language } from "../shared/language";
+import type { Permission } from "./permissions";
 
 const en = {
   title: "Users",
@@ -23,8 +24,13 @@ const en = {
   roleFixed: "The role cannot change after the user is created.",
   assigned: "Assigned vehicle",
   vehicles: "Vehicles",
-  canShare: "Can share links",
-  canAddTrips: "Can create and change the trips of their vehicle",
+  permissions: "Permissions",
+  options: {
+    canShareCustomer: ["Share with the customer", "The link and the QR of a trip"],
+    canShareLinks: ["Share a private link", "The vehicle, for a person that they choose"],
+    canAddTrips: ["Create and change trips", "Only for the vehicle that they drive"],
+    alsoDrives: ["Also drives", "Can use the phone as GPS, and has the SOS button"],
+  } as Record<Permission, [title: string, text: string]>,
   resetPassword: "Reset password",
   create: "Create user",
   password: "Temporary password",
@@ -66,8 +72,13 @@ export const USER_TEXTS: Record<Language, typeof en> = {
     roleFixed: "El rol no se puede cambiar después de crear el usuario.",
     assigned: "Vehículo asignado",
     vehicles: "Vehículos",
-    canShare: "Puede compartir enlaces",
-    canAddTrips: "Puede crear y cambiar los viajes de su vehículo",
+    permissions: "Permisos",
+    options: {
+      canShareCustomer: ["Compartir con el cliente", "El enlace y el QR de un viaje"],
+      canShareLinks: ["Compartir un enlace particular", "El vehículo, para la persona que elija"],
+      canAddTrips: ["Crear y cambiar viajes", "Solo los del vehículo que maneja"],
+      alsoDrives: ["También maneja", "Puede usar el teléfono como GPS y tiene el botón SOS"],
+    },
     resetPassword: "Restablecer contraseña",
     create: "Crear usuario",
     password: "Contraseña temporal",

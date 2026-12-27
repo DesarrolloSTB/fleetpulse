@@ -8,6 +8,7 @@ import { placeLabel } from "../shared/format";
 import { useTexts } from "../shared/language";
 import { RowButton } from "../shared/RowButton";
 import { SHARED_TEXTS } from "../shared/texts";
+import type { Sharing } from "../users/permissions";
 import { ArriveSlide } from "./ArriveSlide";
 import { TRIP_TEXTS } from "./texts";
 import { TripQuestion } from "./TripQuestion";
@@ -21,11 +22,11 @@ export interface DriverTripCardProps {
   plate: string;
   /** Live [lat, lon] of the vehicle from the vehicle list. */
   position: [number, number] | null;
-  canShareLinks?: boolean;
+  canShare: Sharing;
 }
 
 // View: the trip of now, or else the next one, in "My vehicle" (FTW-200, FTW-348).
-export function DriverTripCard({ accessToken, vehicleId, plate, position, canShareLinks = false }: DriverTripCardProps) {
+export function DriverTripCard({ accessToken, vehicleId, plate, position, canShare }: DriverTripCardProps) {
   const t = useTexts(TRIP_TEXTS);
   const shared = useTexts(SHARED_TEXTS);
   const [starting, setStarting] = useState(false);
@@ -67,13 +68,13 @@ export function DriverTripCard({ accessToken, vehicleId, plate, position, canSha
             {t.startTrip}
           </Button>
         )}
-        {canShareLinks && <RowButton icon={shareIcon} label={shared.share} onClick={() => setSharing(true)} />}
+        {(canShare.customer || canShare.personal) && <RowButton icon={shareIcon} label={shared.share} onClick={() => setSharing(true)} />}
       </section>
       {starting && step && (
         <TripQuestion accessToken={accessToken} question={{ step, action: "start" }} position={position} onClose={() => setStarting(false)} />
       )}
       {/* Outside the card, as in VehicleDetailPanel. */}
-      {sharing && <ShareDialog vehicleId={vehicleId} plate={plate} accessToken={accessToken} onClose={() => setSharing(false)} />}
+      {sharing && <ShareDialog vehicleId={vehicleId} plate={plate} canShare={canShare} accessToken={accessToken} onClose={() => setSharing(false)} />}
     </>
   );
 }
