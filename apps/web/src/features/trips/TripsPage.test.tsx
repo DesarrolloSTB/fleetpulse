@@ -228,7 +228,7 @@ describe("TripsPage", () => {
     renderPage();
     await open("PBB-5678");
     press("Marcar llegada");
-    expect(screen.getByRole("dialog", { name: "Marcar llegada" }).textContent).toMatch(/de PBB-5678\? El vehículo está a unos \d+,\d km del destino\./);
+    expect(screen.getByRole("dialog", { name: "Marcar llegada" }).textContent).toMatch(/de PBB-5678\? El vehículo está a unos \d+,\d km del destino, en línea recta\./);
     press("Cancelar");
     fireEvent.click(screen.getByText("Planificados"));
     expect((await screen.findByText("PBC-9012")).closest("li")!.textContent).toContain("Después: ");

@@ -82,7 +82,7 @@ describe("DriverTripCard", () => {
     renderCard([far], [0, 0]);
 
     fireEvent.click(await screen.findByRole("button", { name: "I have arrived" }));
-    expect(screen.getByText("The vehicle is about 1.1 km from the destination")).toBeTruthy();
+    expect(screen.getByText("The vehicle is about 1.1 km from the destination, in a straight line")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() => expect(arriveMock).toHaveBeenCalledWith("t", "t2", "leg1"));
