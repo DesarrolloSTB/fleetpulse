@@ -17,13 +17,6 @@ export interface VehicleTrips {
   between: boolean;
 }
 
-export const TRIP_STATES: Record<TripRoute["status"], string> = {
-  PLANNED: "Planned",
-  ACTIVE: "On the way",
-  ARRIVED: "Arrived",
-  CANCELED: "Canceled",
-};
-
 const steps = (list: Trip): TripStep[] => list.routes.map((trip) => ({ list, trip }));
 
 /** What each vehicle has to do. The vehicles on the road are first. */
