@@ -114,6 +114,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-313.md`](FTW-313.md) | Watch a parked vehicle with one button |
 | [`FTW-314.md`](FTW-314.md) | Moving or Stopped, also when the phone is the GPS |
 | [`FTW-310.md`](FTW-310.md) | The Excel file says what each vehicle did in the week |
+| [`FTW-315.md`](FTW-315.md) | The app in English or Spanish |
 | [`FTW-316.md`](FTW-316.md) | The lint check reads the TypeScript files |
 | [`FTW-317.md`](FTW-317.md) | The requests that one person can make in a minute |
 | [`FTW-299.md`](FTW-299.md) | Local test of API Gateway with Floci and DynamoDB port fix |
