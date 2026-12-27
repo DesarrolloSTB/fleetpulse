@@ -145,6 +145,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-345.md`](FTW-345.md) | Permissions of each driver and vehicle owner |
 | [`FTW-348.md`](FTW-348.md) | Slide to mark the arrival, and clearer buttons |
 | [`FTW-349.md`](FTW-349.md) | Tracking page in Spanish when the phone is in Spanish |
+| [`FTW-352.md`](FTW-352.md) | The phone of the driver does not move a parked truck |
 
 ## How to use it
 
