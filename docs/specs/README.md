@@ -141,6 +141,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-342.md`](FTW-342.md) | Plan a trip or a route on a big map that finds the places |
 | [`FTW-343.md`](FTW-343.md) | Trips section for the driver and the vehicle owner |
 | [`FTW-344.md`](FTW-344.md) | Ask before a second phone takes the place of the first one |
+| [`FTW-345.md`](FTW-345.md) | Permissions of each driver and vehicle owner |
 | [`FTW-348.md`](FTW-348.md) | Slide to mark the arrival, and clearer buttons |
 
 ## How to use it
