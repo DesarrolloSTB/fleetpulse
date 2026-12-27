@@ -75,12 +75,14 @@ describe("AlertsPage", () => {
 
   it("speaks Spanish, also in the detail of an alert", async () => {
     localStorage.setItem("fleetpulse-language", "es");
+    vi.mocked(fetchAlerts).mockResolvedValue([{ ...activeAlert, value: "820 m from the route" }, sos]);
     renderPage();
     fireEvent.click(await screen.findByText("Límite de velocidad superado", { selector: "strong" }));
     expect(screen.getByRole("heading", { name: "Emergencia" })).toBeTruthy();
     expect(screen.getByLabelText("Vehículo").textContent).toContain("Todos los vehículos");
     const detail = screen.getByRole("complementary", { name: "Límite de velocidad superado" });
     expect(detail.textContent).toContain("ConductorCarlos M.");
+    expect(screen.getAllByText("A 820 m de la ruta")).toHaveLength(2);
     expect(detail.textContent).toContain("Sigue abierta");
     expect(within(detail).getByRole("button", { name: "Ver la ruta" })).toBeTruthy();
   });

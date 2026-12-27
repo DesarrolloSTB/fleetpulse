@@ -107,10 +107,11 @@ it("makes a file", async () => {
 });
 
 it("writes the whole file in Spanish", () => {
-  const spanish = { ...history, language: "es" as const };
+  const lowBattery = { ...busy, alerts: [{ ...alert, value: "Battery at 12%" }] };
+  const spanish = { ...history, language: "es" as const, vehicles: [lowBattery, parked] };
   expect(historySheets(spanish).map(({ sheet }) => sheet)).toEqual(["Resumen", "Viajes", "Días", "Alertas"]);
   expect(historySheets(spanish)[0]!.data.map(values)[1]![0]).toMatch(/^Resumen · 21.+27 de dic de 2026 · Descargado el 27 dic 2026, 6:00.p\.\sm\. por Ana$/);
   expect(table("Resumen", spanish)[1]).toMatchObject({ Conductor: "No disponible", "lun 21": 0, km: "No disponible", "Días sin uso": 7 });
   expect(table("Viajes", spanish)[1]).toMatchObject({ Cliente: "Sin cliente", Llegada: "No disponible", Estado: "En camino" });
-  expect(table("Alertas", spanish)[1]).toMatchObject({ Alerta: "Límite de velocidad superado", Calle: "Av. Amazonas" });
+  expect(table("Alertas", spanish)[1]).toMatchObject({ Alerta: "Límite de velocidad superado", Detalle: "Batería al 12%", Calle: "Av. Amazonas" });
 });
