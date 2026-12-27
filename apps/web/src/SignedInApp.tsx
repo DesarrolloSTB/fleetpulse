@@ -69,7 +69,7 @@ export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
     ) : currentPage === "users" ? (
       <UsersPage accessToken={accessToken} />
     ) : currentPage === "trips" ? (
-      <TripsPage accessToken={accessToken} />
+      <TripsPage accessToken={accessToken} me={me} />
     ) : currentPage === "routes" ? (
       <RoutesPage accessToken={accessToken} />
     ) : currentPage === "customers" ? (

@@ -20,9 +20,12 @@ export interface VehicleTripsCardProps {
   planned: boolean;
   open: boolean;
   onToggle: () => void;
-  onAction: (step: TripStep, action: TripAction) => void;
-  onShare: (step: TripStep) => void;
-  onAdd: () => void;
+  /** Without them the trips are only to read (FTW-343). */
+  actions?: {
+    run: (step: TripStep, action: TripAction) => void;
+    share?: (step: TripStep) => void;
+    add: () => void;
+  };
 }
 
 /** A driver adds trips without a customer (FTW-334). */
@@ -30,7 +33,7 @@ export const customerLabel = ({ trip }: TripStep, t: (typeof TRIP_TEXTS)["en"]) 
   trip.customerName ?? (trip.addedBy ? t.addedBy(trip.addedBy) : t.withoutCustomer);
 
 // View: one vehicle with its trip of now and the next ones, in order (FTW-330).
-export function VehicleTripsCard({ vehicle, color, line, position, planned, open, onToggle, onAction, onShare, onAdd }: VehicleTripsCardProps) {
+export function VehicleTripsCard({ vehicle, color, line, position, planned, open, onToggle, actions }: VehicleTripsCardProps) {
   const t = useTexts(TRIP_TEXTS);
   const { plate, now, next, between } = vehicle;
   const [first] = next;
@@ -57,10 +60,10 @@ export function VehicleTripsCard({ vehicle, color, line, position, planned, open
   );
   return (
     <OpenCard open={open} onToggle={onToggle} color={color} title={plate} summary={summary}>
-      {now && !planned && (
+      {actions && now && !planned && (
         <div className="fp-actions">
-          <Button type="button" onClick={() => onAction(now, "arrive")}>{t.markArrived}</Button>
-          <TripMenu step={now} onAction={onAction} onShare={onShare} />
+          <Button type="button" onClick={() => actions.run(now, "arrive")}>{t.markArrived}</Button>
+          <TripMenu step={now} onAction={actions.run} onShare={actions.share} />
         </div>
       )}
       {next.length > 0 && (
@@ -71,19 +74,23 @@ export function VehicleTripsCard({ vehicle, color, line, position, planned, open
                 <b>{pathLabel(step.trip)}</b>
                 <small>{customerLabel(step, t)}</small>
               </div>
-              <div className="fp-actions">
-                {index === 0 && !now && (
-                  <Button type="button" onClick={() => onAction(step, "start")}>{t.startTrip}</Button>
-                )}
-                <TripMenu step={step} onAction={onAction} onShare={onShare} />
-              </div>
+              {actions && (
+                <div className="fp-actions">
+                  {index === 0 && !now && (
+                    <Button type="button" onClick={() => actions.run(step, "start")}>{t.startTrip}</Button>
+                  )}
+                  <TripMenu step={step} onAction={actions.run} onShare={actions.share} />
+                </div>
+              )}
             </li>
           ))}
         </ol>
       )}
-      <Button type="button" variant="secondary" onClick={onAdd}>
-        {t.addTrip}
-      </Button>
+      {actions && (
+        <Button type="button" variant="secondary" onClick={actions.add}>
+          {t.addTrip}
+        </Button>
+      )}
     </OpenCard>
   );
 }

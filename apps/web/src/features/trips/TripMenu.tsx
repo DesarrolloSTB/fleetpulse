@@ -6,17 +6,18 @@ import { moved, type TripStep } from "./vehicleTrips";
 export interface TripMenuProps {
   step: TripStep;
   onAction: (step: TripStep, action: TripAction) => void;
-  onShare: (step: TripStep) => void;
+  /** Only for who can share links. */
+  onShare?: (step: TripStep) => void;
 }
 
-/** What else the admin can do with one trip. */
+/** What else can be done with one trip. */
 export function TripMenu({ step, onAction, onShare }: TripMenuProps) {
   const t = useTexts(TRIP_TEXTS);
   const { trip } = step;
   const menu = `trip-menu-${trip.id}`;
   const waits = trip.status === "PLANNED";
   const items: [label: string, run: () => void][] = [
-    ...(trip.customerId ? [[t.shareLink, () => onShare(step)] as [string, () => void]] : []),
+    ...(trip.customerId && onShare ? [[t.shareLink, () => onShare(step)] as [string, () => void]] : []),
     ...(waits && moved(step, -1) ? [[t.doBefore, () => onAction(step, "up")] as [string, () => void]] : []),
     ...(waits && moved(step, 1) ? [[t.doLater, () => onAction(step, "down")] as [string, () => void]] : []),
     [t.cancelTrip, () => onAction(step, "cancel")],
