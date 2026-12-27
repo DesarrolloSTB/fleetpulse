@@ -45,6 +45,8 @@ services:
     environment:
       KC_DB_URL: "jdbc:postgresql://${DB_HOST:?Define DB_HOST}:5432/keycloak?sslmode=require"
       KC_CACHE: local
+      # A new value gives new addresses to the sign-in files and a new Keycloak container (FTW-338).
+      LOGIN_THEME_VERSION: "07b5fa8f"
     # Rendered by fleetpulse-sync with PUBLIC_HOSTNAME and KEYCLOAK_BACKEND_SECRET expanded
     # (Keycloak 26 --import-realm does not expand ${env.*} placeholders on its own).
     volumes: !override
