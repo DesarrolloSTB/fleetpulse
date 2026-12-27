@@ -3,7 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Button, Loader } from "@fleetpulse/ui";
 import { fetchStats } from "../../services/statsService";
 import { Dialog } from "../shared/Dialog";
+import { useLanguage } from "../shared/language";
 import { ErrorState } from "../shared/ListStates";
+import { SHARED_TEXTS } from "../shared/texts";
+import { DIALOG_TEXTS } from "./dialogTexts";
 import { dayName, duration, fillWeek, kilometers, lastWeek } from "./lastWeek";
 import "./stats.css";
 
@@ -16,6 +19,8 @@ export interface StatsDialogProps {
 
 // View: statistics of one vehicle (US-19, FTW-189). Each bar is a day, and its button shows the numbers of that day.
 export function StatsDialog({ vehicleId, plate, accessToken, onClose }: StatsDialogProps) {
+  const [language] = useLanguage();
+  const t = DIALOG_TEXTS[language];
   const [days] = useState(() => lastWeek(Date.now()));
   const today = days[6]!;
   const [selected, setSelected] = useState(today);
@@ -30,54 +35,54 @@ export function StatsDialog({ vehicleId, plate, accessToken, onClose }: StatsDia
 
   return (
     <Dialog
-      title={`Statistics ${plate}`}
+      title={t.statsTitle(plate)}
       onClose={onClose}
       actions={
         <Button type="button" variant="secondary" onClick={onClose}>
-          Close
+          {SHARED_TEXTS[language].close}
         </Button>
       }
     >
-      {stats.isPending && <Loader label="Loading statistics…" />}
-      {stats.isError && <ErrorState message="Could not load the statistics." onRetry={() => void stats.refetch()} />}
+      {stats.isPending && <Loader label={t.loadingStats} />}
+      {stats.isError && <ErrorState message={t.statsNotLoaded} onRetry={() => void stats.refetch()} />}
       {day && (
         <>
           <h3 className="fp-stats__day" aria-live="polite">
-            {selected === today ? "Today" : dayName(selected, { weekday: "long", month: "short", day: "numeric" })}
+            {selected === today ? t.today : dayName(selected, { weekday: "long", month: "short", day: "numeric" }, language)}
           </h3>
           <dl className="fp-vehicle-panel__facts">
             <div>
-              <dt>Distance</dt>
-              <dd>{kilometers(day.distanceKm)}</dd>
+              <dt>{t.distance}</dt>
+              <dd>{kilometers(day.distanceKm, language)}</dd>
             </div>
             <div>
-              <dt>Time moving</dt>
+              <dt>{t.timeMoving}</dt>
               <dd>{duration(day.movingMinutes)}</dd>
             </div>
             <div>
-              <dt>Top speed</dt>
+              <dt>{t.topSpeed}</dt>
               <dd>{Math.round(day.maxSpeedKmh)} km/h</dd>
             </div>
             <div>
-              <dt>Alerts</dt>
+              <dt>{t.alerts}</dt>
               <dd>{day.alertCount}</dd>
             </div>
           </dl>
-          <p className="fp-stats__total">Distance of the last 7 days: {kilometers(total)}</p>
+          <p className="fp-stats__total">{t.weekDistance}: {kilometers(total, language)}</p>
           <ul className="fp-stats__chart">
             {week.map(({ date, distanceKm }) => (
               <li key={date}>
                 <button
                   type="button"
                   aria-pressed={date === selected}
-                  aria-label={`${dayName(date, { weekday: "long", day: "numeric" })}: ${kilometers(distanceKm)}`}
-                  title={kilometers(distanceKm)}
+                  aria-label={`${dayName(date, { weekday: "long", day: "numeric" }, language)}: ${kilometers(distanceKm, language)}`}
+                  title={kilometers(distanceKm, language)}
                   onClick={() => setSelected(date)}
                 >
                   <span className="fp-stats__track">
                     <span className="fp-stats__bar" style={{ height: `${(distanceKm / longest) * 100}%` }} />
                   </span>
-                  {dayName(date, { weekday: "short" })}
+                  {dayName(date, { weekday: "short" }, language)}
                 </button>
               </li>
             ))}
