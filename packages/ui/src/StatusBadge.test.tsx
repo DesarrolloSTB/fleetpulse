@@ -26,4 +26,10 @@ describe("StatusBadge", () => {
     expect(screen.getByText("Moving")).toBeDefined();
     expect(screen.getByText("●").getAttribute("aria-hidden")).toBe("true");
   });
+
+  it("speaks Spanish", () => {
+    render(<StatusBadge status="stopped" language="es" />);
+
+    expect(screen.getByText("Rastreo detenido")).toBeDefined();
+  });
 });

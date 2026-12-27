@@ -1,7 +1,8 @@
 import type { ReactNode, Ref } from "react";
 import { StepCard } from "./StepCard";
 import type { Step } from "./steps";
-import { TEXTS, WORDS, type Language } from "./texts";
+import type { Language } from "../shared/language";
+import { TEXTS, WORDS } from "./texts";
 
 export interface StepCopyProps {
   ref: Ref<HTMLElement>;

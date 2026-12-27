@@ -8,6 +8,7 @@ import { fetchMe } from "./services/userService";
 import { ApiError } from "./services/apiClient";
 import { restoreVehicle } from "./services/vehicleService";
 import type { VehicleRow } from "./features/vehicles/vehicleRow";
+import { LanguageProvider } from "./features/shared/language";
 import { App } from "./App";
 
 const session: Session = {
@@ -68,7 +69,9 @@ function renderApp(me: Me | Error = admin) {
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <App />
+      <LanguageProvider>
+        <App />
+      </LanguageProvider>
     </QueryClientProvider>,
   );
 }
@@ -126,6 +129,20 @@ describe("App", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Could not load your account.");
     fireEvent.click(screen.getByRole("button", { name: "Logout" }));
     expect(session.signOut).toHaveBeenCalledOnce();
+  });
+
+  it("shows the menu, the counters and the live map in Spanish (FTW-315)", async () => {
+    localStorage.setItem("fleetpulse-language", "es");
+    current = signedIn;
+    renderApp();
+    expect(await home()).toBe("Mapa en vivo");
+    const names = Array.from(screen.getByRole("navigation", { name: "Principal" }).querySelectorAll("li button"), (item) => item.textContent);
+    expect(names).toEqual(["Mapa en vivo", "Viajes", "Vehículos", "Rutas guardadas", "Clientes", "Usuarios", "Alertas", "Historial de rutas", "Suscripción", "Cuenta"]);
+    expect(screen.getByText("Administrador · Fleet")).toBeTruthy();
+    expect(screen.getByText("en línea")).toBeTruthy();
+    expect(screen.getByText("Aún no hay vehículos.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Alertas de hoy" })).toBeTruthy();
+    localStorage.removeItem("fleetpulse-language");
   });
 
   it("an unpaid account sees only Complete your payment and Logout (FTW-185)", async () => {

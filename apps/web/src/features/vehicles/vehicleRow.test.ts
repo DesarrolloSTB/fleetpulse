@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Vehicle } from "../../model/vehicle";
 import { timeLabel } from "../shared/format";
-import { movementText, reportsNow, signalText, toVehicleRow } from "./vehicleRow";
+import { engineText, movementText, reportsNow, signalText, toVehicleRow } from "./vehicleRow";
 
 const base: Vehicle = {
   id: "7f1c2b9e-0000-4000-8000-000000000001",
@@ -109,4 +109,14 @@ describe("toVehicleRow", () => {
     expect(toVehicleRow({ ...base, live }).ignition).toBeNull();
     expect(toVehicleRow(base).ignition).toBeNull();
   });
+});
+
+it("writes the row in Spanish (FTW-315)", () => {
+  const live = { lat: 0, lon: 0, speed: 60, powered: false, recordedAt: "2026-12-01T15:00:00Z" };
+  const row = toVehicleRow({ ...base, live: { ...live, status: "NO_SIGNAL" } }, "es");
+  expect(row.speed).toBe("Última: 60 km/h");
+  expect(row.battery).toBe("Sin energía");
+  expect(row.lastPosition).toContain("1 dic 2026");
+  expect(toVehicleRow(base, "es").lastPosition).toBe("Nunca reportó");
+  expect(engineText(true, "es")).toBe("Encendido");
 });

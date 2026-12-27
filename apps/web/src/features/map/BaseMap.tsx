@@ -2,7 +2,9 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, type ReactNode } from "react";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import { liquidGlass } from "@fleetpulse/ui";
+import { useTexts } from "../shared/language";
 import { PaintedTiles } from "./PaintedTiles";
+import { MAP_TEXTS } from "./texts";
 
 export const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
@@ -20,14 +22,20 @@ function KeepSize() {
   return null;
 }
 
-/** The zoom buttons belong to Leaflet: give them the glass by hand. */
+/** The zoom buttons belong to Leaflet: give them the glass and the language by hand. */
 function GlassZoom() {
+  const { zoomIn, zoomOut } = useTexts(MAP_TEXTS);
   const map = useMap();
   useEffect(() => {
     const zoom = map.zoomControl.getContainer();
     zoom?.classList.add("fp-glass");
     return liquidGlass(zoom ?? null);
   }, [map]);
+  useEffect(() => {
+    map.zoomControl.getContainer()?.querySelectorAll("a").forEach((button, index) => {
+      button.title = button.ariaLabel = index === 0 ? zoomIn : zoomOut;
+    });
+  }, [map, zoomIn, zoomOut]);
   return null;
 }
 

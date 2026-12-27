@@ -1,10 +1,12 @@
 import { useState } from "react";
 import type { Alert } from "../../model/alert";
 import type { Me } from "../../model/user";
+import { useTexts } from "../shared/language";
 import { useMinute } from "../shared/useMinute";
 import { useVehicleList } from "../vehicles/useVehicleList";
 import { AttendDialog } from "./AttendDialog";
 import { SosRow } from "./SosRow";
+import { SOS_TEXTS } from "./texts";
 import { useLiveAlerts, useOpenSos } from "./useOpenSos";
 import { sentHere } from "./useSendSos";
 import { useSiren } from "./useSiren";
@@ -13,6 +15,7 @@ const POLL_MILLIS = 15_000;
 
 /** Red band of the admin and the owner, on every screen until an admin attends the SOS (FTW-187). */
 export function SosBand({ accessToken, me }: { accessToken: string; me: Me }) {
+  const t = useTexts(SOS_TEXTS);
   const vehicles = useVehicleList(accessToken).data;
   const sos = useOpenSos(accessToken, POLL_MILLIS);
   useLiveAlerts(accessToken, me, vehicles);
@@ -28,7 +31,7 @@ export function SosBand({ accessToken, me }: { accessToken: string; me: Me }) {
   const vehicleOf = (alert: Alert) => vehicles.find(({ id }) => id === alert.vehicleId);
   return (
     <>
-      <section className="fp-sosband" aria-label="Emergency">
+      <section className="fp-sosband" aria-label={t.band}>
         {sos.map((alert, index) => (
           <SosRow
             key={alert.id}
@@ -43,7 +46,7 @@ export function SosBand({ accessToken, me }: { accessToken: string; me: Me }) {
         <AttendDialog
           accessToken={accessToken}
           alert={attending}
-          plate={vehicleOf(attending)?.plate ?? "the vehicle"}
+          plate={vehicleOf(attending)?.plate ?? t.theVehicle}
           onClose={() => setAttending(null)}
         />
       )}
