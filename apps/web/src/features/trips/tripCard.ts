@@ -1,21 +1,26 @@
 import { ApiError } from "../../services/apiClient";
 import type { Trip, TripRoute } from "../../model/trips";
 import { distanceMeters } from "../map/lines";
+import { decimal } from "../shared/format";
+import type { Language } from "../shared/language";
+import { SHARED_TEXTS } from "../shared/texts";
+import { TRIP_DIALOG_TEXTS } from "./dialogTexts";
 
 const FAR_METERS = 200;
 
-export function errorMessage(error: unknown): string {
+export function errorMessage(error: unknown, language: Language): string {
+  const t = TRIP_DIALOG_TEXTS[language];
   switch (error instanceof ApiError ? error.code : undefined) {
     case "TRIP_NOT_FOUND":
-      return "This trip could not be found.";
+      return t.tripNotFound;
     case "INVALID_TRIP_STATUS":
-      return "The trip status changed. Refresh and try again.";
+      return t.statusChanged;
     case "VEHICLE_HAS_ACTIVE_TRIP":
-      return "This vehicle already has an active trip.";
+      return t.hasActiveTrip;
     case "ACCOUNT_READ_ONLY":
-      return "Your account is read-only until the payment is made.";
+      return SHARED_TEXTS[language].readOnly;
     default:
-      return "Could not update the trip. Try again.";
+      return t.notUpdated;
   }
 }
 
@@ -31,10 +36,11 @@ export function tripFor(trips: Trip[], vehicleId: string): Trip | undefined {
 }
 
 /** Warning of a confirmation: more than 200 m from the start of the next route, or from the end of the current one. */
-export function farWarning(route: TripRoute, position: [number, number] | null): string | null {
-  const [place, name] = route.status === "PLANNED" ? [route.origin, "start"] : [route.destination, "destination"];
+export function farWarning(route: TripRoute, position: [number, number] | null, language: Language = "en"): string | null {
+  const { farFromStart, farFromDestination } = TRIP_DIALOG_TEXTS[language];
+  const [place, warning] = route.status === "PLANNED" ? [route.origin, farFromStart] : [route.destination, farFromDestination];
   if (position === null || isAt(position, place)) return null;
-  return `The vehicle is about ${(distanceMeters(position, place) / 1000).toFixed(1)} km from the ${name}`;
+  return warning(decimal(distanceMeters(position, place) / 1000, language));
 }
 
 const currentRoute = (trip: Trip) => trip.routes.find((route) => route.status === "ACTIVE");

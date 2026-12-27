@@ -5,6 +5,7 @@ import { ApiError } from "../../services/apiClient";
 import type { Vehicle } from "../../model/vehicle";
 import { archiveVehicle, createVehicle, updateVehicle } from "../../services/vehicleService";
 import { AddVehicleForm } from "./AddVehicleForm";
+import { LanguageProvider } from "../shared/language";
 
 vi.mock("../../services/vehicleService", () => ({
   archiveVehicle: vi.fn(),
@@ -21,7 +22,9 @@ function renderForm(vehicle?: Vehicle) {
   const invalidate = vi.spyOn(client, "invalidateQueries");
   render(
     <QueryClientProvider client={client}>
-      <AddVehicleForm accessToken="t" vehicle={vehicle} onClose={onClose} />
+      <LanguageProvider>
+        <AddVehicleForm accessToken="t" vehicle={vehicle} onClose={onClose} />
+      </LanguageProvider>
     </QueryClientProvider>,
   );
   return { onClose, invalidate };
@@ -40,6 +43,7 @@ function fillAndSend(imei = "864512043218876") {
 describe("AddVehicleForm", () => {
   afterEach(() => {
     cleanup();
+    localStorage.clear();
     vi.clearAllMocks();
   });
 
@@ -185,5 +189,16 @@ describe("AddVehicleForm", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(archiveMock).toHaveBeenCalledWith("t", "v-1");
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["vehicles"] });
+  });
+
+  it("speaks Spanish (FTW-315)", async () => {
+    localStorage.setItem("fleetpulse-language", "es");
+    createMock.mockRejectedValue(new ApiError(409, "PLAN_LIMIT_REACHED", { maxVehicles: 25 }));
+    renderForm();
+    fireEvent.change(screen.getByLabelText("Placa"), { target: { value: "PBA-5678" } });
+    fireEvent.change(screen.getByLabelText("Modelo"), { target: { value: "Hino 500" } });
+    expect(screen.getByRole("option", { name: "Camión" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Agregar vehículo" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Llegaste a tu límite de 25 vehículos. Paga por más en Suscripción.");
   });
 });

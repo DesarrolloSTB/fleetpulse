@@ -2,13 +2,17 @@ import { useMemo, useState } from "react";
 import { Button, GlassPicker, Loader } from "@fleetpulse/ui";
 import routeIcon from "../../assets/route.svg";
 import { TopBar } from "../../shell/TopBar";
+import { SHELL_TEXTS } from "../../shell/texts";
 import { lineKm } from "../map/lines";
 import { useLivePositions } from "../map/useLivePositions";
+import { ROUTE_TEXTS } from "../routes/texts";
 import { useRouteWays } from "../routes/useRouteWays";
+import { useTexts } from "../shared/language";
 import { EmptyState, ErrorState } from "../shared/ListStates";
 import { MapPage } from "../shared/MapPage";
 import { useVehicleList } from "../vehicles/useVehicleList";
 import { DoneTripCard } from "./DoneTripCard";
+import { TRIP_TEXTS } from "./texts";
 import { TripForm, type TripStart } from "./TripForm";
 import { TripQuestion, type Question } from "./TripQuestion";
 import { TripSharePanel } from "./TripSharePanel";
@@ -18,20 +22,14 @@ import { VehicleTripsCard } from "./VehicleTripsCard";
 import { WayQuestion } from "./WayQuestion";
 import { drawnTrips, type TripStep, type TripTab } from "./vehicleTrips";
 
-const TABS = [
-  { value: "now", label: "In progress" },
-  { value: "next", label: "Planned" },
-  { value: "done", label: "Done" },
-] as const;
-const EMPTY: Record<TripTab, { title: string; help: string }> = {
-  now: { title: "No vehicle is on a trip now.", help: "A trip appears here when its vehicle starts." },
-  next: { title: "No planned trips.", help: "Add a trip to a vehicle, and it waits here for its turn." },
-  done: { title: "No trips in the last 7 days.", help: "A trip appears here when it ends." },
-};
+const TABS = ["now", "next", "done"] as const;
 const COLORS = 4;
 
 // Admin screen: what each vehicle does now, does next and already did, on the map (FTW-330).
 export function TripsPage({ accessToken }: { accessToken: string }) {
+  const t = useTexts(TRIP_TEXTS);
+  const { way: wayName } = useTexts(ROUTE_TEXTS);
+  const { trips: title } = useTexts(SHELL_TEXTS);
   const [tab, setTab] = useState<TripTab>("now");
   const [selectedId, setSelectedId] = useState<string>();
   const [planning, setPlanning] = useState<TripStart | null>(null);
@@ -62,16 +60,16 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
 
   const empty = tab === "done" ? ended.length === 0 : vehicles.length === 0;
   let list;
-  if (trips.isPending) list = <Loader label="Loading trips…" />;
-  else if (!trips.data) list = <ErrorState message="Could not load the trips." onRetry={() => void trips.refetch()} />;
+  if (trips.isPending) list = <Loader label={t.loading} />;
+  else if (!trips.data) list = <ErrorState message={t.notLoaded} onRetry={() => void trips.refetch()} />;
   else if (empty)
     list = (
       <EmptyState
         icon={routeIcon}
-        title={EMPTY[tab].title}
-        action={tab === "done" ? undefined : { label: "Plan a trip", onClick: () => setPlanning({ title: "New trip" }) }}
+        title={t.empty[tab].title}
+        action={tab === "done" ? undefined : { label: t.planTrip, onClick: () => setPlanning({ title: t.newTrip }) }}
       >
-        {EMPTY[tab].help}
+        {t.empty[tab].help}
       </EmptyState>
     );
   else if (tab === "done")
@@ -86,13 +84,13 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
               accessToken={accessToken}
               way={way}
               plannedKm={lineKm(lines?.get(step.trip.id) ?? [])}
-              name={`Way ${ways.filter(({ routeId: id, name }) => id === way.routeId && name).length + 2}`}
+              name={wayName(ways.filter(({ routeId: id, name }) => id === way.routeId && name).length + 2)}
             />
           )}
           <div className="fp-actions">
             {/* A route that was deleted cannot be used again. */}
-            <Button type="button" variant="secondary" disabled={!routeId} onClick={() => again("Repeat trip", { customerId })}>Repeat</Button>
-            <Button type="button" variant="secondary" disabled={!routeId} onClick={() => again("Return trip", { reverse: !reversed })}>Return trip</Button>
+            <Button type="button" variant="secondary" disabled={!routeId} onClick={() => again(t.repeatTrip, { customerId })}>{t.repeat}</Button>
+            <Button type="button" variant="secondary" disabled={!routeId} onClick={() => again(t.returnTrip, { reverse: !reversed })}>{t.returnTrip}</Button>
           </div>
         </DoneTripCard>
       );
@@ -110,17 +108,17 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
         onToggle={() => toggle(vehicle.vehicleId)}
         onAction={act}
         onShare={setSharing}
-        onAdd={() => setPlanning({ title: "New trip", vehicleId: vehicle.vehicleId })}
+        onAdd={() => setPlanning({ title: t.newTrip, vehicleId: vehicle.vehicleId })}
       />
     ));
 
   return (
     <>
-      <TopBar title="Trips">
-        <Button type="button" onClick={() => setPlanning({ title: "New trip" })}>New trip</Button>
+      <TopBar title={title}>
+        <Button type="button" onClick={() => setPlanning({ title: t.newTrip })}>{t.newTrip}</Button>
       </TopBar>
       <MapPage
-        label="Trips"
+        label={title}
         view={tab}
         map={
           <TripsMap
@@ -134,7 +132,7 @@ export function TripsPage({ accessToken }: { accessToken: string }) {
         }
       >
         <div className="fp-trips__tabs">
-          <GlassPicker label="Trips to show" options={TABS} value={tab} onChange={(next) => { setSelectedId(undefined); setTab(next); }} />
+          <GlassPicker label={t.show} options={TABS.map((value) => ({ value, label: t.tabs[value] }))} value={tab} onChange={(next) => { setSelectedId(undefined); setTab(next); }} />
         </div>
         {Array.isArray(list) ? <ul className="fp-map-cards">{list}</ul> : list}
       </MapPage>

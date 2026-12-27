@@ -6,6 +6,7 @@ import { ApiError } from "../../services/apiClient";
 import type { Trip } from "../../model/trips";
 import { arriveTrip, fetchTrips, startTrip } from "../../services/tripService";
 import { DriverTripCard } from "./DriverTripCard";
+import { LanguageProvider } from "../shared/language";
 
 vi.mock("../../services/tripService", () => ({
   fetchTrips: vi.fn(),
@@ -22,7 +23,9 @@ function renderCard(trips: Trip[], position: [number, number] = [-0.18, -78.47],
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <DriverTripCard accessToken="t" vehicleId="v1" plate="PBA-1234" position={position} canAddTrips={canAddTrips} />
+      <LanguageProvider>
+        <DriverTripCard accessToken="t" vehicleId="v1" plate="PBA-1234" position={position} canAddTrips={canAddTrips} />
+      </LanguageProvider>
     </QueryClientProvider>,
   );
 }
@@ -30,6 +33,7 @@ function renderCard(trips: Trip[], position: [number, number] = [-0.18, -78.47],
 describe("DriverTripCard", () => {
   afterEach(() => {
     cleanup();
+    localStorage.clear();
     vi.restoreAllMocks();
     vi.resetAllMocks();
   });
@@ -132,5 +136,15 @@ describe("DriverTripCard", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Start trip" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect((await screen.findByRole("alert")).textContent).toBe(message);
+  });
+
+  it("speaks Spanish (FTW-315)", async () => {
+    localStorage.setItem("fleetpulse-language", "es");
+    startMock.mockRejectedValue(new ApiError(409, "INVALID_TRIP_STATUS"));
+    renderCard([planned]);
+    fireEvent.click(await screen.findByRole("button", { name: "Iniciar viaje" }));
+    expect(screen.getByText("¿Iniciar el viaje a Guayaquil?")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("El estado del viaje cambió. Actualiza e intenta de nuevo.");
   });
 });

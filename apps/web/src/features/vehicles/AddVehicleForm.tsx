@@ -6,6 +6,9 @@ import { ApiError } from "../../services/apiClient";
 import { archiveVehicle, createVehicle, updateVehicle } from "../../services/vehicleService";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { Dialog } from "../shared/Dialog";
+import { useLanguage, type Language } from "../shared/language";
+import { SHARED_TEXTS } from "../shared/texts";
+import { VEHICLE_DIALOG_TEXTS } from "./dialogTexts";
 
 export interface AddVehicleFormProps {
   accessToken: string;
@@ -14,48 +17,42 @@ export interface AddVehicleFormProps {
   onClose: () => void;
 }
 
-const VEHICLE_TYPES = [
-  { value: "CAR", label: "Car" },
-  { value: "PICKUP", label: "Pickup" },
-  { value: "TRUCK", label: "Truck" },
-  { value: "BUS", label: "Bus" },
-  { value: "MOTORCYCLE", label: "Motorcycle" },
-];
+const VEHICLE_TYPES = ["CAR", "PICKUP", "TRUCK", "BUS", "MOTORCYCLE"] as const;
 
-const DEVICE_TYPES = [
-  { value: "GT06", label: "WanWay GS10G" },
-  { value: "PHONE", label: "Phone" },
-];
-
-function errorMessage(error: unknown): string {
+function errorMessage(error: unknown, language: Language): string {
+  const t = VEHICLE_DIALOG_TEXTS[language];
   const code = error instanceof ApiError ? error.code : undefined;
   switch (code) {
     case "PLATE_TAKEN":
-      return "This plate is already registered.";
+      return t.plateTaken;
     case "IMEI_TAKEN":
-      return "This IMEI is already registered. Check the digits on the device label.";
+      return t.imeiTaken;
     case "PLAN_LIMIT_REACHED": {
       const { maxVehicles, maxGpsVehicles } = (error as ApiError).details ?? {};
       return maxGpsVehicles === undefined
-        ? `You reached your limit of ${String(maxVehicles)} vehicles. Pay for more in Subscription.`
-        : `You paid for ${String(maxGpsVehicles)} GPS vehicles. Pay for one more or use a phone.`;
+        ? t.limit(String(maxVehicles))
+        : t.gpsLimit(String(maxGpsVehicles));
     }
     case "ACCOUNT_READ_ONLY":
-      return "Your account is read-only until the payment is made.";
+      return SHARED_TEXTS[language].readOnly;
     default:
-      return "Could not save the vehicle. Try again.";
+      return t.notSaved;
   }
 }
 
-function archiveErrorMessage(error: unknown): string {
+function archiveErrorMessage(error: unknown, language: Language): string {
+  const t = VEHICLE_DIALOG_TEXTS[language];
   const code = error instanceof ApiError ? error.code : undefined;
-  if (code === "VEHICLE_HAS_TRIPS") return "This vehicle has active or planned trips. End them before archiving.";
-  if (code === "ACCOUNT_READ_ONLY") return "Your account is read-only until the payment is made.";
-  return "Could not archive the vehicle. Try again.";
+  if (code === "VEHICLE_HAS_TRIPS") return t.hasTrips;
+  if (code === "ACCOUNT_READ_ONLY") return SHARED_TEXTS[language].readOnly;
+  return t.notArchived;
 }
 
 // View: window of Figma screen 11b, to add or edit (FTW-193). On success it refreshes the list and closes.
 export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleFormProps) {
+  const [language] = useLanguage();
+  const t = VEHICLE_DIALOG_TEXTS[language];
+  const shared = SHARED_TEXTS[language];
   const queryClient = useQueryClient();
   const [type, setType] = useState(vehicle?.device.type ?? "GT06");
   const [confirmArchive, setConfirmArchive] = useState(false);
@@ -99,47 +96,46 @@ export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleForm
     mutation.mutate(input);
   }
 
-  const title = vehicle ? "Edit vehicle" : "Add vehicle";
   return (
     <>
       <Dialog
-        title={title}
+        title={vehicle ? t.edit : t.add}
         onClose={onClose}
         onSubmit={submit}
         actions={
           <>
             <Button type="button" variant="secondary" onClick={onClose}>
-              Cancel
+              {shared.cancel}
             </Button>
             <Button type="submit" disabled={mutation.isPending}>
-              {vehicle ? "Save" : "Add vehicle"}
+              {vehicle ? shared.save : t.add}
             </Button>
           </>
         }
       >
         <fieldset>
-          <legend>Vehicle</legend>
+          <legend>{t.vehicle}</legend>
           <label>
-            Plate
+            {t.plate}
             <input name="plate" required maxLength={20} defaultValue={vehicle?.plate} />
           </label>
           <label>
-            Type
+            {t.type}
             <select name="vehicleType" defaultValue={vehicle?.type}>
-              {VEHICLE_TYPES.map(({ value, label }) => (
+              {VEHICLE_TYPES.map((value) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t.types[value]}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Model
+            {t.model}
             <input name="model" required maxLength={100} defaultValue={vehicle?.model} />
           </label>
           {vehicle && (
             <label>
-              Speed limit (km/h)
+              {t.speedLimit}
               <input name="speedLimit" type="number" min={1} max={200} defaultValue={vehicle.speedLimit} />
             </label>
           )}
@@ -147,20 +143,17 @@ export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleForm
         <fieldset>
           <legend>GPS</legend>
           <label>
-            GPS device
+            {t.device}
             <select value={type} onChange={(event) => setType(event.target.value as typeof type)}>
-              {DEVICE_TYPES.map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
+              <option value="GT06">WanWay GS10G</option>
+              <option value="PHONE">{t.phone}</option>
             </select>
           </label>
           {type === "PHONE" ? (
-            <small>Log in to the Android app on that phone and press Use this phone as GPS.</small>
+            <small>{t.phoneHelp}</small>
           ) : (
             <label>
-              IMEI of the GPS device (optional)
+              {t.imei}
               <input
                 name="imei"
                 maxLength={20}
@@ -169,26 +162,26 @@ export function AddVehicleForm({ accessToken, vehicle, onClose }: AddVehicleForm
               />
             </label>
           )}
-          {type !== "PHONE" && <small>Leave it empty until the technician installs the GPS.</small>}
+          {type !== "PHONE" && <small>{t.imeiHelp}</small>}
         </fieldset>
         {vehicle?.id && (
           <Button type="button" variant="secondary" onClick={() => setConfirmArchive(true)}>
-            Archive vehicle
+            {t.archiveTitle}
           </Button>
         )}
         {mutation.isError && (
           <p className="fp-panel__error" role="alert">
-            {errorMessage(mutation.error)}
+            {errorMessage(mutation.error, language)}
           </p>
         )}
       </Dialog>
       {confirmArchive && vehicle && (
         <ConfirmDialog
-          title="Archive vehicle"
-          message={`Archive ${vehicle.plate}? Its history, alerts and past trips stay, and its GPS is freed. This frees a vehicle slot in your plan; if you want to lower your paid count, change it in Subscription.`}
-          confirmLabel="Archive"
+          title={t.archiveTitle}
+          message={t.archiveText(vehicle.plate)}
+          confirmLabel={t.archive}
           busy={archiveMutation.isPending}
-          error={archiveMutation.isError ? archiveErrorMessage(archiveMutation.error) : null}
+          error={archiveMutation.isError ? archiveErrorMessage(archiveMutation.error, language) : null}
           onConfirm={() => archiveMutation.mutate()}
           onCancel={() => {
             archiveMutation.reset();

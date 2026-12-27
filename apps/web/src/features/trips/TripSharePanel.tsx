@@ -5,6 +5,7 @@ import { Dialog } from "../shared/Dialog";
 import { useTexts } from "../shared/language";
 import { LinkQr } from "../shared/LinkQr";
 import { ErrorState } from "../shared/ListStates";
+import { SHARED_TEXTS } from "../shared/texts";
 import { TRIP_TEXTS } from "./texts";
 import type { TripStep } from "./vehicleTrips";
 
@@ -34,13 +35,15 @@ export function TripLink({ accessToken, step: { list, trip } }: Omit<TripSharePa
 
 // View: the window with the link of one trip.
 export function TripSharePanel({ accessToken, step, onClose }: TripSharePanelProps) {
+  const t = useTexts(TRIP_TEXTS);
+  const { close } = useTexts(SHARED_TEXTS);
   return (
     <Dialog
-      title={`Share trip ${step.list.vehiclePlate}`}
+      title={t.shareTrip(step.list.vehiclePlate)}
       onClose={onClose}
       actions={
         <Button type="button" variant="secondary" onClick={onClose}>
-          Close
+          {close}
         </Button>
       }
     >

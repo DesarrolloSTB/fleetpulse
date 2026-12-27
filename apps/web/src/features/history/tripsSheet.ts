@@ -1,5 +1,5 @@
 import type { Place } from "../../model/trips";
-import { TRIP_STATES } from "../trips/vehicleTrips";
+import { TRIP_TEXTS } from "../trips/texts";
 import { bold, day, dayOf, duration, km, minutesBetween, positionKey, sheet, sum, text, time, type History } from "./sheet";
 
 /** One row per trip from A to B, the oldest first. */
@@ -24,7 +24,7 @@ export function tripsSheet(history: History) {
       duration(minutes),
       duration(trip.stoppedMinutes),
       km(trip.distanceKm),
-      text(TRIP_STATES[trip.status]),
+      text(TRIP_TEXTS.en.states[trip.status]),
     ]),
     total: [
       text("Total"), null, null, text(`${trips.length} ${trips.length === 1 ? "trip" : "trips"}`), null, null, null, null,

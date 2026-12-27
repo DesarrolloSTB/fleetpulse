@@ -5,7 +5,9 @@ import { ECUADOR, ShowLines } from "../map/ShowLines";
 import { TripLine } from "../map/TripLine";
 import { VehicleMarker } from "../map/VehicleMarker";
 import { markerState } from "../map/liveMap";
+import { useTexts } from "../shared/language";
 import type { VehicleRow } from "../vehicles/vehicleRow";
+import { TRIP_TEXTS } from "./texts";
 import type { TripStep } from "./vehicleTrips";
 
 /** A trip on the map. `id` is what the click selects: its vehicle, or the trip itself when it ended. */
@@ -34,6 +36,7 @@ type Placed = VehicleRow & { position: [number, number] };
 
 // View: the trips on the map of the country, each one with the color of its vehicle (FTW-330).
 export function TripsMap({ trips, lines, rows, selectedId, view, onSelect }: TripsMapProps) {
+  const { map } = useTexts(TRIP_TEXTS);
   const drawn = trips.flatMap((trip) => {
     const line = lines?.get(trip.step.trip.id);
     return line && line.length > 1 ? [{ ...trip, line }] : [];
@@ -43,7 +46,7 @@ export function TripsMap({ trips, lines, rows, selectedId, view, onSelect }: Tri
   const planned = chosen.filter(({ driven }) => driven);
   const positionOf = (vehicleId: string) => rows.find(({ id }) => id === vehicleId)?.position ?? null;
   return (
-    <section className="fp-map" aria-label="Map of the trips">
+    <section className="fp-map" aria-label={map}>
       <BaseMap center={ECUADOR} zoom={7}>
         {/* The lines of the next trips can come after the person selects the vehicle. */}
         <ShowLines lines={shown.flatMap(({ line, driven }) => (driven ? [line, driven] : [line]))} view={`${view} ${shown.length}`} />

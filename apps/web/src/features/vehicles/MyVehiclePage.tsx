@@ -6,9 +6,12 @@ import historyIcon from "../../assets/history.svg";
 import powerIcon from "../../assets/power.svg";
 import { useSession } from "../../auth/useSession";
 import { LiveMapView } from "../map/LiveMapView";
+import { MAP_TEXTS } from "../map/texts";
+import { useLanguage } from "../shared/language";
 import { SosButton } from "../sos/SosButton";
 import { DriverTripCard } from "../trips/DriverTripCard";
 import { PhoneGpsControls } from "./PhoneGpsControls";
+import { VEHICLE_TEXTS } from "./texts";
 import type { VehicleListState } from "./useVehicleList";
 import { VehicleListView } from "./VehicleListView";
 import { engineText, movementText, type VehicleRow } from "./vehicleRow";
@@ -31,6 +34,9 @@ const Icon = ({ src }: { src: string }) => (
 
 // View: Figma owner-driver "My vehicle" (FTW-183). The API returns only the vehicle of the driver.
 export function MyVehiclePage({ state, rows, connected, driverName, canShareLinks, canAddTrips, onRetry, onSignIn }: MyVehiclePageProps) {
+  const [language] = useLanguage();
+  const t = VEHICLE_TEXTS[language];
+  const map = MAP_TEXTS[language];
   const accessToken = useSession().accessToken ?? "";
   const row = rows[0];
   // Figma "Android · 8 No vehicle assigned".
@@ -41,10 +47,10 @@ export function MyVehiclePage({ state, rows, connected, driverName, canShareLink
           <span className="fp-novehicle__icon">
             <Icon src={carIcon} />
           </span>
-          <h2>No vehicle assigned</h2>
-          <p>Your account does not have a vehicle yet. Ask your account admin to assign one to you.</p>
+          <h2>{t.notAssigned}</h2>
+          <p>{t.notAssignedText}</p>
           <Button type="button" variant="secondary" onClick={onRetry}>
-            Refresh
+            {t.refresh}
           </Button>
         </div>
       </div>
@@ -54,17 +60,17 @@ export function MyVehiclePage({ state, rows, connected, driverName, canShareLink
     return <VehicleListView variant="cards" state={state} rows={rows} onRetry={onRetry} onSignIn={onSignIn} />;
   }
   const facts = [
-    { icon: gaugeIcon, label: "Speed", value: row.speed },
+    { icon: gaugeIcon, label: t.speed, value: row.speed },
     // A phone knows nothing about the engine.
-    ...(row.deviceType === "PHONE" ? [] : [{ icon: powerIcon, label: "Engine", value: engineText(row.ignition) }]),
-    { icon: batteryIcon, label: "Battery", value: row.battery },
-    { icon: historyIcon, label: "Last report", value: row.lastPosition },
+    ...(row.deviceType === "PHONE" ? [] : [{ icon: powerIcon, label: map.engine, value: engineText(row.ignition, language) }]),
+    { icon: batteryIcon, label: map.battery, value: row.battery },
+    { icon: historyIcon, label: t.lastReport, value: row.lastPosition },
   ];
   return (
     <div className="fp-myvehicle">
       {/* selectedId keeps the map centered on the vehicle while it moves. */}
       <LiveMapView rows={[row]} connected={connected} selectedId={row.id} />
-      <aside className="fp-myvehicle__side" aria-label={`Vehicle ${row.plate}`}>
+      <aside className="fp-myvehicle__side" aria-label={map.vehicleName(row.plate)}>
         <SosButton key={row.id} accessToken={accessToken} vehicle={row} className="fp-sos" />
         <section className="fp-mycard">
           <header className="fp-mycard__head">
@@ -74,7 +80,7 @@ export function MyVehiclePage({ state, rows, connected, driverName, canShareLink
                 {row.model} · {driverName}
               </p>
             </div>
-            <StatusBadge status={row.status} label={movementText(row)} />
+            <StatusBadge status={row.status} label={movementText(row, language)} language={language} />
           </header>
           <PhoneGpsControls key={row.id} vehicleId={row.id} plate={row.plate} hasGps={row.deviceType !== "PHONE"} />
           <dl className="fp-mycard__facts">

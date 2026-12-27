@@ -5,8 +5,7 @@ import type { PlaceAddress } from "../../services/addressService";
 // The customer page uses the same format, so it lives in the shared package (FTW-286).
 export { clockLabel, hourLabel, timeAgo, timeLabel } from "@fleetpulse/ui";
 
-export const placeLabel = (place: Place | null) =>
-  place ? (place.name ?? `${place.lat.toFixed(5)}, ${place.lon.toFixed(5)}`) : "Not set";
+export const placeLabel = (place: Place) => place.name ?? `${place.lat.toFixed(5)}, ${place.lon.toFixed(5)}`;
 
 /** "Avenida Amazonas · Near Parque El Ejido". Empty when nothing is known (FTW-306). */
 export const addressLabel = (address?: PlaceAddress) =>
