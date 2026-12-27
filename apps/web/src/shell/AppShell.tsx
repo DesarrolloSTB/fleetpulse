@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import chevronIcon from "../assets/chevron.svg";
 import logoutIcon from "../assets/logout.svg";
+import { useTexts } from "../features/shared/language";
 import { Brand } from "./Brand";
 import { Logo } from "./Logo";
 import type { MenuItem, Page } from "./menu";
 import { SideMenu } from "./SideMenu";
 import { TabBar } from "./TabBar";
+import { SHELL_TEXTS } from "./texts";
 import { useCollapsed } from "./useCollapsed";
 import { usePhone } from "./usePhone";
 
@@ -22,6 +24,7 @@ export interface AppShellProps {
 
 // View: side menu of the Figma operator app (FTW-135); on phones it is a bottom bar (FTW-240).
 export function AppShell({ menu, page, onNavigate, userName, userDetail, onSignOut, children }: AppShellProps) {
+  const t = useTexts(SHELL_TEXTS);
   const initials = (userName ?? "")
     .split(" ")
     .map((word) => word.charAt(0))
@@ -43,9 +46,9 @@ export function AppShell({ menu, page, onNavigate, userName, userDetail, onSignO
           <small className="fp-sidebar__detail">{userDetail}</small>
         </span>
       </span>
-      <button type="button" className="fp-nav-item" title={narrow ? "Logout" : undefined} onClick={onSignOut}>
+      <button type="button" className="fp-nav-item" title={narrow ? t.logOut : undefined} onClick={onSignOut}>
         <span className="fp-icon" style={{ maskImage: `url("${logoutIcon}")` }} aria-hidden="true" />
-        <span className={nameClass}>Logout</span>
+        <span className={nameClass}>{t.logOut}</span>
       </button>
     </>
   );
@@ -59,19 +62,19 @@ export function AppShell({ menu, page, onNavigate, userName, userDetail, onSignO
   }
   return (
     <div className="fp-shell">
-      <nav className={`fp-sidebar fp-wordmark--inverse${narrow ? " fp-sidebar--narrow" : ""}`} aria-label="Main">
+      <nav className={`fp-sidebar fp-wordmark--inverse${narrow ? " fp-sidebar--narrow" : ""}`} aria-label={t.mainMenu}>
         {narrow ? <Logo /> : <Brand />}
         <SideMenu menu={menu} page={page} narrow={narrow} onNavigate={onNavigate} />
         <button
           type="button"
           className="fp-nav-item fp-sidebar__toggle"
-          aria-label="Names of the menu"
+          aria-label={t.menuNames}
           aria-expanded={!narrow}
-          title={narrow ? "Show the names" : undefined}
+          title={narrow ? t.showNames : undefined}
           onClick={toggle}
         >
           <span className="fp-icon fp-icon--chevron" style={{ maskImage: `url("${chevronIcon}")` }} aria-hidden="true" />
-          {!narrow && "Collapse menu"}
+          {!narrow && t.collapse}
         </button>
         <div className="fp-sidebar__user">{account}</div>
       </nav>

@@ -4,7 +4,9 @@ import type { Me } from "./model/user";
 import { AppShell } from "./shell/AppShell";
 import { menuFor } from "./shell/menu";
 import { PhoneShell } from "./shell/PhoneShell";
+import { SHELL_TEXTS } from "./shell/texts";
 import { usePage } from "./shell/usePage";
+import { useLanguage } from "./features/shared/language";
 import { HistoryPage } from "./features/history/HistoryPage";
 import { AccountPage } from "./features/account/AccountPage";
 import { PaymentPending } from "./features/signup/PaymentPending";
@@ -18,13 +20,6 @@ import { CustomersPage } from "./features/customers/CustomersPage";
 import { RoutesPage } from "./features/routes/RoutesPage";
 import { TripsPage } from "./features/trips/TripsPage";
 
-const ROLES: Record<Me["role"], string> = {
-  ACCOUNT_ADMIN: "Account admin",
-  VEHICLE_OWNER: "Vehicle owner",
-  DRIVER: "Driver",
-};
-const PLANS: Record<Me["plan"], string> = { PERSONAL: "Personal", FLEET: "Fleet", BUSINESS: "Business" };
-
 interface SignedInAppProps {
   session: Session;
   accessToken: string;
@@ -34,6 +29,7 @@ interface SignedInAppProps {
 /** The app of a signed-in user, with the menu of the role and the plan. */
 export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
   const [page, setPage, vehicleId, day] = usePage();
+  const [language] = useLanguage();
 
   // Unpaid account (FTW-184): no menu and no map, only the payment screen (FTW-185).
   if (me.accountStatus === "PENDING_PAYMENT") {
@@ -48,12 +44,13 @@ export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
     );
   }
 
-  const menu = menuFor(me);
+  const menu = menuFor(me, language);
   // A page that is not in the menu of the user cannot be opened: it falls back to the home page.
   const current = menu.find((item) => item.id === page) ?? menu[0];
   const currentPage = current.id;
 
-  const detail = `${ROLES[me.role]} · ${PLANS[me.plan]}`;
+  const { roles, plans } = SHELL_TEXTS[language];
+  const detail = `${roles[me.role]} · ${plans[me.plan]}`;
 
   const content =
     currentPage === "alerts" ? (
