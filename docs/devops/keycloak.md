@@ -24,6 +24,10 @@ The production-ready realm definition lives in `infra/keycloak/realm-fleetpulse.
   (`KC_SPI_USER_PROFILE_DECLARATIVE_USER_PROFILE_CONFIG_FILE` in the compose files), so it also works in a realm that
   already exists. Do not press Save in **Realm settings -> User profile** of the console: Keycloak would keep that copy in
   the database and stop reading the file
+- **Sign-in theme (FTW-338):** a browser keeps the files of the theme for 30 days, so their addresses end with a version.
+  After a change in `infra/keycloak/themes/fleetpulse`, Infra CI fails and says which value to write in
+  `LOGIN_THEME_VERSION` (`infra/compose.aws.yaml`) and, for a picture, in `fleetpulse.css`. The new value also makes the
+  deploy create the Keycloak container again, because the old one keeps copies of the theme. `docker restart` is not enough
 - **No static users or `admin123`:** bootstrap admin uses `KC_BOOTSTRAP_ADMIN_PASSWORD` only; application users are never stored in `realm-fleetpulse.json`.
 
 ## QA / Production Compose configuration
