@@ -34,6 +34,7 @@ RUN pnpm install --frozen-lockfile --filter @fleetpulse/web... \
 FROM docker.io/nginxinc/nginx-unprivileged:1.27.4-alpine AS runtime
 
 ENV PUBLIC_API_URL="" \
+    PUBLIC_WS_URL="" \
     PUBLIC_KEYCLOAK_URL="" \
     PUBLIC_KEYCLOAK_REALM=fleetpulse \
     PUBLIC_KEYCLOAK_CLIENT_ID=fleetpulse-web \
