@@ -465,7 +465,7 @@ curl -fsSI https://<host>/app/
 # expected: HTTP 200
 
 curl -fsS  https://<host>/app/config.json
-# expected: JSON with apiBaseUrl, keycloakUrl, keycloakRealm, keycloakClientId
+# expected: JSON with apiBaseUrl, wsBaseUrl, keycloakUrl, keycloakRealm, keycloakClientId
 
 curl -fsS  https://<host>/auth/realms/fleetpulse/.well-known/openid-configuration | head -c 200
 # expected: OIDC discovery document (Keycloak behind Caddy)
@@ -575,7 +575,13 @@ Checklist to close the deployment:
 > `FTW-206`/`FTW-209` land in QA. See [ADR-033](../adr/ADR-033-amazon-api-gateway.md) and
 > [FTW-208](../specs/FTW-208.md).
 
-1. **Check the API Gateway path** (replace `<api-base-url>` and `<web-origin>` with QA values;
+1. **Send the apps to the API Gateway** (FTW-210), only after `FTW-211`:
+   - Web: add `PUBLIC_API_ORIGIN = "<api-base-url>"` (without `/api`) to `extra_env` of `envs/qa` and
+     apply. The replicas read it in their next sync. `/app/config.json` must show the new `apiBaseUrl`
+     and a `wsBaseUrl` on the web host.
+   - Windows and Android: set the repository variable `FLEET_API_ORIGIN_PROD` before the release of PROD.
+
+2. **Check the API Gateway path** (replace `<api-base-url>` and `<web-origin>` with QA values;
    optionally export `API_GATEWAY_ACCESS_TOKEN` from a browser session to also check `GET /api/v1/me`):
 
    ```bash
@@ -587,8 +593,8 @@ Checklist to close the deployment:
    disallowed CORS preflights, and `101 Switching Protocols` on `<web-origin>/ws`. Then complete
    the manual web login check (list/edit vehicle and create a share link).
 
-2. **Go back (rollback before `FTW-212` removes Spring `api-gateway`):**
-   - Point frontend/app API base configuration back to the web hostname (`https://<host>`) and/or
+3. **Go back (rollback before `FTW-212` removes Spring `api-gateway`):**
+   - Remove `PUBLIC_API_ORIGIN` (web) or `FLEET_API_ORIGIN_PROD` (apps, new release), and/or
      set `CORE_API_UPSTREAM: api-gateway:8080` and `GPS_GATEWAY_UPSTREAM: api-gateway:8080` for
      Caddy in `infra/compose.qa.yaml` (matching `infra/compose.prod.yaml`).
    - Disable `module.api` in Terraform (`count = 0` or remove `internal_listener_arn` wiring) and

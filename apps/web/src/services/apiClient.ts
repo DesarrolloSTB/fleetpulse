@@ -16,24 +16,26 @@ export class ApiError extends Error {
 export const TIMEOUT_MILLIS = 10_000;
 
 let baseUrl = "";
+let wsUrl = "";
 
-/** Called once at startup with the runtime config. */
-export function setApiBaseUrl(url: string): void {
+/** Called once at startup with the runtime config. Without a WebSocket address, it is the API one with /ws instead of /api. */
+export function setApiBaseUrl(url: string, wsBaseUrl = ""): void {
   baseUrl = url.replace(/\/+$/, "");
+  wsUrl = (wsBaseUrl || baseUrl.replace(/\/api$/, "/ws")).replace(/^http/, "ws");
 }
 
 export function getApiBaseUrl(): string {
   return baseUrl;
 }
 
-/** STOMP endpoint of FTW-60: same host as the API, with /ws instead of /api. */
+/** STOMP endpoint of FTW-60. */
 export function liveUrl(): string {
-  return baseUrl.replace(/^http/, "ws").replace(/\/api$/, "/ws");
+  return wsUrl;
 }
 
-/** Full address of a customer page. The API answers only its path, on the same host. */
+/** Full address of a customer page. The API answers only its path; the page is on the host of the WebSocket (FTW-210). */
 export function publicUrl(path: string): string {
-  return new URL(path, baseUrl).href;
+  return new URL(path, wsUrl.replace(/^ws/, "http")).href;
 }
 
 export function apiGet<T>(path: string, accessToken: string): Promise<T> {

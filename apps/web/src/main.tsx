@@ -71,7 +71,7 @@ async function start() {
   }
   // The URLs of each environment are read before the first render.
   const config = await loadConfig();
-  setApiBaseUrl(config.apiBaseUrl);
+  setApiBaseUrl(config.apiBaseUrl, config.wsBaseUrl);
   initSentry(config);
 
   // The sign-up page is public: it is not wrapped by the Keycloak auto sign-in (FTW-185).

@@ -39,6 +39,7 @@ jobs:
     outputs:
       env: ${{ steps.meta.outputs.env }}
       origin: ${{ steps.meta.outputs.origin }}
+      api_origin: ${{ steps.meta.outputs.api_origin }}
       version: ${{ steps.meta.outputs.version }}
       tag: ${{ steps.meta.outputs.tag }}
       product_name: ${{ steps.meta.outputs.product_name }}
@@ -51,6 +52,8 @@ jobs:
         env:
           VAR_ORIGIN_QA: ${{ vars.FLEET_ORIGIN_QA }}
           VAR_ORIGIN_PROD: ${{ vars.FLEET_ORIGIN_PROD }}
+          VAR_API_ORIGIN_QA: ${{ vars.FLEET_API_ORIGIN_QA }}
+          VAR_API_ORIGIN_PROD: ${{ vars.FLEET_API_ORIGIN_PROD }}
         run: |
           base_version=$(tr -d '[:space:]' < VERSION)
           if ! printf '%s' "$base_version" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
@@ -61,12 +64,14 @@ jobs:
           if [ "${{ github.ref }}" = "refs/heads/main" ]; then
             env_name="prod"
             origin="${VAR_ORIGIN_PROD:-https://grupo1prod.programacionwebuce.net}"
+            api_origin="${VAR_API_ORIGIN_PROD:-$origin}"
             version="$base_version"
             tag="fleet-v${version}"
             product_name="FleetPulse Fleet"
           else
             env_name="qa"
             origin="${VAR_ORIGIN_QA:-https://grupo1qa.programacionwebuce.net}"
+            api_origin="${VAR_API_ORIGIN_QA:-$origin}"
             # shortcut: QA patch = run_number, wrong after 999 runs of this workflow; then bump MINOR in VERSION.
             major_minor="${base_version%.*}"
             version="${major_minor}.${GITHUB_RUN_NUMBER}"
@@ -76,12 +81,14 @@ jobs:
 
           echo "Environment: $env_name"
           echo "Origin:      $origin"
+          echo "API origin:  $api_origin"
           echo "Version:     $version"
           echo "Tag:         $tag"
 
           {
             echo "env=$env_name"
             echo "origin=$origin"
+            echo "api_origin=$api_origin"
             echo "version=$version"
             echo "tag=$tag"
             echo "product_name=$product_name"
@@ -189,10 +196,13 @@ jobs:
         env:
           ENV_NAME: ${{ needs.prepare.outputs.env }}
           ORIGIN: ${{ needs.prepare.outputs.origin }}
+          # Linux, macOS and iOS keep the web host: API Gateway refuses their origin, tauri://localhost (FTW-207, 8.6).
+          API_ORIGIN: ${{ matrix.name == 'Windows' && needs.prepare.outputs.api_origin || needs.prepare.outputs.origin }}
           SENTRY_DSN: ${{ vars.FLEET_SENTRY_DSN }}
         run: |
           cat > "apps/web/.env.${ENV_NAME}.local" <<EOF
-          VITE_API_BASE_URL=${ORIGIN}/api
+          VITE_API_BASE_URL=${API_ORIGIN}/api
+          VITE_WS_BASE_URL=wss://${ORIGIN#https://}/ws
           VITE_KEYCLOAK_URL=${ORIGIN}/auth
           VITE_KEYCLOAK_REALM=fleetpulse
           VITE_KEYCLOAK_CLIENT_ID=fleetpulse-app
@@ -353,10 +363,12 @@ jobs:
         env:
           ENV_NAME: ${{ needs.prepare.outputs.env }}
           ORIGIN: ${{ needs.prepare.outputs.origin }}
+          API_ORIGIN: ${{ needs.prepare.outputs.api_origin }}
           SENTRY_DSN: ${{ vars.FLEET_SENTRY_DSN }}
         run: |
           cat > "apps/web/.env.${ENV_NAME}.local" <<EOF
-          VITE_API_BASE_URL=${ORIGIN}/api
+          VITE_API_BASE_URL=${API_ORIGIN}/api
+          VITE_WS_BASE_URL=wss://${ORIGIN#https://}/ws
           VITE_KEYCLOAK_URL=${ORIGIN}/auth
           VITE_KEYCLOAK_REALM=fleetpulse
           VITE_KEYCLOAK_CLIENT_ID=fleetpulse-app

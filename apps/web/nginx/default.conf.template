@@ -8,7 +8,7 @@ server {
     location = /app/config.json {
         default_type application/json;
         add_header Cache-Control "no-store" always;
-        return 200 '{"apiBaseUrl":"${PUBLIC_API_URL}","keycloakUrl":"${PUBLIC_KEYCLOAK_URL}","keycloakRealm":"${PUBLIC_KEYCLOAK_REALM}","keycloakClientId":"${PUBLIC_KEYCLOAK_CLIENT_ID}","sentryDsn":"${PUBLIC_SENTRY_DSN}","sentryEnvironment":"${PUBLIC_SENTRY_ENVIRONMENT}"}';
+        return 200 '{"apiBaseUrl":"${PUBLIC_API_URL}","wsBaseUrl":"${PUBLIC_WS_URL}","keycloakUrl":"${PUBLIC_KEYCLOAK_URL}","keycloakRealm":"${PUBLIC_KEYCLOAK_REALM}","keycloakClientId":"${PUBLIC_KEYCLOAK_CLIENT_ID}","sentryDsn":"${PUBLIC_SENTRY_DSN}","sentryEnvironment":"${PUBLIC_SENTRY_ENVIRONMENT}"}';
     }
 
     location /app/assets/ {

@@ -3,6 +3,7 @@
 # Expected variables (injected by Compose):
 #   SITE_ADDRESS       public domain (e.g. fleetpulse.example.com) or ":80" behind ALB
 #   ACME_EMAIL         email for Let's Encrypt (unused when ALB terminates TLS)
+#   PUBLIC_API_ORIGIN  origin of the API when it is not SITE_ADDRESS (FTW-210), or empty
 #   GATEWAY_UPSTREAM   api-gateway:8080
 #   CORE_API_UPSTREAM  core-api:8081 (PROD: api-gateway:8080 until FTW-208)
 #   GPS_GATEWAY_UPSTREAM gps-gateway:8082 (PROD: api-gateway:8080 until FTW-208)
@@ -91,10 +92,11 @@
 	}
 
 	handle /app/* {
-		# Fleet SPA (Vite). It loads only its own bundle, API and Keycloak, all same origin, and
+		# Fleet SPA (Vite). It loads only its own bundle, API and Keycloak, all same origin
+		# (the API also in PUBLIC_API_ORIGIN, if it is set), and
 		# sends errors to Sentry (FTW-63, https://<org>.ingest.<region>.sentry.io).
 		# 'wasm-unsafe-eval' only lets it run the WebAssembly module of the route history (FTW-75).
-		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' wss: https://*.sentry.io"
+		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' wss: https://*.sentry.io {$PUBLIC_API_ORIGIN}"
 		reverse_proxy {$FLEET_APP_UPSTREAM}
 	}
 
