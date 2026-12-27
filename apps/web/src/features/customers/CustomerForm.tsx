@@ -5,15 +5,9 @@ import type { Customer, CustomerInput } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
 import { createCustomer, updateCustomer } from "../../services/customerService";
 import { Dialog } from "../shared/Dialog";
-
-function errorMessage(error: unknown): string {
-  switch (error instanceof ApiError ? error.code : undefined) {
-    case "CUSTOMER_NAME_TAKEN":
-      return "This customer name is already used.";
-    default:
-      return "Could not save the customer. Try again.";
-  }
-}
+import { useTexts } from "../shared/language";
+import { SHARED_TEXTS } from "../shared/texts";
+import { CUSTOMER_TEXTS } from "./texts";
 
 export interface CustomerFormProps {
   accessToken: string;
@@ -24,6 +18,8 @@ export interface CustomerFormProps {
 
 // View: window to add or edit a customer (FTW-199).
 export function CustomerForm({ accessToken, customer, onClose }: CustomerFormProps) {
+  const t = useTexts(CUSTOMER_TEXTS);
+  const shared = useTexts(SHARED_TEXTS);
   const queryClient = useQueryClient();
   const [name, setName] = useState(customer?.name ?? "");
   const save = useMutation({
@@ -43,38 +39,37 @@ export function CustomerForm({ accessToken, customer, onClose }: CustomerFormPro
     save.mutate({ name: String(form.get("name") ?? "").trim(), email: email || null, phone: phone || null });
   }
 
-  const title = customer ? "Edit customer" : "New customer";
   return (
     <Dialog
-      title={title}
+      title={customer ? t.edit : t.create}
       onClose={onClose}
       onSubmit={submit}
       actions={
         <>
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            {shared.cancel}
           </Button>
           <Button type="submit" disabled={save.isPending}>
-            {customer ? "Save" : "Create customer"}
+            {customer ? shared.save : t.add}
           </Button>
         </>
       }
     >
       <label>
-        Name
+        {t.name}
         <input name="name" required maxLength={150} value={name} onChange={(event) => setName(event.target.value)} />
       </label>
       <label>
-        Email
+        {t.email}
         <input name="email" type="email" maxLength={255} defaultValue={customer?.email ?? ""} />
       </label>
       <label>
-        Phone
+        {t.phone}
         <input name="phone" type="tel" maxLength={30} defaultValue={customer?.phone ?? ""} />
       </label>
       {save.error && (
         <p className="fp-panel__error" role="alert">
-          {errorMessage(save.error)}
+          {save.error instanceof ApiError && save.error.code === "CUSTOMER_NAME_TAKEN" ? t.nameTaken : t.notSaved}
         </p>
       )}
     </Dialog>
