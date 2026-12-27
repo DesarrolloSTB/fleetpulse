@@ -16,7 +16,8 @@ export type TripInput = components["schemas"]["TripInput"];
 export type Trip = components["schemas"]["Trip"];
 // The schema marks the fields optional, but the share endpoint fills them all.
 /** The link of a customer: it always ends one day after the arrival, and nobody creates it by hand. */
-export type ShareLink = Required<Omit<components["schemas"]["ShareLink"], "arrivalPlace" | "createdByName" | "mine">>;
+export type ShareLink = Required<Omit<components["schemas"]["ShareLink"], "customerHasEmail" | "arrivalPlace" | "createdByName" | "mine">> &
+  Pick<components["schemas"]["ShareLink"], "customerHasEmail">;
 export type TripRoute = components["schemas"]["TripRoute"];
 export type TripRouteInput = components["schemas"]["TripRouteInput"];
 export type TripLine = components["schemas"]["TripLine"];

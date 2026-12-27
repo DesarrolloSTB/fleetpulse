@@ -7,6 +7,7 @@ import { useTexts } from "../shared/language";
 import { LinkQr } from "../shared/LinkQr";
 import { ErrorState } from "../shared/ListStates";
 import { SHARED_TEXTS } from "../shared/texts";
+import { EmailRow } from "./EmailRow";
 import { TRIP_TEXTS } from "./texts";
 import type { TripStep } from "./vehicleTrips";
 
@@ -30,8 +31,15 @@ export function TripLink({ accessToken, step: { list, trip } }: Omit<TripSharePa
       </p>
       {links.isPending && <Loader label={t.loadingLink} />}
       {links.isLoadingError && <ErrorState message={t.linkNotLoaded} onRetry={() => void links.refetch()} />}
-      {links.data?.filter(({ customerId }) => customerId === trip.customerId).map(({ id, url, customerName }) => (
-        <LinkQr key={id} url={url} to={customerName ?? t.theTrip} caption={customerName ?? t.tripLink} detail={pathLabel(trip)} />
+      {links.data?.filter(({ customerId }) => customerId === trip.customerId).map(({ id, url, customerName, customerHasEmail }) => (
+        <LinkQr
+          key={id}
+          url={url}
+          to={customerName ?? t.theTrip}
+          caption={customerName ?? t.tripLink}
+          detail={pathLabel(trip)}
+          first={<EmailRow accessToken={accessToken} tripId={list.id} tripRouteId={trip.id} hasEmail={customerHasEmail} />}
+        />
       ))}
     </>
   );
