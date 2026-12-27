@@ -19,6 +19,13 @@ class UploadOutcomeTest {
     }
 
     @Test
+    fun anAnswerOfTheDriverWaitsForTheInternetAndNeverStopsThePositions() {
+        assertEquals(UploadOutcome.REMOVE, UploadOutcome.decide(RowKind.ABOARD, 204))
+        for (status in listOf(400, 404)) assertEquals(UploadOutcome.REFUSED, UploadOutcome.decide(RowKind.ABOARD, status))
+        for (status in listOf(null, 202, 503)) assertEquals(UploadOutcome.RETRY, UploadOutcome.decide(RowKind.ABOARD, status))
+    }
+
+    @Test
     fun badDataIsRefused() {
         assertEquals(UploadOutcome.REFUSED, UploadOutcome.decide(RowKind.POINT, 400))
         assertEquals(UploadOutcome.REFUSED, UploadOutcome.decide(RowKind.STOP, 400))

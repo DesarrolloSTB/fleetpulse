@@ -50,6 +50,13 @@ class QueueBatchTest {
     }
 
     @Test
+    fun theAnswerOfTheDriverGoesBetweenThePositions() {
+        val answer = stop.copy(seq = 503, kind = RowKind.ABOARD)
+        assertEquals(listOf(502L), QueueBatch.select(listOf(pointRow(502), answer, pointRow(504))).map { it.seq })
+        assertEquals(listOf(answer), QueueBatch.select(listOf(answer, pointRow(504))))
+    }
+
+    @Test
     fun pointJsonOmitsMissingSpeedAndHeading() {
         val point = Point(lat = 4.6, lon = -74.07, recordedAt = "2026-12-20T10:15:30Z")
         val json = JSONObject(point.toJson())

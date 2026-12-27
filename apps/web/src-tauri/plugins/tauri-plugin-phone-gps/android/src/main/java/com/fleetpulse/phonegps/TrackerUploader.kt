@@ -31,18 +31,24 @@ object TrackerUploader {
             val batch = queue.next().take(limit)
             if (batch.isEmpty()) return DrainResult.DONE
             val head = batch.first()
-            val status = try {
+            val answer = try {
                 when (head.kind) {
                     RowKind.POINT -> TrackerClient.postPositions(link, positionsBody(batch))
                     RowKind.STOP -> TrackerClient.postStop(link, head.body)
                     RowKind.SOS -> TrackerClient.postSos(link, head.body)
+                    RowKind.ABOARD -> TrackerClient.postAboard(link, head.body)
                 }
             } catch (_: IOException) {
                 null
             }
-            when (UploadOutcome.decide(head.kind, status)) {
+            when (UploadOutcome.decide(head.kind, answer?.status)) {
                 UploadOutcome.REMOVE -> {
                     queue.remove(batch.map { it.seq })
+                    // The last positions can go out after the driver stops the tracking.
+                    if (head.kind == RowKind.POINT) {
+                        val asks = answer?.asks == true && LocationTrackingService.running
+                        AboardNotification.update(context, link.plate, asks)
+                    }
                     if (head.kind == RowKind.SOS) SosNotification.showSent(context, sosPlace(link.plate, head.body))
                 }
                 // One bad point makes the server refuse the whole batch: smaller batches find it (FTW-274).
