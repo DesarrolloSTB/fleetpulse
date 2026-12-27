@@ -11,6 +11,7 @@ import {
 import { menuFor } from "../../shell/menu";
 import { active, arrived, planned, route, second } from "./tripFixtures";
 import { TripsPage } from "./TripsPage";
+import { LanguageProvider } from "../shared/language";
 
 vi.mock("../../services/tripService");
 vi.mock("../../services/routeService");
@@ -33,7 +34,9 @@ function renderPage(lists: Trip[] = [active, waiting], error?: Error) {
   vi.mocked(fetchRouteWays).mockResolvedValue([]);
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <TripsPage accessToken="t" />
+      <LanguageProvider>
+        <TripsPage accessToken="t" />
+      </LanguageProvider>
     </QueryClientProvider>,
   );
 }
@@ -45,6 +48,7 @@ const confirm = (name: string) => press(name, screen.getByRole("dialog"));
 describe("TripsPage", () => {
   afterEach(() => {
     cleanup();
+    localStorage.clear();
     vi.clearAllMocks();
   });
 
@@ -168,5 +172,16 @@ describe("TripsPage", () => {
       await waitFor(() => expect(screen.queryByText("It took another way")).toBeNull());
       expect(deleteRouteWay).toHaveBeenLastCalledWith("t", "w1");
     });
+  });
+
+  it("speaks Spanish (FTW-315)", async () => {
+    localStorage.setItem("fleetpulse-language", "es");
+    renderPage();
+    await open("PBB-5678");
+    press("Marcar llegada");
+    expect(screen.getByRole("dialog", { name: "Marcar llegada" }).textContent).toMatch(/de PBB-5678\? El vehículo está a unos \d+,\d km del destino\./);
+    press("Cancelar");
+    fireEvent.click(screen.getByText("Planificados"));
+    expect((await screen.findByText("PBC-9012")).closest("li")!.textContent).toContain("Después: ");
   });
 });
