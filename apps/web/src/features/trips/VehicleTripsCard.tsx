@@ -49,7 +49,7 @@ export function VehicleTripsCard({ vehicle, color, line, position, planned, open
       {between && first && <span>{t.startsAlone(placeLabel(first.trip.origin))}</span>}
       {later[0] && (
         <small>
-          {planned ? t.then : t.next}: {pathLabel(later[0].trip)}
+          {planned ? t.after : t.next}: {pathLabel(later[0].trip)}
           {later.length > 1 && t.more(later.length - 1)}
         </small>
       )}
