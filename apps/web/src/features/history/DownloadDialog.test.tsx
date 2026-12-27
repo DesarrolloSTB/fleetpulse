@@ -50,7 +50,7 @@ it("downloads the last 30 days of every vehicle of the list", async () => {
   await waitFor(() => expect(onClose).toHaveBeenCalled());
   expect(fetchAlertsBetween).toHaveBeenCalledWith("t", "2026-11-26", "2026-12-25");
   expect(historyFile).toHaveBeenCalledWith({
-    company: "Andinos", user: "Ana", from: "2026-11-26", to: "2026-12-25", hasTrips: true,
+    company: "Andinos", user: "Ana", from: "2026-11-26", to: "2026-12-25", hasTrips: true, language: "en",
     vehicles: [
       // The trip that did not start is not in the file.
       { plate: "PBA-1234", driver: "Luis", stats: [], trips: [started], alerts: [alert] },

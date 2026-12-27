@@ -22,7 +22,7 @@ const busy: VehicleHistory = {
 const parked: VehicleHistory = { plate: "TUL-0456", driver: null, stats: [], trips: [], alerts: [{ ...alert, startedAt: at("23", "10:00"), closedAt: null, value: null }] };
 const history: History = {
   company: "Transportes Andinos", user: "Ana", from: "2026-12-21", to: "2026-12-27", hasTrips: true,
-  vehicles: [busy, parked], streets: new Map([[positionKey(alert), "Av. Amazonas"]]),
+  vehicles: [busy, parked], streets: new Map([[positionKey(alert), "Av. Amazonas"]]), language: "en",
 };
 
 const values = (row: unknown[]) => row.map((cell) => (cell as { value?: unknown } | null)?.value);
@@ -104,4 +104,13 @@ it("writes a name of the user as a text, never as a formula", () => {
 
 it("makes a file", async () => {
   expect((await historyFile(history)).size).toBeGreaterThan(5000);
+});
+
+it("writes the whole file in Spanish", () => {
+  const spanish = { ...history, language: "es" as const };
+  expect(historySheets(spanish).map(({ sheet }) => sheet)).toEqual(["Resumen", "Viajes", "Días", "Alertas"]);
+  expect(historySheets(spanish)[0]!.data.map(values)[1]![0]).toMatch(/^Resumen · 21.+27 de dic de 2026 · Descargado el 27 dic 2026, 6:00.p\.\sm\. por Ana$/);
+  expect(table("Resumen", spanish)[1]).toMatchObject({ Conductor: "No disponible", "lun 21": 0, km: "No disponible", "Días sin uso": 7 });
+  expect(table("Viajes", spanish)[1]).toMatchObject({ Cliente: "Sin cliente", Llegada: "No disponible", Estado: "En camino" });
+  expect(table("Alertas", spanish)[1]).toMatchObject({ Alerta: "Límite de velocidad superado", Calle: "Av. Amazonas" });
 });
