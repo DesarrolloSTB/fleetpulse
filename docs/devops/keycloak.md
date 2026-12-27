@@ -66,6 +66,14 @@ docker cp fleetpulse-keycloak:/tmp/realm-fleetpulse.json infra/keycloak/realm-fl
 
 After exporting, verify that `fleetpulse-backend.secret` is replaced with `${KEYCLOAK_BACKEND_SECRET}` and that no `users` block or plaintext secrets appear in the diff before committing.
 
+## Audience of the tokens (FTW-211)
+
+API Gateway accepts a token only if its `aud` has the client ID. The realm file has the mapper, but a realm that already
+exists does not get it. In QA and PROD, `fleetpulse-sync` adds it to `fleetpulse-web` and `fleetpulse-app` when a new
+replica starts. In local, recreate the volumes, or add it in the console: **Clients -> the client -> Client scopes ->
+`<client>-dedicated` -> Add mapper -> By configuration -> Audience**, with **Included Client Audience** = the client ID
+and only **Add to access token** ON.
+
 ## One-time manual client creation in QA and PROD (`fleetpulse-postman`)
 
 Keycloak's `--import-realm` skips realms that already exist in the database, so adding `fleetpulse-postman` to `infra/keycloak/realm-fleetpulse.json` only applies to fresh realms. In existing QA and PROD environments, create the client once in the Keycloak Admin Console under the `fleetpulse` realm:
