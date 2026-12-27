@@ -13,8 +13,9 @@ public enum VehicleStatus {
     private static final Duration STILL_WINDOW = Duration.ofSeconds(90);
     /** The same limit as LocationPace of the phone: 1.5 m/s. */
     private static final double STILL_KMH = 5.4;
-    /** Two reports of a parked tracker, which sends one every 5 minutes. */
-    private static final Duration PARKED_WINDOW = Duration.ofMinutes(10);
+    /** A parked tracker rests up to 31 minutes (FTW-352). */
+    private static final Duration PARKED_WINDOW = Duration.ofMinutes(40);
+    private static final Duration TOWED_WINDOW = Duration.ofMinutes(10);
 
     public static VehicleStatus of(Instant recordedAt, Instant engineAt, @Nullable Instant stoppedAt,
             @Nullable Boolean ignition, @Nullable Double speedKmh, boolean moving, Instant now) {
@@ -22,10 +23,9 @@ public enum VehicleStatus {
             return TRACKING_STOPPED;
         }
         Instant lastData = engineAt.isAfter(recordedAt) ? engineAt : recordedAt;
-        Instant parkedLimit = now.minus(PARKED_WINDOW);
-        if (Boolean.FALSE.equals(ignition) && lastData.isAfter(parkedLimit)) {
+        if (Boolean.FALSE.equals(ignition) && lastData.isAfter(now.minus(PARKED_WINDOW))) {
             // With the engine off, a vehicle that moves is on a tow truck (FTW-313).
-            return moving && recordedAt.isAfter(parkedLimit) ? ONLINE : PARKED;
+            return moving && recordedAt.isAfter(now.minus(TOWED_WINDOW)) ? ONLINE : PARKED;
         }
         return isRecent(lastData, speedKmh, now) ? ONLINE : NO_SIGNAL;
     }

@@ -91,6 +91,8 @@ paths:
     $ref: paths/devices.yaml#/trackerPositions
   /v1/tracker/{imei}/stop:
     $ref: paths/devices.yaml#/trackerStop
+  /v1/tracker/{imei}/aboard:
+    $ref: paths/devices.yaml#/trackerAboard
   /v1/tracker/{imei}/sos:
     $ref: paths/devices.yaml#/trackerSos
   /osmand:

@@ -91,7 +91,8 @@ class TrackerPositionsTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isAccepted())
-                .andExpect(header().string("X-Tracker-Standby", "false"));
+                .andExpect(header().string("X-Tracker-Standby", "false"))
+                .andExpect(header().string("X-Tracker-Question", "false"));
 
         ArgumentCaptor<Position> published = ArgumentCaptor.forClass(Position.class);
         verify(positions, times(2)).publish(any(), published.capture(), any());

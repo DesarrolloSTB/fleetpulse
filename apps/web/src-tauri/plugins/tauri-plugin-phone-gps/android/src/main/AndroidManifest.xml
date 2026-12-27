@@ -35,6 +35,9 @@
             android:name=".SosReceiver"
             android:exported="false" />
         <receiver
+            android:name=".AboardReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".BootReceiver"
             android:exported="false">
             <intent-filter>

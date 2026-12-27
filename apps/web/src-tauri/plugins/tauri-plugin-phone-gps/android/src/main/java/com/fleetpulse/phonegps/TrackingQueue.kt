@@ -11,6 +11,7 @@ private const val TABLE = "queue"
 private const val FILE_NAME = "tracking-queue.db"
 private const val VERSION = 1
 private const val SOS_SESSION = "sos" // it does not belong to a session: a new one keeps it
+private const val ABOARD_SESSION = "aboard"
 
 // Offline queue of positions and stop times, kept in capture order until accepted.
 class TrackingQueue(private val context: Context) {
@@ -45,6 +46,13 @@ class TrackingQueue(private val context: Context) {
     @Synchronized
     fun addSos(body: String, sentAt: String) {
         write { db -> insert(db, SOS_SESSION, RowKind.SOS, body, sentAt) }
+    }
+
+    /** The answer goes after the positions of the question, so the server reads them in order (FTW-352). */
+    @Synchronized
+    fun addAboard(aboard: Boolean, answeredAt: String) {
+        val body = JSONObject().put("aboard", aboard).toString()
+        write { db -> insert(db, ABOARD_SESSION, RowKind.ABOARD, body, answeredAt) }
     }
 
     // An SOS goes before the positions that wait (FTW-287).

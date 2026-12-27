@@ -28,6 +28,11 @@ trackerPositions:
           X-Tracker-Standby:
             description: True while the GPS of the vehicle works. The phone can then send once per minute.
             schema: { type: boolean }
+          X-Tracker-Question:
+            description: >-
+              True while the server does not know if the phone travels in the vehicle (FTW-352). The app
+              asks the driver and sends the answer to /v1/tracker/{imei}/aboard.
+            schema: { type: boolean }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }
 
@@ -55,6 +60,31 @@ trackerStop:
                 type: string
                 format: date-time
                 description: UTC time when the user pressed Stop, including while offline.
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+
+trackerAboard:
+  parameters: [{ $ref: '../components.yaml#/parameters/Imei' }]
+  post:
+    tags: [Devices]
+    operationId: answerAboard
+    summary: The driver tells if the phone travels in the vehicle
+    description: >-
+      With false the vehicle stays in the last place where it was for sure. An answer without an open
+      question returns 204 and changes nothing. A missing, invalid or revoked token returns 401.
+    security: [{ trackerToken: [] }]
+    x-roles: [TRACKER]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [aboard]
+            properties:
+              aboard: { type: boolean }
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }

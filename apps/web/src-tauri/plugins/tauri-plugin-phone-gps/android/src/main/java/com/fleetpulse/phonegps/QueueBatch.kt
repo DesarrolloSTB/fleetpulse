@@ -24,7 +24,7 @@ data class Point(
     }
 }
 
-enum class RowKind { POINT, STOP, SOS }
+enum class RowKind { POINT, STOP, SOS, ABOARD }
 
 data class QueueRow(
     val seq: Long,
@@ -37,7 +37,7 @@ data class QueueRow(
 object QueueBatch {
     const val MAX_BATCH_SIZE = 500
 
-    // The head of the queue decides what is sent: points in capture order, or a stop or an SOS alone.
+    // The head of the queue decides what is sent: points in capture order, or any other row alone.
     fun select(rows: List<QueueRow>): List<QueueRow> {
         val head = rows.firstOrNull() ?: return emptyList()
         if (head.kind != RowKind.POINT) return listOf(head)

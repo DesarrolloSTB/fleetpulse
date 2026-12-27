@@ -105,6 +105,7 @@ class LocationTrackingService : Service() {
             }
         }
         state.clear()
+        AboardNotification.clear(this)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -131,6 +132,7 @@ class LocationTrackingService : Service() {
             val plate = state.load()?.plate ?: return
             state.clear()
             context.stopService(Intent(context, LocationTrackingService::class.java))
+            AboardNotification.clear(context)
             TrackingNotification.showEnded(context, plate)
         }
     }
