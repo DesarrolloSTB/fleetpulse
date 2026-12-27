@@ -13,7 +13,7 @@ import { LiveMapPage } from "../map/LiveMapPage";
 import { useLivePositions } from "../map/useLivePositions";
 import { useLanguage, type Language } from "../shared/language";
 import { SHARED_TEXTS } from "../shared/texts";
-import { sharingOf } from "../users/permissions";
+import { isAboard, sharingOf } from "../users/permissions";
 import { AddVehicleForm } from "./AddVehicleForm";
 import { MyVehiclePage } from "./MyVehiclePage";
 import { VEHICLE_TEXTS } from "./texts";
@@ -158,8 +158,7 @@ export function VehiclesPage({ page, title, accessToken, me, onSignIn, onNavigat
         role={me.role}
         canShare={sharingOf(me)}
         hasTrips={me.plan !== "PERSONAL"}
-        // The admin of a fleet is not in the vehicle: only Personal and the owner carry the phone (FTW-241).
-        aboard={me.plan === "PERSONAL" || me.role === "VEHICLE_OWNER"}
+        aboard={isAboard(me)}
         accessToken={accessToken}
         query={query}
         onNavigate={onNavigate}

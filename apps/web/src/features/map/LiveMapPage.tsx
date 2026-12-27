@@ -11,6 +11,7 @@ import type { VehicleListState } from "../vehicles/useVehicleList";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import type { Navigate } from "../../shell/menu";
 import { useCollapsed } from "../../shell/useCollapsed";
+import { AboardSos } from "./AboardSos";
 import { LiveMapView } from "./LiveMapView";
 import { LiveVehicleList, type SignalFilter } from "./LiveVehicleList";
 import { MAP_TEXTS } from "./texts";
@@ -141,7 +142,12 @@ export function LiveMapPage({ state, rows, connected, role, canShare, hasTrips, 
       )}
       {phone ? (
         <MapSheet label={selected ? t.vehicle : t.vehicleList} view={selected?.id ?? "list"} map={map}>
-          {panel ?? list}
+          {panel ?? (
+            <>
+              {aboard && <AboardSos rows={rows} accessToken={accessToken} />}
+              {list}
+            </>
+          )}
         </MapSheet>
       ) : (
         <>

@@ -66,3 +66,8 @@
 .fp-sheet :is(.fp-vehicle-panel__head, .fp-sos--wide) {
   order: -1;
 }
+
+/* The SOS of an owner who drives goes with the card, just over it (FTW-345). */
+.fp-sheet .fp-sos:not(.fp-sos--wide) {
+  bottom: calc(100% + 12px);
+}
