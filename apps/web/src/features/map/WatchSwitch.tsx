@@ -3,8 +3,8 @@ import eyeIcon from "../../assets/eye.svg";
 import { unwatchVehicle, watchVehicle } from "../../services/vehicleService";
 import { hourLabel, timeLabel } from "../shared/format";
 import { useLanguage, type Language } from "../shared/language";
+import { SwitchCard } from "../shared/SwitchCard";
 import { MAP_TEXTS } from "./texts";
-import "./watchSwitch.css";
 
 export interface WatchSwitchProps {
   vehicleId: string;
@@ -30,17 +30,14 @@ export function WatchSwitch({ vehicleId, since, accessToken }: WatchSwitchProps)
   // The switch moves with the finger, and not when the server answers.
   const on = isPending ? variables : since !== undefined;
   return (
-    <label className={`fp-watch${on ? " fp-watch--on" : ""}`}>
-      <span className="fp-icon" style={{ maskImage: `url("${eyeIcon}")` }} aria-hidden="true" />
-      <span className="fp-watch__text">
-        <b>{on && since ? sinceLabel(since, language) : t.watch}</b>
-        {isError ? (
-          <small role="alert">{t.watchFailed}</small>
-        ) : (
-          <small>{t.watchText}</small>
-        )}
-      </span>
-      <input type="checkbox" role="switch" checked={on} disabled={isPending} onChange={(event) => mutate(event.target.checked)} />
-    </label>
+    <SwitchCard
+      icon={eyeIcon}
+      title={on && since ? sinceLabel(since, language) : t.watch}
+      text={t.watchText}
+      error={isError ? t.watchFailed : null}
+      on={on}
+      disabled={isPending}
+      onChange={mutate}
+    />
   );
 }

@@ -24,16 +24,20 @@ it("loads status and refreshes after link, start, stop and unlink", async () => 
   const { result } = renderHook(usePhoneGps);
   await waitFor(() => expect(result.current.status).toEqual(idle));
 
+  gps.checkPermissions.mockResolvedValueOnce(allowed);
   gps.status.mockResolvedValue(linked);
   await act(() => result.current.link("1", "ABC"));
   expect(gps.link).toHaveBeenCalledWith("1", "ABC", "jwt", "https://fleet.example/api");
+  // One touch is enough: the phone is linked and it already sends.
+  expect(gps.start).toHaveBeenCalledOnce();
   expect(result.current.status).toEqual(linked);
 
   gps.checkPermissions.mockResolvedValue({ ...allowed, location: "prompt" });
   gps.requestPermissions.mockResolvedValue(allowed);
   gps.status.mockResolvedValue(collecting);
   await act(() => result.current.start());
-  expect(gps.requestPermissions).toHaveBeenCalledBefore(gps.start);
+  expect(gps.requestPermissions).toHaveBeenCalledOnce();
+  expect(gps.start).toHaveBeenCalledTimes(2);
   expect(result.current.status).toEqual(collecting);
 
   gps.status.mockResolvedValue(linked);

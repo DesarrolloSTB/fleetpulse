@@ -6,6 +6,10 @@
 
   /* Brand */
   --color-brand-primary: #3b62ad;
+  /* The one main action of a screen (FTW-348). */
+  --color-action: #2563eb;
+  --color-action-text: #2563eb;
+  --color-action-danger: #c62828;
   --color-brand-primary-soft: #ecf1f9;
   --color-brand-primary-tint: #dde6ff;
 
@@ -73,6 +77,7 @@
   --color-map-engine-on: #8fb4f7;
   --color-map-sos: #f29a94;
   --color-brand-primary: #56709b;
+  --color-action-text: #8ab0ff;
   --color-brand-primary-soft: #263040;
   --color-brand-primary-tint: #2e3a4d;
   --color-text-brand: #9fb0cc;

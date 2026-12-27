@@ -9,6 +9,7 @@ import {
   arriveTrip, cancelTripRoute, changeTripRoutes, fetchTripLines, fetchTrips, fetchTripsBetween, fetchTripShareLinks, startTrip,
 } from "../../services/tripService";
 import { menuFor } from "../../shell/menu";
+import { slide } from "../shared/slideFixture";
 import { active, arrived, planned, route, second } from "./tripFixtures";
 import { TripsPage } from "./TripsPage";
 import { LanguageProvider } from "../shared/language";
@@ -67,9 +68,9 @@ describe("TripsPage", () => {
     await open("PBB-5678");
     expect(within(card).getByRole("list").textContent).toContain("Without customer");
     expect(screen.getByTestId("map").textContent).toBe("leg1,leg2");
-    press("Mark as arrived");
-    expect(screen.getByRole("dialog").textContent).toContain("Mark the trip Quito → Guayaquil of PBB-5678 as arrived? The vehicle is about");
-    confirm("Mark as arrived");
+    slide("Slide on arrival", 1);
+    expect(screen.getByRole("dialog", { name: "Already in Guayaquil?" }).textContent).toContain("The vehicle is about");
+    confirm("Yes, it arrived");
     await waitFor(() => expect(arriveTrip).toHaveBeenCalledWith("t", "t2", "leg1"));
   });
 
@@ -181,14 +182,14 @@ describe("TripsPage", () => {
   describe("of a driver (FTW-343)", () => {
     it("has all that is left to do in one open card, without the customers of the account", async () => {
       renderPage([active], undefined, driver);
-      expect(await screen.findByRole("button", { name: "Mark as arrived" })).toBeTruthy();
+      expect(await screen.findByRole("button", { name: "Slide on arrival" })).toBeTruthy();
       expect(screen.getByRole("list", { name: "Next trips of PBB-5678" }).textContent).toContain("Without customer");
       expect(screen.getByTestId("map").textContent).toBe("leg1,leg2");
       expect(screen.queryByRole("button", { name: "Planned" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Share link" })).toBeNull();
       expect(fetchRouteWays).not.toHaveBeenCalled();
       await open("PBB-5678");
-      expect(screen.queryByRole("button", { name: "Mark as arrived" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Slide on arrival" })).toBeNull();
     });
 
     it("adds, orders and cancels", async () => {
@@ -219,7 +220,7 @@ describe("TripsPage", () => {
     press("Planned");
     await open("PBC-9012");
     const buttons = screen.getAllByRole("button").map((button) => button.textContent);
-    for (const name of ["New trip", "Add a trip", "Start trip", "Mark as arrived", "Cancel trip", "Do it later", "Share link"]) expect(buttons).not.toContain(name);
+    for (const name of ["New trip", "Add a trip", "Start trip", "Slide on arrival", "Cancel trip", "Do it later", "Share link"]) expect(buttons).not.toContain(name);
     expect(fetchRouteWays).not.toHaveBeenCalled();
   });
 
@@ -227,9 +228,9 @@ describe("TripsPage", () => {
     localStorage.setItem("fleetpulse-language", "es");
     renderPage();
     await open("PBB-5678");
-    press("Marcar llegada");
-    expect(screen.getByRole("dialog", { name: "Marcar llegada" }).textContent).toMatch(/de PBB-5678\? El vehículo está a unos \d+,\d km del destino\./);
-    press("Cancelar");
+    slide("Desliza al llegar", 1);
+    expect(screen.getByRole("dialog", { name: "¿Ya llegó a Guayaquil?" }).textContent).toMatch(/El vehículo está a unos \d+,\d km del destino, en línea recta\./);
+    press("Seguir en viaje");
     fireEvent.click(screen.getByText("Planificados"));
     expect((await screen.findByText("PBC-9012")).closest("li")!.textContent).toContain("Después: ");
   });

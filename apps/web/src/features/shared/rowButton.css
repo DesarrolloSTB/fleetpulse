@@ -1,0 +1,50 @@
+.fp-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--color-text-primary);
+  font: 600 0.9375rem/1.25rem var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fp-row + .fp-row {
+  border-top: 1px solid var(--color-border-default);
+}
+
+.fp-row > .fp-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--color-action-text);
+}
+
+.fp-row::after {
+  content: "";
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 0 auto;
+  border: solid var(--color-text-muted);
+  border-width: 2px 2px 0 0;
+  rotate: 45deg;
+}
+
+.fp-row:active:not(:disabled) {
+  opacity: 0.6;
+}
+
+.fp-row:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.fp-row--danger,
+.fp-row--danger > .fp-icon {
+  color: var(--color-map-sos);
+}

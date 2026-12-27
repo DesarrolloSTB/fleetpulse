@@ -9,7 +9,7 @@ import type { TripStep } from "./vehicleTrips";
 
 export interface Question {
   step: TripStep;
-  action: "start" | "arrive" | "cancel";
+  action: "start" | "cancel";
 }
 
 export interface TripQuestionProps {
@@ -19,19 +19,20 @@ export interface TripQuestionProps {
   onClose: () => void;
 }
 
-// View: asks before a trip starts, arrives or is canceled.
+// View: asks before a trip starts or is canceled. The arrival has its slide (ArriveSlide).
 export function TripQuestion({ accessToken, question, position, onClose }: TripQuestionProps) {
   const [language] = useLanguage();
   const run = useTripAction(accessToken, onClose);
   const { step, action } = question;
-  const { startTrip, markArrived, cancelTrip } = TRIP_TEXTS[language];
-  const title = { start: startTrip, arrive: markArrived, cancel: cancelTrip }[action];
+  const { startTrip, cancelTrip } = TRIP_TEXTS[language];
+  const title = action === "start" ? startTrip : cancelTrip;
   const far = action === "cancel" ? null : farWarning(step.trip, position, language);
   return (
     <ConfirmDialog
       title={title}
       message={TRIP_DIALOG_TEXTS[language].questions[action](pathLabel(step.trip), step.list.vehiclePlate) + (far ? ` ${far}.` : "")}
       confirmLabel={title}
+      danger={action === "cancel"}
       busy={run.isPending}
       error={run.error && errorMessage(run.error, language)}
       onCancel={onClose}

@@ -11,6 +11,7 @@ import { engineText, movementText, reportsNow, signalText, type VehicleRow } fro
 import { duration } from "./lastWeek";
 import { MAP_TEXTS } from "./texts";
 import "./nowTab.css";
+import "./vehiclePanel.css";
 
 type Tone = "good" | "warning" | "danger" | "none";
 

@@ -1,16 +1,19 @@
 import { Button } from "@fleetpulse/ui";
+import plusIcon from "../../assets/plus.svg";
 import { pathLabel } from "../routes/routeDraft";
 import type { Line } from "../map/lines";
 import { placeLabel } from "../shared/format";
 import { useTexts } from "../shared/language";
 import { OpenCard } from "../shared/OpenCard";
+import { ArriveSlide } from "./ArriveSlide";
 import { TRIP_TEXTS } from "./texts";
-import type { TripAction } from "./useTrips";
+import type { CardAction } from "./useTrips";
 import { TripMenu } from "./TripMenu";
 import { TripProgress } from "./TripProgress";
 import type { TripStep, VehicleTrips } from "./vehicleTrips";
 
 export interface VehicleTripsCardProps {
+  accessToken: string;
   vehicle: VehicleTrips;
   color: string;
   /** Planned line of the trip of now, and where the vehicle is. */
@@ -22,7 +25,7 @@ export interface VehicleTripsCardProps {
   onToggle: () => void;
   /** Without them the trips are only to read (FTW-343). */
   actions?: {
-    run: (step: TripStep, action: TripAction) => void;
+    run: (step: TripStep, action: CardAction) => void;
     share?: (step: TripStep) => void;
     add: () => void;
   };
@@ -33,7 +36,7 @@ export const customerLabel = ({ trip }: TripStep, t: (typeof TRIP_TEXTS)["en"]) 
   trip.customerName ?? (trip.addedBy ? t.addedBy(trip.addedBy) : t.withoutCustomer);
 
 // View: one vehicle with its trip of now and the next ones, in order (FTW-330).
-export function VehicleTripsCard({ vehicle, color, line, position, planned, open, onToggle, actions }: VehicleTripsCardProps) {
+export function VehicleTripsCard({ accessToken, vehicle, color, line, position, planned, open, onToggle, actions }: VehicleTripsCardProps) {
   const t = useTexts(TRIP_TEXTS);
   const { plate, now, next, between } = vehicle;
   const [first] = next;
@@ -60,10 +63,10 @@ export function VehicleTripsCard({ vehicle, color, line, position, planned, open
   );
   return (
     <OpenCard open={open} onToggle={onToggle} color={color} title={plate} summary={summary}>
-      {actions && now && !planned && (
-        <div className="fp-actions">
-          <Button type="button" onClick={() => actions.run(now, "arrive")}>{t.markArrived}</Button>
-          <TripMenu step={now} onAction={actions.run} onShare={actions.share} />
+      {actions && !planned && (
+        <div className="fp-trip-now">
+          <ArriveSlide accessToken={accessToken} step={now} position={position} />
+          {now && <TripMenu step={now} onAction={actions.run} onShare={actions.share} />}
         </div>
       )}
       {next.length > 0 && (
@@ -87,9 +90,10 @@ export function VehicleTripsCard({ vehicle, color, line, position, planned, open
         </ol>
       )}
       {actions && (
-        <Button type="button" variant="secondary" onClick={actions.add}>
+        <button type="button" className="fp-add" onClick={actions.add}>
+          <span className="fp-icon" style={{ maskImage: `url("${plusIcon}")` }} aria-hidden="true" />
           {t.addTrip}
-        </Button>
+        </button>
       )}
     </OpenCard>
   );

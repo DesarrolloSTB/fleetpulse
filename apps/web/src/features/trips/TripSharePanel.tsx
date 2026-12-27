@@ -25,13 +25,13 @@ export function TripLink({ accessToken, step: { list, trip } }: Omit<TripSharePa
   });
   return (
     <>
-      <p className="fp-share__note">{t.tripLinkText}</p>
+      <p className="fp-share__note">
+        {t.tripLinkText} {t.tripLinkEnds}
+      </p>
       {links.isPending && <Loader label={t.loadingLink} />}
       {links.isLoadingError && <ErrorState message={t.linkNotLoaded} onRetry={() => void links.refetch()} />}
       {links.data?.filter(({ customerId }) => customerId === trip.customerId).map(({ id, url, customerName }) => (
-        <LinkQr key={id} url={url} to={customerName ?? t.theTrip} caption={customerName ?? t.tripLink} detail={pathLabel(trip)}>
-          <p className="fp-share__note">{t.tripLinkEnds}</p>
-        </LinkQr>
+        <LinkQr key={id} url={url} to={customerName ?? t.theTrip} caption={customerName ?? t.tripLink} detail={pathLabel(trip)} />
       ))}
     </>
   );
@@ -46,9 +46,11 @@ export function TripSharePanel({ accessToken, step, onClose }: TripSharePanelPro
       title={t.shareTrip(step.list.vehiclePlate)}
       onClose={onClose}
       actions={
-        <Button type="button" variant="secondary" onClick={onClose}>
-          {close}
-        </Button>
+        <div className="fp-confirm">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            {close}
+          </Button>
+        </div>
       }
     >
       <TripLink accessToken={accessToken} step={step} />

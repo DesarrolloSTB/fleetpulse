@@ -41,6 +41,8 @@ const row: VehicleRow = {
   deviceType: "GT06",
   status: "online",
   speed: "62 km/h",
+  kmh: 62,
+  driver: "Luis Mena",
   lastPosition: "12/17/26, 10:05 AM",
   position: [-0.18, -78.47],
   ignition: true,
@@ -55,7 +57,6 @@ function renderPage(props: Partial<MyVehiclePageProps> = {}) {
         state="ready"
         rows={[row]}
         connected
-        driverName="Luis Mena"
         canShareLinks
         onRetry={vi.fn()}
         onSignIn={vi.fn()}
@@ -71,10 +72,11 @@ describe("MyVehiclePage", () => {
   it("shows the assigned vehicle and the map follows it", () => {
     renderPage();
     expect(screen.getByRole("heading", { name: "PBA-1234" })).toBeTruthy();
-    expect(screen.getByText("Hino 500 · Luis Mena")).toBeTruthy();
-    expect(screen.getByText("62 km/h")).toBeTruthy();
+    expect(screen.getByText("Hino 500")).toBeTruthy();
+    expect(screen.getByText("Luis Mena")).toBeTruthy();
+    expect(screen.getByText("62")).toBeTruthy();
     expect(screen.getByText("On")).toBeTruthy();
-    expect(screen.getByText("12/17/26, 10:05 AM")).toBeTruthy();
+    expect(screen.getByText(/12\/17\/26, 10:05 AM/)).toBeTruthy();
     expect(screen.getByText("map follows v1")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "SOS" }));
     expect(screen.getByRole("dialog", { name: "SOS" })).toBeTruthy();

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, GlassPicker, Loader } from "@fleetpulse/ui";
+import powerIcon from "../../assets/power.svg";
 import type { ShareLink } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
 import { createShareLink, fetchShareLinks, revokeShareLink } from "../../services/shareLinkService";
@@ -8,6 +9,7 @@ import { timeLabel } from "../shared/format";
 import { useLanguage } from "../shared/language";
 import { LinkQr } from "../shared/LinkQr";
 import { ErrorState } from "../shared/ListStates";
+import { RowButton } from "../shared/RowButton";
 import { DIALOG_TEXTS } from "./dialogTexts";
 import type { ShareDialogProps } from "./ShareDialog";
 
@@ -92,9 +94,7 @@ export function VehicleLinks({ vehicleId, plate, accessToken }: Omit<ShareDialog
       {links.isLoadingError && <ErrorState message={errorMessage(links.error, t, t.linksNotLoaded)} onRetry={() => void links.refetch()} />}
       {shown && (
         <LinkQr key={shown.id} url={shown.url} to={plate} caption={ends(shown)} asked={shown.id === chosen}>
-          <button type="button" className="fp-share__remove" disabled={busy} onClick={() => remove.mutate(shown.id)}>
-            {t.removeLink}
-          </button>
+          <RowButton icon={powerIcon} label={t.removeLink} danger disabled={busy} onClick={() => remove.mutate(shown.id)} />
         </LinkQr>
       )}
       {others.length > 0 && (
