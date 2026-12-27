@@ -1,86 +1,60 @@
 import "leaflet/dist/leaflet.css";
-import { divIcon, DomEvent, type Marker as LeafletMarker } from "leaflet";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, useMap, useMapEvent } from "react-leaflet";
-import { GlassPicker, stepTime, useMapSlide, useSlide, vehiclePin, type MapState, type VehicleType } from "@fleetpulse/ui";
+import { divIcon, type Marker as LeafletMarker } from "leaflet";
+import { useMemo, useRef, useState } from "react";
+import { MapContainer, Marker, Polyline, TileLayer } from "react-leaflet";
+import { cutAt, routePin, useSlide, vehiclePin, type Line } from "@fleetpulse/ui";
+import { MapMovement } from "./MapMovement";
+import { signalOf } from "./signal";
+import type { Track } from "./useTrack";
 
-const ROUTE_COLOR = "var(--color-brand-primary)";
-const SHORT_MS = 250;
+const START = divIcon(routePin("A"));
+const END = divIcon(routePin("B"));
+const DELIVERED = divIcon(routePin("B", "✓"));
 
-/** [lat, lon] of the planned route; empty when the route could not be read. */
-export type RouteLine = [number, number][];
-
-const MOVEMENT = [
-  { value: "free", label: "Free map" },
-  { value: "follow", label: "Follow vehicle" },
-];
-
-/** Leaflet only hears the window: on a phone the card under the map changes its size too. */
-function KeepSize() {
-  const map = useMap();
-  useEffect(() => {
-    const observer = new ResizeObserver(() => map.invalidateSize());
-    observer.observe(map.getContainer());
-    return () => observer.disconnect();
-  }, [map]);
-  return null;
+function Vehicle({ track, at }: { track: Track; at: [number, number] }) {
+  const marker = useRef<LeafletMarker>(null);
+  // Only the first place: useSlide moves the marker from there.
+  const [start] = useState(at);
+  useSlide(marker, at, track.live?.recordedAt);
+  const { state } = signalOf(track.live);
+  const type = track.vehicleType ?? "CAR";
+  const icon = useMemo(() => divIcon(vehiclePin(type, state)), [type, state]);
+  return <Marker ref={marker} position={start} icon={icon} title={track.plate} alt={track.plate} zIndexOffset={1000} />;
 }
 
-/** Keeps the vehicle in view when it moves, until the customer drags the map. */
-function Follow({ at: [lat, lng], recordedAt }: Pick<TrackMapProps, "at" | "recordedAt">) {
-  const map = useMap();
-  const [following, setFollowing] = useState(true);
-  const [step] = useState(stepTime);
-  const slideTo = useMapSlide(map);
-  useMapEvent("dragstart", () => setFollowing(false));
-  useEffect(() => {
-    const passed = step([lat, lng], recordedAt);
-    // The same time as the vehicle: it stays in its place on the screen and the map moves under it.
-    if (following) slideTo([lat, lng], passed || SHORT_MS);
-  }, [slideTo, following, step, lat, lng, recordedAt]);
+/** The planned route: strong where the vehicle passed, light in the rest, and with dots before the start. */
+function Route({ route, at, step }: { route: Line; at?: [number, number]; step: number }) {
+  const { done, rest } = step === 3 ? { done: route, rest: [] } : at ? cutAt(route, at) : { done: [], rest: route };
   return (
-    // Without this, a drag of the glass also drags the map.
-    <div className="track-follow" ref={(element) => void (element && DomEvent.disableClickPropagation(element))}>
-      <GlassPicker
-        label="Map movement"
-        options={MOVEMENT}
-        value={following ? "follow" : "free"}
-        onChange={(value) => setFollowing(value === "follow")}
-      />
-    </div>
+    <>
+      {/* Leaflet reads the class only once. */}
+      <Polyline key={step === 0 ? "plan" : "rest"} positions={rest} className={step === 0 ? "track-line--plan" : "track-line--rest"} weight={6} />
+      <Polyline positions={done} className="track-line--done" weight={6} />
+      <Marker position={route[0]!} icon={START} alt="Start" interactive={false} />
+      <Marker position={route.at(-1)!} icon={step === 3 ? DELIVERED : END} alt="Destination" interactive={false} />
+    </>
   );
 }
 
-interface TrackMapProps {
-  at: [number, number];
-  recordedAt?: string;
-  plate: string;
-  type: VehicleType;
-  state: MapState;
-  route: RouteLine;
+export interface TrackMapProps {
+  track: Track;
+  /** Where the vehicle is, only while the link can show it. */
+  at?: [number, number];
+  route: Line;
+  step?: number;
 }
 
-// Live map of the customer link: the vehicle and, for an active trip, its planned route and its destination.
-export function TrackMap({ at, recordedAt, plate, type, state, route }: TrackMapProps) {
-  const vehicle = useRef<LeafletMarker>(null);
-  // Only the first place: useSlide moves the marker from there.
-  const [start] = useState(at);
-  useSlide(vehicle, at, recordedAt);
-  const icon = useMemo(() => divIcon(vehiclePin(type, state)), [type, state]);
-  const destination = route.at(-1);
+/** The map of the link: the route of a trip, and the vehicle while it is on the way. */
+export function TrackMap({ track, at, route, step }: TrackMapProps) {
   return (
-    <MapContainer center={start} zoom={15} zoomControl={false} className="track-map">
+    <MapContainer center={at ?? route[0]} zoom={15} zoomSnap={0.25} zoomControl={false} className="fp-map track-map">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      {route.length > 0 && <Polyline positions={route} pathOptions={{ color: ROUTE_COLOR, weight: 5 }} />}
-      {destination && (
-        <CircleMarker center={destination} radius={7} pathOptions={{ color: ROUTE_COLOR, weight: 5, fillColor: "#fff", fillOpacity: 1 }} />
-      )}
-      <Marker ref={vehicle} position={start} icon={icon} title={plate} alt={plate} />
-      <KeepSize />
-      <Follow at={at} recordedAt={recordedAt} />
+      {step !== undefined && route.length > 1 && <Route route={route} at={at} step={step} />}
+      {at && <Vehicle track={track} at={at} />}
+      <MapMovement at={at} recordedAt={track.live?.recordedAt} route={route} near={step === 2} />
     </MapContainer>
   );
 }
