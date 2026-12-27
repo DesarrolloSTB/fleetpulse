@@ -10,7 +10,6 @@ import { placeLabel } from "../shared/format";
 import { useLanguage } from "../shared/language";
 import { SHARED_TEXTS } from "../shared/texts";
 import { TRIP_TEXTS } from "./texts";
-import { TripForm } from "./TripForm";
 import { driverStep, errorMessage, farWarning, tripFor } from "./tripCard";
 
 export interface DriverTripCardProps {
@@ -20,19 +19,16 @@ export interface DriverTripCardProps {
   /** Live [lat, lon] of the vehicle from the vehicle list. */
   position: [number, number] | null;
   canShareLinks?: boolean;
-  /** The account admin lets this driver add trips (FTW-334). */
-  canAddTrips?: boolean;
 }
 
 // View: the trip card of the driver "My vehicle" screen (FTW-200). Reads the trip again every 15 s.
-export function DriverTripCard({ accessToken, vehicleId, plate, position, canShareLinks = false, canAddTrips = false }: DriverTripCardProps) {
+export function DriverTripCard({ accessToken, vehicleId, plate, position, canShareLinks = false }: DriverTripCardProps) {
   const [language] = useLanguage();
   const t = TRIP_TEXTS[language];
   const shared = SHARED_TEXTS[language];
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
-  const [adding, setAdding] = useState(false);
   const trips = useQuery({
     queryKey: ["trips", "driver", vehicleId],
     queryFn: () => fetchTrips(accessToken),
@@ -93,11 +89,6 @@ export function DriverTripCard({ accessToken, vehicleId, plate, position, canSha
               {step.action === "arrive" ? t.haveArrived : t.startTrip}
             </Button>
           )}
-          {canAddTrips && (
-            <Button type="button" variant="secondary" onClick={() => setAdding(true)}>
-              {t.addTripShort}
-            </Button>
-          )}
           {canShareLinks && (
             <Button type="button" variant="secondary" onClick={() => setSharing(true)}>
               {shared.share}
@@ -129,7 +120,6 @@ export function DriverTripCard({ accessToken, vehicleId, plate, position, canSha
       {sharing && (
         <ShareDialog vehicleId={vehicleId} plate={plate} accessToken={accessToken} onClose={() => setSharing(false)} />
       )}
-      {adding && <TripForm accessToken={accessToken} start={{ title: t.newTrip, vehicleId }} byDriver onClose={() => setAdding(false)} />}
     </>
   );
 }
