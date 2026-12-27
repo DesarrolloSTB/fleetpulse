@@ -31,3 +31,13 @@ describe("LanguageProvider", () => {
     expect(shown()).toBe("en");
   });
 });
+
+const keys = (value: unknown): unknown =>
+  typeof value === "object" && value !== null ? Object.entries(value).map(([key, inner]) => [key, keys(inner)]) : typeof value;
+
+it("has the same keys in both languages in every file of texts", () => {
+  const files = import.meta.glob<Record<string, object>>("../../**/{texts,dialogTexts}.ts", { eager: true });
+  const texts = Object.values(files).flatMap((file) => Object.values(file)) as { en: object; es: object }[];
+  expect(texts.length).toBeGreaterThan(8);
+  for (const { en, es } of texts) expect(keys(es)).toEqual(keys(en));
+});
