@@ -1,12 +1,14 @@
 import { useEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
 import { liquidGlass } from "@fleetpulse/ui";
+import { useTexts } from "../shared/language";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { BaseMap } from "./BaseMap";
 import { FollowVehicle } from "./FollowVehicle";
 import type { Line } from "./lines";
 import { liveMap, markerState } from "./liveMap";
 import { barHeight, sheetHeight } from "./placeCard";
+import { MAP_TEXTS } from "./texts";
 import { TripLine } from "./TripLine";
 import { VehicleMarker } from "./VehicleMarker";
 
@@ -53,12 +55,13 @@ function FitVehicles({ rows }: { rows: PlacedRow[] }) {
 
 // View: one marker per vehicle that has reported; its state is shown with icon and text (FTW-65, NFR-05).
 export function LiveMapView({ rows, connected, selectedId = null, onSelect = NO_SELECT, route, detail, covered = 0 }: LiveMapViewProps) {
+  const t = useTexts(MAP_TEXTS);
   const placed = rows.filter((row): row is PlacedRow => row.position !== null);
   const selected = placed.find((row) => row.id === selectedId) ?? null;
   return (
-    <section className="fp-map" aria-label="Live map">
+    <section className="fp-map" aria-label={t.liveMap}>
       <p className={`fp-map__status fp-glass${connected ? " fp-map__status--live" : ""}`} role="status" ref={liquidGlass}>
-        {connected ? "Live" : "Reconnecting… positions refresh every 15 s"}
+        {connected ? t.live : t.reconnecting}
       </p>
       <BaseMap center={QUITO} zoom={12}>
         <FitVehicles rows={placed} />

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { liquidGlass } from "@fleetpulse/ui";
 import chevronIcon from "../../assets/chevron.svg";
 import type { Role } from "../../model/user";
+import { useTexts } from "../shared/language";
 import { MapSheet } from "../shared/MapSheet";
 import { LiveTripCard, LiveTripLine, useLiveTrips } from "../trips/LiveTrip";
 import { useDetailedLine } from "../trips/useTrips";
@@ -13,6 +14,7 @@ import { useCollapsed } from "../../shell/useCollapsed";
 import { usePhone } from "../../shell/usePhone";
 import { LiveMapView } from "./LiveMapView";
 import { LiveVehicleList, type SignalFilter } from "./LiveVehicleList";
+import { MAP_TEXTS } from "./texts";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
 
 /** Vehicle panel and its margin, in pixels. On a phone it is in the card over the map. */
@@ -46,6 +48,7 @@ export interface LiveMapPageProps {
 
 // View model of the live map screen: the selected vehicle, and what the list shows (FTW-178).
 export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTrips, aboard, accessToken, query, onNavigate, onRetry, onSignIn }: LiveMapPageProps) {
+  const t = useTexts(MAP_TEXTS);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<SignalFilter>("all");
   const phone = usePhone();
@@ -116,7 +119,7 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTr
   return (
     <div className={phone ? "fp-livemap fp-under-sheet" : "fp-livemap"}>
       {showList && (
-        <aside className="fp-livemap__list" aria-label="Vehicle list">
+        <aside className="fp-livemap__list" aria-label={t.vehicleList}>
           {list}
         </aside>
       )}
@@ -125,9 +128,9 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTr
           type="button"
           className="fp-livemap__toggle fp-glass"
           ref={liquidGlass}
-          aria-label="Vehicle list"
+          aria-label={t.vehicleList}
           aria-expanded={showList}
-          title={showList ? "Hide the list" : "Show the list"}
+          title={showList ? t.hideList : t.showList}
           onClick={() => {
             // A filter that nobody sees would hide vehicles of the map.
             setFilter("all");
@@ -138,7 +141,7 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTr
         </button>
       )}
       {phone ? (
-        <MapSheet label={selected ? "Vehicle" : "Vehicle list"} view={selected?.id ?? "list"} map={map}>
+        <MapSheet label={selected ? t.vehicle : t.vehicleList} view={selected?.id ?? "list"} map={map}>
           {panel ?? list}
         </MapSheet>
       ) : (

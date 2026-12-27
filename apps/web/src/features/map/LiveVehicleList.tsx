@@ -1,14 +1,8 @@
+import { useTexts } from "../shared/language";
 import { VehicleListView, type VehicleListViewProps } from "../vehicles/VehicleListView";
+import { MAP_TEXTS } from "./texts";
 
-export type SignalFilter = "all" | "online" | "parked" | "stopped" | "no-signal";
-
-const FILTERS: readonly { id: SignalFilter; label: string }[] = [
-  { id: "all", label: "All statuses" },
-  { id: "online", label: "Online" },
-  { id: "parked", label: "Parked" },
-  { id: "stopped", label: "Tracking stopped" },
-  { id: "no-signal", label: "No signal" },
-];
+export type SignalFilter = keyof (typeof MAP_TEXTS)["en"]["filters"];
 
 export interface LiveVehicleListProps extends Omit<VehicleListViewProps, "variant"> {
   filter: SignalFilter;
@@ -17,17 +11,18 @@ export interface LiveVehicleListProps extends Omit<VehicleListViewProps, "varian
 
 /** View: the vehicles of the live map and the filter of their state (FTW-178). */
 export function LiveVehicleList({ filter, onFilter, ...list }: LiveVehicleListProps) {
+  const t = useTexts(MAP_TEXTS);
   return (
     <>
       <div className="fp-livemap__heading">
-        <h2>Vehicles</h2>
+        <h2>{t.vehicles}</h2>
         <select
           className="fp-livemap__filter"
-          aria-label="Signal filter"
+          aria-label={t.filter}
           value={filter}
           onChange={(event) => onFilter(event.target.value as SignalFilter)}
         >
-          {FILTERS.map(({ id, label }) => (
+          {Object.entries(t.filters).map(([id, label]) => (
             <option key={id} value={id}>
               {label}
             </option>
