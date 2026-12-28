@@ -2,6 +2,7 @@ import { Button } from "@fleetpulse/ui";
 import alertIcon from "../../assets/alert.svg";
 import type { Alert } from "../../model/alert";
 import type { Vehicle } from "../../model/vehicle";
+import { alertValue } from "../alerts/alertValue";
 import { timeAgo } from "../shared/format";
 import { useLanguage } from "../shared/language";
 import { CallLink, EMERGENCY_PHONE } from "./CallLink";
@@ -25,7 +26,7 @@ export function SosRow({ alert, vehicle, onMute, onAttend }: SosRowProps) {
       <span className="fp-icon" style={{ maskImage: `url("${alertIcon}")` }} aria-hidden="true" />
       <p>
         <span role="alert">
-          <strong>{t.title}</strong> {[vehicle?.plate, vehicle?.driverName].filter(Boolean).join(" · ")}
+          <strong>{t.title}</strong> {[vehicle?.plate, vehicle?.driverName, alertValue(alert.value, language)].filter(Boolean).join(" · ")}
         </span>{" "}
         <span>· {timeAgo(alert.startedAt, language)}</span>
       </p>

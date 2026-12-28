@@ -16,7 +16,7 @@ import { TRIP_DIALOG_TEXTS } from "./dialogTexts";
 import { planTripError } from "./planTripError";
 import { TRIP_TEXTS } from "./texts";
 import { savedOnMap, TripRouteFields, type TripRouteChoice } from "./TripRouteFields";
-import { useOpenTrips } from "./useTrips";
+import { useTripStarts } from "./useTripStarts";
 
 /** What the form already knows when it opens. */
 export interface TripStart {
@@ -72,7 +72,6 @@ function TripFields({ accessToken, start, byDriver = false, added, onAnother, on
   const [route, setRoute] = useState<TripRouteChoice>({
     id: start.routeId ?? undefined,
     reverse: start.reverse ?? false,
-    listed: !byDriver,
     drawing: !start.routeId,
   });
 
@@ -81,13 +80,16 @@ function TripFields({ accessToken, start, byDriver = false, added, onAnother, on
   const pathType = pathTypeOf(vehicles.find(({ id }) => id === vehicle));
   // A route that is only for one trip is not in the list, but its trip can be repeated.
   const routeId = route.id ?? (saved.find((other) => canUse(pathType, other)) ?? saved[0])?.id;
-  const plan = useRoutePlan(accessToken, EMPTY_DRAFT, pathType);
+  const { last, near, starts } = useTripStarts(accessToken, vehicle, rows);
+  const plan = useRoutePlan(accessToken, EMPTY_DRAFT, pathType, route.drawing ? starts : []);
+  // A vehicle almost never leaves again from the place where it is now, so its route is for one trip.
+  const listed = !byDriver && (route.listed ?? starts.length === 0);
   const drawn = route.drawing ? plan.input : null;
   const known = saved.find(({ id }) => id === routeId);
 
   const save = useMutation({
     mutationFn: async () => {
-      const id = drawn ? (await createRoute(accessToken, { ...drawn, listed: route.listed })).id : routeId!;
+      const id = drawn ? (await createRoute(accessToken, { ...drawn, listed })).id : routeId!;
       return planTrip(accessToken, { vehicleId: vehicle!, routes: [{ routeId: id, reverse: !drawn && route.reverse, customerId: customerId || null }] });
     },
     onSuccess: async (list) => {
@@ -97,9 +99,13 @@ function TripFields({ accessToken, start, byDriver = false, added, onAnother, on
     },
   });
 
-  const busy = useOpenTrips(accessToken).data?.find((open) => open.vehicleId === vehicle);
-  const last = busy?.next.at(-1) ?? busy?.now;
   const ready = !!vehicle && (route.drawing ? !!drawn : !!routeId);
+
+  function chooseVehicle(id: string) {
+    setVehicleId(id);
+    // The place of the vehicle before is not a good start for this one.
+    if (plan.why) plan.change({ origin: null });
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -115,7 +121,7 @@ function TripFields({ accessToken, start, byDriver = false, added, onAnother, on
       map={
         <RoutePlanMap
           {...(route.drawing ? planOnMap(plan, language) : known ? savedOnMap(known, route.reverse, language) : NO_ROUTE)}
-          near={rows.find(({ id }) => id === vehicle)?.position}
+          near={near}
         />
       }
       mapView={foundIn(plan)}
@@ -134,7 +140,7 @@ function TripFields({ accessToken, start, byDriver = false, added, onAnother, on
       {!byDriver && (
         <label>
           {t.vehicle}
-          <select value={vehicle} required onChange={(event) => setVehicleId(event.target.value)}>
+          <select value={vehicle} required onChange={(event) => chooseVehicle(event.target.value)}>
             {vehicles.map(({ id, plate }) => (
               <option key={id} value={id}>
                 {plate}
@@ -144,7 +150,7 @@ function TripFields({ accessToken, start, byDriver = false, added, onAnother, on
         </label>
       )}
       <p>{last ? t.goesAfter(pathLabel(last.trip)) : byDriver ? t.youStart : t.driverStarts}</p>
-      <TripRouteFields accessToken={accessToken} routes={saved} routeId={routeId} pathType={pathType} canSave={!byDriver} plan={plan} value={route} onChange={setRoute} />
+      <TripRouteFields accessToken={accessToken} routes={saved} routeId={routeId} pathType={pathType} canSave={!byDriver} listed={listed} plan={plan} value={route} onChange={setRoute} />
       {!byDriver && (
         <label>
           {t.customer}

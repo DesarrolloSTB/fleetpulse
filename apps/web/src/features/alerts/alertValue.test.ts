@@ -8,6 +8,7 @@ it.each([
   ["It works with its own battery", "Funciona con su propia batería"],
   ["Engine on while watched", "Se encendió bajo vigilancia"],
   ["Moved with the engine off", "Con el motor apagado"],
+  ["Panic button of the vehicle", "Botón de pánico del vehículo"],
 ])("says %s in Spanish, and leaves it in English", (english, spanish) => {
   expect(alertValue(english, "es")).toBe(spanish);
   expect(alertValue(english, "en")).toBe(english);

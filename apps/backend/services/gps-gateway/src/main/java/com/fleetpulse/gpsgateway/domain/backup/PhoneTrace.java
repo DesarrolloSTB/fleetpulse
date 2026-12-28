@@ -52,6 +52,15 @@ public record PhoneTrace(
         return asked != null && truck != null && !truck.at().isBefore(asked.at());
     }
 
+    /** On the road the GPS compares both. After that, the phone is near the last place of the vehicle or not. */
+    public boolean isWith(GpsTrace gps) {
+        if (rest == null) {
+            return true;
+        }
+        boolean travels = Boolean.TRUE.equals(aboard) && !gps.parked() && !gps.quietAt(rest.at());
+        return travels || lastPlace(gps).within(NEAR_METRES, rest);
+    }
+
     PhoneTrace cover(Instant time, boolean sameCover) {
         return new PhoneTrace(aboard, rest, left, truck, asked,
                 sameCover ? coverFrom : time,

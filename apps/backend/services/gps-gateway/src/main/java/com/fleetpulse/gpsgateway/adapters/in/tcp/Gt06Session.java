@@ -1,6 +1,7 @@
 package com.fleetpulse.gpsgateway.adapters.in.tcp;
 
 import com.fleetpulse.gpsgateway.application.usecase.IngestTrackerDataUseCase;
+import com.fleetpulse.gpsgateway.application.usecase.PressPanicButtonUseCase;
 import com.fleetpulse.gpsgateway.application.usecase.UnknownImeiException;
 import com.fleetpulse.gpsgateway.domain.device.DeviceStatus;
 import com.fleetpulse.gpsgateway.domain.position.InvalidPositionException;
@@ -15,11 +16,13 @@ class Gt06Session {
     private static final Logger log = LoggerFactory.getLogger(Gt06Session.class);
 
     private final IngestTrackerDataUseCase ingest;
+    private final PressPanicButtonUseCase panicButton;
     private @Nullable String imei;
     private @Nullable Boolean ignition;
 
-    Gt06Session(IngestTrackerDataUseCase ingest) {
+    Gt06Session(IngestTrackerDataUseCase ingest, PressPanicButtonUseCase panicButton) {
         this.ingest = ingest;
+        this.panicButton = panicButton;
     }
 
     /** Uses the data of a packet. A {@link ProtocolException} means that the connection must close. */
@@ -41,6 +44,10 @@ class Gt06Session {
                 case Gt06Frame.LOCATION -> publishPosition(frame);
                 case Gt06Frame.ALARM -> {
                     log.info("GPS alarm {}, IMEI ending in {}", frame.alarmCode(), lastDigits);
+                    // First of all: a wrong status or position must not lose it.
+                    if (frame.isPanicButton()) {
+                        panicButton.execute(imei, positionOrNull(frame));
+                    }
                     updateStatus(frame);
                     publishPosition(frame);
                 }
@@ -64,8 +71,20 @@ class Gt06Session {
         if (ignition != null && Gt06Location.withoutFix(frame.content())) {
             ingest.status(imei, DeviceStatus.withoutSatellites(ignition));
         }
+        ingest.position(position(frame));
+    }
+
+    private Position position(Gt06Frame frame) throws ProtocolException {
         Gt06Location location = Gt06Location.of(frame.content());
-        ingest.position(new Position(imei, location.lat(), location.lon(), location.recordedAt(),
-                location.speedKmh(), location.course(), ignition, location.satellites(), null));
+        return new Position(imei, location.lat(), location.lon(), location.recordedAt(),
+                location.speedKmh(), location.course(), ignition, location.satellites(), null);
+    }
+
+    private @Nullable Position positionOrNull(Gt06Frame frame) throws ProtocolException {
+        try {
+            return position(frame);
+        } catch (InvalidPositionException e) {
+            return null;
+        }
     }
 }

@@ -14,8 +14,8 @@ import { TRIP_DIALOG_TEXTS } from "./dialogTexts";
 export interface TripRouteChoice {
   id?: string;
   reverse: boolean;
-  /** The new route stays in Saved routes. */
-  listed: boolean;
+  /** The new route stays in Saved routes. Not set until the person chooses. */
+  listed?: boolean;
   drawing: boolean;
 }
 
@@ -27,6 +27,8 @@ export interface TripRouteFieldsProps {
   pathType: CalculationType;
   /** The new route can stay in Saved routes. */
   canSave: boolean;
+  /** What happens with the new route now. */
+  listed: boolean;
   plan: RoutePlan;
   value: TripRouteChoice;
   onChange: (value: TripRouteChoice) => void;
@@ -43,7 +45,7 @@ export function savedOnMap(route: SavedRoute, reverse: boolean, language: Langua
 }
 
 // View: a new route on the map, or which known path the trip does (FTW-330, FTW-342).
-export function TripRouteFields({ accessToken, routes, routeId, pathType, canSave, plan, value, onChange }: TripRouteFieldsProps) {
+export function TripRouteFields({ accessToken, routes, routeId, pathType, canSave, listed, plan, value, onChange }: TripRouteFieldsProps) {
   const t = useTexts(TRIP_DIALOG_TEXTS);
   const { paths, newRoute } = useTexts(ROUTE_TEXTS);
   const route = routes.find(({ id }) => id === routeId);
@@ -66,11 +68,11 @@ export function TripRouteFields({ accessToken, routes, routeId, pathType, canSav
           <RouteFields accessToken={accessToken} plan={plan} askType={false} />
           {canSave && (
             <label className="fp-panel__check">
-              <input type="checkbox" checked={value.listed} onChange={(event) => onChange({ ...value, listed: event.target.checked })} />
+              <input type="checkbox" checked={listed} onChange={(event) => onChange({ ...value, listed: event.target.checked })} />
               {t.saveRoute}
             </label>
           )}
-          {canSave && value.listed && <RouteNameField plan={plan} />}
+          {canSave && listed && <RouteNameField plan={plan} />}
         </>
       ) : (
         <>
@@ -97,7 +99,7 @@ export function TripRouteFields({ accessToken, routes, routeId, pathType, canSav
                 type="button"
                 onClick={() => {
                   plan.change({ ...draftOf({ ...route, ...ends }), name: null });
-                  onChange({ ...value, drawing: true });
+                  onChange({ ...value, drawing: true, listed: true });
                 }}
               >
                 {t.makeTruckPath}

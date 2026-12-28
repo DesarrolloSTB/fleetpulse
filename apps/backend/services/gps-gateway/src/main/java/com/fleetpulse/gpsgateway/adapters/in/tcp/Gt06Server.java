@@ -1,6 +1,7 @@
 package com.fleetpulse.gpsgateway.adapters.in.tcp;
 
 import com.fleetpulse.gpsgateway.application.usecase.IngestTrackerDataUseCase;
+import com.fleetpulse.gpsgateway.application.usecase.PressPanicButtonUseCase;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -26,12 +27,15 @@ class Gt06Server implements SmartLifecycle {
 
     private final int port;
     private final IngestTrackerDataUseCase ingest;
+    private final PressPanicButtonUseCase panicButton;
     private ServerSocket server;
     private ExecutorService connections;
 
-    Gt06Server(@Value("${gps.tcp.port}") int port, IngestTrackerDataUseCase ingest) {
+    Gt06Server(@Value("${gps.tcp.port}") int port, IngestTrackerDataUseCase ingest,
+               PressPanicButtonUseCase panicButton) {
         this.port = port;
         this.ingest = ingest;
+        this.panicButton = panicButton;
     }
 
     @Override
@@ -84,7 +88,7 @@ class Gt06Server implements SmartLifecycle {
         try (tracker) {
             tracker.setSoTimeout(LOGIN_TIMEOUT_MS);
             var in = new DataInputStream(new BufferedInputStream(tracker.getInputStream()));
-            var session = new Gt06Session(ingest);
+            var session = new Gt06Session(ingest, panicButton);
             while (isRunning()) {
                 Optional<Gt06Frame> frame = Gt06Frame.read(in);
                 if (frame.isPresent()) {
