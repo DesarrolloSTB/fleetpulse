@@ -79,3 +79,10 @@ body {
     min-height: 44px;
   }
 }
+
+/* In Spanish the wide options would touch the zoom of the map (FTW-300). */
+@media (max-width: 389px) {
+  .fp-picker button {
+    padding-inline: 12px;
+  }
+}

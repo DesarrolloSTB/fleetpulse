@@ -65,6 +65,12 @@
     max-width: calc(100% - 100px);
     border-radius: 20px;
   }
+
+  .fp-map .leaflet-control.leaflet-bar a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+  }
 }
 
 /* In the driver app the theme button is in that corner. */
