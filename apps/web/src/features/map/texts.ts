@@ -46,6 +46,18 @@ const en = {
   watchingSince: (time: string) => `Watching since ${time}`,
   watchText: "You get a critical alert if it moves or the engine starts",
   watchFailed: "Could not change Watch. Try again.",
+  devices: {
+    title: "Devices",
+    gps: "Vehicle GPS",
+    phone: "Phone",
+    on: "On",
+    off: "Off",
+    neverReported: "No signal yet",
+    lastSignal: (ago: string) => `Last signal ${ago}`,
+    givesLocation: "Gives the location",
+    withVehicle: "With the vehicle",
+    away: "Away from the vehicle",
+  },
 };
 
 export const MAP_TEXTS: Record<Language, typeof en> = {
@@ -95,5 +107,17 @@ export const MAP_TEXTS: Record<Language, typeof en> = {
     watchingSince: (time) => `Activa desde ${time}`,
     watchText: "Recibes una alerta crítica si se mueve o si enciende el motor",
     watchFailed: "No se pudo cambiar la vigilancia. Intenta de nuevo.",
+    devices: {
+      title: "Aparatos",
+      gps: "GPS del vehículo",
+      phone: "Celular",
+      on: "Encendido",
+      off: "Apagado",
+      neverReported: "Aún sin señal",
+      lastSignal: (ago) => `Última señal ${ago}`,
+      givesLocation: "Da la ubicación",
+      withVehicle: "Con el vehículo",
+      away: "Lejos del vehículo",
+    },
   },
 };

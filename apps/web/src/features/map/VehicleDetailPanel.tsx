@@ -12,6 +12,7 @@ import { SosButton } from "../sos/SosButton";
 import type { Sharing } from "../users/permissions";
 import { PhoneGpsControls } from "../vehicles/PhoneGpsControls";
 import { movementText, type VehicleRow } from "../vehicles/vehicleRow";
+import { DeviceRows } from "./DeviceRows";
 import { NowTab } from "./NowTab";
 import { ShareDialog } from "./ShareDialog";
 import { StatsDialog } from "./StatsDialog";
@@ -68,11 +69,12 @@ export function VehicleDetailPanel({ row, role, canShare, hasTrips, trip, aboard
           />
         )}
         {manages && tab === "today" ? <TodayTab row={row} hasTrips={hasTrips} accessToken={accessToken} /> : <NowTab row={row} />}
+        {manages && tab === "now" && row.devices && <DeviceRows devices={row.devices} />}
         {tab === "now" && trip}
         {manages && tab === "now" && row.deviceType === "GT06" && (
           <WatchSwitch key={row.id} vehicleId={row.id} since={row.watchSince} accessToken={accessToken} />
         )}
-        {aboard && <PhoneGpsControls key={row.id} vehicleId={row.id} plate={row.plate} hasGps={row.deviceType !== "PHONE"} />}
+        {aboard && <PhoneGpsControls key={`phone ${row.id}`} vehicleId={row.id} plate={row.plate} hasGps={row.deviceType !== "PHONE"} />}
         {aboard && <SosButton key={`sos ${row.id}`} accessToken={accessToken} vehicle={row} className="fp-sos fp-sos--wide" />}
         <ul className="fp-vehicle-panel__menu">
           {/* The API checks it again. */}

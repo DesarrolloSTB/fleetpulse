@@ -1,0 +1,41 @@
+/* The GPS and the phone of a vehicle, one per row (FTW-353). */
+.fp-devices {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-button);
+  background: var(--color-bg-subtle);
+  font-size: 0.8125rem;
+  list-style: none;
+}
+
+.fp-devices li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: 10px;
+}
+
+.fp-devices .fp-icon {
+  color: var(--color-text-secondary);
+}
+
+.fp-devices small {
+  grid-column: 2 / -1;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.fp-devices__state {
+  color: var(--color-text-secondary);
+  font-weight: 700;
+}
+
+.fp-devices__state--on {
+  color: var(--color-map-normal);
+}
+
+.fp-devices__state--silent {
+  color: var(--color-map-speeding);
+}
