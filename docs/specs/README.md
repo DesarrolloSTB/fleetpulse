@@ -106,6 +106,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-291.md`](FTW-291.md) | The map credit does not open by accident on the phone |
 | [`FTW-208.md`](FTW-208.md) | API Gateway decision record, proposal and QA check (preparation) |
 | [`FTW-296.md`](FTW-296.md) | More positions of the phone GPS on the road, fewer when it is parked |
+| [`FTW-300.md`](FTW-300.md) | Buttons in the same place, with space for a finger |
 | [`FTW-303.md`](FTW-303.md) | The first sign-in does not ask for the last name |
 | [`FTW-304.md`](FTW-304.md) | GPS signal and mobile signal of each vehicle |
 | [`FTW-306.md`](FTW-306.md) | The street and a near place of a position |

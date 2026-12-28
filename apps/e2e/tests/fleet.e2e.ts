@@ -106,3 +106,20 @@ test("selecting a vehicle opens its panel, and Escape closes it", async ({ page 
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
 });
+
+test("on a phone every button has space for a finger", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const small = () =>
+    page.locator("button:visible, .leaflet-bar a").evaluateAll((buttons: HTMLElement[]) =>
+      buttons
+        .filter((button) => Math.min(button.offsetWidth, button.offsetHeight) < 44)
+        .map((button) => button.getAttribute("aria-label") ?? button.textContent),
+    );
+  await page.getByRole("button", { name: /PBA-1234/ }).click();
+  await expect(page.getByRole("button", { name: "Close" })).toBeVisible();
+  expect(await small()).toEqual([]);
+
+  await page.getByRole("button", { name: "Vehicles", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Edit PBA-1234" })).toBeVisible();
+  expect(await small()).toEqual([]);
+});
