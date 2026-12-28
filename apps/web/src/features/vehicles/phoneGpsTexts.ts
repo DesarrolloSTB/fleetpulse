@@ -1,0 +1,61 @@
+import type { Language } from "../shared/language";
+
+const en = {
+  title: "Phone GPS",
+  use: "Use this phone as GPS",
+  sends: (plate: string) => `Sends the location of ${plate}`,
+  sendsBackup: (plate: string) => `Helps when the GPS of ${plate} has no signal`,
+  sending: "Sending the location",
+  stopped: "Paused: it is not sending",
+  linkedTo: (plate: string) => `It is linked to ${plate} now`,
+  linkOnly: (plate: string) => `This phone will send the location of ${plate}, also with the app closed, until you turn it off.`,
+  linkBackup: (plate: string) => `The GPS of ${plate} stays. This phone helps when that GPS has no signal, also with the app closed.`,
+  otherPhone: (name: string, plate: string) => `The phone of ${name} is linked to ${plate} now. It stops if you continue.`,
+  confirm: "Use this phone",
+  unlink: "Unlink this phone",
+  unlinkQuestion: (plate: string) => `This phone stops sending the location of ${plate}. You can link it again later.`,
+  autostart: "This phone closes apps to save battery. Open the setting and turn on FleetPulse to keep tracking.",
+  openSetting: "Open the setting",
+  /** By the code of the Android plugin, or its whole text when it has no code. */
+  errors: {
+    NOT_LINKED: "Link this phone to a vehicle first",
+    LOCATION_PERMISSION: "Allow precise location access",
+    LOCATION_OFF: "Turn on location services",
+    NOTIFICATIONS_BLOCKED: "Allow notifications for this app",
+    PERMISSIONS: "Allow location and notifications to start tracking",
+    SIGN_IN: "Sign in to manage the phone link",
+    "Vehicle not available": "Vehicle not available",
+  } as Record<string, string>,
+  failed: "The phone GPS had a problem. Try again.",
+};
+
+export const PHONE_GPS_TEXTS: Record<Language, typeof en> = {
+  en,
+  es: {
+    title: "GPS del teléfono",
+    use: "Usar este teléfono como GPS",
+    sends: (plate) => `Envía la ubicación de ${plate}`,
+    sendsBackup: (plate) => `Ayuda cuando el GPS de ${plate} no tiene señal`,
+    sending: "Enviando la ubicación",
+    stopped: "En pausa: no está enviando",
+    linkedTo: (plate) => `Ahora está vinculado a ${plate}`,
+    linkOnly: (plate) => `Este teléfono enviará la ubicación de ${plate}, también con la app cerrada, hasta que lo apagues.`,
+    linkBackup: (plate) => `El GPS de ${plate} se queda. Este teléfono ayuda cuando ese GPS no tiene señal, también con la app cerrada.`,
+    otherPhone: (name, plate) => `El teléfono de ${name} está vinculado a ${plate} ahora. Si continúas, se detiene.`,
+    confirm: "Usar este teléfono",
+    unlink: "Desvincular este teléfono",
+    unlinkQuestion: (plate) => `Este teléfono deja de enviar la ubicación de ${plate}. Puedes vincularlo otra vez después.`,
+    autostart: "Este teléfono cierra apps para ahorrar batería. Abre el ajuste y activa FleetPulse para seguir rastreando.",
+    openSetting: "Abrir el ajuste",
+    errors: {
+      NOT_LINKED: "Vincula primero este teléfono a un vehículo",
+      LOCATION_PERMISSION: "Permite el acceso a la ubicación precisa",
+      LOCATION_OFF: "Activa la ubicación del teléfono",
+      NOTIFICATIONS_BLOCKED: "Permite las notificaciones de esta aplicación",
+      PERMISSIONS: "Permite la ubicación y las notificaciones para empezar el rastreo",
+      SIGN_IN: "Inicia sesión para manejar el vínculo del teléfono",
+      "Vehicle not available": "Vehículo no disponible",
+    },
+    failed: "El GPS del teléfono tuvo un problema. Intenta de nuevo.",
+  },
+};

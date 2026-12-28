@@ -19,7 +19,7 @@ class TripExceptionAdvice {
                  SHARE_LINKS_NOT_ALLOWED -> HttpStatus.FORBIDDEN;
             case CUSTOMER_NOT_FOUND, VEHICLE_NOT_FOUND, ROUTE_NOT_FOUND, TRIP_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case CUSTOMER_NAME_TAKEN, CUSTOMER_HAS_TRIPS, ROUTE_IN_USE, INVALID_TRIP_STATUS,
-                 VEHICLE_HAS_ACTIVE_TRIP -> HttpStatus.CONFLICT;
+                 VEHICLE_HAS_ACTIVE_TRIP, CUSTOMER_WITHOUT_EMAIL, EMAIL_JUST_SENT -> HttpStatus.CONFLICT;
         };
         return ResponseEntity.status(status).body(new ErrorResponse(code, rejection.getMessage()));
     }

@@ -1,5 +1,7 @@
 import { Button } from "@fleetpulse/ui";
 import type { ReactNode } from "react";
+import { useTexts } from "./language";
+import { SHARED_TEXTS } from "./texts";
 
 // Empty and error states of every list (FTW-232). The loading state is the Loader of packages/ui.
 
@@ -10,12 +12,13 @@ interface ErrorStateProps {
   action?: string;
 }
 
-export function ErrorState({ message, onRetry, action = "Try again" }: ErrorStateProps) {
+export function ErrorState({ message, onRetry, action }: ErrorStateProps) {
+  const t = useTexts(SHARED_TEXTS);
   return (
     <div className="fp-state" role="alert">
       <p>{message}</p>
       <Button type="button" onClick={onRetry}>
-        {action}
+        {action ?? t.tryAgain}
       </Button>
     </div>
   );

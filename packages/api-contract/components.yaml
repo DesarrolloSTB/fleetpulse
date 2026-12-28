@@ -163,11 +163,18 @@ schemas:
       canShareLinks:
         type: boolean
         default: true
-        description: Driver or vehicle owner may create and revoke share links for their vehicles.
+        description: Driver or vehicle owner may create and revoke the private links of their vehicles.
+      canShareCustomer:
+        type: boolean
+        description: Driver or vehicle owner may see and send the link of a trip, for its customer (FTW-345). Without it, true for DRIVER and false for VEHICLE_OWNER.
       canAddTrips:
         type: boolean
         default: false
-        description: Driver may add trips to the vehicle that they drive now (FTW-334). Only for DRIVER.
+        description: Driver may create, order and cancel the trips of the vehicle that they drive now (FTW-334, FTW-343). Only for DRIVER.
+      alsoDrives:
+        type: boolean
+        default: false
+        description: The vehicle owner also drives, so their phone can be the GPS and they have the SOS button (FTW-345). Only for VEHICLE_OWNER.
       vehicleIds:
         type: array
         items: { type: string, format: uuid }
@@ -202,7 +209,10 @@ schemas:
       plan: { $ref: '#/schemas/PlanCode' }
       accountStatus: { $ref: '#/schemas/AccountStatus' }
       canShareLinks: { type: boolean }
+      canShareCustomer: { type: boolean }
       canAddTrips: { type: boolean }
+      alsoDrives: { type: boolean }
+      accountName: { type: string, description: Name of the company }
 
   # Vehicles and positions
   VehicleType:
@@ -274,6 +284,9 @@ schemas:
       movingMinutes: { type: number }
       maxSpeedKmh: { type: number }
       alertCount: { type: integer }
+      hasPositions: { type: boolean, description: False when the day has only alerts. Its other numbers are not real zeros }
+      firstStartAt: { type: string, format: date-time, nullable: true, description: Empty when the vehicle did not move }
+      lastStopAt: { type: string, format: date-time, nullable: true }
   TrackerPosition:
     allOf:
       - $ref: '#/schemas/Position'
@@ -350,9 +363,10 @@ schemas:
       since: { type: string, format: date-time, description: Not in the page of the customer. }
   ShareLinkInput:
     type: object
-    required: [expiresAt]
+    description: One of the two (FTW-346).
     properties:
       expiresAt: { type: string, format: date-time }
+      untilArrival: { type: boolean, description: 'Ends when the trip of now arrives, or the next one if the vehicle has no trip now.' }
   ShareLink:
     type: object
     properties:
@@ -364,6 +378,10 @@ schemas:
       revoked: { type: boolean }
       customerId: { type: string, format: uuid, nullable: true, description: Only in the link of a trip }
       customerName: { type: string, nullable: true, description: Only in the link of a trip }
+      customerHasEmail: { type: boolean, description: Only in the link of a trip }
+      arrivalPlace: { type: string, nullable: true, description: The private link ends on the arrival at this place }
+      createdByName: { type: string, nullable: true, description: Only in a private link }
+      mine: { type: boolean, description: The user who asks created this private link }
   SosInput:
     type: object
     properties:
@@ -424,10 +442,23 @@ schemas:
     properties:
       kind: { type: string, enum: [TRIP, VEHICLE] }
       plate: { type: string }
+      vehicleType: { $ref: '#/schemas/VehicleType' }
       tripStatus: { type: string, enum: [PLANNED, ACTIVE, ARRIVED, ENDED], nullable: true }
       arrivedAt: { type: string, format: date-time, nullable: true }
       expiresAt: { type: string, format: date-time }
       live: { $ref: '#/schemas/LiveState' }
+      details: { $ref: '#/schemas/PrivateTrack' }
+  PrivateTrack:
+    type: object
+    description: Only in a private link (FTW-346). It never has the name of a customer.
+    required: [untilArrival, hasNextTrip]
+    properties:
+      untilArrival: { type: boolean }
+      driverName: { type: string }
+      driverPhone: { type: string }
+      tripStartedAt: { type: string, format: date-time, description: The trip of now. Without it the vehicle has no trip. }
+      hasNextTrip: { type: boolean }
+      sosAt: { type: string, format: date-time, description: Only while an SOS is open }
 
   # Trips, routes and customers
   Place:
@@ -444,6 +475,17 @@ schemas:
       street: { type: string }
       nearPlace: { type: string }
       city: { type: string }
+  FoundPlace:
+    type: object
+    description: The street, city and province tell it from another with the same name. A city has no city.
+    required: [name, lat, lon]
+    properties:
+      name: { type: string, example: Quitumbe }
+      street: { type: string }
+      city: { type: string, example: Quito }
+      province: { type: string, example: Pichincha }
+      lat: { type: number, format: double }
+      lon: { type: number, format: double }
   LineString:
     type: object
     description: GeoJSON LineString, coordinates as [lon, lat]

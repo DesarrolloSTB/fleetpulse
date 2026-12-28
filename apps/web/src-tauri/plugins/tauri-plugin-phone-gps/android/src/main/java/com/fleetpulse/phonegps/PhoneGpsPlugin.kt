@@ -14,6 +14,7 @@ import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
+import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import java.util.concurrent.Executors
 
@@ -119,7 +120,21 @@ class PhoneGpsPlugin(private val activity: Activity) : Plugin(activity) {
     fun stop(invoke: Invoke) = run(invoke) { tracking.stop() }
 
     @Command
+    fun startSos(invoke: Invoke) = executor.execute {
+        try {
+            invoke.resolve(JSObject().put("phoneId", SosPhone.start(context)))
+        } catch (error: Exception) {
+            invoke.reject(error.message ?: "Firebase did not answer")
+        }
+    }
+
+    /** The vehicle of the notification that the person touched, only once. */
+    @Command
+    fun takeSos(invoke: Invoke) = invoke.resolve(JSObject().put("vehicleId", SosAlarm.takeTouched()))
+
+    @Command
     fun clearSession(invoke: Invoke) = run(invoke) {
+        SosPhone.stop(context)
         tracking.stop()
         UploadWorker.cancel(context)
         TrackingQueue(context).clear()
@@ -147,7 +162,7 @@ class PhoneGpsPlugin(private val activity: Activity) : Plugin(activity) {
         val args = invoke.parseArgs(UnlinkArgs::class.java)
         tracking.stop()
         val store = LinkStore(context)
-        store.loadTarget()?.let { PhoneLinkClient.unlink(it.apiBaseUrl, it.vehicleId, args.jwt) }
+        store.loadTarget()?.let { PhoneLinkClient.unlink(it, args.jwt) }
         store.clear()
     }
 }

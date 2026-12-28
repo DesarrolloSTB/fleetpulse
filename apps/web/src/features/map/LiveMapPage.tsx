@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
-import { liquidGlass } from "@fleetpulse/ui";
+import { liquidGlass, MapSheet, usePhone } from "@fleetpulse/ui";
 import chevronIcon from "../../assets/chevron.svg";
 import type { Role } from "../../model/user";
-import { MapSheet } from "../shared/MapSheet";
+import { useTexts } from "../shared/language";
 import { LiveTripCard, LiveTripLine, useLiveTrips } from "../trips/LiveTrip";
 import { useDetailedLine } from "../trips/useTrips";
 import { useOpenSos } from "../sos/useOpenSos";
+import type { Sharing } from "../users/permissions";
 import type { VehicleListState } from "../vehicles/useVehicleList";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import type { Navigate } from "../../shell/menu";
 import { useCollapsed } from "../../shell/useCollapsed";
-import { usePhone } from "../../shell/usePhone";
+import { AboardSos } from "./AboardSos";
 import { LiveMapView } from "./LiveMapView";
 import { LiveVehicleList, type SignalFilter } from "./LiveVehicleList";
+import { MAP_TEXTS } from "./texts";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
 
 /** Vehicle panel and its margin, in pixels. On a phone it is in the card over the map. */
@@ -31,7 +33,7 @@ export interface LiveMapPageProps {
   connected: boolean;
   role: Role | null;
   /** From GET /v1/me (FTW-180): gates the Share button of the detail panel (FTW-181). */
-  canShareLinks: boolean;
+  canShare: Sharing;
   /** The Personal plan has no trips. */
   hasTrips: boolean;
   /** The user travels in the vehicle: the panel has the SOS button and the phone GPS. */
@@ -40,13 +42,16 @@ export interface LiveMapPageProps {
   onNavigate: Navigate;
   /** Plate search of the top bar (Figma screen 4). */
   query: string;
+  /** The vehicle that is open at the start, if any (FTW-120). */
+  initialId?: string;
   onRetry: () => void;
   onSignIn: () => void;
 }
 
 // View model of the live map screen: the selected vehicle, and what the list shows (FTW-178).
-export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTrips, aboard, accessToken, query, onNavigate, onRetry, onSignIn }: LiveMapPageProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+export function LiveMapPage({ state, rows, connected, role, canShare, hasTrips, aboard, accessToken, query, initialId, onNavigate, onRetry, onSignIn }: LiveMapPageProps) {
+  const t = useTexts(MAP_TEXTS);
+  const [selectedId, setSelectedId] = useState<string | null>(initialId ?? null);
   const [filter, setFilter] = useState<SignalFilter>("all");
   const phone = usePhone();
   const [collapsed, toggle] = useCollapsed("vehicles");
@@ -100,7 +105,7 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTr
     <VehicleDetailPanel
       row={selected}
       role={role}
-      canShareLinks={canShareLinks}
+      canShare={canShare}
       hasTrips={hasTrips}
       trip={trip && <LiveTripCard trip={trip} position={selected.position} />}
       aboard={aboard}
@@ -116,7 +121,7 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTr
   return (
     <div className={phone ? "fp-livemap fp-under-sheet" : "fp-livemap"}>
       {showList && (
-        <aside className="fp-livemap__list" aria-label="Vehicle list">
+        <aside className="fp-livemap__list" aria-label={t.vehicleList}>
           {list}
         </aside>
       )}
@@ -125,9 +130,9 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTr
           type="button"
           className="fp-livemap__toggle fp-glass"
           ref={liquidGlass}
-          aria-label="Vehicle list"
+          aria-label={t.vehicleList}
           aria-expanded={showList}
-          title={showList ? "Hide the list" : "Show the list"}
+          title={showList ? t.hideList : t.showList}
           onClick={() => {
             // A filter that nobody sees would hide vehicles of the map.
             setFilter("all");
@@ -138,8 +143,13 @@ export function LiveMapPage({ state, rows, connected, role, canShareLinks, hasTr
         </button>
       )}
       {phone ? (
-        <MapSheet label={selected ? "Vehicle" : "Vehicle list"} view={selected?.id ?? "list"} map={map}>
-          {panel ?? list}
+        <MapSheet label={selected ? t.vehicle : t.vehicleList} view={selected?.id ?? "list"} map={map}>
+          {panel ?? (
+            <>
+              {aboard && <AboardSos rows={rows} accessToken={accessToken} />}
+              {list}
+            </>
+          )}
         </MapSheet>
       ) : (
         <>

@@ -59,7 +59,7 @@ public class IngestTrackerDataUseCase {
 
     private void publish(DeviceIdentity device, Position valid, Instant now) {
         if (device.isGps()) {
-            boolean covered = traces.find(device.vehicleId()).coveredAt(valid.recordedAt());
+            boolean covered = traces.find(device.vehicleId()).phone().coveredAt(valid.recordedAt());
             traces.gpsSeen(device.vehicleId(), now, valid, valid.ignition());
             // The phone already gave this part of the road: both together would count the distance twice.
             if (covered) {

@@ -11,6 +11,9 @@ const link: ShareLink = {
   expiresAt: "2026-12-18T10:00:00Z",
   revoked: false,
   customerId: null,
+  arrivalPlace: null,
+  createdByName: "Admin A",
+  mine: true,
 };
 
 function mockFetch(status: number, body: unknown) {

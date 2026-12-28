@@ -1,6 +1,7 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
 import com.fleetpulse.coreapi.adapters.in.web.api.VehiclesApi;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.GetVehiclePhone200Response;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.LinkVehiclePhone201Response;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Position;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
@@ -22,11 +23,13 @@ import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleWithLiveState;
 import java.math.BigDecimal;
 import java.security.Principal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
@@ -92,7 +95,14 @@ class VehiclesController implements VehiclesApi {
                 BigDecimal.valueOf(d.distanceKm()),
                 BigDecimal.valueOf(d.movingMinutes()),
                 BigDecimal.valueOf(d.maxSpeedKmh()),
-                d.alertCount())).toList());
+                d.alertCount())
+                .hasPositions(d.hasPositions())
+                .firstStartAt(utc(d.firstStartAt()))
+                .lastStopAt(utc(d.lastStopAt()))).toList());
+    }
+
+    private static @Nullable OffsetDateTime utc(@Nullable Instant time) {
+        return time == null ? null : time.atOffset(ZoneOffset.UTC);
     }
 
     @ExceptionHandler
@@ -212,7 +222,15 @@ class VehiclesController implements VehiclesApi {
                     "No paid slot left for another vehicle; change the plan or increase paid vehicles");
             case PLATE_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The plate is already registered");
             case IMEI_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The IMEI is already registered");
+            case VEHICLE_HAS_SOS -> error(HttpStatus.CONFLICT, rejection, "Attend the SOS of this vehicle first");
         };
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
+    public ResponseEntity<GetVehiclePhone200Response> getVehiclePhone(UUID vehicleId) {
+        var phone = phones.find(CurrentUser.subject(), vehicleId).orElseThrow(VehicleNotFoundException::new);
+        return ResponseEntity.ok(new GetVehiclePhone200Response().linkedBy(phone.linkedBy()));
     }
 
     @Override
@@ -225,9 +243,9 @@ class VehiclesController implements VehiclesApi {
 
     @Override
     @PreAuthorize("hasAnyRole('ACCOUNT_ADMIN', 'VEHICLE_OWNER', 'DRIVER')")
-    public ResponseEntity<Void> unlinkVehiclePhone(UUID vehicleId) {
+    public ResponseEntity<Void> unlinkVehiclePhone(UUID vehicleId, @Nullable String deviceId) {
         String subject = CurrentUser.subject();
-        if (!phoneUnlinks.unlink(subject, vehicleId)) {
+        if (!phoneUnlinks.unlink(subject, vehicleId, deviceId)) {
             throw new VehicleNotFoundException();
         }
         log.info("Phone unlinked user={} vehicle={}", subject, vehicleId);

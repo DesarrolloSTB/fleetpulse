@@ -17,6 +17,10 @@ import org.jspecify.annotations.Nullable;
 public class IngestPhonePositionsUseCase {
     public static final int MAX_POSITIONS = 500;
 
+    /** The phone is not in use while the GPS works (FTW-289). The question is "Are you in the truck?" (FTW-352). */
+    public record Result(boolean inUse, boolean question) {
+    }
+
     private final TrackerTokenPort tokens;
     private final IngestTrackerDataUseCase tracker;
     private final GpsTracePort traces;
@@ -33,9 +37,9 @@ public class IngestPhonePositionsUseCase {
     /**
      * The battery is null in the versions of the app that do not send it.
      *
-     * @return false when the GPS of the vehicle works and the phone is only on standby (FTW-289)
+     * @return whether the phone gives the location, or its driver has to answer a question
      */
-    public boolean execute(String imei, @Nullable String token, List<Position> positions, @Nullable Integer battery) {
+    public Result execute(String imei, @Nullable String token, List<Position> positions, @Nullable Integer battery) {
         DeviceIdentity device = tokens.findDevice(imei, token)
                 .orElseThrow(TrackerUnauthorizedException::new);
         if (positions.isEmpty() || positions.size() > MAX_POSITIONS) {
@@ -45,7 +49,18 @@ public class IngestPhonePositionsUseCase {
         for (Position position : positions) {
             position.notAfter(now);
         }
-        List<Position> needed = device.backup() ? withoutGps(device, positions) : positions;
+        GpsTrace trace = device.backup() ? traces.find(device.vehicleId()) : null;
+        List<Position> needed = positions;
+        if (trace != null) {
+            needed = new ArrayList<>();
+            for (Position position : positions) {
+                trace = trace.check(position);
+                if (trace.phone().coveredAt(position.recordedAt())) {
+                    needed.add(position);
+                }
+            }
+            traces.savePhone(device.vehicleId(), trace.phone());
+        }
         for (Position position : needed) {
             tracker.position(device, position);
         }
@@ -53,20 +68,6 @@ public class IngestPhonePositionsUseCase {
         if (battery != null && inUse) {
             tracker.status(device, new DeviceStatus(null, battery, null));
         }
-        return inUse;
-    }
-
-    /** Only the points of the time when the GPS was silent. */
-    private List<Position> withoutGps(DeviceIdentity device, List<Position> positions) {
-        GpsTrace trace = traces.find(device.vehicleId());
-        List<Position> needed = new ArrayList<>();
-        for (Position position : positions) {
-            trace = trace.check(position);
-            if (trace.coveredAt(position.recordedAt())) {
-                needed.add(position);
-            }
-        }
-        traces.savePhone(device.vehicleId(), trace);
-        return needed;
+        return new Result(inUse, trace != null && trace.phone().asked() != null);
     }
 }

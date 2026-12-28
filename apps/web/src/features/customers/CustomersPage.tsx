@@ -6,19 +6,20 @@ import type { Customer } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
 import { deleteCustomer, fetchCustomers } from "../../services/customerService";
 import { TopBar } from "../../shell/TopBar";
+import { SHELL_TEXTS } from "../../shell/texts";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
+import { useTexts } from "../shared/language";
 import { EmptyState, ErrorState } from "../shared/ListStates";
+import { SHARED_TEXTS } from "../shared/texts";
 import { CustomerForm } from "./CustomerForm";
 import { CustomerList } from "./CustomerList";
-
-function deleteError(error: unknown): string {
-  return error instanceof ApiError && error.code === "CUSTOMER_HAS_TRIPS"
-    ? "This customer has trips and cannot be deleted."
-    : "Could not delete the customer. Try again.";
-}
+import { CUSTOMER_TEXTS } from "./texts";
 
 // Admin screen: shipment recipients of the account (FTW-199).
 export function CustomersPage({ accessToken }: { accessToken: string }) {
+  const t = useTexts(CUSTOMER_TEXTS);
+  const { remove: deleteText } = useTexts(SHARED_TEXTS);
+  const { customers: title } = useTexts(SHELL_TEXTS);
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Customer | "new" | null>(null);
   const [deleting, setDeleting] = useState<Customer | null>(null);
@@ -33,17 +34,17 @@ export function CustomersPage({ accessToken }: { accessToken: string }) {
 
   let content;
   if (customers.isPending) {
-    content = <Loader label="Loading customers…" />;
+    content = <Loader label={t.loading} />;
   } else if (customers.isError && !customers.data) {
-    content = <ErrorState message="Could not load the customers." onRetry={() => void customers.refetch()} />;
+    content = <ErrorState message={t.notLoaded} onRetry={() => void customers.refetch()} />;
   } else if (customers.data?.length === 0) {
     content = (
       <EmptyState
         icon={buildingIcon}
-        title="No customers yet."
-        action={{ label: "Add your first customer", onClick: () => setEditing("new") }}
+        title={t.empty}
+        action={{ label: t.addFirst, onClick: () => setEditing("new") }}
       >
-        Add the recipients of your deliveries here.
+        {t.emptyText}
       </EmptyState>
     );
   } else {
@@ -52,9 +53,9 @@ export function CustomersPage({ accessToken }: { accessToken: string }) {
 
   return (
     <>
-      <TopBar title="Customers">
+      <TopBar title={title}>
         <Button type="button" onClick={() => setEditing("new")}>
-          New customer
+          {t.create}
         </Button>
       </TopBar>
       <div className="fp-content">{content}</div>
@@ -69,12 +70,12 @@ export function CustomersPage({ accessToken }: { accessToken: string }) {
       )}
       {deleting && (
         <ConfirmDialog
-          title="Delete customer"
-          message={`Delete ${deleting.name ?? "this customer"}?`}
-          confirmLabel="Delete"
+          title={t.deleteTitle}
+          message={t.deleteText(deleting.name)}
+          confirmLabel={deleteText}
           danger
           busy={remove.isPending}
-          error={remove.error ? deleteError(remove.error) : null}
+          error={remove.error && (remove.error instanceof ApiError && remove.error.code === "CUSTOMER_HAS_TRIPS" ? t.hasTrips : t.notDeleted)}
           onCancel={() => setDeleting(null)}
           onConfirm={() => remove.mutate(deleting.id)}
         />

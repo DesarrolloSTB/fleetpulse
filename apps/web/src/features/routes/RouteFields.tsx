@@ -1,73 +1,64 @@
-import { useQuery } from "@tanstack/react-query";
 import type { CalculationType } from "../../model/trips";
-import { ApiError } from "../../services/apiClient";
-import { calculateRoute } from "../../services/routeService";
-import { duration } from "../map/lastWeek";
-import { toLine } from "../map/lines";
-import { fallbackWarning, PATH_LABELS } from "./pathType";
-import { withPoint, type RouteDraft } from "./routeDraft";
-import { RoutePickerMap } from "./RoutePickerMap";
+import { useLanguage } from "../shared/language";
+import { fallbackWarning } from "./pathType";
+import { PlaceField } from "./PlaceField";
+import { PLAN_TEXTS } from "./planTexts";
+import type { End } from "./routeDraft";
+import { ROUTE_TEXTS } from "./texts";
+import type { RoutePlan } from "./useRoutePlan";
 
 export interface RouteFieldsProps {
   accessToken: string;
-  draft: RouteDraft;
+  plan: RoutePlan;
   /** In a trip the vehicle already says which path it needs. */
   askType?: boolean;
-  onChange: (draft: RouteDraft) => void;
 }
 
-const calculationError = (error: unknown) =>
-  error instanceof ApiError && error.status === 422
-    ? "There is no route between these places."
-    : "Could not calculate the route. Try again.";
+const ENDS = [
+  { end: "origin", letter: "A" },
+  { end: "destination", letter: "B" },
+] as const;
 
-// View: draws a route with two taps on the map. The path is calculated alone after the second one (FTW-331).
-export function RouteFields({ accessToken, draft, askType = true, onChange }: RouteFieldsProps) {
-  const { origin, destination, type, from, to } = draft;
-  const path = useQuery({
-    queryKey: ["route-path", origin, destination, type],
-    queryFn: () => calculateRoute(accessToken, { origin: origin!, destination: destination!, calculationType: type }),
-    enabled: origin !== null && destination !== null,
-    staleTime: Infinity,
-    retry: false,
-  });
-
-  let step = "Tap the start on the map.";
-  if (origin && !destination) step = "Now tap the destination.";
-  else if (path.isFetching) step = "Calculating the route…";
-  else if (path.data) step = `${path.data.distanceKm.toFixed(0)} km · ${duration(path.data.durationMin)} · ${PATH_LABELS[path.data.calculationType]}`;
-  const warning = path.data && fallbackWarning(type, path.data.calculationType);
+// View: the two ends of a new route and its path, which is calculated alone (FTW-331, FTW-342).
+export function RouteFields({ accessToken, plan, askType = true }: RouteFieldsProps) {
+  const [language] = useLanguage();
+  const t = PLAN_TEXTS[language];
+  const { paths, path: pathLabel, start, destination } = ROUTE_TEXTS[language];
+  const { draft, path, ends } = plan;
+  const { type } = draft;
+  const warning = path.data && fallbackWarning(type, path.data.calculationType, language);
+  const noteOf = (end: End) => {
+    const { place, near, looking } = ends[end];
+    if (looking) return t.lookingAddress;
+    if (place && !place.name) return t.noAddress;
+    return near && !place?.name?.startsWith(near) ? t.near(near) : undefined;
+  };
   return (
     <>
-      <RoutePickerMap
-        origin={origin}
-        destination={destination}
-        line={path.data ? toLine(path.data.geometry) : []}
-        onPick={(lat, lon) => onChange(withPoint(draft, { lat, lon }))}
-      />
-      {path.isError ? (
-        <p className="fp-panel__error" role="alert">{calculationError(path.error)}</p>
-      ) : (
-        <p role="status">{step}</p>
-      )}
-      {warning && <p className="fp-path-warning">{warning}</p>}
-      <div className="fp-route-names">
-        <label>
-          From
-          <input value={from} required maxLength={80} placeholder="Tulcán" onChange={(event) => onChange({ ...draft, from: event.target.value })} />
-        </label>
-        <label>
-          To
-          <input value={to} required maxLength={80} placeholder="Quito" onChange={(event) => onChange({ ...draft, to: event.target.value })} />
-        </label>
+      <div className="fp-ends">
+        {ENDS.map(({ end, letter }) => (
+          <PlaceField
+            key={end}
+            accessToken={accessToken}
+            letter={letter}
+            label={end === "origin" ? start : destination}
+            place={draft[end]}
+            note={noteOf(end)}
+            next={plan.next === end}
+            onFocus={() => plan.choose(end)}
+            onPlace={(place) => plan.place(end, place)}
+            onRename={(name) => plan.change({ [end]: { ...draft[end], name } })}
+          />
+        ))}
       </div>
+      {warning && <p className="fp-path-warning">{warning}</p>}
       {askType && (
         <label>
-          Path
-          <select value={type} onChange={(event) => onChange({ ...draft, type: event.target.value as CalculationType })}>
-            {(Object.keys(PATH_LABELS) as CalculationType[]).map((value) => (
+          {pathLabel}
+          <select value={type} onChange={(event) => plan.change({ type: event.target.value as CalculationType })}>
+            {(Object.keys(paths) as CalculationType[]).map((value) => (
               <option key={value} value={value}>
-                {PATH_LABELS[value]}
+                {paths[value]}
               </option>
             ))}
           </select>

@@ -6,6 +6,7 @@ import type { Vehicle } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
 import { fetchAlerts, fetchAlertsBetween } from "../../services/alertService";
 import { fetchVehicles } from "../../services/vehicleService";
+import { LanguageProvider } from "../shared/language";
 import type { AlertsMapProps } from "./AlertsMap";
 import { AlertsPage } from "./AlertsPage";
 
@@ -33,7 +34,9 @@ function renderPage({ phone = false, vehicleId = undefined as string | undefined
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <AlertsPage accessToken="token" role="ACCOUNT_ADMIN" phone={phone} vehicleId={vehicleId} onNavigate={vi.fn()} onSignIn={vi.fn()} />
+      <LanguageProvider>
+        <AlertsPage accessToken="token" role="ACCOUNT_ADMIN" phone={phone} vehicleId={vehicleId} onNavigate={vi.fn()} onSignIn={vi.fn()} />
+      </LanguageProvider>
     </QueryClientProvider>,
   );
 }
@@ -50,6 +53,7 @@ describe("AlertsPage", () => {
   });
   afterEach(() => {
     cleanup();
+    localStorage.clear();
     vi.resetAllMocks();
     vi.useRealTimers();
   });
@@ -67,6 +71,20 @@ describe("AlertsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "All" }));
     expect((await screen.findByText("No signal", { selector: "strong" })).closest("button")?.textContent).toMatch(/PCD-5678.*Closed$/);
     expect(rows()).toHaveLength(3);
+  });
+
+  it("speaks Spanish, also in the detail of an alert", async () => {
+    localStorage.setItem("fleetpulse-language", "es");
+    vi.mocked(fetchAlerts).mockResolvedValue([{ ...activeAlert, value: "820 m from the route" }, sos]);
+    renderPage();
+    fireEvent.click(await screen.findByText("Límite de velocidad superado", { selector: "strong" }));
+    expect(screen.getByRole("heading", { name: "Emergencia" })).toBeTruthy();
+    expect(screen.getByLabelText("Vehículo").textContent).toContain("Todos los vehículos");
+    const detail = screen.getByRole("complementary", { name: "Límite de velocidad superado" });
+    expect(detail.textContent).toContain("ConductorCarlos M.");
+    expect(screen.getAllByText("A 820 m de la ruta")).toHaveLength(2);
+    expect(detail.textContent).toContain("Sigue abierta");
+    expect(within(detail).getByRole("button", { name: "Ver la ruta" })).toBeTruthy();
   });
 
   it("filters the list and the map together, and goes back with Clear", async () => {

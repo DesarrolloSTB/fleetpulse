@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { simplifyRoute } from "@fleetpulse/wasm";
 import type { Me } from "../../model/user";
 import { fetchHistory } from "../../services/historyService";
+import { retryLimited } from "../../services/queryClient";
 import { fetchVehicles } from "../../services/vehicleService";
 import { DAY_MS, localDay } from "../map/lastWeek";
 
@@ -26,7 +27,7 @@ export function useHistory(token: string, plan: Me["plan"], initial?: string, in
       for (let i = 0; i < coords.length; i += 2) line.push([coords[i]!, coords[i + 1]!]);
       return { points, line };
     },
-    retry: false,
+    retry: retryLimited,
   });
   return { vehicles, route, vehicle, setSelected, day, setDay, min, max };
 }

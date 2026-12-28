@@ -67,15 +67,14 @@ trackPositions:
   get:
     tags: [Public]
     operationId: getPublicTrackPositions
-    summary: "Not implemented yet: Path travelled since the link or trip started"
+    summary: Way of the vehicle since the private link was created, at most 24 hours
+    description: A link of a trip does not have it, and neither has a link from before FTW-346.
     security: []
     x-roles: [PUBLIC]
     responses:
       '200':
-        description: Positions, oldest first
-        content:
-          application/json:
-            schema: { type: array, items: { $ref: '../components.yaml#/schemas/Position' } }
+        description: The way, oldest first. Without positions it is empty.
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/LineString' } } }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
       '410': { $ref: '../components.yaml#/responses/Gone' }
 
@@ -84,12 +83,34 @@ trackRoute:
   get:
     tags: [Public]
     operationId: getPublicTrackRoute
-    summary: "Planned route of an ACTIVE trip link"
+    summary: Planned route of the trip
+    description: A link of a trip has it also before the start and after the arrival, when the vehicle is not visible. A private link has the route of the trip of now.
     security: []
     x-roles: [PUBLIC]
     responses:
       '200':
         description: Planned route
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/LineString' } } }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '410': { $ref: '../components.yaml#/responses/Gone' }
+
+trackAddress:
+  parameters:
+    - $ref: '../components.yaml#/parameters/Token'
+    - name: of
+      in: query
+      description: The vehicle now, or one end of the planned route. Only a private link has the next trip.
+      schema: { type: string, enum: [VEHICLE, ORIGIN, DESTINATION, NEXT_ORIGIN, NEXT_DESTINATION], default: VEHICLE }
+  get:
+    tags: [Public]
+    operationId: getPublicTrackAddress
+    summary: "Street of a place that the link already shows"
+    description: Without a visible position, or without data of that place, it is empty.
+    security: []
+    x-roles: [PUBLIC]
+    responses:
+      '200':
+        description: Address
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Address' } } }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
       '410': { $ref: '../components.yaml#/responses/Gone' }

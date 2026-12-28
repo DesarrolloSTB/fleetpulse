@@ -15,11 +15,16 @@ import com.fleetpulse.assistant.application.usecase.DailyReportText;
 import com.fleetpulse.assistant.application.usecase.FleetMcpToolsUseCase;
 import com.fleetpulse.assistant.application.usecase.IndexKnowledgeUseCase;
 import com.fleetpulse.assistant.application.usecase.SearchKnowledgeUseCase;
+import io.modelcontextprotocol.server.transport.DefaultServerTransportSecurityValidator;
+import java.util.List;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.mcp.customizer.McpServerCustomizer;
+import org.springframework.ai.mcp.server.webmvc.transport.WebMvcStatelessServerTransport;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.openai.OpenAiEmbeddingModel;
 import org.springframework.ai.openai.OpenAiEmbeddingOptions;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -114,5 +119,18 @@ class AssistantConfiguration {
     @Bean
     FleetMcpToolsUseCase fleetMcpToolsUseCase(FleetReadPort fleetReadPort) {
         return new FleetMcpToolsUseCase(fleetReadPort);
+    }
+
+    @Bean
+    McpServerCustomizer<WebMvcStatelessServerTransport.Builder> mcpOriginSecurityCustomizer(
+            @Value("${fleetpulse.cors.allowed-origins:http://localhost:5173}") List<String> allowedOrigins) {
+        List<String> normalized = allowedOrigins.stream()
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .toList();
+        return builder -> builder.securityValidator(
+                DefaultServerTransportSecurityValidator.builder()
+                        .allowedOrigins(normalized)
+                        .build());
     }
 }

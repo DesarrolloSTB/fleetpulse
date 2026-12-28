@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.application.usecase;
 
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.NO_ACCOUNT;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.PLAN_LIMIT_REACHED;
+import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.VEHICLE_HAS_SOS;
 import static com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected.Reason.VEHICLE_NOT_FOUND;
 
 import com.fleetpulse.coreapi.application.port.out.AccountPort;
@@ -45,6 +46,9 @@ public class ArchiveVehicleUseCase {
             }
             if (registry.hasBlockingTrips(vehicleId)) {
                 throw new VehicleHasTripsException();
+            }
+            if (registry.hasOpenSos(vehicleId)) {
+                throw new VehicleRegistrationRejected(VEHICLE_HAS_SOS);
             }
             if (!registry.archive(account.id(), vehicleId)) {
                 throw new VehicleRegistrationRejected(VEHICLE_NOT_FOUND);

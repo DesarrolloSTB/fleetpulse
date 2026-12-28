@@ -53,12 +53,13 @@ class VehicleShareLinksTests {
 
     @BeforeAll
     void seedDatabase() {
-        jdbc.sql("CREATE TABLE account (id UUID, plan VARCHAR, status VARCHAR, phone_vehicles INT, gps_vehicles INT)")
+        jdbc.sql("CREATE TABLE account (id UUID, plan VARCHAR, status VARCHAR, phone_vehicles INT, gps_vehicles INT, name VARCHAR)")
                 .update();
         jdbc.sql("""
                 CREATE TABLE user_profile (id UUID, account_id UUID, keycloak_id VARCHAR,
                                            role VARCHAR, name VARCHAR, phone VARCHAR, can_share_links BOOLEAN,
-                                           can_add_trips BOOLEAN)
+                                           can_add_trips BOOLEAN, can_share_customer BOOLEAN DEFAULT FALSE,
+                                           also_drives BOOLEAN DEFAULT FALSE)
                 """).update();
         jdbc.sql("""
                 CREATE TABLE vehicle (id UUID, account_id UUID, plate VARCHAR, type VARCHAR, model VARCHAR,
@@ -70,28 +71,29 @@ class VehicleShareLinksTests {
                 CREATE TABLE gps_device (vehicle_id UUID, imei VARCHAR, type VARCHAR,
                                          installation_status VARCHAR)
                 """).update();
-        jdbc.sql("CREATE TABLE trip (id UUID, vehicle_id UUID, status VARCHAR)").update();
+        jdbc.sql("CREATE TABLE trip (id UUID, vehicle_id UUID, status VARCHAR, created_at TIMESTAMP WITH TIME ZONE)").update();
         jdbc.sql("""
                 CREATE TABLE trip_route (id UUID, trip_id UUID, customer_id UUID, position INT, status VARCHAR,
-                                         planned_geometry VARCHAR, started_at TIMESTAMP WITH TIME ZONE,
+                                         planned_geometry VARCHAR, destination VARCHAR, started_at TIMESTAMP WITH TIME ZONE,
                                          arrived_at TIMESTAMP WITH TIME ZONE)
                 """).update();
         jdbc.sql("""
                 CREATE TABLE share_link (id UUID, token VARCHAR, kind VARCHAR, trip_id UUID, vehicle_id UUID,
-                                         created_by UUID, expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN, customer_id UUID)
+                                         created_by UUID, expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN, customer_id UUID,
+                                         created_at TIMESTAMP WITH TIME ZONE, until_route_id UUID)
                 """).update();
 
-        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE', 25, 0)").param(ACCOUNT_A).update();
-        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE', 25, 0)").param(ACCOUNT_B).update();
-        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'READ_ONLY', 25, 0)").param(ACCOUNT_RO).update();
+        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE', 25, 0, 'Andinos')").param(ACCOUNT_A).update();
+        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'ACTIVE', 25, 0, 'Andinos')").param(ACCOUNT_B).update();
+        jdbc.sql("INSERT INTO account VALUES (?, 'FLEET', 'READ_ONLY', 25, 0, 'Andinos')").param(ACCOUNT_RO).update();
 
-        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'admin-a', 'ACCOUNT_ADMIN', 'Admin A', NULL, TRUE, FALSE)")
+        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'admin-a', 'ACCOUNT_ADMIN', 'Admin A', NULL, TRUE, FALSE, FALSE, FALSE)")
                 .params(UUID.randomUUID(), ACCOUNT_A).update();
-        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-ok', 'DRIVER', 'Driver OK', NULL, TRUE, FALSE)")
+        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-ok', 'DRIVER', 'Driver OK', NULL, TRUE, FALSE, FALSE, FALSE)")
                 .params(DRIVER_OK, ACCOUNT_A).update();
-        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-no', 'DRIVER', 'Driver No', NULL, FALSE, FALSE)")
+        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-no', 'DRIVER', 'Driver No', NULL, FALSE, FALSE, FALSE, FALSE)")
                 .params(DRIVER_NO, ACCOUNT_A).update();
-        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'admin-ro', 'ACCOUNT_ADMIN', 'Admin RO', NULL, TRUE, FALSE)")
+        jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'admin-ro', 'ACCOUNT_ADMIN', 'Admin RO', NULL, TRUE, FALSE, FALSE, FALSE)")
                 .params(UUID.randomUUID(), ACCOUNT_RO).update();
 
         jdbc.sql("INSERT INTO vehicle (id, account_id, plate, type, model, driver_id, owner_id, watch, speed_limit) VALUES (?, ?, 'A-001', 'TRUCK', 'Hino', ?, NULL, FALSE, NULL)")
@@ -131,7 +133,7 @@ class VehicleShareLinksTests {
         mvc.perform(get("/api/v1/vehicles/" + VEHICLE_A1 + "/share-links")
                         .header("Authorization", "Bearer admin-token"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id=='" + linkId + "')]").exists());
+                .andExpect(jsonPath("$[?(@.id=='" + linkId + "' && @.mine==true && @.createdByName=='Admin A')]").exists());
 
         mvc.perform(delete("/api/v1/vehicles/" + VEHICLE_A1 + "/share-links/" + linkId)
                         .header("Authorization", "Bearer admin-token"))
@@ -141,6 +143,28 @@ class VehicleShareLinksTests {
                 .andExpect(status().isGone())
                 .andExpect(jsonPath("$.code").value("LINK_REVOKED"))
                 .andExpect(jsonPath("$.live").doesNotExist());
+    }
+
+    @Test
+    void aLinkUntilTheArrivalNeedsATrip() throws Exception {
+        token("driver-ok-token", "driver-ok");
+        String links = "/api/v1/vehicles/" + VEHICLE_A1 + "/share-links";
+        mvc.perform(post(links).header("Authorization", "Bearer driver-ok-token")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"untilArrival\":true}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NO_OPEN_TRIP"));
+        mvc.perform(post(links).header("Authorization", "Bearer driver-ok-token")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_EXPIRY"));
+
+        UUID trip = UUID.randomUUID();
+        jdbc.sql("INSERT INTO trip VALUES (?, ?, 'ACTIVE', now())").params(trip, VEHICLE_A1).update();
+        jdbc.sql("INSERT INTO trip_route (id, trip_id, position, status, destination) VALUES (?, ?, 0, 'ACTIVE', '{\"name\":\"Quito\",\"lat\":-0.22,\"lon\":-78.5}')")
+                .params(UUID.randomUUID(), trip).update();
+        mvc.perform(post(links).header("Authorization", "Bearer driver-ok-token")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"untilArrival\":true}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.arrivalPlace").value("Quito"))
+                .andExpect(jsonPath("$.mine").value(true));
     }
 
     @Test

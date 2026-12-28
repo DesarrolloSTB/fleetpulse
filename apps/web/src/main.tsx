@@ -13,14 +13,11 @@ import "./features/shared/state.css";
 import "./features/shared/table.css";
 import "./features/shared/panel.css";
 import "./features/shared/share.css";
-import "./features/shared/mapSheet.css";
 import "./features/shared/mapPage.css";
 import "./features/shared/mapCards.css";
 import "./features/map/map.css";
 import "./features/map/liveMap.css";
-import "./features/map/pins.css";
 import "./features/map/vehiclePanel.css";
-import "./features/vehicles/vehicleIcon.css";
 import "./features/vehicles/vehicleCards.css";
 import "./features/vehicles/vehicleRows.css";
 import "./features/vehicles/myVehicle.css";
@@ -29,6 +26,7 @@ import "./features/sos/sosBand.css";
 import "./features/trips/driverTrip.css";
 import "./features/history/history.css";
 import "./features/routes/routes.css";
+import "./features/routes/routePlanMap.css";
 import "./features/alerts/alerts.css";
 import "./features/alerts/alertSheet.css";
 import "./features/alerts/alertRow.css";
@@ -45,6 +43,7 @@ import "./shell/sideMenu.css";
 import "./shell/glassSurfaces.css";
 import "./features/shared/compactTable.css";
 import "./features/shared/dialog.css";
+import "./features/shared/mapWindow.css";
 import "./features/trips/trips.css";
 import "./features/trips/ways.css";
 import "./features/map/mapGlass.css";
@@ -55,11 +54,13 @@ import "./features/welcome/welcome.css";
 import "./features/welcome/stepCard.css";
 import { App } from "./App";
 import { Entrance } from "./features/welcome/Entrance";
+import { LanguageProvider, savedLanguage } from "./features/shared/language";
 import { PLANS_URL } from "./features/signup/plans";
 import { SignupPage, planFrom } from "./features/signup/SignupPage";
 import { oidcConfig } from "./auth/oidcConfig";
 import { loadConfig } from "./config/runtimeConfig";
 import { initSentry } from "./observability/sentry";
+import { SHELL_TEXTS } from "./shell/texts";
 import { setApiBaseUrl } from "./services/apiClient";
 import { queryClient } from "./services/queryClient";
 
@@ -70,7 +71,7 @@ async function start() {
   }
   // The URLs of each environment are read before the first render.
   const config = await loadConfig();
-  setApiBaseUrl(config.apiBaseUrl);
+  setApiBaseUrl(config.apiBaseUrl, config.wsBaseUrl);
   initSentry(config);
 
   // The sign-up page is public: it is not wrapped by the Keycloak auto sign-in (FTW-185).
@@ -85,15 +86,17 @@ async function start() {
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       {/* Reports render errors to Sentry; a no-op when Sentry is off. */}
-      <ErrorBoundary fallback={<p role="alert">Something went wrong. Reload the page to try again.</p>}>
+      <ErrorBoundary fallback={<p role="alert">{SHELL_TEXTS[savedLanguage()].crashed}</p>}>
         <QueryClientProvider client={queryClient}>
           {signup && plan ? (
             <SignupPage plan={plan} />
           ) : (
             <AuthProvider {...oidcConfig(config, window.location.origin, import.meta.env.BASE_URL)}>
-              <Entrance>
-                <App />
-              </Entrance>
+              <LanguageProvider>
+                <Entrance>
+                  <App />
+                </Entrance>
+              </LanguageProvider>
             </AuthProvider>
           )}
         </QueryClientProvider>

@@ -1,0 +1,93 @@
+/* A window that is a big map (FTW-342). It uses the map page and the card of a phone, without the bars of the app. */
+.fp-dialog.fp-dialog--map {
+  --bar: 0px;
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  animation: fp-map-window 0.25s ease-out;
+}
+
+@keyframes fp-map-window {
+  from {
+    opacity: 0;
+    scale: 1.02;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-dialog.fp-dialog--map {
+    animation: none;
+  }
+}
+
+.fp-dialog--map > form {
+  display: flex;
+  height: 100%;
+}
+
+/* A computer: the fields float at the left. */
+.fp-dialog--map .fp-map-page > .fp-panel {
+  position: absolute;
+  z-index: 1000;
+  top: 16px;
+  left: 16px;
+  width: 400px;
+  max-height: calc(100% - 32px);
+}
+
+/* A phone: the fields are the card that slides, and the buttons stay under the thumb. */
+.fp-dialog--map .fp-under-sheet {
+  --under-bar: calc(76px + env(safe-area-inset-top));
+}
+
+.fp-dialog--map .fp-sheet__panel {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px 0;
+}
+
+.fp-dialog--map .fp-sheet .fp-panel {
+  flex: 1;
+  width: 100%;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+}
+
+.fp-dialog--map .fp-sheet .fp-dialog__content {
+  gap: 10px;
+  margin: 0;
+  padding: 0 0 8px;
+  overflow: visible;
+}
+
+/* One line, so that the two ends of the route are in view with the card in the middle. */
+.fp-dialog--map .fp-sheet .fp-dialog__content > label:has(> select) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+/* While the person writes a place there is only space for it, its list and the keyboard. */
+.fp-dialog--map .fp-sheet .fp-dialog__content:has(.fp-end input:focus) > :not(.fp-ends) {
+  display: none;
+}
+
+.fp-dialog--map .fp-sheet .fp-ends {
+  scroll-margin-top: calc(var(--under-bar) + 60px);
+}
+
+.fp-dialog--map .fp-sheet .fp-panel__actions {
+  position: sticky;
+  bottom: 0;
+  margin: auto -16px 0;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--color-surface-card);
+  box-shadow: 0 -1px 0 var(--color-border-default);
+}
+
+.fp-dialog--map .fp-sheet .fp-panel__actions .fp-button {
+  flex: 1;
+}

@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { Loader, StatusBadge, VehicleMapState } from "@fleetpulse/ui";
+import { Loader, StatusBadge, VehicleIcon, VehicleMapState } from "@fleetpulse/ui";
 import truckIcon from "../../assets/truck.svg";
+import { useLanguage } from "../shared/language";
 import { EmptyState, ErrorState } from "../shared/ListStates";
 import { useMinute } from "../shared/useMinute";
-import { VehicleIcon } from "./VehicleIcon";
+import { VEHICLE_TEXTS } from "./texts";
 import { VehicleRows } from "./VehicleRows";
 import type { VehicleListState } from "./useVehicleList";
 import { lastPosition, movementText, type VehicleRow } from "./vehicleRow";
@@ -46,28 +47,28 @@ export function VehicleListView({
   restoringId = null,
   restoreError = null,
 }: VehicleListViewProps) {
+  const [language] = useLanguage();
+  const t = VEHICLE_TEXTS[language];
   // A vehicle that stops reporting must not stay in "now".
   useMinute();
 
   if (state === "loading") {
-    return <Loader label="Loading vehicles…" />;
+    return <Loader label={t.loading} />;
   }
   if (state === "unauthorized") {
-    return <ErrorState message="Your session expired." action="Sign in again" onRetry={onSignIn} />;
+    return <ErrorState message={t.sessionExpired} action={t.signInAgain} onRetry={onSignIn} />;
   }
   if (state === "error") {
-    return <ErrorState message="Could not load the vehicles." onRetry={onRetry} />;
+    return <ErrorState message={t.notLoaded} onRetry={onRetry} />;
   }
   if (state === "empty") {
     return (
       <EmptyState
         icon={truckIcon}
-        title={onRestore ? "No archived vehicles." : "No vehicles yet."}
-        action={onAdd && { label: "Add your first vehicle", onClick: onAdd }}
+        title={onRestore ? t.noArchived : t.noVehicles}
+        action={onAdd && { label: t.addFirst, onClick: onAdd }}
       >
-        {onRestore
-          ? "The vehicles that you archive appear here, and you can restore them."
-          : "Your vehicles appear here and on the map as soon as their GPS sends a position."}
+        {onRestore ? t.archivedText : t.emptyText}
       </EmptyState>
     );
   }
@@ -87,13 +88,13 @@ export function VehicleListView({
               <span className="fp-vehicle-card__line">
                 <VehicleIcon type={row.type} />
                 <strong>{row.plate}</strong>
-                {row.sos ? <VehicleMapState state="sos" /> : <StatusBadge status={row.status} label={movementText(row)} />}
+                {row.sos ? <VehicleMapState state="sos" language={language} /> : <StatusBadge status={row.status} label={movementText(row, language)} language={language} />}
               </span>
               <span className="fp-vehicle-card__line fp-vehicle-card__meta">
                 <span title={row.model}>
                   {row.speed} · {row.model}
                 </span>
-                <span>{lastPosition(row)}</span>
+                <span>{lastPosition(row, language)}</span>
               </span>
               {note?.(row)}
             </button>

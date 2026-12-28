@@ -21,6 +21,8 @@ public interface TripPort {
     List<Trip> listBetween(String subject, @Nullable String status, Instant from, Instant to);
     Trip get(String subject, UUID id);
     List<TripLink> links(String subject, UUID id);
+    /** Sends the link to the customer of the route. False when it was sent less than five minutes ago. */
+    boolean emailLink(UUID route);
     /** The planned lines of these routes, without the ones that the user does not see. */
     List<TripLine> lines(String subject, List<UUID> routes, int points);
     List<Trip> active();

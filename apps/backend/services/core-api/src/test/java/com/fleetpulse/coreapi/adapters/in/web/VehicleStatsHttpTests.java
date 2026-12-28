@@ -102,7 +102,10 @@ class VehicleStatsHttpTests {
                 .andExpect(jsonPath("$[0].date").value(today.toString()))
                 .andExpect(jsonPath("$[0].movingMinutes").value(2.0))
                 .andExpect(jsonPath("$[0].maxSpeedKmh").value(55.0))
-                .andExpect(jsonPath("$[0].alertCount").value(2));
+                .andExpect(jsonPath("$[0].alertCount").value(2))
+                .andExpect(jsonPath("$[0].hasPositions").value(true))
+                .andExpect(jsonPath("$[0].firstStartAt").value(t1.toString()))
+                .andExpect(jsonPath("$[0].lastStopAt").value(t1.plusSeconds(120).toString()));
     }
 
     private void profile(String role) {

@@ -5,6 +5,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URISyntaxException
+import java.net.URL
 import java.util.UUID
 
 data class LinkCredentials(val deviceId: String, val trackerToken: String)
@@ -15,7 +16,7 @@ object PhoneLinkClient {
     private const val TIMEOUT_MS = 15_000
 
     fun link(apiBaseUrl: String, vehicleId: String, jwt: String): LinkCredentials {
-        val connection = openConnection(apiBaseUrl, vehicleId, "POST", jwt)
+        val connection = openConnection(phoneUrl(apiBaseUrl, vehicleId), "POST", jwt)
         try {
             val status = connection.responseCode
             if (status == 404) throw PhoneLinkException("Vehicle not available")
@@ -27,8 +28,10 @@ object PhoneLinkClient {
         }
     }
 
-    fun unlink(apiBaseUrl: String, vehicleId: String, jwt: String) {
-        val connection = openConnection(apiBaseUrl, vehicleId, "DELETE", jwt)
+    /** It says which phone it is: another one can be the GPS of the vehicle now (FTW-344). */
+    fun unlink(target: LinkTarget, jwt: String) {
+        val url = phoneUrl(target.apiBaseUrl, target.vehicleId, "?deviceId=${target.deviceId}")
+        val connection = openConnection(url, "DELETE", jwt)
         try {
             val status = connection.responseCode
             if (status != 204 && status != 404) {
@@ -62,19 +65,17 @@ object PhoneLinkClient {
         return uri.host != null && uri.scheme.equals("https", ignoreCase = true)
     }
 
-    private fun openConnection(
-        apiBaseUrl: String,
-        vehicleId: String,
-        method: String,
-        jwt: String,
-    ): HttpURLConnection {
+    internal fun phoneUrl(apiBaseUrl: String, vehicleId: String, query: String = ""): URL {
         val baseUrl = apiBaseUrl.trim().trimEnd('/')
         if (!isAllowedBaseUrl(baseUrl)) {
             throw PhoneLinkException("API base URL must use https")
         }
         // A UUID is safe in the path; anything else is rejected before any request.
         val vehicle = UUID.fromString(vehicleId)
-        val url = URI("$baseUrl/v1/vehicles/$vehicle/phone").toURL()
+        return URI("$baseUrl/v1/vehicles/$vehicle/phone$query").toURL()
+    }
+
+    private fun openConnection(url: URL, method: String, jwt: String): HttpURLConnection {
         val connection = url.openConnection() as HttpURLConnection
         connection.requestMethod = method
         connection.connectTimeout = TIMEOUT_MS

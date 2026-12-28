@@ -16,6 +16,7 @@ browser ──HTTPS──> ALB (ACM *.fleetpulse.systems, us-east-1)
                     ├─ host fleetpulse.systems           -> tg PROD -> ASG PROD (1-3 EC2, one per AZ)
                     ├─ host www.fleetpulse.systems       -> 301 to fleetpulse.systems
                     └─ anything else                     -> 404
+API Gateway (QA) ──VPC Link──> ALB :8080 ──> tg QA (/api/*, /assistant/*, FTW-209)
 GS10G ──TCP 5023──> gps.fleetpulse.systems (DNS only) ──> Elastic IP of the environment ──> gps-gateway
 
 each EC2 replica: Caddy :80 -> Keycloak, api-gateway, core-api, gps-gateway,
@@ -60,7 +61,7 @@ security group and port 5023 from the GPS trackers, and nothing else.
 
 | Security group | Inbound |
 | --- | --- |
-| `fleetpulse-alb` | 80, 443 from `0.0.0.0/0` |
+| `fleetpulse-alb` | 80, 443 from `0.0.0.0/0`; 8080 from the VPC Link of API Gateway only |
 | `fleetpulse-<env>-ec2` | 80 from `fleetpulse-alb` only; 5023 (GS10G, raw TCP) from `0.0.0.0/0` |
 | `fleetpulse-<env>-data` | 5432 and 6379 from `fleetpulse-<env>-ec2` only |
 
@@ -100,7 +101,7 @@ infra/terraform/
 └── modules/
     ├── api/                # HTTP API, JWT authorizer, CORS + OPTIONS preflight, VPC Link + SG, routes and throttling (FTW-206/207; QA only until FTW-208)
     ├── network/            # VPC, 3 public + 3 data subnets, IGW, endpoints, sg-alb
-    ├── alb/                # ALB, :80 -> 301, :443 with 404 default
+    ├── alb/                # ALB, :80 -> 301, :443 with 404 default, :8080 for the VPC Link (FTW-209)
     └── environment/        # data.tf: SGs, RDS, ElastiCache, SQS, DynamoDB
                             # mongo.tf: MongoDB EC2 + EBS volume + sg-mongo (mongo_mode = ec2)
                             # ssm.tf: /fleetpulse/<env>/ parameters and generated secrets

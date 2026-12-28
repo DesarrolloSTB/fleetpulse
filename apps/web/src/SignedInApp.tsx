@@ -4,7 +4,9 @@ import type { Me } from "./model/user";
 import { AppShell } from "./shell/AppShell";
 import { menuFor } from "./shell/menu";
 import { PhoneShell } from "./shell/PhoneShell";
+import { SHELL_TEXTS } from "./shell/texts";
 import { usePage } from "./shell/usePage";
+import { useLanguage } from "./features/shared/language";
 import { HistoryPage } from "./features/history/HistoryPage";
 import { AccountPage } from "./features/account/AccountPage";
 import { PaymentPending } from "./features/signup/PaymentPending";
@@ -13,27 +15,24 @@ import { AlertsPage } from "./features/alerts/AlertsPage";
 import { UsersPage } from "./features/users/UsersPage";
 import { SubscriptionPage } from "./features/subscription/SubscriptionPage";
 import { SosBand } from "./features/sos/SosBand";
+import { SosPhone } from "./features/sos/SosPhone";
 import { VehiclesPage } from "./features/vehicles/VehiclesPage";
 import { CustomersPage } from "./features/customers/CustomersPage";
 import { RoutesPage } from "./features/routes/RoutesPage";
 import { TripsPage } from "./features/trips/TripsPage";
 
-const ROLES: Record<Me["role"], string> = {
-  ACCOUNT_ADMIN: "Account admin",
-  VEHICLE_OWNER: "Vehicle owner",
-  DRIVER: "Driver",
-};
-const PLANS: Record<Me["plan"], string> = { PERSONAL: "Personal", FLEET: "Fleet", BUSINESS: "Business" };
-
 interface SignedInAppProps {
   session: Session;
   accessToken: string;
   me: Me;
+  /** The opening or the first windows are over the app: it does not ask for anything yet. */
+  covered: boolean;
 }
 
 /** The app of a signed-in user, with the menu of the role and the plan. */
-export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
+export function SignedInApp({ session, accessToken, me, covered }: SignedInAppProps) {
   const [page, setPage, vehicleId, day] = usePage();
+  const [language] = useLanguage();
 
   // Unpaid account (FTW-184): no menu and no map, only the payment screen (FTW-185).
   if (me.accountStatus === "PENDING_PAYMENT") {
@@ -41,19 +40,20 @@ export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
       <SignupLayout step={3}>
         <PaymentPending accessToken={accessToken}>
           <Button type="button" variant="secondary" onClick={session.signOut}>
-            Logout
+            {SHELL_TEXTS[language].logOut}
           </Button>
         </PaymentPending>
       </SignupLayout>
     );
   }
 
-  const menu = menuFor(me);
+  const menu = menuFor(me, language);
   // A page that is not in the menu of the user cannot be opened: it falls back to the home page.
   const current = menu.find((item) => item.id === page) ?? menu[0];
   const currentPage = current.id;
 
-  const detail = `${ROLES[me.role]} · ${PLANS[me.plan]}`;
+  const { roles, plans } = SHELL_TEXTS[language];
+  const detail = `${roles[me.role]} · ${plans[me.plan]}`;
 
   const content =
     currentPage === "alerts" ? (
@@ -66,13 +66,13 @@ export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
         onSignIn={session.signIn}
       />
     ) : currentPage === "history" ? (
-      <HistoryPage token={accessToken} plan={me.plan} initial={vehicleId} initialDay={day} />
+      <HistoryPage token={accessToken} me={me} initial={vehicleId} initialDay={day} />
     ) : currentPage === "account" ? (
-      <AccountPage session={session} me={me} detail={detail} />
+      <AccountPage session={session} me={me} />
     ) : currentPage === "users" ? (
       <UsersPage accessToken={accessToken} />
     ) : currentPage === "trips" ? (
-      <TripsPage accessToken={accessToken} />
+      <TripsPage accessToken={accessToken} me={me} />
     ) : currentPage === "routes" ? (
       <RoutesPage accessToken={accessToken} />
     ) : currentPage === "customers" ? (
@@ -81,6 +81,9 @@ export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
       <SubscriptionPage accessToken={accessToken} />
     ) : (
       <VehiclesPage
+        // The map opens again with the vehicle of a notification.
+        key={vehicleId}
+        vehicleId={vehicleId}
         page={currentPage}
         title={current.label}
         accessToken={accessToken}
@@ -101,6 +104,8 @@ export function SignedInApp({ session, accessToken, me }: SignedInAppProps) {
   return (
     <>
       <SosBand accessToken={accessToken} me={me} />
+      {/* In a Personal account the person in the vehicle is the admin. */}
+      {me.plan !== "PERSONAL" && <SosPhone accessToken={accessToken} covered={covered} onOpen={(id) => setPage("map", id)} />}
       <AppShell
         menu={menu}
         page={currentPage}

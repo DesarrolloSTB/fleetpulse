@@ -31,7 +31,8 @@ class JdbcUserDirectoryCanShareLinksTests {
                 CREATE TABLE user_profile (id UUID, account_id UUID, keycloak_id VARCHAR,
                                            role VARCHAR, name VARCHAR, email VARCHAR, phone VARCHAR,
                                            is_main_admin BOOLEAN, can_stop_engine BOOLEAN, can_share_links BOOLEAN,
-                                           can_add_trips BOOLEAN)
+                                           can_add_trips BOOLEAN, can_share_customer BOOLEAN DEFAULT FALSE,
+                                           also_drives BOOLEAN DEFAULT FALSE)
                 """).update();
         jdbc.sql("""
                 CREATE TABLE vehicle (id UUID, account_id UUID, driver_id UUID, owner_id UUID,
@@ -42,7 +43,7 @@ class JdbcUserDirectoryCanShareLinksTests {
                                          created_by UUID, expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN)
                 """).update();
         jdbc.sql("""
-                INSERT INTO user_profile VALUES (?, ?, 'driver-sub', 'DRIVER', 'Ana', 'ana@example.com', '+593990001111', FALSE, FALSE, TRUE, FALSE)
+                INSERT INTO user_profile VALUES (?, ?, 'driver-sub', 'DRIVER', 'Ana', 'ana@example.com', '+593990001111', FALSE, FALSE, TRUE, FALSE, FALSE, FALSE)
                 """).params(USER_ID, ACCOUNT_ID).update();
         adapter = new JdbcUserDirectoryAdapter(jdbc);
     }
@@ -56,16 +57,16 @@ class JdbcUserDirectoryCanShareLinksTests {
     void readsAndUpdatesCanShareLinks() {
         assertThat(adapter.find(ACCOUNT_ID, USER_ID))
                 .get()
-                .extracting(u -> u.user().canShareLinks())
+                .extracting(u -> u.user().permissions().sharePrivate())
                 .isEqualTo(true);
 
         ManagedUser updated = adapter.update(ACCOUNT_ID, USER_ID,
                 new NewUser("Ana", "ana@example.com", ManagedRole.DRIVER, "+593990001111", false, false, List.of()));
 
-        assertThat(updated.canShareLinks()).isFalse();
+        assertThat(updated.permissions().sharePrivate()).isFalse();
         assertThat(adapter.find(ACCOUNT_ID, USER_ID))
                 .get()
-                .extracting(u -> u.user().canShareLinks())
+                .extracting(u -> u.user().permissions().sharePrivate())
                 .isEqualTo(false);
     }
 }

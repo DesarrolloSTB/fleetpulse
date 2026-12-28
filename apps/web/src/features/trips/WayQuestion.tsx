@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@fleetpulse/ui";
 import type { RouteWay } from "../../model/trips";
 import { useWayAnswer } from "../routes/useRouteWays";
+import { useTexts } from "../shared/language";
+import { TRIP_TEXTS } from "./texts";
 
 export interface WayQuestionProps {
   accessToken: string;
@@ -14,6 +16,7 @@ export interface WayQuestionProps {
 
 // View: the trip took a road that nobody saved. The admin keeps it with a name, or says that it was only that time (FTW-335).
 export function WayQuestion({ accessToken, way, plannedKm, name: proposed }: WayQuestionProps) {
+  const t = useTexts(TRIP_TEXTS);
   const [name, setName] = useState(proposed);
   const answer = useWayAnswer(accessToken);
   const save = (event: FormEvent) => {
@@ -24,25 +27,25 @@ export function WayQuestion({ accessToken, way, plannedKm, name: proposed }: Way
     <form className="fp-way" onSubmit={save}>
       <dl className="fp-way__km">
         <div>
-          <dt>It drove</dt>
+          <dt>{t.drove}</dt>
           <dd>{way.distanceKm.toFixed(0)} km</dd>
         </div>
         {/* The map has this line dotted. */}
         <div data-planned>
-          <dt>Known way</dt>
+          <dt>{t.knownWay}</dt>
           <dd>{plannedKm.toFixed(0)} km</dd>
         </div>
       </dl>
       <label>
-        Name of this way
+        {t.wayName}
         <input className="fp-input" required maxLength={120} pattern=".*\S.*" value={name} onChange={(event) => setName(event.target.value)} />
       </label>
-      <p>If you save it, a vehicle on this way does not get an off route alert.</p>
-      {answer.isError && <p role="alert">Could not save your answer. Try again.</p>}
+      <p>{t.wayText}</p>
+      {answer.isError && <p role="alert">{t.answerNotSaved}</p>}
       <div className="fp-actions">
-        <Button type="submit" disabled={answer.isPending}>Save this way</Button>
+        <Button type="submit" disabled={answer.isPending}>{t.saveWay}</Button>
         <Button type="button" variant="secondary" disabled={answer.isPending} onClick={() => answer.mutate({ id: way.id })}>
-          Only this time
+          {t.onlyOnce}
         </Button>
       </div>
     </form>

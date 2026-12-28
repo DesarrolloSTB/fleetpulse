@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@fleetpulse/ui";
 import type { Me } from "../../model/user";
+import { useLanguage } from "../shared/language";
 import { COVER } from "./camera";
 import { CityMap } from "./CityMap";
-import { savedLanguage } from "./memory";
 import { askPhone, missingSteps } from "./phoneSteps";
 import { Lanes, StepCopy } from "./StepCopy";
 import { stepsFor } from "./steps";
@@ -22,7 +22,7 @@ export function RoleWelcome({ me, onDone }: { me: Me; onDone: () => void }) {
   const missing = useQuery({ queryKey: ["welcomeSteps"], queryFn: missingSteps, staleTime: Infinity, gcTime: 0, retry: false });
   const steps = stepsFor(me, missing.data ?? []);
   const step = steps[current]!;
-  const language = savedLanguage();
+  const [language] = useLanguage();
   const last = current === steps.length - 1;
 
   // A screen reader starts here, not in the app below.

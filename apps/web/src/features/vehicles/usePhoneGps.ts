@@ -53,20 +53,27 @@ export function usePhoneGps() {
   }
 
   function jwt() {
-    if (!accessToken) throw new Error("Sign in to manage the phone link");
+    if (!accessToken) throw new Error("SIGN_IN");
     return accessToken;
+  }
+
+  async function start() {
+    if (!granted(await gps.checkPermissions()) && !granted(await gps.requestPermissions())) {
+      throw new Error("PERMISSIONS");
+    }
+    return gps.start();
   }
 
   return {
     available, status, busy, error,
-    link: (vehicleId: string, plate: string) => run(() => gps.link(vehicleId, plate, jwt(), getApiBaseUrl())),
+    /** The person already said yes: the phone starts to send at once. */
+    link: (vehicleId: string, plate: string) =>
+      run(async () => {
+        await gps.link(vehicleId, plate, jwt(), getApiBaseUrl());
+        return start();
+      }),
     unlink: () => run(() => gps.unlink(jwt())),
-    start: () => run(async () => {
-      if (!granted(await gps.checkPermissions()) && !granted(await gps.requestPermissions())) {
-        throw new Error("Allow location and notifications to start tracking");
-      }
-      return gps.start();
-    }),
+    start: () => run(start),
     stop: () => run(gps.stop),
     openAutostart: () => run(gps.openAutostart),
   };

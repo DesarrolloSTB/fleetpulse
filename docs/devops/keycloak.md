@@ -24,6 +24,10 @@ The production-ready realm definition lives in `infra/keycloak/realm-fleetpulse.
   (`KC_SPI_USER_PROFILE_DECLARATIVE_USER_PROFILE_CONFIG_FILE` in the compose files), so it also works in a realm that
   already exists. Do not press Save in **Realm settings -> User profile** of the console: Keycloak would keep that copy in
   the database and stop reading the file
+- **Sign-in theme (FTW-338):** a browser keeps the files of the theme for 30 days, so their addresses end with a version.
+  After a change in `infra/keycloak/themes/fleetpulse`, Infra CI fails and says which value to write in
+  `LOGIN_THEME_VERSION` (`infra/compose.aws.yaml`) and, for a picture, in `fleetpulse.css`. The new value also makes the
+  deploy create the Keycloak container again, because the old one keeps copies of the theme. `docker restart` is not enough
 - **No static users or `admin123`:** bootstrap admin uses `KC_BOOTSTRAP_ADMIN_PASSWORD` only; application users are never stored in `realm-fleetpulse.json`.
 
 ## QA / Production Compose configuration
@@ -65,6 +69,14 @@ docker cp fleetpulse-keycloak:/tmp/realm-fleetpulse.json infra/keycloak/realm-fl
 ```
 
 After exporting, verify that `fleetpulse-backend.secret` is replaced with `${KEYCLOAK_BACKEND_SECRET}` and that no `users` block or plaintext secrets appear in the diff before committing.
+
+## Audience of the tokens (FTW-211)
+
+API Gateway accepts a token only if its `aud` has the client ID. The realm file has the mapper, but a realm that already
+exists does not get it. In QA and PROD, `fleetpulse-sync` adds it to `fleetpulse-web` and `fleetpulse-app` when a new
+replica starts. In local, recreate the volumes, or add it in the console: **Clients -> the client -> Client scopes ->
+`<client>-dedicated` -> Add mapper -> By configuration -> Audience**, with **Included Client Audience** = the client ID
+and only **Add to access token** ON.
 
 ## One-time manual client creation in QA and PROD (`fleetpulse-postman`)
 

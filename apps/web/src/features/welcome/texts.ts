@@ -1,4 +1,5 @@
-export type Language = "en" | "es";
+import type { Language } from "../shared/language";
+
 /** Title, text and button. "{name}" is the first name of the user. */
 type Text = readonly [title: string, text: string, button: string];
 
@@ -32,22 +33,22 @@ const es: Record<TextId, Text> = {
   alerts: ["Entérate cuando algo sale mal.", "La alerta muestra qué vehículo es y dónde está.", ""],
   link: ["Comparte el viaje con un enlace.", "Tu cliente ve el camión en el mapa, sin crear una cuenta.", ""],
   driver: ["Hola, {name}", "Preparemos este teléfono. Toma un minuto.", "Empezar"],
-  location: ["Tú decides cuándo", "Este teléfono no comparte nada ahora. Solo lo hace cuando tocas Start.", "Permitir ubicación"],
+  location: ["Tú decides cuándo", "Este teléfono no comparte nada ahora. Solo lo hace cuando tocas Iniciar.", "Permitir ubicación"],
   notifications: ["Siempre tienes el control", "Mientras compartes, un aviso queda en el teléfono, con SOS y Stop a un toque.", "Permitir avisos"],
   battery: ["Guarda el teléfono", "Mientras compartes, el camión sigue en el mapa con la pantalla apagada.", "Permitir en segundo plano"],
   maker: ["Que no se cierre", "Este teléfono cierra apps para ahorrar batería. En la siguiente pantalla, activa FleetPulse.", "Abrir el ajuste"],
-  driverReady: ["Todo listo", "Vincula este teléfono a tu vehículo y toca Start. Hasta entonces, no comparte nada.", "Ir a mi vehículo"],
+  driverReady: ["Todo listo", "Vincula este teléfono a tu vehículo y toca Iniciar. Hasta entonces, no comparte nada.", "Ir a mi vehículo"],
   admin: ["Hola, {name}", "Este es el mapa en vivo de tu empresa.", "Empezar"],
-  fleet: ["Cada vehículo, en vivo", "Dónde está y a qué velocidad va. Los agregas en Vehicles.", "Siguiente"],
-  team: ["Cada quien ve lo suyo", "El conductor y el propietario ven solo sus vehículos. Los invitas en Users.", "Siguiente"],
-  adminAlerts: ["Alertas que importan", "Fuera de ruta, muy rápido o sin señal: Alerts muestra qué vehículo y dónde.", "Entendido"],
+  fleet: ["Cada vehículo, en vivo", "Dónde está y a qué velocidad va. Los agregas en Vehículos.", "Siguiente"],
+  team: ["Cada quien ve lo suyo", "El conductor y el propietario ven solo sus vehículos. Los invitas en Usuarios.", "Siguiente"],
+  adminAlerts: ["Alertas que importan", "Fuera de ruta, muy rápido o sin señal: Alertas muestra qué vehículo y dónde.", "Entendido"],
   adminReady: ["Tu flota está lista", "Desde ahora, la app abre en el mapa en vivo.", "Abrir el mapa"],
   owner: ["Hola, {name}", "Aquí ves solo tus vehículos, en vivo.", "Empezar"],
   stats: ["Mira cómo trabajan", "Distancia, tiempo en marcha y velocidad máxima, día por día.", "Siguiente"],
   ownerReady: ["Eso es todo", "Tus vehículos te esperan en el mapa.", "Ver mis vehículos"],
   personal: ["Hola, {name}", "Tu vehículo, siempre a la mano.", "Empezar"],
-  source: ["Tu teléfono o un GPS", "Cualquiera puede enviar la ubicación. Lo eliges en Vehicles.", "Siguiente"],
-  personalAlerts: ["Alertas que importan", "Muy rápido o sin señal: Alerts muestra cuándo pasó y dónde.", "Entendido"],
+  source: ["Tu teléfono o un GPS", "Cualquiera puede enviar la ubicación. Lo eliges en Vehículos.", "Siguiente"],
+  personalAlerts: ["Alertas que importan", "Muy rápido o sin señal: Alertas muestra cuándo pasó y dónde.", "Entendido"],
   personalReady: ["Ya estás en el mapa", "Tu vehículo a un toque, estés donde estés.", "Abrir mi mapa"],
 };
 
@@ -65,7 +66,7 @@ export const WORDS: Record<Language, Words> = {
   en: enWords,
   es: {
     signIn: "Iniciar sesión", skip: "Saltar", later: "Ahora no", live: "En vivo", trip: "En viaje · 42 km/h", offRoute: "Alerta de desvío",
-    left: "Truck 02 salió de su ruta", tooFast: "Alerta de velocidad", fast: "Tu vehículo va a 104 km/h", delivery: "Tu entrega", noAccount: "Sin crear una cuenta", idle: "Sin compartir", start: "Start",
+    left: "Truck 02 salió de su ruta", tooFast: "Alerta de velocidad", fast: "Tu vehículo va a 104 km/h", delivery: "Tu entrega", noAccount: "Sin crear una cuenta", idle: "Sin compartir", start: "Iniciar",
     tracking: "Tracking Truck 01", stop: "Stop", allowed: "Funciona en segundo plano", speed: "Velocidad", state: "Estado", week: "Ejemplo de 7 días",
     phone: "Este teléfono", phoneText: "Listo ahora", gps: "El GPS de mi vehículo", gpsText: "Cuando esté instalado", driver: "Conductor", owner: "Propietario",
   },

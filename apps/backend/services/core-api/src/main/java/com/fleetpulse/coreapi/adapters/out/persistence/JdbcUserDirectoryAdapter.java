@@ -39,14 +39,14 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
 
     private static final String USERS = """
             SELECT p.id, p.keycloak_id, p.name, p.email, p.role, p.phone, p.is_main_admin,
-                   p.can_stop_engine, p.can_share_links, p.can_add_trips,
+                   p.can_stop_engine, %s,
                    ARRAY(SELECT v.id FROM vehicle v WHERE v.account_id = p.account_id AND v.state = 'ACTIVE'
                          AND ((p.role = 'DRIVER' AND v.driver_id = p.id)
                            OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id))
                          ORDER BY v.id) AS vehicles
             FROM user_profile p
             WHERE p.account_id = :account
-            """;
+            """.formatted(PermissionColumns.SELECT);
 
     private UserIdentity entry(ResultSet row, int index) throws SQLException {
         Object[] rawVehicles = (Object[]) row.getArray("vehicles").getArray();
@@ -54,8 +54,7 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
         ManagedUser user = new ManagedUser(row.getObject("id", UUID.class), row.getString("name"),
                 row.getString("email"), ManagedRole.valueOf(row.getString("role")),
                 row.getString("phone"), row.getBoolean("is_main_admin"),
-                row.getBoolean("can_stop_engine"), row.getBoolean("can_share_links"),
-                row.getBoolean("can_add_trips"), vehicles);
+                row.getBoolean("can_stop_engine"), PermissionColumns.read(row), vehicles);
         return new UserIdentity(user, row.getString("keycloak_id"));
     }
 
@@ -87,12 +86,12 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
             jdbc.sql("""
                     UPDATE user_profile
                     SET name = :name, email = :email, phone = :phone,
-                        can_stop_engine = :permission, can_share_links = :canShareLinks,
-                        can_add_trips = :canAddTrips
+                        can_stop_engine = :stopEngine, can_share_links = :sharePrivate,
+                        can_share_customer = :shareCustomer, can_add_trips = :changeTrips, also_drives = :alsoDrives
                     WHERE id = :id AND account_id = :account AND role = :role
                     """).param("name", user.name()).param("email", user.email()).param("phone", user.phone())
-                    .param("permission", user.canStopEngine()).param("canShareLinks", user.canShareLinks())
-                    .param("canAddTrips", user.canAddTrips()).param("id", userId).param("account", accountId).param("role", user.role().name()).update();
+                    .param("stopEngine", user.canStopEngine()).params(PermissionColumns.params(user.permissions()))
+                    .param("id", userId).param("account", accountId).param("role", user.role().name()).update();
         } catch (DuplicateKeyException takenEmail) {
             throw new UserManagementRejected(UserManagementRejected.Reason.EMAIL_TAKEN);
         }
@@ -101,7 +100,7 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
                 .param("id", userId).param("account", accountId).query(Boolean.class).optional().orElse(false));
         if (user.role() == ManagedRole.ACCOUNT_ADMIN) {
             return new ManagedUser(userId, user.name(), user.email(), user.role(), user.phone(),
-                    isMainAdmin, user.canStopEngine(), user.canShareLinks(), user.canAddTrips(), List.of());
+                    isMainAdmin, user.canStopEngine(), user.permissions(), List.of());
         }
         String column = assignmentColumn(user.role());
         String unassign = "UPDATE vehicle SET " + column + " = NULL WHERE account_id = :account AND state = 'ACTIVE' AND " + column + " = :id";
@@ -111,8 +110,9 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
         removed.param("account", accountId).param("id", userId).update();
         assignVehicles(userId, accountId, user.role(), user.vehicleIds());
         shareLinks.revokeIneligibleVehicleLinks(accountId);
+        if (user.role() == ManagedRole.VEHICLE_OWNER && !user.permissions().alsoDrives()) unlinkPhones(userId);
         return new ManagedUser(userId, user.name(), user.email(), user.role(), user.phone(),
-                isMainAdmin, user.canStopEngine(), user.canShareLinks(), user.canAddTrips(), user.vehicleIds());
+                isMainAdmin, user.canStopEngine(), user.permissions(), user.vehicleIds());
     }
 
     @Override
@@ -125,6 +125,11 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
         } catch (DataIntegrityViolationException ex) {
             throw new UserManagementRejected(UserManagementRejected.Reason.USER_IN_USE);
         }
+    }
+
+    /** The phone of an owner who does not drive any more stops being a GPS. The GPS of the vehicle stays. */
+    private void unlinkPhones(UUID userId) {
+        jdbc.sql("UPDATE phone_tracker_link SET token_digest = NULL WHERE linked_by = :id").param("id", userId).update();
     }
 
     private static String assignmentColumn(ManagedRole role) {
@@ -153,15 +158,15 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
         UUID id = UUID.randomUUID();
         int inserted = jdbc.sql("""
                 INSERT INTO user_profile (id, account_id, keycloak_id, role, name, email, phone,
-                                          is_main_admin, can_stop_engine, can_share_links, can_add_trips)
-                VALUES (:id, :accountId, :keycloakId, :role, :name, :email, :phone, FALSE, :canStopEngine, :canShareLinks, :canAddTrips)
+                                          is_main_admin, can_stop_engine, can_share_links, can_share_customer, can_add_trips, also_drives)
+                VALUES (:id, :accountId, :keycloakId, :role, :name, :email, :phone, FALSE, :canStopEngine,
+                        :sharePrivate, :shareCustomer, :changeTrips, :alsoDrives)
                 ON CONFLICT (email) DO NOTHING
                 """)
                 .param("id", id).param("accountId", accountId).param("keycloakId", keycloakId)
                 .param("role", user.role().name()).param("name", user.name()).param("email", user.email())
                 .param("phone", user.phone())
-                .param("canStopEngine", user.canStopEngine()).param("canShareLinks", user.canShareLinks())
-                .param("canAddTrips", user.canAddTrips())
+                .param("canStopEngine", user.canStopEngine()).params(PermissionColumns.params(user.permissions()))
                 .update();
         if (inserted == 0) {
             throw new UserManagementRejected(UserManagementRejected.Reason.EMAIL_TAKEN);
@@ -172,7 +177,7 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
             shareLinks.revokeIneligibleVehicleLinks(accountId);
         }
         return new ManagedUser(id, user.name(), user.email(), user.role(), user.phone(),
-                false, user.canStopEngine(), user.canShareLinks(), user.canAddTrips(), vehicles);
+                false, user.canStopEngine(), user.permissions(), vehicles);
     }
 
     /** A driver goes to {@code vehicle.driver_id}, a vehicle owner to {@code vehicle.owner_id}. */

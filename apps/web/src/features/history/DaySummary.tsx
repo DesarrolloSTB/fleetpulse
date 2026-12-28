@@ -1,14 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { Loader } from "@fleetpulse/ui";
+import { Loader, usePhone } from "@fleetpulse/ui";
 import routeIcon from "../../assets/route.svg";
 import type { Position } from "../../services/historyService";
 import { fetchStats } from "../../services/statsService";
-import { usePhone } from "../../shell/usePhone";
 import { dayLine } from "../map/dayLine";
 import { duration, fillWeek } from "../map/lastWeek";
 import "../map/todayTab.css";
-import { hourLabel } from "../shared/format";
+import { decimal, hourLabel } from "../shared/format";
+import { useLanguage } from "../shared/language";
 import { ErrorState } from "../shared/ListStates";
+import { HISTORY_TEXTS } from "./texts";
 
 export interface DaySummaryProps {
   token: string;
@@ -19,6 +20,8 @@ export interface DaySummaryProps {
 
 // View: what the vehicle did in the day, beside the map (FTW-281). On a phone the stops open with a touch.
 export function DaySummary({ token, vehicle, day, points }: DaySummaryProps) {
+  const [language] = useLanguage();
+  const t = HISTORY_TEXTS[language];
   const phone = usePhone();
   const stats = useQuery({
     queryKey: ["day-stats", vehicle, day],
@@ -28,42 +31,42 @@ export function DaySummary({ token, vehicle, day, points }: DaySummaryProps) {
   const stops = line?.waiting ? [...line.stops, line.waiting] : (line?.stops ?? []);
   const list = line && (
     <ol className="fp-today__line">
-      <li><b>{hourLabel(line.start)}</b> Start</li>
+      <li><b>{hourLabel(line.start, language)}</b> {t.start}</li>
       {stops.map(({ recordedAt, minutes }) => (
-        <li key={recordedAt}><b>{hourLabel(recordedAt)}</b> Stopped {duration(minutes)}</li>
+        <li key={recordedAt}><b>{hourLabel(recordedAt, language)}</b> {t.stopped} {duration(minutes)}</li>
       ))}
-      {!line.waiting && <li><b>{hourLabel(points.at(-1)!.recordedAt)}</b> End</li>}
+      {!line.waiting && <li><b>{hourLabel(points.at(-1)!.recordedAt, language)}</b> {t.end}</li>}
     </ol>
   );
 
   return (
-    <section className="fp-day" aria-label="Summary of the day">
-      {stats.isPending && <Loader label="Loading summary…" />}
-      {stats.isError && <ErrorState message="Could not load the summary." onRetry={() => void stats.refetch()} />}
+    <section className="fp-day" aria-label={t.summary}>
+      {stats.isPending && <Loader label={t.loadingSummary} />}
+      {stats.isError && <ErrorState message={t.summaryNotLoaded} onRetry={() => void stats.refetch()} />}
       {stats.data && (
         <dl>
           <div className="fp-day__distance">
             <span className="fp-icon" style={{ maskImage: `url("${routeIcon}")` }} aria-hidden="true" />
-            <dt>Distance</dt>
-            <dd><b>{stats.data.distanceKm.toFixed(1)}</b> km</dd>
+            <dt>{t.distance}</dt>
+            <dd><b>{decimal(stats.data.distanceKm, language)}</b> km</dd>
           </div>
           <div>
-            <dt>Moving</dt>
+            <dt>{t.moving}</dt>
             <dd><b>{duration(stats.data.movingMinutes)}</b></dd>
           </div>
           <div>
-            <dt>Top speed</dt>
+            <dt>{t.topSpeed}</dt>
             <dd><b>{Math.round(stats.data.maxSpeedKmh)}</b> km/h</dd>
           </div>
           <div>
-            <dt>Alerts</dt>
+            <dt>{t.alerts}</dt>
             <dd><b>{stats.data.alertCount}</b></dd>
           </div>
         </dl>
       )}
       {phone && stops.length > 0 ? (
         <details>
-          <summary>{stops.length === 1 ? "See the stop" : `See the ${stops.length} stops`}</summary>
+          <summary>{t.seeStops(stops.length)}</summary>
           {list}
         </details>
       ) : (

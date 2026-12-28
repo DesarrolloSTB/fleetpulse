@@ -20,6 +20,22 @@ spring:
         transcription: none
       moderation: none
       decision: none
+    mcp:
+      server:
+        name: fleetpulse-assistant
+        version: 0.1.0
+        protocol: STATELESS
+        type: SYNC
+        streamable-http:
+          mcp-endpoint: /assistant/mcp
+        capabilities:
+          tool: true
+          resource: false
+          prompt: false
+          completion: false
+        tool-change-notification: false
+        resource-change-notification: false
+        prompt-change-notification: false
 
 # LLM provider (FTW-78). provider=openai builds an OpenAI-compatible chat model, so any
 # OpenAI-compatible endpoint works (OpenAI, vLLM, Ollama /v1, LM Studio, ...). provider=none

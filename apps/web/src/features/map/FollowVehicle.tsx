@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { DomEvent } from "leaflet";
 import { useMap, useMapEvent } from "react-leaflet";
 import { GlassPicker, stepTime, useMapSlide } from "@fleetpulse/ui";
+import { useTexts } from "../shared/language";
 import type { Line } from "./lines";
 import { liveMap } from "./liveMap";
 import { barHeight, sheetHeight } from "./placeCard";
+import { MAP_TEXTS } from "./texts";
 
 const FOLLOW_ZOOM = 16;
 /** The time to move the map when the vehicle did not move, for example when a panel opens. */
@@ -28,6 +30,7 @@ export interface FollowVehicleProps {
 
 /** Shows all the route of the selected vehicle, or keeps the vehicle in the center while it moves. Dragging the map stops it. */
 export function FollowVehicle({ position: [lat, lng], recordedAt, covered, route }: FollowVehicleProps) {
+  const t = useTexts(MAP_TEXTS);
   const map = useMap();
   const [chosen, setChosen] = useState<Movement>();
   // The route can arrive after the vehicle is selected, and its trip can end while the person looks at it.
@@ -86,11 +89,11 @@ export function FollowVehicle({ position: [lat, lng], recordedAt, covered, route
     // Without this, a drag of the glass also drags the map.
     <div className="fp-map__follow" ref={(element) => void (element && DomEvent.disableClickPropagation(element))}>
       <GlassPicker
-        label="Map movement"
+        label={t.movement}
         options={[
-          { value: "free", label: "Free map" },
-          { value: "follow", label: "Follow" },
-          ...(route ? [{ value: "route" as const, label: "Route" }] : []),
+          { value: "free", label: t.free },
+          { value: "follow", label: t.follow },
+          ...(route ? [{ value: "route" as const, label: t.trip }] : []),
         ]}
         value={movement}
         onChange={change}

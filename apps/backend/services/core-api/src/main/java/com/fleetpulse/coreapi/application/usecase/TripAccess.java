@@ -20,7 +20,7 @@ public class TripAccess {
         return writable(requireAdmin(subject));
     }
 
-    /** The admin, or a driver when the admin lets them add trips (FTW-334). */
+    /** The admin, or a driver when the admin lets them create and change trips (FTW-334, FTW-343). */
     public UserProfile requirePlanner(String subject) {
         return require(subject, true);
     }
@@ -32,7 +32,7 @@ public class TripAccess {
     private UserProfile require(String subject, boolean drivers) {
         UserProfile profile = profiles.findBySubject(subject)
                 .orElseThrow(() -> new TripRejected(TripRejected.Reason.NO_ACCOUNT));
-        boolean allowedDriver = drivers && "DRIVER".equals(profile.role()) && profile.canAddTrips();
+        boolean allowedDriver = drivers && "DRIVER".equals(profile.role()) && profile.permissions().changeTrips();
         if (!"ACCOUNT_ADMIN".equals(profile.role()) && !allowedDriver) {
             throw new TripRejected(TripRejected.Reason.ROLE_NOT_ALLOWED);
         }

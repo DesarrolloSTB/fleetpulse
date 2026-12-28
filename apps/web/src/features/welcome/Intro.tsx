@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, liquidGlass, Wordmark } from "@fleetpulse/ui";
 import { calm } from "../opening/motion";
+import { useLanguage } from "../shared/language";
 import { COVER } from "./camera";
 import { CityMap } from "./CityMap";
 import { LOGO_SECONDS } from "./drawLogo";
-import { savedLanguage, saveLanguage } from "./memory";
 import { Lanes, StepCopy } from "./StepCopy";
 import { INTRO } from "./steps";
-import { WORDS, type Language } from "./texts";
+import { WORDS } from "./texts";
 
 const STEP_MILLIS = 5400;
 const LEAVE_MILLIS = 900;
@@ -16,7 +16,7 @@ const LEAVE_MILLIS = 900;
 export function Intro({ onSignIn }: { onSignIn: () => void }) {
   const [phase, setPhase] = useState<"logo" | "steps" | "leaving">(() => (calm() ? "steps" : "logo"));
   const [current, setCurrent] = useState(0);
-  const [language, setLanguage] = useState<Language>(savedLanguage);
+  const [language, setLanguage] = useLanguage();
   const copy = useRef<HTMLElement>(null);
   const top = useRef<HTMLElement>(null);
   const step = INTRO[current]!;
@@ -37,11 +37,6 @@ export function Intro({ onSignIn }: { onSignIn: () => void }) {
     setTimeout(onSignIn, LEAVE_MILLIS);
   }
 
-  function choose(next: Language) {
-    saveLanguage(next);
-    setLanguage(next);
-  }
-
   return (
     <main className="fp-welcome" data-phase={phase}>
       <CityMap scene={phase === "steps" ? step.scene : COVER} copy={copy} logo={top} />
@@ -49,7 +44,7 @@ export function Intro({ onSignIn }: { onSignIn: () => void }) {
         <Wordmark />
         <div className="fp-welcome__languages fp-glass" ref={liquidGlass}>
           {(["en", "es"] as const).map((option) => (
-            <button key={option} type="button" aria-pressed={language === option} onClick={() => choose(option)}>
+            <button key={option} type="button" aria-pressed={language === option} onClick={() => setLanguage(option)}>
               {option.toUpperCase()}
             </button>
           ))}

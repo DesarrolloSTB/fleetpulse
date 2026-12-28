@@ -109,8 +109,9 @@ class TripFlowIntegrationTests {
         driver(put(path + "/start")).andExpect(jsonPath("$.routes[2].status").value("ACTIVE"));
         String last = JsonPath.read(driver(get(path)).andReturn().getResponse().getContentAsString(), "$.routes[2].id");
         driver(put(path + "/arrive").param("tripRouteId", last)).andExpect(jsonPath("$.status").value("ARRIVED"));
-        jdbc.sql("UPDATE user_profile SET can_share_links = FALSE WHERE keycloak_id = 'driver-a'").update();
         driver(get("/api/v1/trips/{id}/share", trip)).andExpect(status().isForbidden());
+        jdbc.sql("UPDATE user_profile SET can_share_customer = TRUE WHERE keycloak_id = 'driver-a'").update();
+        driver(get("/api/v1/trips/{id}/share", trip)).andExpect(jsonPath("$.length()").value(1));
         admin(get("/api/v1/trips/{id}/share", trip), "").andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].kind").value("TRIP"));
         admin(put("/api/v1/trips/{id}/end", trip), "").andExpect(jsonPath("$.status").value("ENDED"));
@@ -168,6 +169,67 @@ class TripFlowIntegrationTests {
         driver(post("/api/v1/trips"), other).andExpect(status().isNotFound());
         driver(post("/api/v1/trips"), plan.formatted(fixtures.vehicleA1, route, ",\"customerId\":\"" + customer + "\""))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void driverOrdersAndCancelsTripsOnlyWhenTheAdminAllowsIt() throws Exception {
+        UUID route = created("/api/v1/routes", ROUTE.formatted("North"));
+        UUID customer = created("/api/v1/customers", "{\"name\":\"Client\"}");
+        String plan = "{\"vehicleId\":\"%s\",\"routes\":[{\"routeId\":\"%s\",\"customerId\":\"%s\"},{\"routeId\":\"%2$s\"}]}";
+        String path = "/api/v1/trips/" + created("/api/v1/trips", plan.formatted(fixtures.vehicleA1, route, customer));
+        String other = "/api/v1/trips/" + created("/api/v1/trips", plan.formatted(fixtures.vehicleA2, route, customer));
+        String json = admin(get(path), "").andReturn().getResponse().getContentAsString();
+        String first = JsonPath.read(json, "$.routes[0].id");
+        String second = JsonPath.read(json, "$.routes[1].id");
+        String order = "{\"routes\":[{\"tripRouteId\":\"%s\"},{\"tripRouteId\":\"%s\"}]}".formatted(second, first);
+        driver(put(path + "/routes"), order).andExpect(status().isForbidden());
+        driver(put(path + "/cancel-route").param("tripRouteId", first)).andExpect(status().isForbidden());
+
+        jdbc.sql("UPDATE user_profile SET can_add_trips = TRUE WHERE keycloak_id = 'driver-a'").update();
+        driver(put(path + "/routes"), order).andExpect(jsonPath("$.routes[0].id").value(second))
+                .andExpect(jsonPath("$.routes[1].customerName").value("Client"));
+        driver(put(path + "/cancel-route").param("tripRouteId", second))
+                .andExpect(jsonPath("$.routes[0].status").value("CANCELED")).andExpect(jsonPath("$.status").value("PLANNED"));
+        String withCustomer = "{\"routes\":[{\"routeId\":\"%s\",\"customerId\":\"%s\"}]}".formatted(route, customer);
+        driver(put(path + "/routes"), withCustomer).andExpect(status().isForbidden());
+        driver(put(path + "/end")).andExpect(status().isForbidden());
+
+        driver(put(other + "/routes"), order).andExpect(status().isNotFound());
+        driver(put(other + "/cancel-route")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theLinkGoesToTheEmailOfTheCustomer() throws Exception {
+        UUID ana = created("/api/v1/customers", "{\"name\":\"Ana\",\"email\":\"ana@example.invalid\"}");
+        UUID luis = created("/api/v1/customers", "{\"name\":\"Luis\"}");
+        UUID route = created("/api/v1/routes", ROUTE.formatted("North"));
+        String plan = "{\"vehicleId\":\"%s\",\"routes\":[{\"routeId\":\"%s\",\"customerId\":\"%s\"},{\"routeId\":\"%2$s\",\"customerId\":\"%s\"}]}";
+        String path = "/api/v1/trips/" + created("/api/v1/trips", plan.formatted(fixtures.vehicleA1, route, ana, luis));
+        String json = admin(get(path), "").andReturn().getResponse().getContentAsString();
+        String toAna = JsonPath.read(json, "$.routes[0].id");
+        String toLuis = JsonPath.read(json, "$.routes[1].id");
+        admin(get(path + "/share"), "").andExpect(jsonPath("$[0].customerHasEmail").value(true))
+                .andExpect(jsonPath("$[1].customerHasEmail").value(false));
+
+        admin(email(path, toLuis), "").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CUSTOMER_WITHOUT_EMAIL"));
+        admin(email(path, UUID.randomUUID().toString()), "").andExpect(status().isNotFound());
+        driver(email(path, toAna)).andExpect(status().isForbidden());
+        jdbc.sql("UPDATE user_profile SET can_share_customer = TRUE WHERE keycloak_id = 'driver-a'").update();
+        driver(email(path, toAna)).andExpect(status().isNoContent());
+        admin(email(path, toAna), "").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("EMAIL_JUST_SENT"));
+
+        admin(put(path + "/cancel-route").param("tripRouteId", toAna), "").andExpect(status().isOk());
+        admin(email(path, toAna), "").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INVALID_TRIP_STATUS"));
+        jdbc.sql("UPDATE account SET status = 'READ_ONLY' WHERE id = ?").param(fixtures.accountA).update();
+        admin(email(path, toLuis), "").andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_READ_ONLY"));
+    }
+
+    private static MockHttpServletRequestBuilder email(String path, String tripRoute) {
+        return post(path + "/share/email").param("tripRouteId", tripRoute);
     }
 
     private UUID created(String path, String body) throws Exception {

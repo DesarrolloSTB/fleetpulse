@@ -7,6 +7,7 @@ import type { Customer } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
 import { createCustomer, deleteCustomer, fetchCustomers, updateCustomer } from "../../services/customerService";
 import { CustomersPage } from "./CustomersPage";
+import { LanguageProvider } from "../shared/language";
 
 vi.mock("../../services/customerService", () => ({
   fetchCustomers: vi.fn(),
@@ -21,7 +22,9 @@ const bob: Customer = { id: "c2", name: "Bob Mena" };
 function renderPage() {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <CustomersPage accessToken="t" />
+      <LanguageProvider>
+        <CustomersPage accessToken="t" />
+      </LanguageProvider>
     </QueryClientProvider>,
   );
 }
@@ -31,6 +34,7 @@ const row = (name: RegExp) => within(screen.getAllByRole("listitem").find((item)
 describe("CustomersPage", () => {
   afterEach(() => {
     cleanup();
+    localStorage.clear();
     vi.clearAllMocks();
   });
 
@@ -72,6 +76,7 @@ describe("CustomersPage", () => {
     vi.mocked(fetchCustomers).mockResolvedValue([]);
     renderPage();
     expect(await screen.findByText("No customers yet.")).toBeTruthy();
+    expect(screen.getByText(/receive your loads. Then choose one in each trip/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add your first customer" }));
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
@@ -99,5 +104,19 @@ describe("CustomersPage", () => {
   it.each(["PERSONAL", "DRIVER"] as const)("does not give the Customers page to %s", (role) => {
     const me: Me = { userId: "u", accountId: "a1", name: "A", role: role === "DRIVER" ? role : "ACCOUNT_ADMIN", plan: role === "DRIVER" ? "FLEET" : "PERSONAL", accountStatus: "ACTIVE", canShareLinks: true };
     expect(menuFor(me).map((item) => item.label)).not.toContain("Customers");
+  });
+
+  it("speaks Spanish (FTW-315)", async () => {
+    localStorage.setItem("fleetpulse-language", "es");
+    vi.mocked(fetchCustomers).mockResolvedValue([ana, bob]);
+    renderPage();
+    expect(await screen.findByRole("link", { name: "Llamar a Ana Pérez: +593991112222" })).toBeTruthy();
+    expect(row(/Bob Mena/).getByRole("button", { name: "Agregar teléfono o correo" })).toBeTruthy();
+    vi.mocked(deleteCustomer).mockRejectedValue(new ApiError(409, "CUSTOMER_HAS_TRIPS"));
+    fireEvent.click(row(/Ana Pérez/).getByRole("button", { name: "Eliminar" }));
+    const question = within(screen.getByRole("dialog", { name: "Eliminar cliente" }));
+    expect(question.getByText("¿Eliminar a Ana Pérez?")).toBeTruthy();
+    fireEvent.click(question.getByRole("button", { name: "Eliminar" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Este cliente tiene viajes y no se puede eliminar.");
   });
 });

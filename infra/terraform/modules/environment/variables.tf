@@ -36,6 +36,12 @@ variable "https_listener_arn" {
   type = string
 }
 
+variable "internal_listener_arn" {
+  description = "Listener of the API Gateway VPC Link. Its rule has no host, so only one environment can set it."
+  type        = string
+  default     = null
+}
+
 # --- Routing -----------------------------------------------------------------
 
 variable "hostnames" {

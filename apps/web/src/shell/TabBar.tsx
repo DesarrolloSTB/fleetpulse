@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import { GlassDrop, liquidGlass, useGlassDrag } from "@fleetpulse/ui";
 import moreIcon from "../assets/more.svg";
+import { useTexts } from "../features/shared/language";
 import type { MenuItem, Page } from "./menu";
 import { MoreSheet, SHEET_ID } from "./MoreSheet";
+import { SHELL_TEXTS } from "./texts";
 
 // The sections used every day stay on the bar; the rest opens from "More".
 const DAILY: Page[] = ["map", "trips", "vehicles", "alerts"];
@@ -21,6 +23,7 @@ const Icon = ({ src }: { src: string }) => (
 
 /** Bottom bar of the phone (FTW-240): tap a section, or drag the glass over the bar and let it go. */
 export function TabBar({ menu, page, onNavigate, account }: TabBarProps) {
+  const t = useTexts(SHELL_TEXTS);
   const tabs = account ? menu.filter(({ id }) => DAILY.includes(id)) : menu;
   const rest = menu.filter((item) => !tabs.includes(item));
   const count = tabs.length + (account ? 1 : 0);
@@ -36,7 +39,7 @@ export function TabBar({ menu, page, onNavigate, account }: TabBarProps) {
 
   return (
     <>
-      <nav className={`fp-tabbar ${className}`} aria-label="Main" {...track}>
+      <nav className={`fp-tabbar ${className}`} aria-label={t.mainMenu} {...track}>
         {/* The bar is a layer of its own: glass inside glass only bends what is in the outer one. */}
         <span className="fp-tabbar__bar fp-glass" ref={liquidGlass} aria-hidden="true" />
         <GlassDrop />
@@ -58,7 +61,7 @@ export function TabBar({ menu, page, onNavigate, account }: TabBarProps) {
             <li>
               <button type="button" className="fp-tab" aria-current={active === -1 ? "true" : undefined} popoverTarget={SHEET_ID}>
                 <Icon src={moreIcon} />
-                More
+                {t.more}
               </button>
             </li>
           )}

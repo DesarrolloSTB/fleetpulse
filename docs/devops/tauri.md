@@ -55,6 +55,10 @@ Copy-Item .env.prod.example .env.prod.local
 
 Replace `fleetpulse.example.com` with the real domain. The `*.local` files are ignored by Git.
 
+`VITE_WS_BASE_URL` is the address of the live channel. It stays on the web host when the API moves to
+the API Gateway, and the customer links use its host too. Without it, the app uses the host of
+`VITE_API_BASE_URL` (FTW-210).
+
 ## 3. Desktop
 
 ```powershell
@@ -137,9 +141,11 @@ Every release needs a new `VERSION`: `prepare` stops if `fleet-v<VERSION>` is al
 | `ANDROID_KEYSTORE_PASSWORD` | secret | environment `qa` / `prod` | `android` |
 | `ANDROID_KEY_ALIAS` | variable | environment `qa` / `prod` | `android` |
 | `ANDROID_KEY_PASSWORD` | secret | environment `qa` / `prod` | `android` |
+| `GOOGLE_SERVICES_JSON` | secret (JSON) | environment `qa` / `prod` | `android` (optional: without it an SOS does not ring with the app closed, FTW-120) |
 | `FIREBASE_SERVICE_ACCOUNT` | secret (JSON) | environment `qa` | `publish` (optional) |
 | `FIREBASE_ANDROID_APP_ID_QA` | variable | environment `qa` | `publish` (optional) |
 | `FLEET_ORIGIN_QA`, `FLEET_ORIGIN_PROD`, `FLEET_SENTRY_DSN` | variable | repository | `prepare` / build (optional) |
+| `FLEET_API_ORIGIN_QA`, `FLEET_API_ORIGIN_PROD` | variable | repository | origin of the API Gateway for Windows and Android (optional; empty = the web host, FTW-210) |
 
 ### Generating the Android keystore
 

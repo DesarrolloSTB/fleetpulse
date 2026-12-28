@@ -9,8 +9,10 @@ import {
   arriveTrip, cancelTripRoute, changeTripRoutes, fetchTripLines, fetchTrips, fetchTripsBetween, fetchTripShareLinks, startTrip,
 } from "../../services/tripService";
 import { menuFor } from "../../shell/menu";
+import { slide } from "../shared/slideFixture";
 import { active, arrived, planned, route, second } from "./tripFixtures";
 import { TripsPage } from "./TripsPage";
+import { LanguageProvider } from "../shared/language";
 
 vi.mock("../../services/tripService");
 vi.mock("../../services/routeService");
@@ -26,14 +28,20 @@ vi.mock("./TripsMap", () => ({
 
 const waiting: Trip = { ...planned, id: "t9", vehicleId: "v2", vehiclePlate: "PBC-9012", routes: [{ ...route, id: "w1" }, { ...second, id: "w2" }] };
 
-function renderPage(lists: Trip[] = [active, waiting], error?: Error) {
+const admin: Me = { userId: "u1", accountId: "a1", name: "Ana", role: "ACCOUNT_ADMIN", plan: "FLEET", accountStatus: "ACTIVE", canShareLinks: true, canAddTrips: false, accountName: "Fleet" };
+const driver: Me = { ...admin, role: "DRIVER", canShareLinks: false, canAddTrips: true };
+const owner: Me = { ...driver, role: "VEHICLE_OWNER" };
+
+function renderPage(lists: Trip[] = [active, waiting], error?: Error, me = admin) {
   vi.mocked(fetchTrips).mockResolvedValue(lists);
   if (error) vi.mocked(fetchTrips).mockRejectedValueOnce(error);
   vi.mocked(fetchTripLines).mockResolvedValue([]);
   vi.mocked(fetchRouteWays).mockResolvedValue([]);
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <TripsPage accessToken="t" />
+      <LanguageProvider>
+        <TripsPage accessToken="t" me={me} />
+      </LanguageProvider>
     </QueryClientProvider>,
   );
 }
@@ -45,6 +53,7 @@ const confirm = (name: string) => press(name, screen.getByRole("dialog"));
 describe("TripsPage", () => {
   afterEach(() => {
     cleanup();
+    localStorage.clear();
     vi.clearAllMocks();
   });
 
@@ -59,9 +68,9 @@ describe("TripsPage", () => {
     await open("PBB-5678");
     expect(within(card).getByRole("list").textContent).toContain("Without customer");
     expect(screen.getByTestId("map").textContent).toBe("leg1,leg2");
-    press("Mark as arrived");
-    expect(screen.getByRole("dialog").textContent).toContain("Mark the trip Quito → Guayaquil of PBB-5678 as arrived? The vehicle is about");
-    confirm("Mark as arrived");
+    slide("Slide on arrival", 1);
+    expect(screen.getByRole("dialog", { name: "Already in Guayaquil?" }).textContent).toContain("The vehicle is about");
+    confirm("Yes, it arrived");
     await waitFor(() => expect(arriveTrip).toHaveBeenCalledWith("t", "t2", "leg1"));
   });
 
@@ -168,5 +177,61 @@ describe("TripsPage", () => {
       await waitFor(() => expect(screen.queryByText("It took another way")).toBeNull());
       expect(deleteRouteWay).toHaveBeenLastCalledWith("t", "w1");
     });
+  });
+
+  describe("of a driver (FTW-343)", () => {
+    it("has all that is left to do in one open card, without the customers of the account", async () => {
+      renderPage([active], undefined, driver);
+      expect(await screen.findByRole("button", { name: "Slide on arrival" })).toBeTruthy();
+      expect(screen.getByRole("list", { name: "Next trips of PBB-5678" }).textContent).toContain("Without customer");
+      expect(screen.getByTestId("map").textContent).toBe("leg1,leg2");
+      expect(screen.queryByRole("button", { name: "Planned" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Share link" })).toBeNull();
+      expect(fetchRouteWays).not.toHaveBeenCalled();
+      await open("PBB-5678");
+      expect(screen.queryByRole("button", { name: "Slide on arrival" })).toBeNull();
+    });
+
+    it("adds, orders and cancels", async () => {
+      renderPage([waiting], undefined, driver);
+      fireEvent.click(await screen.findByRole("button", { name: "Add a trip" }));
+      expect(screen.getByTestId("form").textContent).toContain("v2");
+      press("Do it later");
+      await waitFor(() => expect(changeTripRoutes).toHaveBeenCalled());
+      fireEvent.click(screen.getAllByRole("button", { name: "Cancel trip" })[0]!);
+      confirm("Cancel trip");
+      await waitFor(() => expect(cancelTripRoute).toHaveBeenCalledWith("t", "t9", "w1"));
+    });
+
+    it("sees the trips that ended, only to read them", async () => {
+      vi.mocked(fetchTripsBetween).mockResolvedValue([arrived]);
+      renderPage([], undefined, driver);
+      expect(await screen.findByText("No trips to do.")).toBeTruthy();
+      press("Done");
+      fireEvent.click((await screen.findAllByText(arrived.vehiclePlate))[0]!.closest("button")!);
+      expect(screen.queryByRole("button", { name: "Repeat" })).toBeNull();
+    });
+  });
+
+  it("only shows the trips to the vehicle owner (FTW-343)", async () => {
+    renderPage([active, waiting], undefined, owner);
+    await open("PBB-5678");
+    expect(screen.getByRole("list", { name: "Next trips of PBB-5678" }).textContent).toContain("Without customer");
+    press("Planned");
+    await open("PBC-9012");
+    const buttons = screen.getAllByRole("button").map((button) => button.textContent);
+    for (const name of ["New trip", "Add a trip", "Start trip", "Slide on arrival", "Cancel trip", "Do it later", "Share link"]) expect(buttons).not.toContain(name);
+    expect(fetchRouteWays).not.toHaveBeenCalled();
+  });
+
+  it("speaks Spanish (FTW-315)", async () => {
+    localStorage.setItem("fleetpulse-language", "es");
+    renderPage();
+    await open("PBB-5678");
+    slide("Desliza al llegar", 1);
+    expect(screen.getByRole("dialog", { name: "¿Ya llegó a Guayaquil?" }).textContent).toMatch(/El vehículo está a unos \d+,\d km del destino, en línea recta\./);
+    press("Seguir en viaje");
+    fireEvent.click(screen.getByText("Planificados"));
+    expect((await screen.findByText("PBC-9012")).closest("li")!.textContent).toContain("Después: ");
   });
 });

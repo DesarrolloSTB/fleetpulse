@@ -5,6 +5,7 @@ import { ApiError } from "../../services/apiClient";
 import type { Vehicle } from "../../model/vehicle";
 import { archiveVehicle, createVehicle, updateVehicle } from "../../services/vehicleService";
 import { AddVehicleForm } from "./AddVehicleForm";
+import { LanguageProvider } from "../shared/language";
 
 vi.mock("../../services/vehicleService", () => ({
   archiveVehicle: vi.fn(),
@@ -21,7 +22,9 @@ function renderForm(vehicle?: Vehicle) {
   const invalidate = vi.spyOn(client, "invalidateQueries");
   render(
     <QueryClientProvider client={client}>
-      <AddVehicleForm accessToken="t" vehicle={vehicle} onClose={onClose} />
+      <LanguageProvider>
+        <AddVehicleForm accessToken="t" vehicle={vehicle} onClose={onClose} />
+      </LanguageProvider>
     </QueryClientProvider>,
   );
   return { onClose, invalidate };
@@ -40,6 +43,7 @@ function fillAndSend(imei = "864512043218876") {
 describe("AddVehicleForm", () => {
   afterEach(() => {
     cleanup();
+    localStorage.clear();
     vi.clearAllMocks();
   });
 
@@ -92,7 +96,7 @@ describe("AddVehicleForm", () => {
     renderForm();
     fireEvent.change(screen.getByLabelText("GPS device"), { target: { value: "PHONE" } });
     expect(screen.queryByLabelText("IMEI of the GPS device (optional)")).toBeNull();
-    expect(screen.getByText("Log in to the Android app on that phone and press Use this phone as GPS.")).toBeTruthy();
+    expect(screen.getByText("Log in to the Android app on that phone and turn on Phone GPS.")).toBeTruthy();
   });
 
   it("edits with PUT, sends the IMEI and keeps the driver and the owner", async () => {
@@ -155,6 +159,14 @@ describe("AddVehicleForm", () => {
     expect(updateMock.mock.calls[0]?.[2]).not.toHaveProperty("speedLimit");
   });
 
+  it("asks to attend the SOS before the archive (FTW-268)", async () => {
+    archiveMock.mockRejectedValueOnce(new ApiError(409, "VEHICLE_HAS_SOS"));
+    renderForm({ id: "v-1", plate: "PBA-5678", type: "TRUCK", model: "Hino 500", device: { imei: null, type: "GT06" } });
+    fireEvent.click(screen.getByRole("button", { name: "Archive vehicle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Attend the SOS of this vehicle first.");
+  });
+
   it("confirms and archives an existing vehicle and shows trip conflict errors", async () => {
     const existing: Vehicle = {
       id: "v-1",
@@ -185,5 +197,16 @@ describe("AddVehicleForm", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(archiveMock).toHaveBeenCalledWith("t", "v-1");
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["vehicles"] });
+  });
+
+  it("speaks Spanish (FTW-315)", async () => {
+    localStorage.setItem("fleetpulse-language", "es");
+    createMock.mockRejectedValue(new ApiError(409, "PLAN_LIMIT_REACHED", { maxVehicles: 25 }));
+    renderForm();
+    fireEvent.change(screen.getByLabelText("Placa"), { target: { value: "PBA-5678" } });
+    fireEvent.change(screen.getByLabelText("Modelo"), { target: { value: "Hino 500" } });
+    expect(screen.getByRole("option", { name: "Camión" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Agregar vehículo" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Llegaste a tu límite de 25 vehículos. Paga por más en Suscripción.");
   });
 });

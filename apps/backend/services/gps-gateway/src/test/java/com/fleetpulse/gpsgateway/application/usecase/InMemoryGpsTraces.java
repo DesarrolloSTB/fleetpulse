@@ -2,6 +2,8 @@ package com.fleetpulse.gpsgateway.application.usecase;
 
 import com.fleetpulse.gpsgateway.application.port.out.GpsTracePort;
 import com.fleetpulse.gpsgateway.domain.backup.GpsTrace;
+import com.fleetpulse.gpsgateway.domain.backup.PhoneTrace;
+import com.fleetpulse.gpsgateway.domain.backup.Place;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.time.Instant;
 import java.util.HashMap;
@@ -20,23 +22,16 @@ public final class InMemoryGpsTraces implements GpsTracePort {
 
     @Override
     public void gpsSeen(UUID vehicleId, Instant now, @Nullable Position position, @Nullable Boolean ignition) {
-        GpsTrace old = traces.getOrDefault(vehicleId, GpsTrace.NOTHING);
+        GpsTrace old = find(vehicleId);
         boolean newest = position != null
                 && (old.fix() == null || position.recordedAt().isAfter(old.fix().at()));
         traces.put(vehicleId, new GpsTrace(now,
-                newest ? new GpsTrace.Fix(position.recordedAt(), position.lat(), position.lon()) : old.fix(),
-                ignition == null ? old.ignition() : ignition,
-                old.phoneNear(), old.coverFrom(), old.coverUntil()));
+                newest ? new Place(position.recordedAt(), position.lat(), position.lon()) : old.fix(),
+                ignition == null ? old.ignition() : ignition, old.phone()));
     }
 
     @Override
-    public void savePhone(UUID vehicleId, GpsTrace trace) {
-        traces.put(vehicleId, trace);
-    }
-
-    @Override
-    public void forgetPhone(UUID vehicleId) {
-        traces.computeIfPresent(vehicleId, (id, old) ->
-                new GpsTrace(old.seenAt(), old.fix(), old.ignition(), null, old.coverFrom(), old.coverUntil()));
+    public void savePhone(UUID vehicleId, PhoneTrace phone) {
+        traces.put(vehicleId, find(vehicleId).with(phone));
     }
 }

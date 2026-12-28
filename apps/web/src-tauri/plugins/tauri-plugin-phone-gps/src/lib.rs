@@ -132,6 +132,17 @@ async fn clear_session<R: Runtime>(app: AppHandle<R>) -> Result<Status, String> 
     app.state::<PhoneGps<R>>().call("clearSession", ()).await
 }
 
+/// An admin or an owner gets the SOS on this phone, also with the app closed (FTW-120).
+#[tauri::command]
+async fn start_sos<R: Runtime>(app: AppHandle<R>) -> Result<BTreeMap<String, String>, String> {
+    app.state::<PhoneGps<R>>().call("startSos", ()).await
+}
+
+#[tauri::command]
+async fn take_sos<R: Runtime>(app: AppHandle<R>) -> Result<BTreeMap<String, String>, String> {
+    app.state::<PhoneGps<R>>().call("takeSos", ()).await
+}
+
 #[tauri::command]
 async fn check_permissions<R: Runtime>(app: AppHandle<R>) -> Result<BTreeMap<String, String>, String> {
     app.state::<PhoneGps<R>>().call("checkPermissions", ()).await
@@ -163,7 +174,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("phone-gps")
         .invoke_handler(tauri::generate_handler![
             status, link, unlink, start, stop, ask_battery, open_autostart, clear_session,
-            check_permissions, request_permissions
+            start_sos, take_sos, check_permissions, request_permissions
         ])
         .on_navigation(|_webview, url| {
             let other_app = matches!(url.scheme(), "tel" | "mailto");

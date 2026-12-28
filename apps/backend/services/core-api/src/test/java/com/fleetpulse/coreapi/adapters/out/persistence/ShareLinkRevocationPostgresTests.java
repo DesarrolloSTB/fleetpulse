@@ -42,9 +42,9 @@ class ShareLinkRevocationPostgresTests {
         var vehicleRegistry = new JdbcVehicleRegistryAdapter(jdbc, shareLinks);
         Instant future = Instant.now().plus(2, ChronoUnit.HOURS);
 
-        shareLinks.save(f.vehicleA1, "drv-tok-1", future, f.driverA);
-        shareLinks.save(f.vehicleA1, "own-tok-1", future, f.ownerA);
-        shareLinks.save(f.vehicleA1, "adm-tok-1", future, f.adminA);
+        shareLinks.save(f.vehicleA1, "drv-tok-1", future, f.driverA, null);
+        shareLinks.save(f.vehicleA1, "own-tok-1", future, f.ownerA, null);
+        shareLinks.save(f.vehicleA1, "adm-tok-1", future, f.adminA, null);
 
         vehicleRegistry.update(f.accountA, f.vehicleA1, new NewVehicle(
                 "A-001", VehicleType.TRUCK, "Hino", null, null, null, "PHONE"));
@@ -57,7 +57,7 @@ class ShareLinkRevocationPostgresTests {
         jdbc.sql("UPDATE vehicle SET driver_id = NULL WHERE id = ?").param(f.vehicleA3).update();
         vehicleRegistry.update(f.accountA, f.vehicleA1, new NewVehicle(
                 "A-001", VehicleType.TRUCK, "Hino", f.driverA, f.ownerA, null, "PHONE"));
-        shareLinks.save(f.vehicleA1, "drv-tok-2", future, f.driverA);
+        shareLinks.save(f.vehicleA1, "drv-tok-2", future, f.driverA, null);
 
         userDirectory.save(f.accountA, "new-driver-sub", new NewUser(
                 "New Driver", "new-driver@test.io", ManagedRole.DRIVER, "+593990009999",
@@ -87,7 +87,7 @@ class ShareLinkRevocationPostgresTests {
                 registry.update(f.accountA, f.vehicleA1, new NewVehicle(
                         "A-001", VehicleType.TRUCK, "Hino", null, f.ownerA, null, "PHONE"));
                 Future<?> waiting = executor.submit(() -> tx.execute(
-                        inner -> shareLinks.save(f.vehicleA1, "race-tok", future, f.driverA)));
+                        inner -> shareLinks.save(f.vehicleA1, "race-tok", future, f.driverA, null)));
                 await().atMost(Duration.ofSeconds(10)).until(() -> observer.sql(
                         "SELECT COUNT(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'")
                         .query(Integer.class).single() > 0);

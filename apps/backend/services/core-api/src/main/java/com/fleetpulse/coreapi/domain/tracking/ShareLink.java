@@ -1,18 +1,21 @@
 package com.fleetpulse.coreapi.domain.tracking;
 
+import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
  * A customer tracking link ({@code share_link}) with the vehicle it shows. {@code tripStatus} is
- * {@code null} for a {@code VEHICLE} link.
+ * {@code null} for a {@code VEHICLE} link, and so is {@code route}, the planned path. {@code personal} is {@code null} for the link of a
+ * customer, and for a private link from before FTW-346: it still shows only the vehicle.
  */
-public record ShareLink(String kind, UUID vehicleId, String plate, @Nullable String tripStatus,
+public record ShareLink(String kind, UUID vehicleId, String plate, VehicleType vehicleType, @Nullable String tripStatus,
                         Instant expiresAt, boolean revoked, @Nullable Instant startedAt, @Nullable Instant arrivedAt,
-                        @Nullable String activeRoute) {
-    public ShareLink(String kind, UUID vehicleId, String plate, @Nullable String tripStatus, Instant expiresAt, boolean revoked) {
-        this(kind, vehicleId, plate, tripStatus, expiresAt, revoked, null, null, null);
+                        @Nullable String route, @Nullable PrivateLink personal) {
+    public ShareLink(String kind, UUID vehicleId, String plate, VehicleType vehicleType, @Nullable String tripStatus,
+                     Instant expiresAt, boolean revoked) {
+        this(kind, vehicleId, plate, vehicleType, tripStatus, expiresAt, revoked, null, null, null, null);
     }
 
     /** An older position belongs to the route of another customer. */

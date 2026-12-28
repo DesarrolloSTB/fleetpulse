@@ -1,0 +1,47 @@
+/* The finger covers the mark while it moves it. */
+.leaflet-drag-target i {
+  scale: 1.25;
+}
+
+/* What to do now, over the part of the map that the fields leave free. */
+.fp-map__hint {
+  --fp-glass-tint: 74%;
+  position: absolute;
+  z-index: 1000;
+  top: calc(16px + env(safe-area-inset-top));
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 144px);
+  margin: 0;
+  padding: 10px 20px;
+  border-radius: 999px;
+  font: 600 0.875rem/1.25rem var(--font-body);
+  text-align: center;
+  pointer-events: none;
+  translate: -50%;
+  animation: fp-hint 0.3s ease-out;
+}
+
+@keyframes fp-hint {
+  from {
+    opacity: 0;
+    translate: -50% -8px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .fp-map__hint {
+    left: calc(50% + 212px);
+    max-width: calc(100% - 600px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-map__hint {
+    animation: none;
+  }
+
+  .fp-route-pin i {
+    transition: none;
+  }
+}

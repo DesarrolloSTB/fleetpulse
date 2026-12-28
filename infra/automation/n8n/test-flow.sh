@@ -15,6 +15,7 @@ order='{"id":"ftw74-test-1","type":"GpsOrdered","occurredAt":"2026-12-24T17:00:0
 received='{"id":"ftw74-test-2","type":"GpsOrderReceived","occurredAt":"2026-12-24T17:00:00Z","accountId":"account-1","data":{"devices":8,"account":"Andina","name":"Ana","recipients":["buyer@fleetpulse.local"]}}'
 failed='{"id":"ftw84-test-1","type":"MonthlyPaymentFailed","occurredAt":"2026-12-24T18:00:00Z","accountId":"account-1","data":{"account":"Andina","name":"Ana","graceUntil":"2026-12-31T18:00:00Z","recipients":["payer@fleetpulse.local"]}}'
 started='{"id":"ftw74-test-3","type":"CustomerRouteStarted","occurredAt":"2026-12-24T20:00:00Z","accountId":"account-1","data":{"account":"Andina","customer":"Luis","origin":"Quito","destination":"Cuenca","url":"https://fleetpulse.local/track/token-1","recipients":["cargo@fleetpulse.local"]}}'
+shared='{"id":"ftw347-test-1","type":"CustomerLinkShared","occurredAt":"2026-12-24T20:00:00Z","accountId":"account-1","data":{"account":"Andina","customer":"Luis","origin":"Quito","destination":"Cuenca","url":"https://fleetpulse.local/track/token-2","recipients":["reader@fleetpulse.local"]}}'
 
 message_count() {
   count=$(curl -fsS "$mailpit" | sed -n 's/.*"total"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p')
@@ -60,11 +61,12 @@ send_signed "$received"
 send_signed "$failed"
 send_signed "$sos"
 send_signed "$started"
+send_signed "$shared"
 
 after=$(message_count)
-expected=$((before + 11))
+expected=$((before + 12))
 [ "$after" = "$expected" ] || {
-  echo "Expected eleven new Mailpit messages (total $expected), got $after" >&2
+  echo "Expected twelve new Mailpit messages (total $expected), got $after" >&2
   exit 1
 }
 
@@ -88,6 +90,9 @@ require_text "$messages" '"Address"[[:space:]]*:[[:space:]]*"chief@fleetpulse\.l
 require_text "$messages" '"Subject"[[:space:]]*:[[:space:]]*"Your trip started: Quito - Cuenca"'
 require_text "$messages" '"Address"[[:space:]]*:[[:space:]]*"cargo@fleetpulse\.local"'
 require_text "$messages" 'https://fleetpulse\.local/track/token-1'
+require_text "$messages" '"Subject"[[:space:]]*:[[:space:]]*"Follow your trip: Quito - Cuenca"'
+require_text "$messages" '"Address"[[:space:]]*:[[:space:]]*"reader@fleetpulse\.local"'
+require_text "$messages" 'https://fleetpulse\.local/track/token-2'
 require_text "$messages" 'maps\?q=-0\.22,-78\.51'
 
-echo "Signed webhooks returned 200; invalid signatures returned 401; eleven emails arrived with a clear subject, and reached their recipients."
+echo "Signed webhooks returned 200; invalid signatures returned 401; twelve emails arrived with a clear subject, and reached their recipients."

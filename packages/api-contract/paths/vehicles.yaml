@@ -74,8 +74,9 @@ vehicle:
     operationId: archiveVehicle
     summary: Archive a vehicle
     description: >
-      Transitions an ACTIVE vehicle without PLANNED or ACTIVE trips to ARCHIVED, keeping its
-      history, alerts and past trips while freeing its IMEI and plan slot.
+      Transitions an ACTIVE vehicle without PLANNED or ACTIVE trips and without an open SOS to
+      ARCHIVED, keeping its history, alerts and past trips while freeing its IMEI and plan slot.
+      Its other open alerts are closed.
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
@@ -104,11 +105,29 @@ vehicleRestore:
 
 phone:
   parameters: [{ $ref: '../components.yaml#/parameters/VehicleId' }]
+  get:
+    tags: [Vehicles]
+    operationId: getVehiclePhone
+    summary: Whose phone is the GPS of a visible vehicle now
+    description: The app asks before it links another phone, because only one phone can be linked.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    responses:
+      '200':
+        description: The person who linked the phone, or null when no phone is linked
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                linkedBy: { type: string, nullable: true }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
   post:
     tags: [Vehicles]
     operationId: linkVehiclePhone
     summary: Link this phone to a visible vehicle
-    description: Replace the active device and revoke its previous credentials. Return the new token once.
+    description: Replace the active phone and revoke its previous credentials. Return the new token once. A vehicle owner needs the option alsoDrives, or gets 404 (FTW-345).
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     responses:
       '201':
@@ -130,9 +149,14 @@ phone:
   delete:
     tags: [Vehicles]
     operationId: unlinkVehiclePhone
-    summary: Revoke the active phone link for a visible vehicle
-    description: If the vehicle has no linked phone, leave its current device unchanged and return 204.
+    summary: Revoke the link of this phone for a visible vehicle
+    description: If this phone is not the linked one, leave the current device unchanged and return 204.
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    parameters:
+      - name: deviceId
+        in: query
+        description: The ID of this phone. Without it, only a phone that the same user linked is revoked.
+        schema: { type: string, pattern: '^[0-9]{15}$' }
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }
@@ -235,7 +259,8 @@ shareLinks:
   get:
     tags: [ShareLinks]
     operationId: listVehicleShareLinks
-    summary: Share links of a vehicle
+    summary: Private links of a vehicle that work now
+    description: The admin sees the links of everybody. A driver and an owner see only their own (FTW-346).
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     responses:
       '200':
@@ -249,7 +274,7 @@ shareLinks:
   post:
     tags: [ShareLinks]
     operationId: createVehicleShareLink
-    summary: Create a vehicle link with expiry
+    summary: Create a private link, with an expiry or until the arrival
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
     requestBody:
       required: true
@@ -262,6 +287,7 @@ shareLinks:
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
 
 shareLink:
   parameters:
@@ -381,6 +407,25 @@ addresses:
       '200':
         description: Address
         content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Address' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '401': { $ref: '../components.yaml#/responses/Unauthorized' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+
+places:
+  get:
+    tags: [Addresses]
+    operationId: searchPlaces
+    summary: The places of Ecuador with a name like the written text
+    description: >
+      At most 5 places, the best one first. The same text is asked to the map service once in 30 days.
+      A new text can take some seconds. Without data the answer is an empty list, not an error.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    parameters:
+      - { name: q, in: query, required: true, schema: { type: string, minLength: 3, maxLength: 80 } }
+    responses:
+      '200':
+        description: Places
+        content: { application/json: { schema: { type: array, items: { $ref: '../components.yaml#/schemas/FoundPlace' } } } }
       '400': { $ref: '../components.yaml#/responses/BadRequest' }
       '401': { $ref: '../components.yaml#/responses/Unauthorized' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }

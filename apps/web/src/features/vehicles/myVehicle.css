@@ -1,15 +1,3 @@
-/* A finger must not press "Unlink" in place of "Stop" (FTW-302). */
-.fp-phone-gps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.fp-phone-gps > p {
-  flex-basis: 100%;
-  margin: 0;
-}
-
 .fp-myvehicle {
   display: flex;
   flex: 1;
@@ -37,7 +25,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   padding: 20px 16px 16px;
   border-radius: 20px 20px 0 0;
   background: var(--color-surface-card);
@@ -56,43 +44,10 @@
   line-height: 1.5rem;
 }
 
-.fp-mycard__model,
-.fp-mycard__trip small {
+.fp-mycard__model {
   margin: 0;
   color: var(--color-text-muted);
   font-size: 0.75rem;
-}
-
-.fp-mycard__facts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 0;
-}
-
-.fp-mycard__fact {
-  padding: 10px 12px;
-  border-radius: var(--radius-card);
-  background: var(--color-bg-subtle);
-}
-
-.fp-mycard__fact dt {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
-}
-
-.fp-mycard__fact .fp-icon,
-.fp-mycard__trip .fp-icon {
-  width: 14px;
-  height: 14px;
-}
-
-.fp-mycard__fact dd {
-  margin: 4px 0 0;
-  font: 700 1rem/1.375rem var(--font-display);
 }
 
 .fp-novehicle {

@@ -16,6 +16,7 @@ describe("groupAlerts", () => {
         alert("attended", "2026-12-26T13:00:00Z", { type: "SOS", closedAt: "2026-12-26T13:10:00Z" }),
         alert("new", "2026-12-26T14:00:00Z"),
       ],
+      "en",
       NOW,
     );
     expect(groups.map(({ title, alerts }) => [title, ...alerts.map(({ id }) => id)])).toEqual([
@@ -27,7 +28,7 @@ describe("groupAlerts", () => {
   });
 
   it("has no groups without alerts", () => {
-    expect(groupAlerts([], NOW)).toEqual([]);
+    expect(groupAlerts([], "en", NOW)).toEqual([]);
   });
 });
 

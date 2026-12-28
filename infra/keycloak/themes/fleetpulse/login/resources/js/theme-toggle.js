@@ -21,10 +21,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const button = document.createElement("button");
   button.type = "button";
   button.id = "fp-theme-toggle";
+  const labels = root.lang === "es" ? ["Cambiar al tema oscuro", "Cambiar al tema claro"] : ["Switch to dark mode", "Switch to light mode"];
   const apply = (dark) => {
     root.classList.toggle("pf-v5-theme-dark", dark);
     button.innerHTML = dark ? sun : moon;
-    button.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+    button.setAttribute("aria-label", labels[Number(dark)]);
   };
   // After the dark mode script of keycloak.v2.
   apply(saved ? saved === "dark" : root.classList.contains("pf-v5-theme-dark"));

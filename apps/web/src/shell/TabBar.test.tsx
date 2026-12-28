@@ -99,7 +99,7 @@ describe("TabBar", () => {
 
   it("gives the vehicle owner the daily sections, and the history in More", () => {
     render(<TabBar menu={menuFor({ ...admin, role: "VEHICLE_OWNER" })} page="history" onNavigate={vi.fn()} account="Ana" />);
-    expect(labels(bar())).toEqual(["Live map", "My vehicles", "Alerts", "More"]);
+    expect(labels(bar())).toEqual(["Live map", "Trips", "My vehicles", "Alerts", "More"]);
     expect(screen.getByText("Route history").getAttribute("aria-current")).toBe("page");
   });
 

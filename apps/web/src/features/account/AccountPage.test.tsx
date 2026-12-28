@@ -5,6 +5,7 @@ import type { Session } from "../../auth/useSession";
 import type { Me } from "../../model/user";
 import { ApiError } from "../../services/apiClient";
 import { fetchEmergencyContact, saveEmergencyContact } from "../../services/emergencyContactService";
+import { LanguageProvider } from "../shared/language";
 import { AccountPage } from "./AccountPage";
 
 vi.mock("../../services/emergencyContactService");
@@ -27,7 +28,9 @@ const contact = { name: "Luis", phone: "0990000000", email: "luis@example.com" }
 function renderPage(me: Me = personal) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AccountPage session={session} me={me} detail="Account admin · Personal" />
+      <LanguageProvider>
+        <AccountPage session={session} me={me} />
+      </LanguageProvider>
     </QueryClientProvider>,
   );
 }
@@ -35,6 +38,7 @@ function renderPage(me: Me = personal) {
 describe("AccountPage", () => {
   afterEach(() => {
     cleanup();
+    localStorage.clear();
     vi.clearAllMocks();
   });
 
@@ -58,6 +62,17 @@ describe("AccountPage", () => {
     renderPage({ ...personal, ...over });
     expect(screen.getByRole("button", { name: "Log out" })).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("changes the language at once and keeps it", () => {
+    renderPage({ ...personal, plan: "FLEET" });
+    fireEvent.click(screen.getByRole("button", { name: "Español" }));
+    expect(screen.getByRole("heading", { name: "Cuenta" })).toBeTruthy();
+    expect(screen.getByText("Administrador")).toBeTruthy();
+    expect(screen.getByText("Plan Fleet")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cambiar contraseña" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Español" }).getAttribute("aria-pressed")).toBe("true");
+    expect(localStorage.getItem("fleetpulse-language")).toBe("es");
   });
 
   it("saves the emergency contact of a Personal account", async () => {

@@ -115,6 +115,16 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
                 .param("vehicleId", vehicleId).query(Integer.class).single() > 0;
     }
 
+    /** Also true for an SOS that still waits for its alert. */
+    @Override
+    public boolean hasOpenSos(UUID vehicleId) {
+        return jdbc.sql("""
+                SELECT COUNT(*) FROM sos_event s LEFT JOIN alert a ON a.id = s.alert_id
+                WHERE s.vehicle_id = :vehicleId AND a.closed_at IS NULL
+                """)
+                .param("vehicleId", vehicleId).query(Integer.class).single() > 0;
+    }
+
     @Override
     @Transactional
     public <T> T withLockedAccount(UUID accountId, Supplier<T> work) {
@@ -220,6 +230,12 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
                 UPDATE share_link
                 SET revoked = TRUE
                 WHERE vehicle_id = :vehicleId AND kind = 'VEHICLE' AND revoked = FALSE
+                """).param("vehicleId", vehicleId).update();
+        // Only an admin closes an SOS, with a note (FTW-186).
+        jdbc.sql("""
+                UPDATE alert
+                SET closed_at = NOW()
+                WHERE vehicle_id = :vehicleId AND type <> 'SOS' AND closed_at IS NULL
                 """).param("vehicleId", vehicleId).update();
         return true;
     }

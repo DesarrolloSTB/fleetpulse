@@ -6,13 +6,16 @@ import { fetchAlertsBetween } from "../../services/alertService";
 import type { Navigate } from "../../shell/menu";
 import { localDay } from "../map/lastWeek";
 import { barBottom } from "../map/placeCard";
+import { useTexts } from "../shared/language";
 import { useVehicleList } from "../vehicles/useVehicleList";
 import { AlertRow } from "./AlertRow";
+import { ALERT_TEXTS } from "./texts";
 
 const SEEN = "fleetpulse-alerts-seen";
 
 /** The alerts of today, and how many are new since the last time that it was open in this browser. */
 export function AlertsBell({ accessToken, onNavigate }: { accessToken: string; onNavigate: Navigate }) {
+  const t = useTexts(ALERT_TEXTS);
   const today = localDay.format(new Date());
   const alerts = useQuery({
     queryKey: ["alerts", today],
@@ -35,7 +38,7 @@ export function AlertsBell({ accessToken, onNavigate }: { accessToken: string; o
   // The browser puts a popover over everything, and closes it with Escape or a touch outside.
   return (
     <>
-      <button type="button" className="fp-bell" popoverTarget="alerts-of-today" aria-label={fresh ? `Alerts of today, ${fresh} new` : "Alerts of today"}>
+      <button type="button" className="fp-bell" popoverTarget="alerts-of-today" aria-label={fresh ? t.todayNew(fresh) : t.today}>
         <span className="fp-icon" style={{ maskImage: `url("${bellIcon}")` }} aria-hidden="true" />
         {fresh > 0 && <span className="fp-bell__count">{fresh > 99 ? "99+" : fresh}</span>}
       </button>
@@ -43,15 +46,15 @@ export function AlertsBell({ accessToken, onNavigate }: { accessToken: string; o
         id="alerts-of-today"
         popover="auto"
         className="fp-bell-list"
-        aria-label="Alerts of today"
+        aria-label={t.today}
         onBeforeToggle={({ currentTarget }) => (currentTarget.style.top = `${barBottom() + 8}px`)}
         onToggle={onToggle}
       >
         {open && (
           <>
-            <h2>Alerts of today</h2>
+            <h2>{t.today}</h2>
             {rows.length === 0 ? (
-              <p>No alerts today</p>
+              <p>{t.noneToday}</p>
             ) : (
               <ul>
                 {rows.map((alert) => (
@@ -65,7 +68,7 @@ export function AlertsBell({ accessToken, onNavigate }: { accessToken: string; o
               </ul>
             )}
             <Button type="button" variant="secondary" onClick={() => onNavigate("alerts")}>
-              See all alerts
+              {t.seeAll}
             </Button>
           </>
         )}

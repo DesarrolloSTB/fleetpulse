@@ -2,7 +2,11 @@ import mailIcon from "../../assets/mail.svg";
 import moreIcon from "../../assets/more.svg";
 import phoneIcon from "../../assets/phone.svg";
 import type { Customer } from "../../model/trips";
+import { SHELL_TEXTS } from "../../shell/texts";
 import { initials } from "../shared/format";
+import { useTexts } from "../shared/language";
+import { SHARED_TEXTS } from "../shared/texts";
+import { CUSTOMER_TEXTS } from "./texts";
 
 const Icon = ({ src }: { src: string }) => (
   <span className="fp-icon" style={{ maskImage: `url("${src}")` }} aria-hidden="true" />
@@ -16,8 +20,11 @@ export interface CustomerListProps {
 
 // View: the customers like the contacts of a phone (FTW-281). On a small screen the phone and the email are round buttons.
 export function CustomerList({ customers, onEdit, onDelete }: CustomerListProps) {
+  const t = useTexts(CUSTOMER_TEXTS);
+  const shared = useTexts(SHARED_TEXTS);
+  const { customers: label } = useTexts(SHELL_TEXTS);
   return (
-    <ul className="fp-people" aria-label="Customers">
+    <ul className="fp-people" aria-label={label}>
       {customers.map((customer) => {
         const { id, name = "", email, phone } = customer;
         const menu = `menu-${id}`;
@@ -28,36 +35,36 @@ export function CustomerList({ customers, onEdit, onDelete }: CustomerListProps)
             </span>
             <span className="fp-people__name fp-customer__name">
               <strong>{name}</strong>
-              <small>{phone ?? email ?? "No phone or email"}</small>
+              <small>{phone ?? email ?? t.noContact}</small>
             </span>
             <span className="fp-customer__contact">
               {phone && (
-                <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} aria-label={`Call ${name}: ${phone}`}>
+                <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} aria-label={t.call(name, phone)}>
                   <Icon src={phoneIcon} />
                   <span>{phone}</span>
                 </a>
               )}
               {email && (
-                <a className="fp-customer__email" href={`mailto:${email}`} aria-label={`Email ${name}: ${email}`}>
+                <a className="fp-customer__email" href={`mailto:${email}`} aria-label={t.write(name, email)}>
                   <Icon src={mailIcon} />
                   <span>{email}</span>
                 </a>
               )}
               {!phone && !email && (
                 <button type="button" onClick={() => onEdit(customer)}>
-                  Add phone or email
+                  {t.addContact}
                 </button>
               )}
             </span>
-            <button type="button" className="fp-customer__more" popoverTarget={menu} aria-label={`More actions for ${name}`}>
+            <button type="button" className="fp-customer__more" popoverTarget={menu} aria-label={t.more(name)}>
               <Icon src={moreIcon} />
             </button>
             <div className="fp-menu" id={menu} popover="auto">
               <button type="button" popoverTarget={menu} popoverTargetAction="hide" onClick={() => onEdit(customer)}>
-                Edit
+                {shared.edit}
               </button>
               <button type="button" popoverTarget={menu} popoverTargetAction="hide" onClick={() => onDelete(customer)}>
-                Delete
+                {shared.remove}
               </button>
             </div>
           </li>

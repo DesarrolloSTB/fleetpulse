@@ -5,6 +5,7 @@ import type { Role } from "../../model/user";
 import { fetchShareLinks } from "../../services/shareLinkService";
 import { fetchStats } from "../../services/statsService";
 import type { VehicleRow } from "../vehicles/vehicleRow";
+import { LanguageProvider } from "../shared/language";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
 
 vi.mock("../../services/shareLinkService", () => ({
@@ -34,24 +35,26 @@ const row = (over: Partial<VehicleRow> = {}): VehicleRow => ({
   ...over,
 });
 
-function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShareLinks = true, aboard = false, floating = true) {
+function renderPanel(over: Partial<VehicleRow> = {}, role: Role | null = "ACCOUNT_ADMIN", canShare = true, aboard = false, floating = true) {
   vi.mocked(fetchShareLinks).mockResolvedValue([]);
   const onNavigate = vi.fn();
   const onClose = vi.fn();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <VehicleDetailPanel
-        row={row(over)}
-        role={role}
-        canShareLinks={canShareLinks}
-        hasTrips
-        aboard={aboard}
-        floating={floating}
-        accessToken="t"
-        onNavigate={onNavigate}
-        onClose={onClose}
-      />
+      <LanguageProvider>
+        <VehicleDetailPanel
+          row={row(over)}
+          role={role}
+          canShare={{ customer: false, personal: canShare }}
+          hasTrips
+          aboard={aboard}
+          floating={floating}
+          accessToken="t"
+          onNavigate={onNavigate}
+          onClose={onClose}
+        />
+      </LanguageProvider>
     </QueryClientProvider>,
   );
   return { onClose, onNavigate };
@@ -61,6 +64,21 @@ describe("VehicleDetailPanel", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+  });
+
+  it("speaks Spanish when the app does, also with the numbers of a vehicle (FTW-315)", () => {
+    localStorage.setItem("fleetpulse-language", "es");
+    const now = Date.now();
+    const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+    renderPanel({ kmh: 42, recordedAt: ago(5), ignition: true, battery: "Sin energía", gpsSignal: "WEAK", movement: { moving: true, since: ago(10) } });
+    const panel = screen.getByRole("complementary", { name: "Vehículo PBA-1234" });
+    expect(panel.textContent).toContain("hace 5 min · En movimiento desde hace 10 min");
+    expect(within(panel).getByText("Sin energía").closest(".fp-now__card--danger")).not.toBeNull();
+    expect(within(panel).getByText("Débil")).toBeTruthy();
+    for (const name of ["Ahora", "Hoy", "Compartir", "Historial", "Alertas", "Estadísticas", "Cerrar"]) {
+      expect(within(panel).getByRole("button", { name })).toBeTruthy();
+    }
+    localStorage.removeItem("fleetpulse-language");
   });
 
   it("shows Watch to the admin and the owner of a vehicle with GPS, in Now", () => {

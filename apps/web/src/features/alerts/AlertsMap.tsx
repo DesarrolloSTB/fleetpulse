@@ -4,7 +4,9 @@ import { Marker, useMap } from "react-leaflet";
 import type { Alert } from "../../model/alert";
 import { BaseMap } from "../map/BaseMap";
 import { showPlaces } from "../map/showPlaces";
+import { useTexts } from "../shared/language";
 import { ALERT_TYPES } from "./alertTypes";
+import { ALERT_TEXTS } from "./texts";
 
 const QUITO: [number, number] = [-0.18, -78.47];
 /** What the detail covers on a computer, and with the bottom bar on a phone. In pixels. */
@@ -35,7 +37,8 @@ interface AlertMarkerProps {
 const AlertMarker = memo(function AlertMarker({ alert, selected, onSelect }: AlertMarkerProps) {
   const icon = useMemo(() => pinIcon(alert.type, selected), [alert.type, selected]);
   const handlers = useMemo(() => ({ click: () => onSelect(alert) }), [alert, onSelect]);
-  const { label, level } = ALERT_TYPES[alert.type];
+  const label = useTexts(ALERT_TEXTS).types[alert.type];
+  const { level } = ALERT_TYPES[alert.type];
   return (
     <Marker
       position={[alert.lat, alert.lon]}
@@ -88,7 +91,7 @@ export interface AlertsMapProps {
 export function AlertsMap({ alerts, selectedId, filterKey, small, onSelect }: AlertsMapProps) {
   const placed = alerts.filter(hasPlace);
   return (
-    <section className="fp-map" aria-label="Map of the alerts">
+    <section className="fp-map" aria-label={useTexts(ALERT_TEXTS).map}>
       <BaseMap center={QUITO} zoom={12}>
         <MoveMap alerts={placed} selected={placed.find(({ id }) => id === selectedId)} filterKey={filterKey} small={small} />
         {placed.map((alert) => (

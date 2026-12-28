@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fleetpulse.coreapi.domain.user.ManagedRole;
 import com.fleetpulse.coreapi.domain.user.NewUser;
+import com.fleetpulse.coreapi.domain.user.Permissions;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
 import java.util.List;
@@ -36,13 +37,15 @@ class JdbcUserPhoneAssignmentTests {
         var active = jdbc.sql("SELECT token_digest IS NOT NULL FROM phone_tracker_link WHERE linked_by = ?")
                 .param(user).query(Boolean.class);
 
-        var keepPhone = new NewUser("Edited name", "edited@example.test", role, false, List.of(fixtures.vehicleA1));
+        // An owner keeps the phone only while they also drive (FTW-345).
+        var aboard = new Permissions(true, true, false, true);
+        var keepPhone = new NewUser("Edited name", "edited@example.test", role, null, false, aboard, List.of(fixtures.vehicleA1));
         adapter.update(fixtures.accountA, user, keepPhone);
         assertThat(active.single()).isTrue();
         assertThat(adapter.find(fixtures.accountA, user).orElseThrow().user().vehicleIds())
                 .containsExactly(fixtures.vehicleA1);
 
-        var move = new NewUser("Edited name", "edited@example.test", role, false, List.of(fixtures.vehicleA2));
+        var move = new NewUser("Edited name", "edited@example.test", role, null, false, aboard, List.of(fixtures.vehicleA2));
         adapter.update(fixtures.accountA, user, move);
         assertThat(active.single()).isFalse();
         adapter.update(fixtures.accountA, user, keepPhone);

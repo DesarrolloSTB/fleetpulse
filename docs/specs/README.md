@@ -91,27 +91,38 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-259.md`](FTW-259.md) | The phone GPS plugin compiles for the Windows app |
 | [`FTW-263.md`](FTW-263.md) | Liquid glass and the drop of the bar on the iPhone |
 | [`FTW-203.md`](FTW-203.md) | Archive a vehicle instead of deleting it |
+| [`FTW-209.md`](FTW-209.md) | Internal listener of the ALB and Caddy routes without the Spring gateway |
 | [`FTW-206.md`](FTW-206.md) | Terraform module for the API Gateway HTTP API (QA) |
 | [`FTW-207.md`](FTW-207.md) | CORS and the address of the API Gateway (QA) |
+| [`FTW-211.md`](FTW-211.md) | Keycloak tokens and core-api CORS for the API Gateway |
+| [`FTW-210.md`](FTW-210.md) | Separate addresses for the API and the WebSocket in the apps |
 | [`FTW-234.md`](FTW-234.md) | Keep the vehicle limit when a downgrade and a new vehicle happen at the same time |
 | [`FTW-232.md`](FTW-232.md) | The same loading, empty and error states on every screen |
 | [`FTW-285.md`](FTW-285.md) | One shared window for forms, questions, Share and QR |
+| [`FTW-277.md`](FTW-277.md) | Release of the apps (PROD): iOS build and page check on 403 |
 | [`FTW-280.md`](FTW-280.md) | Buttons of the vehicle panel, Share and QR windows |
 | [`FTW-287.md`](FTW-287.md) | SOS from the notification of the phone GPS |
 | [`FTW-288.md`](FTW-288.md) | "Can share links" in the user form |
+| [`FTW-291.md`](FTW-291.md) | The map credit does not open by accident on the phone |
+| [`FTW-208.md`](FTW-208.md) | API Gateway decision record, proposal and QA check (preparation) |
 | [`FTW-296.md`](FTW-296.md) | More positions of the phone GPS on the road, fewer when it is parked |
 | [`FTW-303.md`](FTW-303.md) | The first sign-in does not ask for the last name |
 | [`FTW-304.md`](FTW-304.md) | GPS signal and mobile signal of each vehicle |
 | [`FTW-306.md`](FTW-306.md) | The street and a near place of a position |
 | [`FTW-307.md`](FTW-307.md) | Each alert keeps the place where it started |
 | [`FTW-308.md`](FTW-308.md) | Driver, kilometers and time of each trip |
+| [`FTW-309.md`](FTW-309.md) | Trip and route have one meaning in the app |
+| [`FTW-311.md`](FTW-311.md) | Customer page with the steps of the delivery |
 | [`FTW-312.md`](FTW-312.md) | Vehicle panel with two tabs, Now and Today |
 | [`FTW-313.md`](FTW-313.md) | Watch a parked vehicle with one button |
 | [`FTW-314.md`](FTW-314.md) | Moving or Stopped, also when the phone is the GPS |
+| [`FTW-310.md`](FTW-310.md) | The Excel file says what each vehicle did in the week |
+| [`FTW-315.md`](FTW-315.md) | The app in English or Spanish |
 | [`FTW-316.md`](FTW-316.md) | The lint check reads the TypeScript files |
 | [`FTW-317.md`](FTW-317.md) | The requests that one person can make in a minute |
 | [`FTW-299.md`](FTW-299.md) | Local test of API Gateway with Floci and DynamoDB port fix |
-| [`FTW-119.md`](FTW-119.md) | Read-only MCP tools for the Business assistant (part 1) |
+| [`FTW-119.md`](FTW-119.md) | Read-only MCP tools and stateless `/assistant/mcp` endpoint for the Business assistant |
+| [`FTW-120.md`](FTW-120.md) | The SOS rings on the phone with the app closed |
 | [`FTW-301.md`](FTW-301.md) | From the logo to the live map: sign-in, opening and loading icon |
 | [`FTW-231.md`](FTW-231.md) | One style file per feature in the web app |
 | [`FTW-253.md`](FTW-253.md) | Split App.tsx and the sign-up page into short files |
@@ -127,6 +138,19 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-333.md`](FTW-333.md) | The live map shows the route of the selected vehicle |
 | [`FTW-334.md`](FTW-334.md) | A driver can add a trip when the admin allows it |
 | [`FTW-335.md`](FTW-335.md) | Save the other ways of a route |
+| [`FTW-338.md`](FTW-338.md) | A deploy shows the new sign-in page at once |
+| [`FTW-339.md`](FTW-339.md) | The app waits when several people use it on the same network |
+| [`FTW-340.md`](FTW-340.md) | The upgrade files run again when the new alerts already exist |
+| [`FTW-341.md`](FTW-341.md) | Two clear links, and a page for the customer with the look of the app |
+| [`FTW-342.md`](FTW-342.md) | Plan a trip or a route on a big map that finds the places |
+| [`FTW-343.md`](FTW-343.md) | Trips section for the driver and the vehicle owner |
+| [`FTW-344.md`](FTW-344.md) | Ask before a second phone takes the place of the first one |
+| [`FTW-345.md`](FTW-345.md) | Permissions of each driver and vehicle owner |
+| [`FTW-346.md`](FTW-346.md) | Private link with the route, the driver and the SOS |
+| [`FTW-347.md`](FTW-347.md) | Send the link of a trip to the customer by email |
+| [`FTW-348.md`](FTW-348.md) | Slide to mark the arrival, and clearer buttons |
+| [`FTW-349.md`](FTW-349.md) | Tracking page in Spanish when the phone is in Spanish |
+| [`FTW-352.md`](FTW-352.md) | The phone of the driver does not move a parked truck |
 
 ## How to use it
 

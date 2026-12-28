@@ -1,6 +1,6 @@
 # ADR-015: API gateway
 
-- **Status:** Proposed
+- **Status:** Proposed (superseded by [ADR-033](ADR-033-amazon-api-gateway.md) when accepted — see ADR-033)
 - **Date:** 2026-11-27
 
 ## Context

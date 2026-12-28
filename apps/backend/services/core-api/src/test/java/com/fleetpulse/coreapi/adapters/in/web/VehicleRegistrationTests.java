@@ -356,6 +356,44 @@ class VehicleRegistrationTests {
         assertThat(AccessRecords.read(jdbc)).isEqualTo(before);
     }
 
+    /** The driver and the owner can both use their phone in the same vehicle, but only one at a time (FTW-344). */
+    @Test
+    void aPhoneThatWasReplacedCannotUnlinkTheNewOne() throws Exception {
+        jdbc.sql("UPDATE user_profile SET also_drives = TRUE WHERE role = 'VEHICLE_OWNER'").update();
+        var path = "/api/v1/vehicles/{id}/phone";
+        String driver = "Bearer " + token("driver-a", "DRIVER");
+        String owner = "Bearer " + token("owner-a", "VEHICLE_OWNER");
+        mvc.perform(get(path, fixtures.vehicleA1).header("Authorization", owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.linkedBy").doesNotExist());
+        String old = linkedPhone(driver);
+        mvc.perform(get(path, fixtures.vehicleA1).header("Authorization", owner))
+                .andExpect(jsonPath("$.linkedBy").value("driver-a"));
+
+        String first = linkedPhone(owner);
+        mvc.perform(delete(path, fixtures.vehicleA1).param("deviceId", old).header("Authorization", driver))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete(path, fixtures.vehicleA1).header("Authorization", driver)).andExpect(status().isNoContent());
+        mvc.perform(get(path, fixtures.vehicleA1).header("Authorization", driver))
+                .andExpect(jsonPath("$.linkedBy").value("owner-a"));
+
+        String second = linkedPhone(owner);
+        mvc.perform(delete(path, fixtures.vehicleA1).param("deviceId", first).header("Authorization", owner))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(path, fixtures.vehicleA1).header("Authorization", owner))
+                .andExpect(jsonPath("$.linkedBy").value("owner-a"));
+        mvc.perform(delete(path, fixtures.vehicleA1).param("deviceId", second).header("Authorization", driver))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(path, fixtures.vehicleA1).header("Authorization", owner))
+                .andExpect(jsonPath("$.linkedBy").doesNotExist());
+        mvc.perform(get(path, fixtures.vehicleA2).header("Authorization", driver)).andExpect(status().isNotFound());
+    }
+
+    private String linkedPhone(String authorization) throws Exception {
+        String json = mvc.perform(post("/api/v1/vehicles/{id}/phone", fixtures.vehicleA1).header("Authorization", authorization))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return new JsonMapper().readTree(json).get("deviceId").asString();
+    }
+
     private ResultActions postAs(String subject, String role, String body) throws Exception {
         return mvc.perform(post("/api/v1/vehicles")
                 .header("Authorization", "Bearer " + token(subject, role))

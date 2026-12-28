@@ -3,6 +3,8 @@ package com.fleetpulse.gpsgateway.adapters.out.redis;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fleetpulse.gpsgateway.domain.backup.GpsTrace;
+import com.fleetpulse.gpsgateway.domain.backup.PhoneTrace;
+import com.fleetpulse.gpsgateway.domain.backup.Place;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.time.Instant;
 import java.util.UUID;
@@ -41,13 +43,10 @@ class RedisGpsTraceAdapterTests {
     }
 
     @Test
-    void aGpsThatNeverReportedHasOnlyThePhoneTime() {
-        traces.forgetPhone(vehicle);
+    void aVehicleWithoutReportsHasNothing() {
         assertThat(traces.find(vehicle)).isEqualTo(GpsTrace.NOTHING);
-
-        GpsTrace covered = new GpsTrace(Instant.EPOCH, null, null, null, NOW, NOW.plusSeconds(9));
-        traces.savePhone(vehicle, covered);
-        assertThat(traces.find(vehicle)).isEqualTo(covered);
+        traces.savePhone(vehicle, PhoneTrace.NOTHING);
+        assertThat(traces.find(vehicle)).isEqualTo(GpsTrace.NOTHING);
     }
 
     @Test
@@ -57,19 +56,19 @@ class RedisGpsTraceAdapterTests {
         traces.gpsSeen(vehicle, NOW.plusSeconds(2), null, false);
 
         assertThat(traces.find(vehicle)).isEqualTo(new GpsTrace(
-                NOW.plusSeconds(2), new GpsTrace.Fix(NOW, -0.18, -78.46), false, null, null, null));
+                NOW.plusSeconds(2), new Place(NOW, -0.18, -78.46), false, PhoneTrace.NOTHING));
     }
 
     @Test
-    void aReportOfTheGpsKeepsWhatThePhoneSavedAndANewSessionForgetsTheComparison() {
-        traces.gpsSeen(vehicle, NOW, null, true);
-        traces.savePhone(vehicle, new GpsTrace(NOW, null, true, false, NOW, NOW.plusSeconds(9)));
+    void aReportOfTheGpsKeepsWhatThePhoneSaved() {
+        PhoneTrace phone = new PhoneTrace(true, new Place(NOW, 1.5, -2), new Place(NOW, 0.00001, 3),
+                new Place(NOW, 4, 5), new Place(NOW, 6, 7), NOW, NOW.plusSeconds(9));
+        traces.savePhone(vehicle, phone);
         traces.gpsSeen(vehicle, NOW.plusSeconds(20), null, null);
-        assertThat(traces.find(vehicle)).isEqualTo(
-                new GpsTrace(NOW.plusSeconds(20), null, true, false, NOW, NOW.plusSeconds(9)));
+        assertThat(traces.find(vehicle)).isEqualTo(new GpsTrace(NOW.plusSeconds(20), null, null, phone));
 
-        traces.forgetPhone(vehicle);
-        assertThat(traces.find(vehicle).phoneNear()).isNull();
+        traces.savePhone(vehicle, phone.forgotten());
+        assertThat(traces.find(vehicle).phone()).isEqualTo(phone.forgotten());
     }
 
     private static Position position(Instant at, double lat) {

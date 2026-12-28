@@ -42,7 +42,9 @@ CREATE TABLE IF NOT EXISTS user_profile (
     is_main_admin BOOLEAN NOT NULL DEFAULT FALSE,
     can_stop_engine BOOLEAN NOT NULL DEFAULT FALSE,
     can_share_links BOOLEAN NOT NULL DEFAULT TRUE,
-    can_add_trips BOOLEAN NOT NULL DEFAULT FALSE
+    can_add_trips BOOLEAN NOT NULL DEFAULT FALSE,
+    can_share_customer BOOLEAN NOT NULL DEFAULT FALSE, -- the link of a trip; can_share_links is the private one (FTW-345)
+    also_drives BOOLEAN NOT NULL DEFAULT FALSE -- only for VEHICLE_OWNER: phone as GPS and SOS button (FTW-345)
 );
 
 -- 3. Vehicles
@@ -197,6 +199,9 @@ CREATE TABLE IF NOT EXISTS share_link (
     created_by UUID REFERENCES user_profile (id) ON DELETE SET NULL,
     expires_at TIMESTAMPTZ NOT NULL,
     revoked BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT now(), -- null: from before FTW-346, so it shows only the vehicle
+    until_route_id UUID REFERENCES trip_route (id) ON DELETE CASCADE, -- a private link that ends on the arrival
+    emailed_at TIMESTAMPTZ, -- the last email with the link of a trip
     CHECK (
         (kind = 'TRIP' AND trip_id IS NOT NULL AND vehicle_id IS NULL) OR
         (kind = 'VEHICLE' AND vehicle_id IS NOT NULL AND trip_id IS NULL)
@@ -257,11 +262,20 @@ CREATE TABLE IF NOT EXISTS sos_event (
     attended_by UUID REFERENCES user_profile (id) ON DELETE SET NULL,
     attended_at TIMESTAMPTZ,
     attend_note VARCHAR(500),
-    escalated BOOLEAN NOT NULL DEFAULT FALSE
+    escalated BOOLEAN NOT NULL DEFAULT FALSE,
+    phones_rang_at TIMESTAMPTZ, -- the notification on the phones (FTW-120)
+    phones_cleared_at TIMESTAMPTZ
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_sos_event_vehicle_client
     ON sos_event (vehicle_id, client_id) WHERE client_id IS NOT NULL;
+
+-- The phones that ring with an SOS: each app has its Firebase installation ID and only one user (FTW-120).
+CREATE TABLE IF NOT EXISTS sos_phone (
+    id VARCHAR(22) PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES user_profile (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_sos_phone_user ON sos_phone (user_id);
 
 -- FTW-186: Personal account emergency contact notified on SOS.
 CREATE TABLE IF NOT EXISTS emergency_contact (

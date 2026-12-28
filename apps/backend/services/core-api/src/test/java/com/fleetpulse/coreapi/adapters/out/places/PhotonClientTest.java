@@ -1,8 +1,10 @@
 package com.fleetpulse.coreapi.adapters.out.places;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.fleetpulse.coreapi.domain.place.Address;
+import com.fleetpulse.coreapi.domain.place.FoundPlace;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -115,8 +117,63 @@ class PhotonClientTest {
         assertThat(ask()).isEmpty();
     }
 
+    @Test
+    void aSearchSendsOnlyTheTextAndStaysInEcuador() {
+        search("San José & Co");
+
+        assertThat(requests).containsExactly("/api?q=San%20Jos%C3%A9%20%26%20Co&limit=8&bbox=-92,-5.1,-75,1.8"
+                + "&layer=city&layer=district&layer=locality&layer=street&layer=house fleetpulse");
+    }
+
+    @Test
+    void aSearchGivesEachPlaceOnce() {
+        answer = """
+                {"features":[
+                {"geometry":{"coordinates":[-78.51,-0.22]},"properties":{"name":"Quito","county":"Quito","state":"Pichincha"}},
+                {"geometry":{"coordinates":[-78.48,-0.17]},
+                 "properties":{"name":"Plaza","street":"Avenida Amazonas","city":"Quito","state":"Pichincha"}},
+                {"geometry":{"coordinates":[-78.49,-0.18]},
+                 "properties":{"name":"Plaza","street":"Avenida Amazonas","city":"Quito","state":"Pichincha"}},
+                {"geometry":{"coordinates":[-78.4,-0.1]},"properties":{"street":"Without a name"}}]}
+                """;
+
+        assertThat(search("quito")).contains(List.of(
+                new FoundPlace("Quito", null, null, "Pichincha", -0.22, -78.51),
+                new FoundPlace("Plaza", "Avenida Amazonas", "Quito", "Pichincha", -0.17, -78.48)));
+    }
+
+    @Test
+    void aSearchThatFailsIsNotAnAnswer() {
+        status = 503;
+
+        assertThat(search("quito")).isEmpty();
+    }
+
+    @Test
+    void putsTheCitiesFirstAndLeavesOutOtherCountries() {
+        answer = """
+                {"features":[
+                {"geometry":{"coordinates":[-78.1,0.9]},
+                 "properties":{"name":"Tulcan","type":"street","city":"Maldonado","countrycode":"EC"}},
+                {"geometry":{"coordinates":[-77.5,0.97]},
+                 "properties":{"name":"Tulcan","type":"locality","city":"Iles","countrycode":"CO"}},
+                {"geometry":{"coordinates":[-77.72,0.81]},
+                 "properties":{"name":"Tulcán","type":"city","state":"Carchi","countrycode":"EC"}}]}
+                """;
+
+        assertThat(search("tulcan").orElseThrow()).extracting(FoundPlace::name, FoundPlace::city)
+                .containsExactly(tuple("Tulcán", null), tuple("Tulcan", "Maldonado"));
+    }
+
     private Optional<Address> ask() {
-        return new PhotonClient("http://localhost:" + server.getAddress().getPort() + "/")
-                .reverse(new BigDecimal("-0.2010"), new BigDecimal("-78.4920"));
+        return client().reverse(new BigDecimal("-0.2010"), new BigDecimal("-78.4920"));
+    }
+
+    private Optional<List<FoundPlace>> search(String text) {
+        return client().search(text);
+    }
+
+    private PhotonClient client() {
+        return new PhotonClient("http://localhost:" + server.getAddress().getPort() + "/");
     }
 }

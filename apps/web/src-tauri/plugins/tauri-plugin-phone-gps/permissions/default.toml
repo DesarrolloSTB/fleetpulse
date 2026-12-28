@@ -9,6 +9,8 @@ permissions = [
     "allow-ask-battery",
     "allow-open-autostart",
     "allow-clear-session",
+    "allow-start-sos",
+    "allow-take-sos",
     "allow-check-permissions",
     "allow-request-permissions",
 ]

@@ -1,19 +1,12 @@
-import { Button } from "@fleetpulse/ui";
+import { Button, VehicleIcon } from "@fleetpulse/ui";
 import type { User } from "../../model/user";
 import type { Vehicle } from "../../model/vehicle";
 import { initials } from "../shared/format";
-import { VehicleIcon } from "../vehicles/VehicleIcon";
+import { useTexts } from "../shared/language";
+import { SHARED_TEXTS } from "../shared/texts";
+import { USER_TEXTS } from "./texts";
 
-const GROUPS: [role: User["role"], title: string][] = [
-  ["DRIVER", "Drivers"],
-  ["VEHICLE_OWNER", "Vehicle owners"],
-  ["ACCOUNT_ADMIN", "Account admins"],
-];
-
-function vehicleText({ role, vehicleIds = [] }: User) {
-  if (role === "ACCOUNT_ADMIN") return <small>All vehicles</small>;
-  return vehicleIds.length === 0 && <small>No vehicle</small>;
-}
+const ROLES: User["role"][] = ["DRIVER", "VEHICLE_OWNER", "ACCOUNT_ADMIN"];
 
 export interface UserListProps {
   users: User[];
@@ -23,7 +16,13 @@ export interface UserListProps {
 
 // View: the users in one group for each role, so the role is not repeated in every row (FTW-281).
 export function UserList({ users, vehicles, onEdit }: UserListProps) {
-  const groups = GROUPS.map(([role, title]) => ({ title, people: users.filter((user) => user.role === role) }));
+  const t = useTexts(USER_TEXTS);
+  const { edit } = useTexts(SHARED_TEXTS);
+  const vehicleText = ({ role, vehicleIds = [] }: User) => {
+    if (role === "ACCOUNT_ADMIN") return <small>{t.allVehicles}</small>;
+    return vehicleIds.length === 0 && <small>{t.noVehicle}</small>;
+  };
+  const groups = ROLES.map((role) => ({ title: t.groups[role], people: users.filter((user) => user.role === role) }));
   return (
     <div className="fp-users">
       {groups
@@ -55,8 +54,8 @@ export function UserList({ users, vehicles, onEdit }: UserListProps) {
                           </span>
                         ))}
                   </span>
-                  <Button type="button" variant="secondary" aria-label={`Edit ${user.name}`} onClick={() => onEdit(user)}>
-                    Edit
+                  <Button type="button" variant="secondary" aria-label={t.editName(user.name)} onClick={() => onEdit(user)}>
+                    {edit}
                   </Button>
                 </li>
               ))}

@@ -8,6 +8,7 @@ pub fn run() {
     let builder = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_phone_gps::init());
     #[cfg(any(target_os = "linux", target_os = "macos", target_os = "ios"))]
     let builder = builder.plugin(login_return::plugin());

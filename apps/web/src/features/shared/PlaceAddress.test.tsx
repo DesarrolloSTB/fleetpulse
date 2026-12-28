@@ -2,15 +2,21 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import { fetchAddress } from "../../services/addressService";
+import { LanguageProvider } from "./language";
 import { PlaceAddress } from "./PlaceAddress";
 
 vi.mock("../../services/addressService", () => ({ fetchAddress: vi.fn() }));
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 const show = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <PlaceAddress accessToken="t" lat={-0.201} lon={-78.492} />
+      <LanguageProvider>
+        <PlaceAddress accessToken="t" lat={-0.201} lon={-78.492} />
+      </LanguageProvider>
     </QueryClientProvider>,
   );
 
@@ -25,6 +31,14 @@ it.each([
   show();
   expect(screen.getByText("Looking for the address…")).toBeTruthy();
   expect(await screen.findByText(text)).toBeTruthy();
+});
+
+it("speaks Spanish", async () => {
+  localStorage.setItem("fleetpulse-language", "es");
+  vi.mocked(fetchAddress).mockResolvedValue({ street: "Avenida Amazonas", nearPlace: "Parque El Ejido" });
+  show();
+  expect(screen.getByText("Buscando la dirección…")).toBeTruthy();
+  expect(await screen.findByText("Avenida Amazonas · Cerca de Parque El Ejido")).toBeTruthy();
 });
 
 it("says that there is no address when the request fails", async () => {

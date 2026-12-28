@@ -12,6 +12,7 @@ type OidcSettings = {
   redirect_uri: string;
   post_logout_redirect_uri?: string;
   scope?: string;
+  ui_locales?: string;
 };
 const oidcConfig = (...args: Parameters<typeof buildOidcConfig>) => buildOidcConfig(...args) as OidcSettings;
 
@@ -19,6 +20,7 @@ const oidcConfig = (...args: Parameters<typeof buildOidcConfig>) => buildOidcCon
 // The redirect URIs below must match the clients in infra/keycloak/realm-fleetpulse.json.
 const tauriBuild: FleetConfig = {
   apiBaseUrl: "https://qa.fleetpulse.example.com/api",
+  wsBaseUrl: "",
   keycloakUrl: "https://qa.fleetpulse.example.com/auth",
   keycloakRealm: "fleetpulse",
   keycloakClientId: "fleetpulse-app",
@@ -54,6 +56,13 @@ describe("oidcConfig", () => {
     expect(config.redirect_uri).toBe(`${returnOrigin}/callback`);
     expect(config.post_logout_redirect_uri).toBe(`${returnOrigin}/`);
     expect(config.scope).toBe("openid profile email");
+  });
+
+  it("opens the sign-in page in the language of the app", () => {
+    expect(oidcConfig(tauriBuild, "http://tauri.localhost", "/").ui_locales).toBe("en");
+    localStorage.setItem("fleetpulse-language", "es");
+    expect(oidcConfig(tauriBuild, "http://tauri.localhost", "/").ui_locales).toBe("es");
+    localStorage.clear();
   });
 
   it("requests offline_access only on Android Tauri", () => {

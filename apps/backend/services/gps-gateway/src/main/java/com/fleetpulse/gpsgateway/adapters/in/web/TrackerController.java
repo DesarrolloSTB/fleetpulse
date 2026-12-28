@@ -1,6 +1,8 @@
 package com.fleetpulse.gpsgateway.adapters.in.web;
 
+import com.fleetpulse.gpsgateway.application.usecase.AnswerAboardUseCase;
 import com.fleetpulse.gpsgateway.application.usecase.IngestPhonePositionsUseCase;
+import com.fleetpulse.gpsgateway.application.usecase.IngestPhonePositionsUseCase.Result;
 import com.fleetpulse.gpsgateway.application.usecase.RecordPhoneStopUseCase;
 import com.fleetpulse.gpsgateway.domain.position.InvalidPositionException;
 import com.fleetpulse.gpsgateway.domain.position.Position;
@@ -20,15 +22,20 @@ import org.springframework.web.bind.annotation.RestController;
 public class TrackerController {
     public static final String PATH = "/api/v1/tracker/{imei}/positions";
     public static final String STOP_PATH = "/api/v1/tracker/{imei}/stop";
+    public static final String ABOARD_PATH = "/api/v1/tracker/{imei}/aboard";
     static final String TOKEN_HEADER = "X-Tracker-Token";
     private static final String STANDBY_HEADER = "X-Tracker-Standby";
+    private static final String QUESTION_HEADER = "X-Tracker-Question";
 
     private final IngestPhonePositionsUseCase ingest;
     private final RecordPhoneStopUseCase stop;
+    private final AnswerAboardUseCase answer;
 
-    public TrackerController(IngestPhonePositionsUseCase ingest, RecordPhoneStopUseCase stop) {
+    public TrackerController(IngestPhonePositionsUseCase ingest, RecordPhoneStopUseCase stop,
+                             AnswerAboardUseCase answer) {
         this.ingest = ingest;
         this.stop = stop;
+        this.answer = answer;
     }
 
     @PostMapping(PATH)
@@ -40,8 +47,11 @@ public class TrackerController {
             positions.add(toPosition(imei, point));
         }
         Integer battery = body.isEmpty() ? null : body.getLast().battery();
-        boolean inUse = ingest.execute(imei, token, positions, battery);
-        return ResponseEntity.accepted().header(STANDBY_HEADER, String.valueOf(!inUse)).build();
+        Result result = ingest.execute(imei, token, positions, battery);
+        return ResponseEntity.accepted()
+                .header(STANDBY_HEADER, String.valueOf(!result.inUse()))
+                .header(QUESTION_HEADER, String.valueOf(result.question()))
+                .build();
     }
 
     @PostMapping(STOP_PATH)
@@ -49,6 +59,15 @@ public class TrackerController {
                               @RequestHeader(value = TOKEN_HEADER, required = false) @Nullable String token,
                               @RequestBody @Nullable StopRequest body) {
         stop.execute(imei, token, body == null ? null : body.stoppedAt());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** The driver tells if they travel in the vehicle (FTW-352). */
+    @PostMapping(ABOARD_PATH)
+    ResponseEntity<Void> aboard(@PathVariable String imei,
+                                @RequestHeader(value = TOKEN_HEADER, required = false) @Nullable String token,
+                                @RequestBody AboardRequest body) {
+        answer.execute(imei, token, body.aboard());
         return ResponseEntity.noContent().build();
     }
 
@@ -75,5 +94,8 @@ public class TrackerController {
     }
 
     record StopRequest(@Nullable Instant stoppedAt) {
+    }
+
+    record AboardRequest(@Nullable Boolean aboard) {
     }
 }

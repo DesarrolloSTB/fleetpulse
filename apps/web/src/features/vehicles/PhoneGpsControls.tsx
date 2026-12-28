@@ -1,62 +1,92 @@
-import { Button } from "@fleetpulse/ui";
 import { useState } from "react";
+import alertIcon from "../../assets/alert.svg";
+import smartphoneIcon from "../../assets/smartphone.svg";
+import { ConfirmDialog } from "../shared/ConfirmDialog";
+import { useTexts } from "../shared/language";
+import { RowButton } from "../shared/RowButton";
+import { SwitchCard } from "../shared/SwitchCard";
+import { PHONE_GPS_TEXTS } from "./phoneGpsTexts";
+import { useLinkedPhone } from "./useLinkedPhone";
 import { usePhoneGps } from "./usePhoneGps";
 
 interface Props {
   vehicleId: string;
   plate: string;
-  /** The vehicle also has a GPS: the phone is only its backup (FTW-289). */
+  /** The vehicle has a GPS: the phone is only its backup (FTW-289). */
   hasGps: boolean;
 }
 
+// View: one switch that makes this phone the GPS of the vehicle. The first time it asks, and it says whose phone stops (FTW-344).
 export function PhoneGpsControls({ vehicleId, plate, hasGps }: Props) {
+  const t = useTexts(PHONE_GPS_TEXTS);
   const gps = usePhoneGps();
-  const [confirmation, setConfirmation] = useState<"link" | "unlink" | null>(null);
+  const [asking, setAsking] = useState<"link" | "unlink" | null>(null);
+  const other = useLinkedPhone(vehicleId, asking === "link");
   if (!gps.available) return null;
 
-  const { status, busy, error } = gps;
-  const linkedHere = status?.linked && status.plate === plate;
-  const collecting = linkedHere && status.state === "collecting";
-  const action = linkedHere ? "unlink" : "link";
-  const linkText = hasGps
-    ? `The GPS of ${plate} stays. This phone gives the location only when that GPS has no signal.`
-    : `This phone will be the GPS of ${plate}.`;
+  const { status, error } = gps;
+  const linkedHere = !!status?.linked && status.plate === plate;
+  const sending = linkedHere && status.state === "collecting";
+  const text = sending
+    ? t.sending
+    : linkedHere
+      ? t.stopped
+      : status?.linked && status.plate
+        ? t.linkedTo(status.plate)
+        : (hasGps ? t.sendsBackup : t.sends)(plate);
+
+  function change(on: boolean) {
+    if (!on) void gps.stop();
+    else if (linkedHere) void gps.start();
+    else setAsking("link");
+  }
 
   function confirm() {
-    setConfirmation(null);
-    if (action === "link") void gps.link(vehicleId, plate);
+    setAsking(null);
+    if (asking === "link") void gps.link(vehicleId, plate);
     else void gps.unlink();
   }
 
   return (
-    <div role="group" aria-label="Phone GPS" className="fp-phone-gps">
-      {status?.linked && !linkedHere && <p>This phone is linked to {status.plate}</p>}
-      {collecting && <p>Tracking {plate} on this phone</p>}
-      {linkedHere && status.needsAutostart && (
-        <>
-          <p>This phone closes apps to save battery. Open the setting and turn on FleetPulse to keep tracking.</p>
-          <Button type="button" variant="secondary" disabled={busy} onClick={gps.openAutostart}>Open the setting</Button>
-        </>
-      )}
-      {error && <p role="alert">{error.replace(/^[A-Z_]+:\s*/, "")}</p>}
-      {status && (confirmation === action ? (
-        <>
-          <p>{linkedHere ? `Unlink this phone from ${plate}?` : linkText}</p>
-          <Button type="button" disabled={busy} onClick={confirm}>Confirm</Button>
-          <Button type="button" variant="secondary" disabled={busy} onClick={() => setConfirmation(null)}>Cancel</Button>
-        </>
-      ) : (
-        <>
-          {linkedHere && (
-            <Button type="button" disabled={busy} onClick={collecting ? gps.stop : gps.start}>
-              {collecting ? "Stop" : "Start"}
-            </Button>
+    <>
+      <SwitchCard
+        icon={smartphoneIcon}
+        title={t.title}
+        text={text}
+        error={error && (t.errors[error.split(":")[0]!] ?? t.failed)}
+        on={sending}
+        disabled={!status || gps.busy || other.asking}
+        onChange={change}
+      >
+        {linkedHere && (
+          <>
+            {status.needsAutostart && (
+              <>
+                <p>{t.autostart}</p>
+                <RowButton label={t.openSetting} disabled={gps.busy} onClick={gps.openAutostart} />
+              </>
+            )}
+            <RowButton label={t.unlink} disabled={gps.busy} onClick={() => setAsking("unlink")} />
+          </>
+        )}
+      </SwitchCard>
+      {asking && !other.asking && (
+        <ConfirmDialog
+          title={asking === "link" ? t.use : t.unlink}
+          message={asking === "link" ? (hasGps ? t.linkBackup : t.linkOnly)(plate) : t.unlinkQuestion(plate)}
+          confirmLabel={asking === "link" ? t.confirm : t.unlink}
+          danger={asking === "unlink"}
+          onConfirm={confirm}
+          onCancel={() => setAsking(null)}
+        >
+          {asking === "link" && other.owner && (
+            <p className="fp-note" role="alert">
+              <span className="fp-icon" style={{ maskImage: `url("${alertIcon}")` }} aria-hidden="true" />
+              {t.otherPhone(other.owner, plate)}
+            </p>
           )}
-          <Button type="button" variant={linkedHere ? "secondary" : "primary"} disabled={busy} onClick={() => setConfirmation(action)}>
-            {linkedHere ? "Unlink this phone" : "Use this phone as GPS"}
-          </Button>
-        </>
-      ))}
-    </div>
+        </ConfirmDialog>
+      )}
+    </>
   );
 }

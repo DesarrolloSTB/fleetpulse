@@ -1,9 +1,10 @@
 import { useMemo, type ReactNode } from "react";
 import type { RouteWay, SavedRoute } from "../../model/trips";
 import { lineKm, toLine } from "../map/lines";
+import { useTexts } from "../shared/language";
 import { OpenCard } from "../shared/OpenCard";
-import { PATH_LABELS } from "./pathType";
 import { pathLabel } from "./routeDraft";
+import { ROUTE_TEXTS } from "./texts";
 import { WayList } from "./WayList";
 
 export interface RouteCardProps {
@@ -19,6 +20,7 @@ export interface RouteCardProps {
 
 // View: one saved route in the list. A click shows it on the map (FTW-331).
 export function RouteCard({ route, open, onToggle, ways, onDeleteWay, children }: RouteCardProps) {
+  const t = useTexts(ROUTE_TEXTS);
   const km = useMemo(() => lineKm(toLine(route.geometry)), [route.geometry]);
   const path = pathLabel(route);
   return (
@@ -30,7 +32,7 @@ export function RouteCard({ route, open, onToggle, ways, onDeleteWay, children }
         <>
           {route.name !== path && <span>{route.name}</span>}
           <small>
-            {km.toFixed(0)} km · {PATH_LABELS[route.calculationType]}{ways.length > 0 && ` · ${ways.length + 1} ways`}
+            {km.toFixed(0)} km · {t.paths[route.calculationType]}{ways.length > 0 && ` · ${t.waysCount(ways.length + 1)}`}
           </small>
         </>
       }

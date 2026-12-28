@@ -16,8 +16,26 @@
             android:exported="false"
             android:foregroundServiceType="location"
             android:stopWithTask="false" />
+        <!-- Only an admin or an owner who signed in gives this phone to Firebase (FTW-120). -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <!-- Firebase knows the phone by its installation ID. The old token is deprecated. -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+        <service
+            android:name=".SosPushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <receiver
             android:name=".SosReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".AboardReceiver"
             android:exported="false" />
         <receiver
             android:name=".BootReceiver"

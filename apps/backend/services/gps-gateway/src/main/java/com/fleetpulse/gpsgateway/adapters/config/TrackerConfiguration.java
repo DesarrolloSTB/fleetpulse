@@ -9,6 +9,7 @@ import com.fleetpulse.gpsgateway.application.port.out.RecordStopPort;
 import com.fleetpulse.gpsgateway.application.port.out.SavePositionPort;
 import com.fleetpulse.gpsgateway.application.port.out.SaveSosPort;
 import com.fleetpulse.gpsgateway.application.port.out.TrackerTokenPort;
+import com.fleetpulse.gpsgateway.application.usecase.AnswerAboardUseCase;
 import com.fleetpulse.gpsgateway.application.usecase.IngestPhonePositionsUseCase;
 import com.fleetpulse.gpsgateway.application.usecase.IngestTrackerDataUseCase;
 import com.fleetpulse.gpsgateway.application.usecase.RecordPhoneStopUseCase;
@@ -40,6 +41,12 @@ class TrackerConfiguration {
     @Bean
     RecordPhoneStopUseCase recordPhoneStopUseCase(TrackerTokenPort tokens, RecordStopPort stops, GpsTracePort traces) {
         return new RecordPhoneStopUseCase(tokens, stops, traces);
+    }
+
+    @Bean
+    AnswerAboardUseCase answerAboardUseCase(
+            TrackerTokenPort tokens, IngestTrackerDataUseCase tracker, GpsTracePort traces) {
+        return new AnswerAboardUseCase(tokens, tracker, traces, Clock.systemUTC());
     }
 
     @Bean

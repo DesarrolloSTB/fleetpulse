@@ -9,7 +9,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/** Pure alert decisions for one vehicle. */
+/** Pure alert decisions for one vehicle. The web app has the Spanish of these texts in alertValue.ts (FTW-351). */
 public final class AlertPolicy {
     private static final Duration NO_SIGNAL_DELAY = Duration.ofMinutes(5);
     private static final int OFF_ROUTE_METRES = 500;

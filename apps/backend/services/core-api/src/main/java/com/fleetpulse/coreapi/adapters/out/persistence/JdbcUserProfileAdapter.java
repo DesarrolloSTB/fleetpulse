@@ -20,11 +20,12 @@ public class JdbcUserProfileAdapter implements UserProfilePort {
     @Override
     public Optional<UserProfile> findBySubject(String subject) {
         return jdbc.sql("""
-                SELECT p.id, p.account_id, p.name, p.role, a.plan, a.status, p.can_share_links, p.can_add_trips
+                SELECT p.id, p.account_id, p.name, p.role, a.plan, a.status, a.name AS account_name,
+                       %s
                 FROM user_profile p
                 JOIN account a ON a.id = p.account_id
                 WHERE p.keycloak_id = :subject
-                """).param("subject", subject)
+                """.formatted(PermissionColumns.SELECT)).param("subject", subject)
                 .query((row, n) -> new UserProfile(
                         row.getObject("id", UUID.class),
                         row.getObject("account_id", UUID.class),
@@ -32,7 +33,8 @@ public class JdbcUserProfileAdapter implements UserProfilePort {
                         row.getString("role"),
                         Plan.valueOf(row.getString("plan")),
                         AccountStatus.valueOf(row.getString("status")),
-                        row.getBoolean("can_share_links"), row.getBoolean("can_add_trips")))
+                        PermissionColumns.read(row),
+                        row.getString("account_name")))
                 .optional();
     }
 }

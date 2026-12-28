@@ -22,8 +22,8 @@ class VehicleStatusTest {
             ", , 89, ONLINE",           // a position without speed comes from the network, not from the road
             ", , 90, NO_SIGNAL",
             "false, 0, 0, PARKED",
-            "false, 0, 599, PARKED",
-            "false, 0, 600, NO_SIGNAL",
+            "false, 0, 2399, PARKED",    // the GPS of a parked truck rests up to 31 minutes
+            "false, 0, 2400, NO_SIGNAL",
     })
     void followsTheTableOfTheSpec(Boolean ignition, Double kmh, long secondsOld, VehicleStatus expected) {
         Instant position = NOW.minusSeconds(secondsOld);

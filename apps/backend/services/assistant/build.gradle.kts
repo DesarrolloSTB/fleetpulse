@@ -19,6 +19,8 @@ dependencies {
     // service and its tests start without an API key.
     implementation(platform(libs.spring.ai.bom))
     implementation("org.springframework.ai:spring-ai-starter-model-openai")
+    // FTW-119 part 2: stateless Streamable HTTP MCP server endpoint (/assistant/mcp).
+    implementation("org.springframework.ai:spring-ai-starter-mcp-server-webmvc")
 
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.security:spring-security-test")

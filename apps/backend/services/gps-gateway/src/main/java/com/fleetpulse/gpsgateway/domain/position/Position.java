@@ -88,6 +88,10 @@ public record Position(
 
     /** Distance in a straight line, with the haversine formula. */
     public double metresTo(double otherLat, double otherLon) {
+        return metresBetween(lat, lon, otherLat, otherLon);
+    }
+
+    public static double metresBetween(double lat, double lon, double otherLat, double otherLon) {
         double halfLat = Math.toRadians(otherLat - lat) / 2;
         double halfLon = Math.toRadians(otherLon - lon) / 2;
         double a = Math.pow(Math.sin(halfLat), 2)

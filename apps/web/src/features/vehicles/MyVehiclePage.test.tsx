@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ShareLink } from "../../model/vehicle";
@@ -41,6 +41,8 @@ const row: VehicleRow = {
   deviceType: "GT06",
   status: "online",
   speed: "62 km/h",
+  kmh: 62,
+  driver: "Luis Mena",
   lastPosition: "12/17/26, 10:05 AM",
   position: [-0.18, -78.47],
   ignition: true,
@@ -55,8 +57,7 @@ function renderPage(props: Partial<MyVehiclePageProps> = {}) {
         state="ready"
         rows={[row]}
         connected
-        driverName="Luis Mena"
-        canShareLinks
+        canShare={{ customer: false, personal: true }}
         onRetry={vi.fn()}
         onSignIn={vi.fn()}
         {...props}
@@ -71,10 +72,11 @@ describe("MyVehiclePage", () => {
   it("shows the assigned vehicle and the map follows it", () => {
     renderPage();
     expect(screen.getByRole("heading", { name: "PBA-1234" })).toBeTruthy();
-    expect(screen.getByText("Hino 500 · Luis Mena")).toBeTruthy();
-    expect(screen.getByText("62 km/h")).toBeTruthy();
+    expect(screen.getByText("Hino 500")).toBeTruthy();
+    expect(screen.getByText("Luis Mena")).toBeTruthy();
+    expect(screen.getByText("62")).toBeTruthy();
     expect(screen.getByText("On")).toBeTruthy();
-    expect(screen.getByText("12/17/26, 10:05 AM")).toBeTruthy();
+    expect(screen.getByText(/12\/17\/26, 10:05 AM/)).toBeTruthy();
     expect(screen.getByText("map follows v1")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "SOS" }));
     expect(screen.getByRole("dialog", { name: "SOS" })).toBeTruthy();
@@ -109,8 +111,11 @@ describe("MyVehiclePage", () => {
       expiresAt: "2026-12-26T10:00:00.000Z",
       revoked: false,
       customerId: null,
+      arrivalPlace: null,
+      createdByName: "Driver A",
+      mine: true,
     };
-    vi.mocked(fetchShareLinks).mockResolvedValueOnce([]).mockResolvedValueOnce([link]).mockResolvedValue([]);
+    vi.mocked(fetchShareLinks).mockResolvedValue([]);
     vi.mocked(createShareLink).mockResolvedValue(link);
     vi.mocked(revokeShareLink).mockResolvedValue(undefined);
     renderPage();
@@ -118,12 +123,14 @@ describe("MyVehiclePage", () => {
 
     const dialog = screen.getByRole("dialog", { name: "Share PBA-1234" });
     expect(dialog.closest(".fp-driver-trip")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Create link" }));
+    const create = screen.getByRole<HTMLButtonElement>("button", { name: "Create link" });
+    await waitFor(() => expect(create.disabled).toBe(false));
+    fireEvent.click(create);
     expect(await screen.findByRole("img", { name: "QR code of the link to PBA-1234" })).toBeTruthy();
     expect(createShareLink).toHaveBeenCalledWith("t", "v1", expect.anything());
 
-    fireEvent.click(await screen.findByRole("button", { name: "Revoke" }));
-    expect(await screen.findByText("No active links.")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Remove link" }));
+    await waitFor(() => expect(screen.queryByRole("img", { name: /QR code/ })).toBeNull());
     expect(revokeShareLink).toHaveBeenCalledWith("t", "v1", "l1");
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
@@ -131,7 +138,7 @@ describe("MyVehiclePage", () => {
   });
 
   it("has no Share button when the driver cannot share links", () => {
-    renderPage({ canShareLinks: false });
+    renderPage({ canShare: { customer: false, personal: false } });
     expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
   });
 });

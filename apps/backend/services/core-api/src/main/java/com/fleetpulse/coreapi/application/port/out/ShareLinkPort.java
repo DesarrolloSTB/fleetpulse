@@ -11,16 +11,26 @@ import org.jspecify.annotations.Nullable;
 public interface ShareLinkPort {
     Optional<ShareLink> findByToken(String token);
 
-    /** {@code createdBy} is the {@code user_profile} id; null means a link of the account (treated as an admin link). */
-    default VehicleShareLink save(UUID vehicleId, String token, Instant expiresAt, @Nullable UUID createdBy) {
+    /**
+     * {@code createdBy} is the {@code user_profile} id; null means a link of the account (treated as an admin link).
+     * {@code untilRoute} is the trip whose arrival ends the link (FTW-346).
+     */
+    default VehicleShareLink save(UUID vehicleId, String token, Instant expiresAt, @Nullable UUID createdBy,
+                                  @Nullable UUID untilRoute) {
         throw new UnsupportedOperationException();
     }
 
-    default List<VehicleShareLink> listActiveByVehicle(UUID vehicleId, Instant now) {
+    /** The trip of now of a vehicle, or else its next one. */
+    default Optional<UUID> findOpenRoute(UUID vehicleId) {
+        return Optional.empty();
+    }
+
+    /** The links that work now. {@code createdBy} asks only for the ones of that user. */
+    default List<VehicleShareLink> listActiveByVehicle(UUID vehicleId, Instant now, @Nullable UUID createdBy) {
         return List.of();
     }
 
-    default boolean revoke(UUID vehicleId, UUID linkId) {
+    default boolean revoke(UUID vehicleId, UUID linkId, @Nullable UUID createdBy) {
         return false;
     }
 

@@ -80,7 +80,9 @@ flowchart TB
 
     CADDY -->|"/app/*"| APP
     CADDY -->|"/auth/realms/* and /auth/resources/*"| KC
-    CADDY -->|"/api/* /ws* /assistant/* /actuator/health"| GW
+    CADDY -->|"/api/* /ws* (QA)"| CORE
+    CADDY -->|"/api/osmand* /api/v1/tracker/* (QA)"| GPSGW
+    CADDY -->|"/assistant/* /api/docs /actuator/health<br/>PROD: also /api/* and /ws*"| GW
     CADDY -.->|"/track/* answers 502: profile off"| CUST
     CADDY -->|"fallback"| LAND
     LAND -->|"CMS_URL"| CMS
@@ -194,16 +196,16 @@ nothing on the host; it only documents the port inside the Docker network
 | --- | --- | --- | --- | --- | --- |
 | caddy | 80 (admin API 2019 internal, not published) | `80:80` (overlay) | private: only from the ALB (sg-ec2 in 80 from sg-alb) | ALB target group | `compose.aws.yaml:141-142`; single-host variant also `443:443`, `443:443/udp`: `compose.qa.yaml:509-512`, `compose.prod.yaml:507-510` |
 | gps-gateway | 5023 TCP (`GPS_TCP_PORT`) | `${GPS_TCP_BIND_ADDRESS:-0.0.0.0}:5023:5023` | public: sg-ec2 in 5023 from `0.0.0.0/0`, reached via the instance public IP or the GPS EIP | GPS trackers | `compose.qa.yaml:244-245`, `compose.prod.yaml:242-243`; `GPS_TCP_PORT`: `compose.qa.yaml:242`, `compose.prod.yaml:240`, `compose.aws.yaml:90`; bind default: `infra/.env.example:75` |
-| gps-gateway | 8082 HTTP | none (`expose` only) | private | api-gateway (`GPS_GATEWAY_UPSTREAM`) | `compose.qa.yaml:246-247`, `compose.prod.yaml:244-245`; upstream: `compose.qa.yaml:280`, `compose.prod.yaml:278` |
+| gps-gateway | 8082 HTTP | none (`expose` only) | private | QA: Caddy (`/api/osmand*`, `/api/v1/tracker/*`); PROD: api-gateway (`GPS_GATEWAY_UPSTREAM`) | `compose.qa.yaml:246-247`, `compose.prod.yaml:244-245`; upstream: `compose.qa.yaml:280`, `compose.prod.yaml:278` |
 | n8n | 5678 (`N8N_PORT`) | `127.0.0.1:5678:5678` | private: loopback only, reach it with SSM port forwarding | core-api webhook; humans via SSM | `compose.aws.yaml:126-127`; `compose.qa.yaml:359`, `compose.prod.yaml:357` |
-| keycloak | 8080 HTTP (path `/auth`), 9000 health | none (`expose` only) | private | Caddy (`/auth/realms/*`, `/auth/resources/*`); core-api and api-gateway fetch the JWK set | `compose.qa.yaml:137-139`, `compose.prod.yaml:136-138`; routes: `Caddyfile:44-47`; JWK: `compose.qa.yaml:176`, `compose.prod.yaml:175` |
-| core-api | 8081 | none (`expose` only) | private | api-gateway (`CORE_API_URI`) | `compose.qa.yaml:194-195`, `compose.prod.yaml:193-194`; upstream: `compose.qa.yaml:279`, `compose.prod.yaml:277` |
-| api-gateway | 8080 | none (`expose` only) | private | Caddy (`/api/*`, `/ws*`, `/assistant/*`, `/actuator/health`) | `compose.qa.yaml:291-292`, `compose.prod.yaml:289-290`; routes: `Caddyfile:40-42`, `Caddyfile:61-76` |
+| keycloak | 8080 HTTP (path `/auth`), 9000 health | none (`expose` only) | private | Caddy (`/auth/realms/*`, `/auth/resources/*`); core-api and api-gateway fetch the JWK set | `compose.qa.yaml:137-139`, `compose.prod.yaml:136-138`; routes: `Caddyfile:53-56`; JWK: `compose.qa.yaml:176`, `compose.prod.yaml:175` |
+| core-api | 8081 | none (`expose` only) | private | QA: Caddy (`/api/*`, `/ws*`); PROD: api-gateway (`CORE_API_URI`) | `compose.qa.yaml:194-195`, `compose.prod.yaml:193-194`; upstream: `compose.qa.yaml:279`, `compose.prod.yaml:277` |
+| api-gateway | 8080 | none (`expose` only) | private | Caddy (`/assistant/*`, `/api/docs`, `/actuator/health`; PROD also `/api/*` and `/ws*`, until FTW-208) | `compose.qa.yaml:291-292`, `compose.prod.yaml:289-290`; routes: `Caddyfile:49-51`, `Caddyfile:75-91` |
 | assistant | 8080 | none (`expose` only) | private | api-gateway (`ASSISTANT_URI`) | `compose.qa.yaml:342-343`, `compose.prod.yaml:340-341`; upstream: `compose.qa.yaml:281`, `compose.prod.yaml:279` |
-| fleet-app | 4173 | none (`expose` only) | private | Caddy (`/app/*`) | `compose.qa.yaml:460-461`, `compose.prod.yaml:458-459`; route: `Caddyfile:78-84` |
+| fleet-app | 4173 | none (`expose` only) | private | Caddy (`/app/*`) | `compose.qa.yaml:460-461`, `compose.prod.yaml:458-459`; route: `Caddyfile:93-99` |
 | cms | 1337 | none (`expose` only) | private | landing (`CMS_URL`) | `compose.qa.yaml:414-415`, `compose.prod.yaml:412-413`; caller: `compose.qa.yaml:434`, `compose.prod.yaml:432` |
-| landing | 4321 (`PORT` env) | none (`expose` only) | private | Caddy (fallback = every path not matched above) | `compose.qa.yaml:433`, `compose.qa.yaml:437-438`, `compose.prod.yaml:431`, `compose.prod.yaml:435-436`; route: `Caddyfile:86-90` |
-| customer-page | 4174 | none — **not running**: profile `customer` is not in `COMPOSE_PROFILES` | private | Caddy would call it for `/track/*`, `/assets/*`, `/config.json` (answers 502 until the profile is enabled) | `compose.qa.yaml:487-488`, `compose.prod.yaml:485-486`; profiles: `qa/variables.tf:56-60`, `prod/variables.tf:54-59`; route: `Caddyfile:54-58` |
+| landing | 4321 (`PORT` env) | none (`expose` only) | private | Caddy (fallback = every path not matched above) | `compose.qa.yaml:433`, `compose.qa.yaml:437-438`, `compose.prod.yaml:431`, `compose.prod.yaml:435-436`; route: `Caddyfile:101-105` |
+| customer-page | 4174 | none — **not running**: profile `customer` is not in `COMPOSE_PROFILES` | private | Caddy would call it for `/track/*`, `/assets/*`, `/config.json` (answers 502 until the profile is enabled) | `compose.qa.yaml:487-488`, `compose.prod.yaml:485-486`; profiles: `qa/variables.tf:56-60`, `prod/variables.tf:54-59`; route: `Caddyfile:63-67` |
 | postgres | 5432 | **not started on replicas** (`local-data` profile) — RDS replaces it | — | — | `compose.aws.yaml:35-36`; single-host port: `compose.qa.yaml:35-36`, `compose.prod.yaml:34-35` |
 | mongodb | 27017 | **not started on replicas** — the MongoDB EC2 instance (or Atlas) replaces it | — | — | `compose.aws.yaml:38-39`; single-host port: `compose.qa.yaml:65-66`, `compose.prod.yaml:64-65` |
 | redis | 6379 | **not started on replicas** — ElastiCache replaces it | — | — | `compose.aws.yaml:41-42`; single-host port: `compose.qa.yaml:100-101`, `compose.prod.yaml:99-100` |
@@ -228,13 +230,14 @@ nobody enables.
 | Element | Port / rule | Public or private | Who calls it | Source (file:line) |
 | --- | --- | --- | --- | --- |
 | ALB listener HTTP | :80 -> 301 to :443 | public via Cloudflare only | Cloudflare | `alb/main.tf:21-35` |
-| ALB listener HTTP, course hosts | :80 forwarded to the target group (no redirect), because the course Cloudflare calls the ALB over HTTP (FTW-227) | public via Cloudflare only | Cloudflare | `compute.tf:88-115`; hosts: `qa/main.tf:65`, `prod/main.tf:65` |
+| ALB listener HTTP, course hosts | :80 forwarded to the target group (no redirect), because the course Cloudflare calls the ALB over HTTP (FTW-227) | public via Cloudflare only | Cloudflare | `compute.tf:88-115`; hosts: `qa/main.tf:66`, `prod/main.tf:65` |
 | ALB listener HTTPS | :443, ACM cert for `fleetpulse.systems` + `*.fleetpulse.systems`, default action 404 | public | Cloudflare -> browsers/apps | `alb/main.tf:37-53`; cert lookup: `shared/main.tf:39-43` |
-| Host rule (forward) | host header -> environment target group; QA priority 20, PROD 10 | private | ALB | `compute.tf:72-86`; priorities: `qa/main.tf:68`, `prod/main.tf:68` |
-| API-path rule | old hosts (`qa.fleetpulse.systems`, `fleetpulse.systems`): only `/api/*`, `/auth/*`, `/ws*`, `/actuator/health` are served, the rest 302 | private | ALB | `compute.tf:118-140` (paths line 137); hosts: `qa/main.tf:67`, `prod/main.tf:67` |
-| Redirect rule | `qa.fleetpulse.systems` (QA); `fleetpulse.systems`, `www.fleetpulse.systems` (PROD) -> 302 to the environment host | private | ALB | `compute.tf:143-165`; hosts: `qa/main.tf:66`, `prod/main.tf:66` |
+| ALB listener internal | :8080 HTTP for the API Gateway VPC Link (FTW-209), default action 404. QA rule without a host: `/api/*` and `/assistant/*` -> QA target group | private: sg-alb opens 8080 only to the VPC Link | API Gateway of QA | `alb/main.tf:57-71`; rule: `compute.tf:140-156` |
+| Host rule (forward) | host header -> environment target group; QA priority 20, PROD 10 | private | ALB | `compute.tf:72-86`; priorities: `qa/main.tf:69`, `prod/main.tf:68` |
+| API-path rule | old hosts (`qa.fleetpulse.systems`, `fleetpulse.systems`): only `/api/*`, `/auth/*`, `/ws*`, `/actuator/health` are served, the rest 302 | private | ALB | `compute.tf:118-137` (paths line 137); hosts: `qa/main.tf:68`, `prod/main.tf:67` |
+| Redirect rule | `qa.fleetpulse.systems` (QA); `fleetpulse.systems`, `www.fleetpulse.systems` (PROD) -> 302 to the environment host | private | ALB | `compute.tf:162-184`; hosts: `qa/main.tf:67`, `prod/main.tf:66` |
 | Target group | :80 HTTP, health `GET /actuator/health` expecting 200, stickiness `lb_cookie` 86400 s | private | ALB | `compute.tf:37-65` |
-| GPS Elastic IP | TCP 5023 from the internet to one replica | public | GPS trackers (DNS record is manual, DNS only) | `compute.tf:169-172`; taken by `user_data.sh.tftpl:151-156`; output: `environment/outputs.tf:13-16` |
+| GPS Elastic IP | TCP 5023 from the internet to one replica | public | GPS trackers (DNS record is manual, DNS only) | `compute.tf:188-191`; taken by `user_data.sh.tftpl:151-156`; output: `environment/outputs.tf:13-16` |
 
 ### 4.4 Security group rules (all of them)
 
@@ -242,6 +245,7 @@ nobody enables.
 | --- | --- | --- | --- | --- |
 | `fleetpulse-alb` | in | 80, 443 TCP | Cloudflare IPv4 + IPv6 ranges (default, `cloudflare_only = true`) | `network/cloudflare.tf:54-74`; ports line 35; default: `network/variables.tf:28-32` |
 | `fleetpulse-alb` | in | 80, 443 TCP | `0.0.0.0/0` — **only if** `cloudflare_only = false` | `network/main.tf:120-129` |
+| `fleetpulse-alb` | in | 8080 TCP | the VPC Link of the QA API Gateway only | `aws_vpc_security_group_ingress_rule.alb_from_vpc_link` in `api/main.tf` |
 | `fleetpulse-alb` | out | all | the VPC CIDR | `network/main.tf:131-136` |
 | `fleetpulse-<env>-ec2` | in | 80 TCP | `fleetpulse-alb` only | `data.tf:29-36` |
 | `fleetpulse-<env>-ec2` | in | 5023 TCP | `0.0.0.0/0` (trackers have no fixed range; gps-gateway closes unknown IMEIs) | `data.tf:39-46` |
@@ -262,10 +266,10 @@ section 6 do not apply as written.
 | --- | --- | --- | --- |
 | Branch deployed | `test` | `main` | `qa/variables.tf:11-15`, `prod/variables.tf:11-15` |
 | Image tags | `<svc>-qa` | `<svc>-prod` | `qa/variables.tf:39-52`, `prod/variables.tf:39-52` |
-| Main host | `grupo1qa.programacionwebuce.net` | `grupo1prod.programacionwebuce.net` | `qa/main.tf:64`, `prod/main.tf:64` |
-| Redirect host (302) | `qa.fleetpulse.systems` | `fleetpulse.systems`, `www.fleetpulse.systems` | `qa/main.tf:66`, `prod/main.tf:66` |
-| API-path host | `qa.fleetpulse.systems` | `fleetpulse.systems` | `qa/main.tf:67`, `prod/main.tf:67` |
-| Listener priority | 20 | 10 | `qa/main.tf:68`, `prod/main.tf:68` |
+| Main host | `grupo1qa.programacionwebuce.net` | `grupo1prod.programacionwebuce.net` | `qa/main.tf:65`, `prod/main.tf:64` |
+| Redirect host (302) | `qa.fleetpulse.systems` | `fleetpulse.systems`, `www.fleetpulse.systems` | `qa/main.tf:67`, `prod/main.tf:66` |
+| API-path host | `qa.fleetpulse.systems` | `fleetpulse.systems` | `qa/main.tf:68`, `prod/main.tf:67` |
+| Listener priority | 20 | 10 | `qa/main.tf:69`, `prod/main.tf:68` |
 | Extra `.env` | `RETENTION_DAYS_OVERRIDE=14`, `COMPOSE_PROFILES=web` | `COMPOSE_PROFILES=web` | `qa/variables.tf:54-61`, `prod/variables.tf:54-59` |
 | GPS retention | 14 days forced | plan-based (7/30/90) | `compose.qa.yaml:241`, `infra/.env.example:21-23` |
 | DynamoDB PITR | off | on | `qa/variables.tf:88-91`, `prod/variables.tf:86-89` |
@@ -302,7 +306,7 @@ sync logs are `/var/log/fleetpulse-bootstrap.log` and
    (`compose.qa.yaml:177-179`).
 3. **Login fails**. Check Keycloak first: from outside,
    `https://<host>/auth/realms/fleetpulse/.well-known/openid-configuration` must
-   answer (route: `Caddyfile:44-47`; monitor: `6.2-infrastructure.md:124`). On the
+   answer (route: `Caddyfile:53-56`; monitor: `6.2-infrastructure.md:124`). On the
    replica: `docker compose logs keycloak`, and confirm the realm import file was
    rendered (`user_data.sh.tftpl:104-121`) and the clients reconciled
    (`user_data.sh.tftpl:129-148` — redirect URIs). Sessions persist in the RDS
@@ -334,7 +338,7 @@ the differences (code wins):
    PrivateLink, Secrets Manager, S3 + CloudFront and 2 AZs (lines 10-69), and says
    "the current Compose/Terraform files deploy a single EC2 host per deployed
    environment" (lines 80-84). The code deploys an ASG of 3 replicas behind the
-   shared ALB (`compute.tf:231-249`), MongoDB on its own EC2 (`mongo.tf`), SSM
+   shared ALB (`compute.tf:250-268`), MongoDB on its own EC2 (`mongo.tf`), SSM
    Parameter Store (`ssm.tf`) and 3 AZs (`network/main.tf:36-56`). A note now
    links to this document at the top of that file.
 2. **aws-deploy-runbook.md section 1** (lines 20-45): single EC2 + EIP, Caddy
@@ -348,9 +352,9 @@ the differences (code wins):
 3. **terraform.md lines 14-18 and 33**: "host fleetpulse.systems -> tg PROD" and
    "www -> 301 to fleetpulse.systems". The code makes the PROD main host
    `grupo1prod.programacionwebuce.net` (`prod/main.tf:64`); `fleetpulse.systems`
-   and `www` get a **302** to that host (`compute.tf:143-165`), except
+   and `www` get a **302** to that host (`compute.tf:162-184`), except
    `/api/*`, `/auth/*`, `/ws*`, `/actuator/health`, which are served on
-   `fleetpulse.systems` (`compute.tf:118-140`). Also terraform.md line 63 says
+   `fleetpulse.systems` (`compute.tf:118-137`). Also terraform.md line 63 says
    sg-alb allows 80/443 from `0.0.0.0/0`; the default is Cloudflare ranges only
    (`network/variables.tf:28-32`).
 4. **compose.aws.yaml lines 11-12** say the replicas share "RDS, MongoDB Atlas
@@ -361,7 +365,7 @@ the differences (code wins):
    The code encrypts it only in PROD (`prod/main.tf:87`); the default is `false`
    (`environment/variables.tf:197-201`).
 6. **terraform.md lines 15-16** say "1-3 EC2". The ASG is fixed:
-   min = max = desired = `replicas` (default 3, `compute.tf:236-238`).
+   min = max = desired = `replicas` (default 3, `compute.tf:255-257`).
 7. **DNS provider**: `shared/main.tf:4-6` says the DNS for `fleetpulse.systems`
    lives at Name.com (ACM CNAME validation), while
    `environment/outputs.tf:13-15` and `terraform.md:160-170` say the records are
@@ -390,7 +394,7 @@ the differences (code wins):
   (`shared/main.tf:3-6`, `shared/main.tf:39-43`); its validation history is not
   in the repo.
 - **customer-page** is not started on the replicas (profile `customer` not
-  enabled), but Caddy routes `/track/*` to it (`Caddyfile:54-58`). Whether
+  enabled), but Caddy routes `/track/*` to it (`Caddyfile:63-67`). Whether
   someone enabled the profile by hand on a live replica cannot be proved here.
 - **Learner Lab**: credentials and the lab session expire
   (`terraform.md:125-127`); RDS, ElastiCache and the ALB keep billing while the

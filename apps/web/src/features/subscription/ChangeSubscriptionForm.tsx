@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@fleetpulse/ui";
 import type { Subscription } from "../../model/subscription";
+import { useTexts } from "../shared/language";
 import { GPS_INSTALL, money, PLANS, planSlugFor, totals, type PlanSlug } from "../signup/plans";
 import { subscriptionErrorMessage } from "./subscriptionErrors";
+import { SUBSCRIPTION_TEXTS } from "./texts";
 import { useUpdateSubscription } from "./useSubscription";
 
 export interface ChangeSubscriptionFormProps {
@@ -13,6 +15,7 @@ export interface ChangeSubscriptionFormProps {
 const PLAN_SLUGS = Object.keys(PLANS) as PlanSlug[];
 
 export function ChangeSubscriptionForm({ accessToken, subscription }: ChangeSubscriptionFormProps) {
+  const t = useTexts(SUBSCRIPTION_TEXTS);
   // Only what the user edits is kept here: the rest follows the subscription when a payment is confirmed.
   const [edited, setEdited] = useState<{ plan?: PlanSlug; phone?: number; gps?: number }>({});
   const {
@@ -29,13 +32,13 @@ export function ChangeSubscriptionForm({ accessToken, subscription }: ChangeSubs
   }
 
   return (
-    <form className="fp-signup__card" aria-label="Change vehicles or plan" onSubmit={submit}>
-      <h2>Change vehicles or plan</h2>
+    <form className="fp-signup__card" aria-label={t.changeTitle} onSubmit={submit}>
+      <h2>{t.changeTitle}</h2>
       <label>
-        Plan
+        {t.plan}
         <select
           className="fp-input"
-          aria-label="Plan"
+          aria-label={t.plan}
           value={plan}
           onChange={(event) => setEdited({ ...edited, plan: event.target.value as PlanSlug })}
         >
@@ -43,27 +46,27 @@ export function ChangeSubscriptionForm({ accessToken, subscription }: ChangeSubs
             <option key={slug} value={slug}>{PLANS[slug].name}</option>
           ))}
         </select>
-        <small>Up to {PLANS[plan].max} vehicles.</small>
+        <small>{t.upTo(PLANS[plan].max)}</small>
       </label>
       <div className="fp-signup__options">
         <label>
-          Phone vehicles
-          <small>{money(PLANS[plan].phone)} per vehicle per month.</small>
+          {t.phoneVehicles}
+          <small>{t.phonePrice(money(PLANS[plan].phone))}</small>
           <input
             type="number"
             min={0}
-            aria-label="Phone vehicles"
+            aria-label={t.phoneVehicles}
             value={phone}
             onChange={(event) => setEdited({ ...edited, phone: Number(event.target.value) })}
           />
         </label>
         <label>
-          GPS vehicles
-          <small>{money(PLANS[plan].gps)} per vehicle per month, plus {money(GPS_INSTALL)} per added GPS device.</small>
+          {t.gpsVehicles}
+          <small>{t.gpsPrice(money(PLANS[plan].gps), money(GPS_INSTALL))}</small>
           <input
             type="number"
             min={0}
-            aria-label="GPS vehicles"
+            aria-label={t.gpsVehicles}
             value={gps}
             onChange={(event) => setEdited({ ...edited, gps: Number(event.target.value) })}
           />
@@ -71,17 +74,17 @@ export function ChangeSubscriptionForm({ accessToken, subscription }: ChangeSubs
       </div>
       <dl className="fp-signup__lines">
         <div className="fp-signup__total">
-          <dt>New monthly price</dt>
-          <dd>{money(monthly)} / month</dd>
+          <dt>{t.newPrice}</dt>
+          <dd>{money(monthly)} {t.perMonth}</dd>
         </div>
       </dl>
-      <p className="fp-signup__note">Amount paid now: Stripe shows the exact amount at checkout. Prices without IVA.</p>
+      <p className="fp-signup__note">{t.paidNow}</p>
       {update.isError && (
-        <p className="fp-panel__error" role="alert">{subscriptionErrorMessage(update.error)}</p>
+        <p className="fp-panel__error" role="alert">{subscriptionErrorMessage(update.error, t)}</p>
       )}
-      {update.isSuccess && <p role="status">Subscription updated.</p>}
+      {update.isSuccess && <p role="status">{t.updated}</p>}
       <div className="fp-signup__actions">
-        <Button type="submit" disabled={update.isPending || phone + gps < 1}>Update subscription</Button>
+        <Button type="submit" disabled={update.isPending || phone + gps < 1}>{t.update}</Button>
       </div>
     </form>
   );

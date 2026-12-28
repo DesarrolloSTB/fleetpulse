@@ -65,7 +65,7 @@ describe("useSession", () => {
 
   it("asks Keycloak for its page to change the password", () => {
     session().changePassword();
-    expect(auth.signinRedirect).toHaveBeenCalledExactlyOnceWith({ extraQueryParams: { kc_action: "UPDATE_PASSWORD" } });
+    expect(auth.signinRedirect).toHaveBeenCalledExactlyOnceWith({ ui_locales: "en", extraQueryParams: { kc_action: "UPDATE_PASSWORD" } });
     auth.signinRedirect.mockClear();
   });
 
@@ -73,7 +73,7 @@ describe("useSession", () => {
     const { signIn, signOut } = session();
     signIn();
     signOut();
-    expect(auth.signinRedirect).toHaveBeenCalledOnce();
+    expect(auth.signinRedirect).toHaveBeenCalledExactlyOnceWith({ ui_locales: "en" });
     expect(auth.signoutRedirect).toHaveBeenCalledOnce();
   });
 });

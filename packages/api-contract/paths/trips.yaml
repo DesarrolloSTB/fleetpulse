@@ -116,7 +116,8 @@ tripRoutes:
     tags: [Trips]
     operationId: changeTripRoutes
     summary: "Replace the routes that did not start"
-    x-roles: [ACCOUNT_ADMIN]
+    description: A driver needs the option canAddTrips, and cannot send a customer (FTW-343).
+    x-roles: [ACCOUNT_ADMIN, DRIVER]
     requestBody:
       required: true
       content: { application/json: { schema: { $ref: '../components.yaml#/schemas/TripRoutesInput' } } }
@@ -135,7 +136,8 @@ tripCancelRoute:
     tags: [Trips]
     operationId: cancelTripRoute
     summary: "Cancel the current route, or one that waits; the others stay"
-    x-roles: [ACCOUNT_ADMIN]
+    description: A driver needs the option canAddTrips (FTW-343).
+    x-roles: [ACCOUNT_ADMIN, DRIVER]
     parameters: [{ $ref: '../components.yaml#/parameters/TripRouteId' }]
     responses:
       '200':
@@ -175,6 +177,22 @@ tripShare:
             schema: { type: array, items: { $ref: '../components.yaml#/schemas/ShareLink' } }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
+
+tripShareEmail:
+  parameters: [{ $ref: '../components.yaml#/parameters/TripId' }]
+  post:
+    tags: [Trips]
+    operationId: emailTripShareLink
+    summary: "Send the link to the email of the customer of one route, that waits or is on its way"
+    description: At most one email each 5 minutes (409 EMAIL_JUST_SENT). 409 CUSTOMER_WITHOUT_EMAIL without an address.
+    x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER, DRIVER]
+    parameters:
+      - { name: tripRouteId, in: query, required: true, schema: { type: string, format: uuid } }
+    responses:
+      '204': { description: The email is on its way }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
 
 routes:
   get:

@@ -12,11 +12,11 @@ enum class UploadOutcome {
         fun decide(kind: RowKind, status: Int?): UploadOutcome {
             if (status == null) return RETRY
             return when {
-                status == 202 && kind != RowKind.STOP -> REMOVE
-                status == 204 && kind == RowKind.STOP -> REMOVE
+                status == 202 && (kind == RowKind.POINT || kind == RowKind.SOS) -> REMOVE
+                status == 204 && (kind == RowKind.STOP || kind == RowKind.ABOARD) -> REMOVE
                 status == 400 -> REFUSED
-                // A server without this path must not stop the positions behind the SOS.
-                status == 404 && kind == RowKind.SOS -> REFUSED
+                // A server without this path must not stop the positions behind the SOS or the answer.
+                status == 404 && (kind == RowKind.SOS || kind == RowKind.ABOARD) -> REFUSED
                 status == 401 -> REVOKED
                 else -> RETRY
             }

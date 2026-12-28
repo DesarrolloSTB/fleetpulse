@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Wordmark } from "@fleetpulse/ui";
+import { SHELL_TEXTS } from "../../shell/texts";
+import { useTexts } from "../shared/language";
 import { playOpening, type OpeningKind, type OpeningPhase } from "./playOpening";
 
 export interface OpeningProps {
@@ -13,6 +15,7 @@ export interface OpeningProps {
 
 /** While the app loads: the logo, and then the camera goes through its F to the live map (FTW-301). */
 export function Opening({ kind, ready = false, flies = false, onDone }: OpeningProps) {
+  const t = useTexts(SHELL_TEXTS);
   const box = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<OpeningPhase>("wait");
   const last = useRef({ ready, flies, onDone });
@@ -35,7 +38,7 @@ export function Opening({ kind, ready = false, flies = false, onDone }: OpeningP
       <canvas />
       <canvas />
       <Wordmark />
-      <p role="status">{ready ? "Getting your vehicles…" : "Signing in…"}</p>
+      <p role="status">{ready ? t.gettingVehicles : t.signingIn}</p>
     </div>
   );
 }

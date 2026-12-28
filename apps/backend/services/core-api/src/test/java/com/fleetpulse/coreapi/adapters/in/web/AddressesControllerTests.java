@@ -10,6 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fleetpulse.coreapi.application.port.out.AddressPort;
 import com.fleetpulse.coreapi.domain.place.Address;
+import com.fleetpulse.coreapi.domain.place.FoundPlace;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -54,7 +56,27 @@ class AddressesControllerTests {
     }
 
     @Test
+    void searchesThePlacesOfAText() throws Exception {
+        when(addresses.search("Quitu")).thenReturn(List.of(new FoundPlace("Quitumbe", null, "Quito", "Pichincha", -0.29, -78.55)));
+
+        mvc.perform(get("/api/v1/places?q=Quitu").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_DRIVER"))))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        [{"name":"Quitumbe","city":"Quito","province":"Pichincha","lat":-0.29,"lon":-78.55}]
+                        """, JsonCompareMode.STRICT));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "?q=", "?q=qu"})
+    void doesNotSearchAShortText(String query) throws Exception {
+        mvc.perform(get("/api/v1/places" + query).with(jwt().authorities(new SimpleGrantedAuthority("ROLE_DRIVER"))))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(addresses);
+    }
+
+    @Test
     void needsASession() throws Exception {
+        mvc.perform(get("/api/v1/places?q=quito")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/addresses" + QUITO)).andExpect(status().isUnauthorized());
         verifyNoInteractions(addresses);
     }

@@ -1,19 +1,85 @@
-/* Share windows of a vehicle and of a trip: the QR code is the main thing (FTW-280). */
+/* Share windows of a vehicle and of a trip: the QR code is the main thing (FTW-280, FTW-341). */
 .fp-share__qr {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
+  text-align: center;
 }
 
 /* Always on white, also in the dark theme: a camera needs the contrast. */
 .fp-share__qr svg {
-  border-radius: var(--radius-card);
+  border-radius: 18px;
 }
 
-.fp-share__buttons {
-  display: flex;
-  gap: 8px;
+/* On a low screen, the tabs and the buttons stay in view too. */
+@media (max-height: 900px) {
+  .fp-share__qr svg {
+    width: 144px;
+    height: 144px;
+    border-radius: 14px;
+  }
+}
+
+/* A laptop is low but wide: the buttons go next to the code. */
+@media (min-width: 600px) and (max-height: 800px) {
+  .fp-share__qr {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    column-gap: 20px;
+    text-align: start;
+  }
+
+  .fp-share__qr svg {
+    grid-row: span 2;
+  }
+}
+
+/* A low phone, such as Safari with its bars: the text goes next to the code and the window is taller. */
+@media (max-width: 599px) and (max-height: 760px) {
+  .fp-dialog .fp-panel:has(.fp-share__qr) {
+    max-height: calc(100dvh - 48px);
+  }
+
+  .fp-share__qr {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 16px;
+    text-align: start;
+  }
+
+  .fp-share__qr svg {
+    width: 128px;
+    height: 128px;
+  }
+
+  .fp-share__rows {
+    grid-column: 1 / -1;
+  }
+
+  .fp-share__rows .fp-row {
+    min-height: 44px;
+  }
+}
+
+.fp-share__qr p {
+  margin: 0;
+}
+
+.fp-share__qr strong,
+.fp-share__qr p > small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.fp-share__qr p > small {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.fp-share__rows {
+  width: 100%;
 }
 
 .fp-share__heading {
@@ -21,29 +87,29 @@
   font-size: 1rem;
 }
 
-/* The window keeps its height when the links arrive (FTW-232). */
-.fp-share__list {
-  min-height: 150px;
+.fp-share__note {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
 }
 
 .fp-share__links {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.fp-share__links li {
-  display: grid;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-button);
-  font-size: 0.875rem;
+.fp-share__links small {
+  display: block;
+  color: var(--color-text-secondary);
 }
 
-.fp-share__links .fp-button {
-  flex: 1;
-  padding: 6px 0;
+.fp-share__links li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.875rem;
 }

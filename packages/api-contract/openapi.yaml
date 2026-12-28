@@ -27,6 +27,8 @@ tags:
     description: Alerts of a parked vehicle that somebody takes
   - name: ShareLinks
     description: Links that share the position of a vehicle
+  - name: Phones
+    description: Phones that ring with an SOS
   - name: Sos
     description: SOS of a vehicle and its attention
   - name: Alerts
@@ -81,12 +83,16 @@ paths:
     $ref: paths/public.yaml#/trackPositions
   /public/track/{token}/route:
     $ref: paths/public.yaml#/trackRoute
+  /public/track/{token}/address:
+    $ref: paths/public.yaml#/trackAddress
 
   # Devices: position ingestion
   /v1/tracker/{imei}/positions:
     $ref: paths/devices.yaml#/trackerPositions
   /v1/tracker/{imei}/stop:
     $ref: paths/devices.yaml#/trackerStop
+  /v1/tracker/{imei}/aboard:
+    $ref: paths/devices.yaml#/trackerAboard
   /v1/tracker/{imei}/sos:
     $ref: paths/devices.yaml#/trackerSos
   /osmand:
@@ -123,12 +129,16 @@ paths:
     $ref: paths/vehicles.yaml#/alertAnswer
   /v1/addresses:
     $ref: paths/vehicles.yaml#/addresses
+  /v1/places:
+    $ref: paths/vehicles.yaml#/places
 
   # Account: subscription and users
   /v1/audit-events:
     $ref: paths/account.yaml#/auditEvents
   /v1/me:
     $ref: paths/account.yaml#/me
+  /v1/me/phones/{phoneId}:
+    $ref: paths/account.yaml#/phone
   /v1/account/subscription:
     $ref: paths/account.yaml#/subscription
   /v1/account/emergency-contact:
@@ -159,6 +169,8 @@ paths:
     $ref: paths/trips.yaml#/tripEnd
   /v1/trips/{tripId}/share:
     $ref: paths/trips.yaml#/tripShare
+  /v1/trips/{tripId}/share/email:
+    $ref: paths/trips.yaml#/tripShareEmail
   /v1/routes:
     $ref: paths/trips.yaml#/routes
   /v1/routes/{routeId}:

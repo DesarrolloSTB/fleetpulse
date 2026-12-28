@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.adapters.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
@@ -10,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -41,6 +44,29 @@ class CorsTests {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "https://qa.fleetpulse.test"))
                 .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+    }
+
+    /** API Gateway sends the preflight to core-api, and the web is now on another host (FTW-211). */
+    @ParameterizedTest
+    @ValueSource(strings = {"GET", "POST", "PUT", "DELETE"})
+    void answersThePreflightOfEveryMethodOfTheApps(String method) throws Exception {
+        mvc.perform(options(VEHICLES)
+                        .header("Host", "api.fleetpulse.test")
+                        .header("Origin", "https://qa.fleetpulse.test")
+                        .header("Access-Control-Request-Method", method)
+                        .header("Access-Control-Request-Headers", "authorization,content-type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "https://qa.fleetpulse.test"))
+                .andExpect(header().string("Access-Control-Allow-Methods", containsString(method)))
+                .andExpect(header().string("Access-Control-Allow-Headers", "authorization, content-type"));
+    }
+
+    /** Without the CORS headers the browser hides the 401, and the app cannot send the user to the login. */
+    @Test
+    void addsTheCorsHeaderToARequestWithoutAToken() throws Exception {
+        mvc.perform(get(VEHICLES).header("Origin", "https://qa.fleetpulse.test"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("Access-Control-Allow-Origin", "https://qa.fleetpulse.test"));
     }
 
     @Test

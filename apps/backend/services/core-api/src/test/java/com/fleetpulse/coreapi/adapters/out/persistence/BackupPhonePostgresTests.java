@@ -49,7 +49,7 @@ class BackupPhonePostgresTests {
         String other = phones.link("admin-a", fixtures.vehicleA2, DIGEST).orElseThrow();
         assertThat(devices(fixtures.vehicleA2)).containsExactly("GT06 " + GPS_IMEI, "PHONE " + other);
 
-        phones.unlink("admin-a", fixtures.vehicleA2);
+        phones.unlink("admin-a", fixtures.vehicleA2, other);
         assertThat(devices(fixtures.vehicleA2)).contains("GT06 " + GPS_IMEI);
     }
 

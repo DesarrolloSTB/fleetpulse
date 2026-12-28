@@ -6,9 +6,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fleetpulse.gpsgateway.adapters.out.persistence.JdbcDeviceDirectoryTests;
+import com.fleetpulse.gpsgateway.application.port.out.SavePositionPort;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -23,6 +25,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.containers.GenericContainer;
@@ -35,6 +38,7 @@ class TrackerStopTests {
     private static final String TOKEN = "secret-token";
     private static final String IMEI = JdbcDeviceDirectoryTests.IMEI;
     private static final String STATE_KEY = "vehicle:" + JdbcDeviceDirectoryTests.VEHICLE + ":state";
+    private static final String GPS_KEY = "vehicle:" + JdbcDeviceDirectoryTests.VEHICLE + ":gps";
     private static final Instant STOPPED_AT = Instant.parse("2026-12-20T12:00:00Z");
 
     static final GenericContainer<?> REDIS =
@@ -50,6 +54,8 @@ class TrackerStopTests {
         registry.add("spring.data.redis.port", REDIS::getFirstMappedPort);
     }
 
+    @MockitoBean
+    private SavePositionPort history;
     @Autowired
     private MockMvc mvc;
     @Autowired
@@ -73,7 +79,7 @@ class TrackerStopTests {
 
     @BeforeEach
     void clearState() {
-        redis.delete(STATE_KEY);
+        redis.delete(List.of(STATE_KEY, GPS_KEY));
     }
 
     @Test
@@ -141,6 +147,38 @@ class TrackerStopTests {
                 .andExpect(jsonPath("$.code").value("INVALID_POSITION"));
 
         assertThat(state()).isEmpty();
+    }
+
+    @Test
+    void withNoTheTruckGoesBackToWhereItWasBeforeTheQuestion() throws Exception {
+        seedLastSeen(STOPPED_AT);
+        redis.opsForHash().putAll(GPS_KEY, Map.of("asked", STOPPED_AT + ",1.5,2.5", "truck", STOPPED_AT + ",9,9"));
+
+        postAboard(TOKEN, "{\"aboard\": false}").andExpect(status().isNoContent());
+
+        assertThat(state()).containsEntry("lat", "1.5").containsEntry("lng", "2.5");
+        assertThat(redis.opsForHash().entries(GPS_KEY))
+                .containsEntry("aboard", "false").containsEntry("asked", "")
+                .containsEntry("truck", STOPPED_AT + ",1.5,2.5");
+    }
+
+    @Test
+    void anAnswerWithoutAQuestionChangesNothing() throws Exception {
+        postAboard(TOKEN, "{\"aboard\": true}").andExpect(status().isNoContent());
+        assertThat(redis.hasKey(GPS_KEY)).isFalse();
+    }
+
+    @Test
+    void anAnswerNeedsAValueAndTheTokenOfThePhone() throws Exception {
+        postAboard(TOKEN, "{}").andExpect(status().isBadRequest());
+        postAboard("wrong-token", "{\"aboard\": true}").andExpect(status().isUnauthorized());
+    }
+
+    private ResultActions postAboard(String token, String body) throws Exception {
+        return mvc.perform(post(TrackerController.ABOARD_PATH, IMEI)
+                .header("X-Tracker-Token", token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
     }
 
     private ResultActions postStop(String token, String body) throws Exception {

@@ -6,7 +6,7 @@ import { DaySummary } from "./DaySummary";
 
 vi.mock("../../services/statsService");
 const phone = vi.hoisted(() => ({ on: false }));
-vi.mock("../../shell/usePhone", () => ({ usePhone: () => phone.on }));
+vi.mock("@fleetpulse/ui", async (original) => ({ ...(await original<object>()), usePhone: () => phone.on }));
 
 const DAY = "2026-12-01";
 const at = (time: string, lat: number) => ({ lat, lon: -78.5, recordedAt: `${DAY}T${time}:00-05:00` });

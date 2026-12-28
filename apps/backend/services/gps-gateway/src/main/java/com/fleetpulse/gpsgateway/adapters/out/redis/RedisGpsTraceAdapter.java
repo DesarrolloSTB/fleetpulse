@@ -2,7 +2,8 @@ package com.fleetpulse.gpsgateway.adapters.out.redis;
 
 import com.fleetpulse.gpsgateway.application.port.out.GpsTracePort;
 import com.fleetpulse.gpsgateway.domain.backup.GpsTrace;
-import com.fleetpulse.gpsgateway.domain.backup.GpsTrace.Fix;
+import com.fleetpulse.gpsgateway.domain.backup.PhoneTrace;
+import com.fleetpulse.gpsgateway.domain.backup.Place;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.time.Instant;
 import java.util.HashMap;
@@ -28,18 +29,20 @@ class RedisGpsTraceAdapter implements GpsTracePort {
         Instant fixAt = time(trace.get("fix_at"));
         return new GpsTrace(
                 Instant.parse(trace.getOrDefault("seen_at", Instant.EPOCH.toString())),
-                fixAt == null ? null : new Fix(fixAt,
+                fixAt == null ? null : new Place(fixAt,
                         Double.parseDouble(trace.get("lat")), Double.parseDouble(trace.get("lng"))),
                 flag(trace.get("ignition")),
-                flag(trace.get("phone_near")),
-                time(trace.get("cover_from")),
-                time(trace.get("cover_until")));
+                new PhoneTrace(flag(trace.get("aboard")), place(trace.get("rest")), place(trace.get("left")),
+                        place(trace.get("truck")), place(trace.get("asked")),
+                        time(trace.get("cover_from")), time(trace.get("cover_until"))));
     }
 
     @Override
     public void gpsSeen(UUID vehicleId, Instant now, @Nullable Position position, @Nullable Boolean ignition) {
         Map<String, String> seen = new HashMap<>(Map.of("seen_at", now.toString()));
-        put(seen, "ignition", ignition);
+        if (ignition != null) {
+            seen.put("ignition", ignition.toString());
+        }
         if (position != null && isNewest(vehicleId, position)) {
             seen.put("fix_at", position.recordedAt().toString());
             seen.put("lat", String.valueOf(position.lat()));
@@ -48,18 +51,13 @@ class RedisGpsTraceAdapter implements GpsTracePort {
         hashes.putAll(key(vehicleId), seen);
     }
 
+    /** An empty text is "nothing": one write changes all the fields at the same time. */
     @Override
-    public void savePhone(UUID vehicleId, GpsTrace trace) {
-        Map<String, String> phone = new HashMap<>();
-        put(phone, "phone_near", trace.phoneNear());
-        put(phone, "cover_from", trace.coverFrom());
-        put(phone, "cover_until", trace.coverUntil());
-        hashes.putAll(key(vehicleId), phone);
-    }
-
-    @Override
-    public void forgetPhone(UUID vehicleId) {
-        hashes.delete(key(vehicleId), "phone_near");
+    public void savePhone(UUID vehicleId, PhoneTrace phone) {
+        hashes.putAll(key(vehicleId), Map.of(
+                "aboard", text(phone.aboard()), "rest", text(phone.rest()), "left", text(phone.left()),
+                "truck", text(phone.truck()), "asked", text(phone.asked()),
+                "cover_from", text(phone.coverFrom()), "cover_until", text(phone.coverUntil())));
     }
 
     private boolean isNewest(UUID vehicleId, Position position) {
@@ -67,18 +65,31 @@ class RedisGpsTraceAdapter implements GpsTracePort {
         return last == null || position.recordedAt().isAfter(last);
     }
 
-    private static void put(Map<String, String> fields, String name, @Nullable Object value) {
-        if (value != null) {
-            fields.put(name, value.toString());
+    private static String text(@Nullable Object value) {
+        if (value instanceof Place place) {
+            return place.at() + "," + place.lat() + "," + place.lon();
         }
+        return value == null ? "" : value.toString();
+    }
+
+    private static @Nullable Place place(@Nullable String value) {
+        if (isEmpty(value)) {
+            return null;
+        }
+        String[] parts = value.split(",");
+        return new Place(Instant.parse(parts[0]), Double.parseDouble(parts[1]), Double.parseDouble(parts[2]));
     }
 
     private static @Nullable Instant time(@Nullable String value) {
-        return value == null ? null : Instant.parse(value);
+        return isEmpty(value) ? null : Instant.parse(value);
     }
 
     private static @Nullable Boolean flag(@Nullable String value) {
-        return value == null ? null : Boolean.valueOf(value);
+        return isEmpty(value) ? null : Boolean.valueOf(value);
+    }
+
+    private static boolean isEmpty(@Nullable String value) {
+        return value == null || value.isEmpty();
     }
 
     private static String key(UUID vehicleId) {

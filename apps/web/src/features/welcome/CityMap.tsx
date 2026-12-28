@@ -3,7 +3,7 @@ import { calm, partOf, soft } from "../opening/motion";
 import { logoOf, type LogoPart } from "../opening/logo";
 import { between, COVER, ease, follow, middleOver, mix, viewOf, type Scene, type Screen, type View } from "./camera";
 import { CITY_SECONDS, drawLogo } from "./drawLogo";
-import { savedLanguage } from "./memory";
+import { savedLanguage } from "../shared/language";
 import { cityMaps, inkOf, paint, themeOf } from "./paint";
 import { WORDS } from "./texts";
 

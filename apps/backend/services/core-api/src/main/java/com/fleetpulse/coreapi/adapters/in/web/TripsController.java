@@ -57,13 +57,13 @@ public class TripsController implements TripsApi {
     }
 
     @Override
-    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    @PreAuthorize(OPERATE)
     public ResponseEntity<Trip> changeTripRoutes(UUID tripId, TripRoutesInput input) {
         return ResponseEntity.ok(map(trips.changeRoutes(CurrentUser.subject(), tripId, toRoutes(input.getRoutes()))));
     }
 
     @Override
-    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    @PreAuthorize(OPERATE)
     public ResponseEntity<Trip> cancelTripRoute(UUID tripId, @Nullable UUID tripRouteId) {
         return ResponseEntity.ok(map(trips.cancelRoute(CurrentUser.subject(), tripId, tripRouteId)));
     }
@@ -93,7 +93,15 @@ public class TripsController implements TripsApi {
                 .map(link -> new ShareLink().kind(ShareLink.KindEnum.TRIP).id(link.id()).token(link.token())
                         .expiresAt(link.expiresAt()).revoked(link.revoked())
                         .customerId(link.customerId()).customerName(link.customerName())
+                        .customerHasEmail(link.customerHasEmail())
                         .url(URI.create("/track/" + link.token()))).toList());
+    }
+
+    @Override
+    @PreAuthorize(READ)
+    public ResponseEntity<Void> emailTripShareLink(UUID tripId, UUID tripRouteId) {
+        trips.emailLink(CurrentUser.subject(), tripId, tripRouteId);
+        return ResponseEntity.noContent().build();
     }
 
     @Override

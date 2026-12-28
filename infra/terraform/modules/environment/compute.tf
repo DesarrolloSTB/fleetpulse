@@ -136,6 +136,25 @@ resource "aws_lb_listener_rule" "api_forward" {
   }
 }
 
+# API Gateway sends its own host name, not the one of the environment, so this rule matches the path only.
+resource "aws_lb_listener_rule" "internal_forward" {
+  count = var.internal_listener_arn != null ? 1 : 0
+
+  listener_arn = var.internal_listener_arn
+  priority     = var.listener_priority
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.this.arn
+  }
+
+  condition {
+    path_pattern {
+      values = ["/api/*", "/assistant/*"]
+    }
+  }
+}
+
 # Pages of the other hosts -> hostnames[0], at the ALB. 302: browsers must not remember it after a rollback.
 resource "aws_lb_listener_rule" "redirect" {
   count = length(var.redirect_hostnames) > 0 ? 1 : 0

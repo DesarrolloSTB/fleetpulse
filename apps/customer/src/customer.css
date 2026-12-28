@@ -1,4 +1,4 @@
-/* Page of the tracking link: the map fills the screen and the data floats in glass (FTW-243). */
+/* Page of the tracking link: the map fills the screen, with the data in a card over it (FTW-243, FTW-341). */
 body {
   margin: 0;
   background: var(--color-bg-subtle);
@@ -26,61 +26,318 @@ main {
   filter: grayscale(1) invert(1) contrast(0.75) sepia(0.5) hue-rotate(180deg) saturate(1.3) brightness(0.9);
 }
 
-/* The label of the vehicle has its own card. */
-.track-map .leaflet-tooltip {
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
+/* The route: strong is done, light is left, and dots are the plan. */
+.track-line--done {
+  stroke: var(--color-map-engine-on);
 }
 
-.track-map .leaflet-tooltip::before {
-  display: none;
+.track-line--rest,
+.track-line--plan {
+  stroke: color-mix(in srgb, var(--color-map-engine-on) 55%, var(--color-surface-card));
 }
 
-.track-map .leaflet-control-attribution.leaflet-control {
-  background: color-mix(in srgb, var(--color-surface-card) 80%, transparent);
-  color: var(--color-text-muted);
+.track-line--plan {
+  stroke-dasharray: 1 11;
 }
 
+.track-movement {
+  position: absolute;
+  z-index: 1000;
+  bottom: 24px;
+  left: calc(50% + 174px);
+  width: max-content;
+  translate: -50%;
+}
+
+/* The data of the link: in a card at the left of the map on a computer, and in the card that slides on a phone. */
 .track-card {
-  --fp-glass-tint: 64%;
-  --fp-glass-blur: 3px;
   position: absolute;
   z-index: 1;
-  top: calc(16px + env(safe-area-inset-top));
+  top: 16px;
   left: 16px;
   box-sizing: border-box;
-  width: min(380px, calc(100% - 32px));
-  padding: 18px 22px;
-  border-radius: 28px;
+  width: 348px;
+  max-height: calc(100% - 32px);
+  padding: 18px;
+  overflow-y: auto;
+  border-radius: 20px;
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-card);
 }
 
-.track-card .fp-wordmark {
+.track-data {
+  display: grid;
+  gap: 12px;
+}
+
+.track-data header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 24px;
+}
+
+.track-data .fp-wordmark {
   height: 13px;
-  margin-bottom: 12px;
 }
 
-.track-card h1 {
+.track-data h1 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.25rem;
+  font: 700 1.1875rem/1.5rem var(--font-display);
 }
 
-.track-card p {
+.track-data p {
   margin: 0;
   font-size: 0.875rem;
   line-height: 1.375rem;
 }
 
-.track-card h1 + p {
-  margin-top: 6px;
+.track-data .track-way {
+  margin-top: -8px;
+  color: var(--color-text-secondary);
 }
 
-.track-follow {
+/* The way of the load: blue is done, green is now (FTW-311). */
+.track-progress {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1.1fr 1.1fr;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.track-progress li::before {
+  content: "";
+  display: block;
+  height: 5px;
+  margin-bottom: 5px;
+  border-radius: 9px;
+  background: var(--color-border-strong);
+}
+
+.track-progress [data-step="done"]::before {
+  background: var(--route-end);
+}
+
+.track-progress [data-step="now"] {
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+.track-progress [data-step="now"]::before {
+  background: var(--color-map-normal);
+}
+
+.track-place {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 14px;
+}
+
+.track-place strong,
+.track-place small {
+  overflow-wrap: anywhere;
+}
+
+.track-place p:not(.track-speed) > small {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.track-place .track-speed {
+  flex: none;
+  font: 700 1.375rem/1.75rem var(--font-display);
+}
+
+.track-speed small {
+  font: 500 0.75rem/1 var(--font-body);
+}
+
+.track-data .track-plate {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-secondary);
+}
+
+.track-badge--done {
+  background: var(--color-brand-primary-tint);
+  color: var(--color-text-brand);
+}
+
+/* What only a private link has: the driver, the trips and the signal (FTW-346). */
+.track-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.track-rows li {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+}
+
+.track-rows li + li {
+  border-top: 1px solid var(--color-border-default);
+}
+
+.track-rows :is(strong, small) {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.track-rows small,
+.track-data .track-end {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.track-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-brand-primary-soft);
+  color: var(--color-text-brand);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+/* Three bars that grow; a weak signal has only the first one. */
+.track-signal {
+  width: 16px;
+  height: 14px;
+  background:
+    linear-gradient(currentColor 0 0) 0 100% / 4px 5px,
+    linear-gradient(var(--more, currentColor) 0 0) 50% 100% / 4px 9px,
+    linear-gradient(var(--more, currentColor) 0 0) 100% 100% / 4px 14px;
+  background-repeat: no-repeat;
+}
+
+.track-signal:not([data-signal="GOOD"]) {
+  --more: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.track-call {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--color-brand-primary-tint);
+  color: var(--color-text-brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The driver asks for help: the same red as the app, over all the page. */
+.track-sos {
   position: absolute;
-  z-index: 1000;
-  bottom: calc(32px + env(safe-area-inset-bottom));
-  left: 50%;
-  translate: -50%;
+  z-index: 1001;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  height: calc(68px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 16px 0;
+  background: var(--fp-sos-red);
+  color: #fff;
+}
+
+.track-sos p {
+  margin: 0;
+}
+
+.track-sos :is(strong, small) {
+  display: block;
+}
+
+.track-sos small::first-letter {
+  text-transform: uppercase;
+}
+
+.track-sos .track-call {
+  background: #fff;
+  color: var(--fp-sos-red);
+}
+
+main:has(.track-sos) .track-card {
+  top: 84px;
+  max-height: calc(100% - 100px);
+}
+
+/* The page without a map: the link ended, or it is still loading. */
+.track-notice {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 24px;
+  text-align: center;
+}
+
+.track-notice > .fp-wordmark {
+  height: 17px;
+}
+
+.track-notice h1,
+.track-notice p {
+  margin: 0;
+}
+
+.track-notice h1 {
+  font: 700 1.25rem/1.625rem var(--font-display);
+}
+
+/* The same width as usePhone. This card is as high as its data, and there is no menu under it. */
+@media (max-width: 1023px) {
+  .fp-under-sheet {
+    --low: calc(104px + env(safe-area-inset-bottom));
+  }
+
+  /* What Safari shows when the finger pulls the card more than its end. */
+  .fp-sheet {
+    background: var(--color-surface-card);
+  }
+
+  .fp-sheet__panel {
+    min-height: 0;
+    padding: 12px 18px calc(18px + env(safe-area-inset-bottom));
+  }
+
+  /* Under the credit of the map. */
+  .track-movement {
+    top: calc(36px + env(safe-area-inset-top));
+    bottom: auto;
+    left: 50%;
+  }
+
+  /* Under the red band. */
+  .fp-under-sheet:has(.track-sos) {
+    --under-bar: calc(80px + env(safe-area-inset-top));
+  }
+
+  main:has(.track-sos) .track-movement {
+    top: calc(104px + env(safe-area-inset-top));
+  }
 }

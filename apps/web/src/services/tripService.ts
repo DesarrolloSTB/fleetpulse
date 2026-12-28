@@ -49,3 +49,8 @@ export async function fetchTripShareLinks(accessToken: string, id: string): Prom
   const links = await apiGet<ShareLink[]>(`/v1/trips/${id}/share`, accessToken);
   return links.map((link) => ({ ...link, url: publicUrl(link.url) }));
 }
+
+/** POST /api/v1/trips/{tripId}/share/email: sends the link to the customer of one trip (FTW-347). */
+export function emailTripLink(accessToken: string, id: string, tripRouteId: string): Promise<void> {
+  return apiPost<void>(`/v1/trips/${id}/share/email?tripRouteId=${tripRouteId}`, accessToken, undefined);
+}
