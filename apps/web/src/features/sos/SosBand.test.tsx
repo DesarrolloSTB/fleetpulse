@@ -66,6 +66,11 @@ describe("SosBand", () => {
     expect(loud()).toBe(true);
   });
 
+  it("says that the SOS comes from the button of the vehicle (FTW-278)", async () => {
+    await show(admin, [sos({ value: "Panic button of the vehicle" })]);
+    expect(screen.getByRole("alert").textContent).toBe("Emergency SOS ABC-1234 · Carlos M. · Panic button of the vehicle");
+  });
+
   it("shows nothing without an open SOS", async () => {
     await show(admin, [{ ...sos(), type: "OVER_SPEED" }]);
     expect(band()).toBeNull();

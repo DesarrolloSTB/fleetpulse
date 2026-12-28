@@ -215,6 +215,37 @@ class BackupPhoneTest {
         assertThat(stops).containsExactly(START.plusSeconds(210));
     }
 
+    @Test
+    void thePanelKnowsIfThePhoneIsWithTheVehicle() {
+        gps(0, true);
+        phone(5, 0);
+        assertThat(traces.phone).isEqualTo("with the vehicle");
+        // On the road the GPS is some seconds ahead: both are still together.
+        phone(25, FAR);
+        assertThat(traces.phone).isEqualTo("with the vehicle");
+
+        gps(30, false);
+        phone(400, 0);
+        phone(700, FAR);
+        assertThat(traces.phone).isEqualTo("away");
+        phone(1000, 0);
+        assertThat(traces.phone).isEqualTo("with the vehicle");
+
+        phoneStop.execute("phone", "token", START.plusSeconds(1010));
+        assertThat(traces.phone).isEqualTo("off");
+    }
+
+    @Test
+    void withoutItsGpsTheVehicleGoesWithThePhone() {
+        gps(0, true);
+        phone(5, 0);
+        phone(130, FAR);
+        assertThat(traces.phone).isEqualTo("with the vehicle");
+        // The driver goes on foot: slower than 10 km/h.
+        walk(900, 2 * FAR);
+        assertThat(traces.phone).isEqualTo("away");
+    }
+
     private void gps(long second, boolean ignition) {
         at(second);
         tracker.position(position(second, 0, ignition));
@@ -223,6 +254,12 @@ class BackupPhoneTest {
     private boolean phone(long second, double away) {
         at(second);
         return phone.execute("phone", "token", List.of(position(second, away, null)), 80).inUse();
+    }
+
+    private void walk(long second, double away) {
+        at(second);
+        Position step = new Position("111", -0.18 + away, -78.46, START.plusSeconds(second), 4.0, 49.0, null);
+        phone.execute("phone", "token", List.of(step), 80);
     }
 
     private boolean questionAt(long second, double away) {
