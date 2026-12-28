@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "../../auth/useSession";
 import { getApiBaseUrl } from "../../services/apiClient";
 import { phoneGpsService as gps, type PhoneGpsPermissions, type PhoneGpsStatus } from "../../services/phoneGpsService";
+import { askPhone } from "../welcome/phoneSteps";
 
 const granted = (permissions: PhoneGpsPermissions) =>
   permissions.location === "granted" && permissions.notifications === "granted";
@@ -36,7 +37,7 @@ export function usePhoneGps() {
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, [available, refresh]);
 
-  async function run(action: () => Promise<PhoneGpsStatus>) {
+  async function run(action: () => Promise<unknown>) {
     if (!available || running.current) return;
     running.current = true;
     setBusy(true);
@@ -75,6 +76,8 @@ export function usePhoneGps() {
     unlink: () => run(() => gps.unlink(jwt())),
     start: () => run(start),
     stop: () => run(gps.stop),
+    /** Waits for the answer of the driver, so the new status already has it. */
+    askBattery: () => run(() => askPhone("battery")),
     openAutostart: () => run(gps.openAutostart),
   };
 }
