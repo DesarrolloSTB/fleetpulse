@@ -31,6 +31,7 @@ export function RouteFields({ accessToken, plan, askType = true }: RouteFieldsPr
     const { place, near, looking } = ends[end];
     if (looking) return t.lookingAddress;
     if (place && !place.name) return t.noAddress;
+    if (end === "origin" && plan.why) return plan.why;
     return near && !place?.name?.startsWith(near) ? t.near(near) : undefined;
   };
   return (
@@ -45,6 +46,7 @@ export function RouteFields({ accessToken, plan, askType = true }: RouteFieldsPr
             place={draft[end]}
             note={noteOf(end)}
             next={plan.next === end}
+            known={end === "origin" ? plan.starts : undefined}
             onFocus={() => plan.choose(end)}
             onPlace={(place) => plan.place(end, place)}
             onRename={(name) => plan.change({ [end]: { ...draft[end], name } })}
