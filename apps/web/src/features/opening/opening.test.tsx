@@ -116,12 +116,19 @@ describe("opening", () => {
     expect(liveMap.covered).toBe(true);
     await pass(kind === "login" ? 2_300 : 1_400);
     expect(box().dataset.phase).toBe("flight");
-    await pass(2_000);
+    await pass(1_600);
     const app = document.querySelector<HTMLElement>(".fp-app")!;
     expect(app.dataset.arriving).toBe("");
     // The bar and the vehicle, outside until their turn.
     expect(animate).toHaveBeenCalledTimes(2);
-    await pass(1_200);
+    const [bar, vehicle] = animate.mock.results.map(({ value }) => value as { startTime: number | null });
+    // The bar waits until the camera arrives, and the vehicle until the bar is in its place.
+    expect(bar!.startTime).toBeNull();
+    await pass(600);
+    expect(bar!.startTime).toBe(1);
+    expect(vehicle!.startTime).toBeNull();
+    await pass(900);
+    expect(vehicle!.startTime).toBe(1);
     expect(box().hidden).toBe(true);
     await pass(800);
     expect(onDone).toHaveBeenCalled();

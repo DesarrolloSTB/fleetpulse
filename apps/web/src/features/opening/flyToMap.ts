@@ -10,11 +10,11 @@ import { logoOf } from "./logo";
 import { partOf, soft } from "./motion";
 import type { OpeningKind } from "./playOpening";
 
-/** Seconds. The menus enter when the camera almost stops; with the last group the map of the flight goes away. */
-const LAND = 2.75;
+/** Seconds. The menus enter when the camera does not move any more to the eye; with the last group the map of the flight goes away. */
+const LAND = 2.6;
 const PREPARE = 1.65;
-const ENTER: readonly [MenuGroup, number][] = [["bars", 2.2], ["panels", 2.5], ["rest", 2.97]];
-const END = 3.7;
+const ENTER: readonly [MenuGroup, number][] = [["bars", LAND - 0.2], ["panels", LAND + 0.05], ["rest", LAND + 0.35]];
+const END = LAND + 1.1;
 
 /** The camera goes through the F of the logo and falls to the live map. Returns how to stop it. */
 export function flyToMap(box: HTMLElement, kind: OpeningKind, flight: Flight, onDone: () => void) {
@@ -83,7 +83,7 @@ export function flyToMap(box: HTMLElement, kind: OpeningKind, flight: Flight, on
     over!.fillStyle = tint;
     over!.fillRect(0, 0, width, height);
     over!.globalCompositeOperation = "source-over";
-    drawVehicles(over!, flight.vehiclesAt(part), vehicle, soft(partOf(seconds, 1.05, 1.4)), seconds);
+    drawVehicles(over!, flight.vehiclesAt(part), vehicle, soft(partOf(seconds, DIVE_SECONDS, DIVE_SECONDS + 0.35)), seconds);
   }
 
   drawMap(0);
