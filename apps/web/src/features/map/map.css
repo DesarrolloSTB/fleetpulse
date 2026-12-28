@@ -27,11 +27,6 @@
   color: var(--color-text-brand);
 }
 
-.fp-map .leaflet-container .leaflet-control-attribution {
-  background: color-mix(in srgb, var(--color-surface-card) 80%, transparent);
-  color: var(--color-text-muted);
-}
-
 /* The map fills the rest of the screen; status and legend float on top of it (z-index above Leaflet panes). */
 .fp-map {
   position: relative;
