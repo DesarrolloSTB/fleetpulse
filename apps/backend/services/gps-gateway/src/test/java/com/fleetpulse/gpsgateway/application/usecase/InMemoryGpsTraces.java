@@ -14,6 +14,8 @@ import org.jspecify.annotations.Nullable;
 /** The same rules as the Redis adapter, without a container. */
 public final class InMemoryGpsTraces implements GpsTracePort {
     private final Map<UUID, GpsTrace> traces = new HashMap<>();
+    /** What the panel shows of the phone: "off", "with the vehicle" or "away". */
+    String phone = "never";
 
     @Override
     public GpsTrace find(UUID vehicleId) {
@@ -33,5 +35,10 @@ public final class InMemoryGpsTraces implements GpsTracePort {
     @Override
     public void savePhone(UUID vehicleId, PhoneTrace phone) {
         traces.put(vehicleId, find(vehicleId).with(phone));
+    }
+
+    @Override
+    public void phoneSeen(UUID vehicleId, @Nullable Instant at, boolean withVehicle) {
+        phone = at == null ? "off" : withVehicle ? "with the vehicle" : "away";
     }
 }
