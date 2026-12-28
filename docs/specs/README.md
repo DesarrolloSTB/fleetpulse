@@ -121,6 +121,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-316.md`](FTW-316.md) | The lint check reads the TypeScript files |
 | [`FTW-317.md`](FTW-317.md) | The requests that one person can make in a minute |
 | [`FTW-319.md`](FTW-319.md) | The Swagger page in core-api |
+| [`FTW-320.md`](FTW-320.md) | Request id in the logs and answers of all the services |
 | [`FTW-299.md`](FTW-299.md) | Local test of API Gateway with Floci and DynamoDB port fix |
 | [`FTW-119.md`](FTW-119.md) | Read-only MCP tools and stateless `/assistant/mcp` endpoint for the Business assistant |
 | [`FTW-120.md`](FTW-120.md) | The SOS rings on the phone with the app closed |
@@ -153,6 +154,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-349.md`](FTW-349.md) | Tracking page in Spanish when the phone is in Spanish |
 | [`FTW-352.md`](FTW-352.md) | The phone of the driver does not move a parked truck |
 | [`FTW-355.md`](FTW-355.md) | Opening: one thing after the other, from the F to the live map |
+| [`FTW-356.md`](FTW-356.md) | A truck that moves stays online and does not jump on the map |
 
 ## How to use it
 

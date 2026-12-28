@@ -31,7 +31,7 @@ vi.mock("react-leaflet", () => {
   return {
     Marker: ({ title }: { title: string }) => <i title={title} />,
     Polyline: ({ positions }: { positions: [number, number][] }) => <div data-testid="line" data-count={positions.length} />,
-    useMap: () => ({ fitBounds: leaflet.fitBounds, flyToBounds: leaflet.flyToBounds, getSize: () => ({ x: 1200, y: 800 }), getContainer: () => document.body }),
+    useMap: () => ({ fitBounds: leaflet.fitBounds, flyToBounds: leaflet.flyToBounds, getSize: () => ({ x: 1200, y: 800 }), getContainer: () => document.body, on: vi.fn(), off: vi.fn() }),
     useMapEvents: () => null,
   };
 });

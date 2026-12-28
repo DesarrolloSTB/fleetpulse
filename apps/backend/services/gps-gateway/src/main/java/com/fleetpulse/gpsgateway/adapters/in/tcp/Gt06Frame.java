@@ -25,6 +25,8 @@ record Gt06Frame(int type, ByteBuffer content, int serial) {
     /** In an alarm, the status comes after the location and the cell. */
     private static final int STATUS_AT = 27;
     private static final int ALARM_CODE_AT = STATUS_AT + 3;
+    /** Seen when the driver pressed the panic button of the truck (FTW-278). */
+    private static final int SOS_CODE = 0x01;
     private static final int ACC_ON = 0b10;
     private static final int POWERED = 0b100;
     /** Percent of each battery level of the protocol, from 0 (empty) to 6 (full). */
@@ -91,7 +93,11 @@ record Gt06Frame(int type, ByteBuffer content, int serial) {
         return new DeviceStatus((flags & ACC_ON) != 0, battery, (flags & POWERED) != 0, mobile, null);
     }
 
-    /** Flags and code of an alarm, only for the log: the GS10G has no published list of codes (FTW-278). */
+    boolean isPanicButton() {
+        return type == ALARM && content.capacity() > ALARM_CODE_AT && content.get(ALARM_CODE_AT) == SOS_CODE;
+    }
+
+    /** Flags and code of an alarm for the log: the GS10G has no published list of codes (FTW-278). */
     String alarmCode() {
         return content.capacity() <= ALARM_CODE_AT ? "without code"
                 : "0x%02X, flags 0x%02X".formatted(content.get(ALARM_CODE_AT), content.get(STATUS_AT));

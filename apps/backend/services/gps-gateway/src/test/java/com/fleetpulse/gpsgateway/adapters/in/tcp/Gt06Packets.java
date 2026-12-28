@@ -22,6 +22,11 @@ final class Gt06Packets {
             "78781f121a0c0f032300cd0004f637086b2ef524883102e4020001000001000d37a70d0a";
     static final String ALARM =
             "787825161a0c0f032300cd0004f637086b2ef52498310802e40200010000014606024c02000eedad0d0a";
+    /** The code and the flags that the truck sent when the driver pressed the button (FTW-278). */
+    static final String PANIC_BUTTON =
+            "787825161a0c0f032300cd0004f637086b2ef52498310802e40200010000016606020102000e13160d0a";
+    static final String PANIC_BUTTON_WITHOUT_FIX =
+            "787825161a0c0f032300cd0004f637086b2ef52488310802e40200010000016606020102000ee5990d0a";
 
     private Gt06Packets() {
     }

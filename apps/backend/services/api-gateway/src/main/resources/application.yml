@@ -54,8 +54,8 @@ spring:
               args:
                 status-code: TOO_MANY_REQUESTS
                 deny-empty-key: true
-            # core-api also answers CORS; keep one copy of each CORS header.
-            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Expose-Headers Vary, RETAIN_UNIQUE
+            # core-api also answers CORS, and every service returns the request id; keep one copy of each header.
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Expose-Headers Vary X-Request-Id, RETAIN_UNIQUE
 
           # Order matters: public routes with their own limit come before /api/**.
           routes:

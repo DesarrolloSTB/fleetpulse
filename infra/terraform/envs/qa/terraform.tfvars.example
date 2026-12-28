@@ -1,5 +1,12 @@
 # Copy to terraform.tfvars (git-ignored). Only state_bucket is required.
 state_bucket = "fleetpulse-terraform-state-REPLACE_WITH_ACCOUNT_ID"
 
-# Fewer replicas while developing; 3 for the HA demo.
+# QA runs today with replicas = 1 (the default in variables.tf is 3).
 # replicas = 1
+
+# extra_env is one map: setting it here replaces every default from variables.tf,
+# so repeat all default values when overriding it.
+# extra_env = {
+#   RETENTION_DAYS_OVERRIDE = "14"
+#   COMPOSE_PROFILES        = "web,customer"
+# }

@@ -30,6 +30,7 @@ public class RecordPhoneStopUseCase {
         if (device.backup()) {
             GpsTrace trace = traces.find(device.vehicleId());
             traces.savePhone(device.vehicleId(), trace.phone().forgotten());
+            traces.phoneSeen(device.vehicleId(), null, false);
             // The vehicle still has its GPS: only the phone stopped.
             if (!trace.phoneInUse()) {
                 return;
