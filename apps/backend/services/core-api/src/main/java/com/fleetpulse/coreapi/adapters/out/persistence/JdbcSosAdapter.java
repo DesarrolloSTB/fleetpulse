@@ -110,15 +110,16 @@ public class JdbcSosAdapter implements SosRepositoryPort {
     public int openWaitingSos(int limit) {
         List<UUID> opened = jdbc.sql("""
                 WITH due AS (
-                    SELECT id, vehicle_id, sent_at, gen_random_uuid() AS alert_id
+                    SELECT id, vehicle_id, source, sent_at, gen_random_uuid() AS alert_id
                     FROM sos_event
                     WHERE alert_id IS NULL
                     ORDER BY received_at
                     LIMIT :limit
                     FOR UPDATE SKIP LOCKED
                 ), opened AS (
-                    INSERT INTO alert (id, vehicle_id, type, started_at)
-                    SELECT alert_id, vehicle_id, 'SOS', sent_at FROM due
+                    INSERT INTO alert (id, vehicle_id, type, value, started_at)
+                    SELECT alert_id, vehicle_id, 'SOS', CASE source WHEN 'GT06' THEN 'Panic button of the vehicle' END, sent_at
+                    FROM due
                 )
                 UPDATE sos_event s SET alert_id = due.alert_id
                 FROM due WHERE s.id = due.id

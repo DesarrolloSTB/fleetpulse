@@ -12,6 +12,7 @@ import com.fleetpulse.gpsgateway.application.port.out.TrackerTokenPort;
 import com.fleetpulse.gpsgateway.application.usecase.AnswerAboardUseCase;
 import com.fleetpulse.gpsgateway.application.usecase.IngestPhonePositionsUseCase;
 import com.fleetpulse.gpsgateway.application.usecase.IngestTrackerDataUseCase;
+import com.fleetpulse.gpsgateway.application.usecase.PressPanicButtonUseCase;
 import com.fleetpulse.gpsgateway.application.usecase.RecordPhoneStopUseCase;
 import com.fleetpulse.gpsgateway.application.usecase.SendPhoneSosUseCase;
 import java.time.Clock;
@@ -52,5 +53,10 @@ class TrackerConfiguration {
     @Bean
     SendPhoneSosUseCase sendPhoneSosUseCase(TrackerTokenPort tokens, SaveSosPort events) {
         return new SendPhoneSosUseCase(tokens, events, Clock.systemUTC());
+    }
+
+    @Bean
+    PressPanicButtonUseCase pressPanicButtonUseCase(FindDeviceByImeiPort devices, SaveSosPort events) {
+        return new PressPanicButtonUseCase(devices, events, Clock.systemUTC());
     }
 }

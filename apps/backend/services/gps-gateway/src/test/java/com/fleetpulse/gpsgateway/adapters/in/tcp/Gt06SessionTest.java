@@ -9,6 +9,7 @@ import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.io.IOException;
 import java.net.ProtocolException;
 import java.nio.ByteBuffer;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -16,7 +17,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 
 class Gt06SessionTest {
     private final RecordedTracker tracker = new RecordedTracker();
-    private final Gt06Session session = new Gt06Session(tracker.useCase);
+    private final Gt06Session session = new Gt06Session(tracker.useCase, tracker.panicButton);
 
     @Test
     void theIgnitionIsUnknownUntilTheFirstStatus() throws IOException {
@@ -46,10 +47,26 @@ class Gt06SessionTest {
     }
 
     @Test
+    void onlyThePanicButtonAsksForHelp() throws IOException {
+        receive(Gt06Packets.LOGIN, Gt06Packets.ALARM);
+        assertThat(tracker.panics).isEmpty();
+
+        receive(Gt06Packets.PANIC_BUTTON);
+        assertThat(tracker.panics).containsExactly(Optional.of(tracker.positions.getLast()));
+    }
+
+    @Test
+    void thePanicButtonWorksWithoutGpsFix() throws IOException {
+        receive(Gt06Packets.LOGIN, Gt06Packets.PANIC_BUTTON_WITHOUT_FIX);
+        assertThat(tracker.panics).containsExactly(Optional.empty());
+    }
+
+    @Test
     void anAlarmWithoutCodeDoesNotFail() {
         var shortAlarm = new Gt06Frame(Gt06Frame.ALARM, ByteBuffer.allocate(29), 1);
 
         assertThat(shortAlarm.alarmCode()).isEqualTo("without code");
+        assertThat(shortAlarm.isPanicButton()).isFalse();
     }
 
     @Test

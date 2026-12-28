@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "../../services/apiClient";
 import { fetchCustomers } from "../../services/customerService";
 import { calculateRoute, createRoute, fetchRoutes } from "../../services/routeService";
-import { fetchTrips, planTrip } from "../../services/tripService";
+import { fetchTrips, fetchTripsBetween, planTrip } from "../../services/tripService";
 import type { RoutePlanMapProps } from "../routes/RoutePlanMap";
 import { active, planned, savedRoute, savedRoutes } from "./tripFixtures";
 import { TripForm, type TripStart } from "./TripForm";
@@ -31,6 +31,7 @@ const onClose = vi.fn();
 
 function renderForm(start: Partial<TripStart> = {}, routes = savedRoutes, byDriver = false) {
   vi.mocked(fetchTrips).mockResolvedValue([active]);
+  vi.mocked(fetchTripsBetween).mockResolvedValue([]);
   vi.mocked(fetchCustomers).mockResolvedValue([{ id: "c1", name: "Ana Torres" }]);
   vi.mocked(fetchRoutes).mockResolvedValue(routes);
   vi.mocked(planTrip).mockResolvedValue(planned);

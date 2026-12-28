@@ -20,7 +20,8 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 class Gt06ServerTest {
     private static final byte[] ACK = HexFormat.of().parseHex(Gt06Packets.LOGIN_ACK);
 
-    private final Gt06Server server = new Gt06Server(0, new RecordedTracker().useCase);
+    private final RecordedTracker tracker = new RecordedTracker();
+    private final Gt06Server server = new Gt06Server(0, tracker.useCase, tracker.panicButton);
 
     @BeforeEach
     void start() {

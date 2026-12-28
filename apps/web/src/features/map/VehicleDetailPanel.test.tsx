@@ -66,6 +66,23 @@ describe("VehicleDetailPanel", () => {
     vi.clearAllMocks();
   });
 
+  it("shows the devices to who manages the vehicle, and the last news of a parked GPS (FTW-353)", () => {
+    const at = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+    const parked = {
+      status: "parked", kmh: 0, recordedAt: at(46),
+      devices: { gps: { on: true, lastAt: at(1) }, phoneGivesLocation: false },
+    } as const;
+    renderPanel(parked);
+    const panel = screen.getByRole("complementary", { name: "Vehicle PBA-1234" });
+    expect(within(panel).getByRole("list", { name: "Devices" }).textContent).toContain("Vehicle GPSOn");
+    expect(panel.textContent).toContain("1 min ago");
+    expect(panel.textContent).not.toContain("46 min ago");
+
+    cleanup();
+    renderPanel(parked, "DRIVER");
+    expect(screen.queryByRole("list", { name: "Devices" })).toBeNull();
+  });
+
   it("speaks Spanish when the app does, also with the numbers of a vehicle (FTW-315)", () => {
     localStorage.setItem("fleetpulse-language", "es");
     const now = Date.now();

@@ -7,6 +7,7 @@ import com.fleetpulse.gpsgateway.domain.backup.PhoneTrace;
 import com.fleetpulse.gpsgateway.domain.backup.Place;
 import com.fleetpulse.gpsgateway.domain.position.Position;
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +28,7 @@ class RedisGpsTraceAdapterTests {
 
     private final UUID vehicle = UUID.randomUUID();
     private LettuceConnectionFactory connection;
+    private StringRedisTemplate redis;
     private RedisGpsTraceAdapter traces;
 
     @BeforeEach
@@ -34,7 +36,8 @@ class RedisGpsTraceAdapterTests {
         connection = new LettuceConnectionFactory(REDIS.getHost(), REDIS.getFirstMappedPort());
         connection.afterPropertiesSet();
         connection.start();
-        traces = new RedisGpsTraceAdapter(new StringRedisTemplate(connection));
+        redis = new StringRedisTemplate(connection);
+        traces = new RedisGpsTraceAdapter(redis);
     }
 
     @AfterEach
@@ -69,6 +72,17 @@ class RedisGpsTraceAdapterTests {
 
         traces.savePhone(vehicle, phone.forgotten());
         assertThat(traces.find(vehicle).phone()).isEqualTo(phone.forgotten());
+    }
+
+    @Test
+    void savesTheLastSignOfThePhoneForThePanel() {
+        UUID other = UUID.randomUUID();
+        traces.phoneSeen(vehicle, NOW, true);
+        traces.phoneSeen(other, null, false);
+
+        assertThat(redis.opsForHash().entries("vehicle:" + vehicle + ":gps"))
+                .containsExactlyInAnyOrderEntriesOf(Map.of("phone_at", NOW.toString(), "phone_with_vehicle", "true"));
+        assertThat(redis.opsForHash().get("vehicle:" + other + ":gps", "phone_at")).isEqualTo("");
     }
 
     private static Position position(Instant at, double lat) {

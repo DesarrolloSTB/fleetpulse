@@ -2,6 +2,11 @@
 server:
   port: ${SERVER_PORT:8082}
 
+logging:
+  pattern:
+    # The id of RequestIdFilter in every line (FTW-320).
+    correlation: "[%X{requestId:-}] "
+
 spring:
   application:
     name: gps-gateway
