@@ -4,11 +4,13 @@ import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
 import com.fleetpulse.coreapi.domain.vehicle.Movement;
 import com.fleetpulse.coreapi.domain.vehicle.Signal;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleDevices;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
@@ -64,6 +66,18 @@ public class RedisLiveStateAdapter implements LiveStatePort {
                 status == VehicleStatus.ONLINE ? movement : null));
     }
 
+    /** What gps-gateway saves when a vehicle has a GPS and a phone (FTW-289). */
+    @Override
+    public Optional<VehicleDevices> findDevices(UUID vehicleId, Instant now) {
+        Map<String, String> hash = redis.<String, String>opsForHash()
+                .entries("vehicle:" + vehicleId + ":gps");
+        return hash.isEmpty() ? Optional.empty() : Optional.of(VehicleDevices.of(
+                optionalTime(hash.get("seen_at")), optionalTime(hash.get("fix_at")),
+                "false".equals(hash.get("ignition")),
+                optionalTime(hash.get("phone_at")), "true".equals(hash.get("phone_with_vehicle")),
+                optionalTime(hash.get("cover_until")), now));
+    }
+
     /** Absent until the first position after FTW-314. */
     private static Movement movement(Map<String, String> hash) {
         String since = hash.get("moving_since");
@@ -76,6 +90,10 @@ public class RedisLiveStateAdapter implements LiveStatePort {
 
     private static Signal optionalSignal(String value) {
         return value == null ? null : Signal.valueOf(value);
+    }
+
+    private static @Nullable Instant optionalTime(@Nullable String value) {
+        return value == null || value.isEmpty() ? null : Instant.parse(value);
     }
 
     private static Boolean optionalBoolean(String value) {
