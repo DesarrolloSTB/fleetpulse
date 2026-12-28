@@ -29,7 +29,7 @@ vi.mock("react-leaflet", () => ({
     return <i title={title} />;
   },
   Polyline: () => null,
-  useMap: () => ({ flyToBounds: leaflet.flyToBounds, getSize: () => ({ x: 1200, y: 800 }), getContainer: () => document.body }),
+  useMap: () => ({ flyToBounds: leaflet.flyToBounds, getSize: () => ({ x: 1200, y: 800 }), getContainer: () => document.body, on: vi.fn(), off: vi.fn() }),
   useMapEvents: (handlers: { click: typeof leaflet.click }) => {
     leaflet.click = handlers.click;
     return null;
