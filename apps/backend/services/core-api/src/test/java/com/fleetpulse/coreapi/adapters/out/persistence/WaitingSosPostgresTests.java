@@ -58,6 +58,16 @@ class WaitingSosPostgresTests {
     }
 
     @Test
+    void saysThatItComesFromThePanicButton() {
+        jdbc.sql("INSERT INTO sos_event (vehicle_id, source) VALUES (?, 'GT06')").param(fixtures.vehicleA1).update();
+        waitingSos(fixtures.vehicleB1, null);
+        sos.openWaitingSos(10);
+
+        assertThat(alertValue(fixtures.vehicleA1)).isEqualTo("Panic button of the vehicle");
+        assertThat(alertValue(fixtures.vehicleB1)).isNull();
+    }
+
+    @Test
     void opensEachSosWithItsOwnAlertAndRespectsTheLimit() {
         waitingSos(fixtures.vehicleA1, null);
         waitingSos(fixtures.vehicleB1, null);
@@ -78,6 +88,11 @@ class WaitingSosPostgresTests {
 
         sos.openWaitingSos(10);
         assertThat(notices.escalateUnattended(10)).isEqualTo(1);
+    }
+
+    private String alertValue(UUID vehicleId) {
+        return (String) jdbc.sql("SELECT value FROM alert WHERE type = 'SOS' AND vehicle_id = ?").param(vehicleId)
+                .query().singleRow().get("value");
     }
 
     private void waitingSos(UUID vehicleId, String positionJson) {
