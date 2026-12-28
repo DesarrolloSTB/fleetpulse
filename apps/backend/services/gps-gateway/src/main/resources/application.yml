@@ -5,8 +5,20 @@ server:
 spring:
   application:
     name: gps-gateway
+  data:
+    redis:
+      # Without Redis the rate limit must let the request pass soon.
+      timeout: 2s
+      connect-timeout: 2s
 
 # TCP port of the GS10G trackers (GT06 protocol), the one tested in FTW-190.
 gps:
   tcp:
     port: ${GPS_TCP_PORT:5023}
+
+fleetpulse:
+  ratelimit:
+    # On where Caddy calls this service without the Spring gateway, which has its own limits (FTW-318).
+    enabled: ${RATE_LIMIT_ENABLED:false}
+    # Our proxies that add an address to X-Forwarded-For.
+    trusted-hops: ${GATEWAY_TRUSTED_HOPS:1}
