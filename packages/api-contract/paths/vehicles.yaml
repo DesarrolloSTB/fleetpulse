@@ -74,8 +74,9 @@ vehicle:
     operationId: archiveVehicle
     summary: Archive a vehicle
     description: >
-      Transitions an ACTIVE vehicle without PLANNED or ACTIVE trips to ARCHIVED, keeping its
-      history, alerts and past trips while freeing its IMEI and plan slot.
+      Transitions an ACTIVE vehicle without PLANNED or ACTIVE trips and without an open SOS to
+      ARCHIVED, keeping its history, alerts and past trips while freeing its IMEI and plan slot.
+      Its other open alerts are closed.
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }

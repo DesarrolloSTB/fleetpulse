@@ -25,6 +25,7 @@ const en = {
   archiveText: (plate: string) =>
     `Archive ${plate}? Its history, alerts and past trips stay, and its GPS is freed. This frees a vehicle slot in your plan; if you want to lower your paid count, change it in Subscription.`,
   hasTrips: "This vehicle has active or planned trips. End them before archiving.",
+  hasSos: "Attend the SOS of this vehicle first.",
   notArchived: "Could not archive the vehicle. Try again.",
 };
 
@@ -55,6 +56,7 @@ export const VEHICLE_DIALOG_TEXTS: Record<Language, typeof en> = {
     archiveText: (plate) =>
       `¿Archivar ${plate}? Su historial, sus alertas y sus viajes se quedan, y su GPS queda libre. Esto libera un lugar en tu plan; si quieres pagar por menos vehículos, cámbialo en Suscripción.`,
     hasTrips: "Este vehículo tiene viajes activos o planificados. Termínalos antes de archivarlo.",
+    hasSos: "Primero atiende el SOS de este vehículo.",
     notArchived: "No se pudo archivar el vehículo. Intenta de nuevo.",
   },
 };

@@ -44,6 +44,7 @@ function archiveErrorMessage(error: unknown, language: Language): string {
   const t = VEHICLE_DIALOG_TEXTS[language];
   const code = error instanceof ApiError ? error.code : undefined;
   if (code === "VEHICLE_HAS_TRIPS") return t.hasTrips;
+  if (code === "VEHICLE_HAS_SOS") return t.hasSos;
   if (code === "ACCOUNT_READ_ONLY") return SHARED_TEXTS[language].readOnly;
   return t.notArchived;
 }

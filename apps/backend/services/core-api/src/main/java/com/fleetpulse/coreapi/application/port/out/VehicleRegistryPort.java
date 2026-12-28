@@ -28,6 +28,10 @@ public interface VehicleRegistryPort {
         throw new UnsupportedOperationException();
     }
 
+    default boolean hasOpenSos(UUID vehicleId) {
+        throw new UnsupportedOperationException();
+    }
+
     <T> T withLockedAccount(UUID accountId, Supplier<T> work);
 
     VehicleSummary save(UUID accountId, NewVehicle vehicle);

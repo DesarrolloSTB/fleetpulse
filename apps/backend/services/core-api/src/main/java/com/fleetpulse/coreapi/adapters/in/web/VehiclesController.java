@@ -222,6 +222,7 @@ class VehiclesController implements VehiclesApi {
                     "No paid slot left for another vehicle; change the plan or increase paid vehicles");
             case PLATE_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The plate is already registered");
             case IMEI_TAKEN -> error(HttpStatus.CONFLICT, rejection, "The IMEI is already registered");
+            case VEHICLE_HAS_SOS -> error(HttpStatus.CONFLICT, rejection, "Attend the SOS of this vehicle first");
         };
     }
 
