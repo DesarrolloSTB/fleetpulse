@@ -60,6 +60,7 @@ public class IngestPhonePositionsUseCase {
                 }
             }
             traces.savePhone(device.vehicleId(), trace.phone());
+            traces.phoneSeen(device.vehicleId(), now, trace.phone().isWith(trace));
         }
         for (Position position : needed) {
             tracker.position(device, position);

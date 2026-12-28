@@ -7,7 +7,7 @@ import { timeAgo } from "../shared/format";
 import { useLanguage, type Language } from "../shared/language";
 import { useMinute } from "../shared/useMinute";
 import { VEHICLE_TEXTS } from "../vehicles/texts";
-import { engineText, movementText, reportsNow, signalText, type VehicleRow } from "../vehicles/vehicleRow";
+import { engineText, lastNewsAt, movementText, reportsNow, signalText, type VehicleRow } from "../vehicles/vehicleRow";
 import { duration } from "./lastWeek";
 import { MAP_TEXTS } from "./texts";
 import "./nowTab.css";
@@ -31,8 +31,9 @@ const signalTone = (signal?: Signal) => (signal ? SIGNAL_TONES[signal] : "none")
 function when(row: VehicleRow, language: Language): string {
   const t = MAP_TEXTS[language];
   if (row.stoppedAt) return `${t.trackingStopped} ${row.stoppedAt}`;
-  if (!reportsNow(row) || !row.recordedAt) return `${t.lastPosition} ${row.lastPosition}`;
-  const age = timeAgo(row.recordedAt, language);
+  const newsAt = lastNewsAt(row);
+  if (!reportsNow(row) || !newsAt) return `${t.lastPosition} ${row.lastPosition}`;
+  const age = timeAgo(newsAt, language);
   if (!row.movement?.since) return age;
   // The clock of this device can be behind the server.
   const minutes = Math.max(0, (Date.now() - Date.parse(row.movement.since)) / 60_000);

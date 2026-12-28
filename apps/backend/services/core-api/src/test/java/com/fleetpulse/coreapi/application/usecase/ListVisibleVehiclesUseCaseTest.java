@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
+import com.fleetpulse.coreapi.domain.vehicle.DeviceReport;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleDevices;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
@@ -43,6 +45,28 @@ class ListVisibleVehiclesUseCaseTest {
         assertThat(result).containsExactly(
                 new VehicleWithLiveState(withGps, live),
                 new VehicleWithLiveState(withoutGps, null));
+    }
+
+    @Test
+    void addsTheDevicesOnlyWhenTheVehicleHasAGps() {
+        VehicleSummary phone = vehicle("A-001");
+        VehicleSummary gps = new VehicleSummary(UUID.randomUUID(), "A-002", VehicleType.TRUCK, "Actros", null, null,
+                new GpsDeviceInfo("222", "GT06", "INSTALLED"));
+        var devices = new VehicleDevices(new DeviceReport(NOW, true), null, false, false);
+        LiveStatePort reports = new LiveStatePort() {
+            @Override
+            public Optional<LiveState> findLiveState(UUID id, Instant now) {
+                return Optional.empty();
+            }
+
+            @Override
+            public Optional<VehicleDevices> findDevices(UUID id, Instant now) {
+                return Optional.of(devices);
+            }
+        };
+
+        assertThat(useCase(subject -> List.of(gps, phone), reports).execute("admin-a")).containsExactly(
+                new VehicleWithLiveState(gps, null, devices), new VehicleWithLiveState(phone, null, null));
     }
 
     @Test

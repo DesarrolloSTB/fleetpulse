@@ -19,10 +19,17 @@ export function ShowLines({ lines, view }: { lines: Line[]; view: string }) {
   const shown = useRef("");
   const points = lines.flat();
   useEffect(() => {
-    if (shown.current === view || points.length === 0) return;
-    const animate = shown.current !== "";
-    shown.current = view;
-    showPlaces(map, points, { small, below: small ? map.getSize().y / 2 : 0, maxZoom: 14, animate });
+    function show() {
+      const { y } = map.getSize();
+      // A window that opens has no size yet: the map says when it has it.
+      if (shown.current === view || points.length === 0 || y === 0) return;
+      const animate = shown.current !== "";
+      shown.current = view;
+      showPlaces(map, points, { small, below: small ? y / 2 : 0, maxZoom: 14, animate });
+    }
+    show();
+    map.on("resize", show);
+    return () => void map.off("resize", show);
   }, [map, points, view, small]);
   return null;
 }

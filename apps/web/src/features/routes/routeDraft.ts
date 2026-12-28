@@ -14,6 +14,12 @@ export interface RoutePlace extends Point {
   found?: boolean;
 }
 
+/** A place that the system knows, and why a trip can start there (FTW-357). */
+export interface KnownStart {
+  why: string;
+  place: RoutePlace;
+}
+
 /** What the person already chose of a route. Without a name, the route has the one of its two places. */
 export interface RouteDraft {
   name: string | null;

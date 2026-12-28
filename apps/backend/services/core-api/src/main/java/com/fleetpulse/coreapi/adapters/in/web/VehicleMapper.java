@@ -1,10 +1,12 @@
 package com.fleetpulse.coreapi.adapters.in.web;
 
+import com.fleetpulse.coreapi.adapters.in.web.api.model.DeviceReport;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.GpsDevice;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.LiveState;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Movement;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Signal;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.Vehicle;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleDevices;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleState;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleUpdateInput;
@@ -36,7 +38,8 @@ final class VehicleMapper {
                 .watch(vehicle.watchSince() != null)
                 .watchSince(vehicle.watchSince() == null ? null : vehicle.watchSince().atOffset(ZoneOffset.UTC))
                 .speedLimit(vehicle.speedLimit())
-                .live(toLiveState(item.live()));
+                .live(toLiveState(item.live()))
+                .devices(devices(item.devices()));
     }
 
     static @Nullable LiveState toLiveState(com.fleetpulse.coreapi.domain.vehicle.@Nullable LiveState live) {
@@ -53,6 +56,19 @@ final class VehicleMapper {
                 .online(live.online())
                 .stoppedAt(live.stoppedAt() == null ? null : live.stoppedAt().atOffset(ZoneOffset.UTC))
                 .status(LiveState.StatusEnum.fromValue(live.status().name()));
+    }
+
+    private static @Nullable VehicleDevices devices(
+            com.fleetpulse.coreapi.domain.vehicle.@Nullable VehicleDevices devices) {
+        return devices == null ? null : new VehicleDevices(devices.phoneGivesLocation())
+                .gps(report(devices.gps()))
+                .phone(report(devices.phone()))
+                .phoneWithVehicle(devices.phone() == null ? null : devices.phoneWithVehicle());
+    }
+
+    private static @Nullable DeviceReport report(
+            com.fleetpulse.coreapi.domain.vehicle.@Nullable DeviceReport report) {
+        return report == null ? null : new DeviceReport(report.on(), report.lastAt().atOffset(ZoneOffset.UTC));
     }
 
     private static @Nullable Movement movement(com.fleetpulse.coreapi.domain.vehicle.@Nullable Movement movement) {

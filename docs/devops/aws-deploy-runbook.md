@@ -575,18 +575,28 @@ Checklist to close the deployment:
 > `FTW-206`/`FTW-209` land in QA. See [ADR-033](../adr/ADR-033-amazon-api-gateway.md) and
 > [FTW-208](../specs/FTW-208.md).
 
+Apply order: `envs/shared` first (creates only the internal listener), then `envs/qa`. Read each
+plan before applying, and stop if it changes `COMPOSE_PROFILES` or the number of `replicas`
+without wanting it.
+
 1. **Add the audience to the tokens** (FTW-211): apply `envs/qa` and replace the replicas one by one
    ([terraform.md](terraform.md)). Sign in to the web app and decode the access token: `iss` must be
    `https://<host>/auth/realms/fleetpulse`, and `aud` must have `fleetpulse-web`.
 
 2. **Send the apps to the API Gateway** (FTW-210), only after step 1:
-   - Web: add `PUBLIC_API_ORIGIN = "<api-base-url>"` (without `/api`) to `extra_env` of `envs/qa` and
-     apply. The replicas read it in their next sync. `/app/config.json` must show the new `apiBaseUrl`
-     and a `wsBaseUrl` on the web host.
+   - Web: add `PUBLIC_API_ORIGIN = "<api-base-url>"` (without `/api`) to `extra_env` in `envs/qa`,
+     keeping all values that `extra_env` already has (do not replace them), and apply. The replicas
+     read it in their next sync. `/app/config.json` must show the new `apiBaseUrl` and a `wsBaseUrl`
+     on the web host.
    - Windows and Android: set the repository variable `FLEET_API_ORIGIN_PROD` before the release of PROD.
 
 3. **Check the API Gateway path** (replace `<api-base-url>` and `<web-origin>` with QA values;
    optionally export `API_GATEWAY_ACCESS_TOKEN` from a browser session to also check `GET /api/v1/me`):
+
+   Before switching the apps to `<api-base-url>`, verify two things that only AWS can answer:
+   (a) the JWT authorizer can read `https://<host>/auth/realms/fleetpulse/.well-known/openid-configuration`
+   through the course Cloudflare proxy (which returned `403` to GitHub runners in `FTW-277`), and
+   (b) which header carries the real client IP, because the per-IP rate limits of `FTW-318` depend on it.
 
    ```bash
    bash infra/scripts/check-api-gateway.sh <api-base-url> <web-origin>
@@ -600,7 +610,9 @@ Checklist to close the deployment:
 4. **Go back (rollback before `FTW-212` removes Spring `api-gateway`):**
    - Remove `PUBLIC_API_ORIGIN` (web) or `FLEET_API_ORIGIN_PROD` (apps, new release), and/or
      set `CORE_API_UPSTREAM: api-gateway:8080` and `GPS_GATEWAY_UPSTREAM: api-gateway:8080` for
-     Caddy in `infra/compose.qa.yaml` (matching `infra/compose.prod.yaml`).
+     Caddy in `infra/compose.qa.yaml` (matching `infra/compose.prod.yaml`). With `api-gateway:8080`
+     as upstream, also set `RATE_LIMIT_ENABLED: "false"` in `core-api` and `gps-gateway` (`FTW-318`),
+     otherwise each request is counted twice.
    - Disable `module.api` in Terraform (`count = 0` or remove `internal_listener_arn` wiring) and
      apply so API traffic returns through ALB -> Caddy -> `api-gateway` without downtime.
 
@@ -617,7 +629,7 @@ Checklist to close the deployment:
 | `core-api` exits at start | `CORS_ALLOWED_ORIGINS` empty or wrong `PUBLIC_HOSTNAME` | fix `.env`; the app refuses to start without it |
 | GPS data never arrives | 5023 blocked for the device network | add the operator CIDR to `gps_cidr_blocks` and re-apply |
 | `terraform init` cannot reach the bucket | wrong account/profile or missing state bucket | `aws sts get-caller-identity`, recreate the bucket (section 4) |
-| Every private API route answers `401`, even with a valid token | The API Gateway JWT authorizer fetches the Keycloak JWKS from the public issuer (`https://<host>/auth/realms/fleetpulse`); if Keycloak is down, every private route fails closed | Restore Keycloak first, then retry; see `docs/specs/FTW-207.md` 3.6 |
+| Every private API route answers `401`, even with a valid token | 1) The API Gateway JWT authorizer fetches the Keycloak JWKS from the public issuer (`https://<host>/auth/realms/fleetpulse`); if Keycloak is down, every private route fails closed. 2) Cloudflare blocks the JWT authorizer request to the OIDC discovery/JWKS endpoint with `403` | Restore Keycloak first or verify Cloudflare allows the JWT authorizer to reach `https://<host>/auth/realms/fleetpulse/.well-known/openid-configuration`, then retry; see `docs/specs/FTW-207.md` 3.6 |
 | The same `401`, but Keycloak works | The token does not have the audience of its client | Section 9.6, step 1 |
 
 ---

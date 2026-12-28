@@ -60,6 +60,11 @@ class RedisGpsTraceAdapter implements GpsTracePort {
                 "cover_from", text(phone.coverFrom()), "cover_until", text(phone.coverUntil())));
     }
 
+    @Override
+    public void phoneSeen(UUID vehicleId, @Nullable Instant at, boolean withVehicle) {
+        hashes.putAll(key(vehicleId), Map.of("phone_at", text(at), "phone_with_vehicle", text(withVehicle)));
+    }
+
     private boolean isNewest(UUID vehicleId, Position position) {
         Instant last = time(hashes.get(key(vehicleId), "fix_at"));
         return last == null || position.recordedAt().isAfter(last);
