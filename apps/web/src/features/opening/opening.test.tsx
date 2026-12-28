@@ -90,6 +90,14 @@ describe("opening", () => {
     expect(box().dataset.phase).toBe("logo");
   });
 
+  it("shows the F after the sign-in before the logo opens", async () => {
+    open({ kind: "login", ready: true });
+    await pass(950);
+    expect(box().dataset.phase).toBe("wait");
+    await pass(100);
+    expect(box().dataset.phase).toBe("logo");
+  });
+
   it.each([["the page is only loaded again", "again", false], ["the user asked for less movement", "login", true]] as const)("does not play when %s", async (_why, kind, less) => {
     calm.mockReturnValue(less);
     const { show } = open({ kind });
@@ -106,7 +114,7 @@ describe("opening", () => {
     openMap();
     show({ kind, ready: true, flies: true, onDone });
     expect(liveMap.covered).toBe(true);
-    await pass(1_400);
+    await pass(kind === "login" ? 2_300 : 1_400);
     expect(box().dataset.phase).toBe("flight");
     await pass(2_000);
     const app = document.querySelector<HTMLElement>(".fp-app")!;
