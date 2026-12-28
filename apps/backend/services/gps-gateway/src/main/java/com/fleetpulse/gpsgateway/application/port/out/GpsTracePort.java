@@ -15,4 +15,7 @@ public interface GpsTracePort {
     void gpsSeen(UUID vehicleId, Instant now, @Nullable Position position, @Nullable Boolean ignition);
 
     void savePhone(UUID vehicleId, PhoneTrace phone);
+
+    /** Last sign of the phone, for the panel of the vehicle (FTW-353). No time: the driver turned it off. */
+    void phoneSeen(UUID vehicleId, @Nullable Instant at, boolean withVehicle);
 }

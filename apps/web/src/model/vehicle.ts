@@ -5,6 +5,7 @@ export type DeviceType = GpsDevice["type"];
 export type LiveState = components["schemas"]["LiveState"];
 export type Signal = components["schemas"]["Signal"];
 export type Movement = components["schemas"]["Movement"];
+export type VehicleDevices = components["schemas"]["VehicleDevices"];
 export type VehicleState = components["schemas"]["VehicleState"];
 export type Vehicle = components["schemas"]["Vehicle"];
 export type VehicleInput = components["schemas"]["VehicleInput"];

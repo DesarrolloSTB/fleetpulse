@@ -248,6 +248,7 @@ schemas:
           driverName: { type: string, nullable: true, readOnly: true }
           driverPhone: { type: string, nullable: true, readOnly: true }
           live: { $ref: '#/schemas/LiveState' }
+          devices: { $ref: '#/schemas/VehicleDevices' }
           watch: { type: boolean }
           watchSince: { type: string, format: date-time, readOnly: true, description: Since when somebody watches it. Not set while nobody does. }
           speedLimit:
@@ -256,6 +257,22 @@ schemas:
             maximum: 200
             description: Effective speed limit in km/h; defaults to 70 for TRUCK and 90 for other types.
       - $ref: '#/schemas/VehicleInput'
+  VehicleDevices:
+    type: object
+    description: The GPS of the vehicle and the phone that is its backup (FTW-353). Absent when the phone is the only device.
+    required: [phoneGivesLocation]
+    properties:
+      gps: { $ref: '#/schemas/DeviceReport' }
+      phone: { $ref: '#/schemas/DeviceReport' }
+      phoneWithVehicle: { type: boolean, description: False when the phone is more than 500 metres away. }
+      phoneGivesLocation: { type: boolean, description: False while the location comes from the GPS. }
+  DeviceReport:
+    type: object
+    description: Absent when the device never reported, or when the driver turned off the phone.
+    required: ['on', lastAt]
+    properties:
+      'on': { type: boolean, description: False when the device is silent for too long. }
+      lastAt: { type: string, format: date-time }
   VehicleUpdateInput:
     allOf:
       - $ref: '#/schemas/VehicleInput'
@@ -331,7 +348,7 @@ schemas:
           status:
             type: string
             enum: [ONLINE, PARKED, NO_SIGNAL, TRACKING_STOPPED]
-            description: PARKED is the engine off with data of the last 10 minutes (FTW-195).
+            description: PARKED is the engine off with data of the last 40 minutes (FTW-352).
           stoppedAt:
             type: string
             format: date-time

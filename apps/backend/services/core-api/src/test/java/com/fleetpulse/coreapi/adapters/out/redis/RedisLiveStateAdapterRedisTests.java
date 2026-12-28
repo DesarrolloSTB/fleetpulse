@@ -2,9 +2,11 @@ package com.fleetpulse.coreapi.adapters.out.redis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fleetpulse.coreapi.domain.vehicle.DeviceReport;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
 import com.fleetpulse.coreapi.domain.vehicle.Movement;
 import com.fleetpulse.coreapi.domain.vehicle.Signal;
+import com.fleetpulse.coreapi.domain.vehicle.VehicleDevices;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleStatus;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.RedisFixtures;
@@ -151,6 +153,20 @@ class RedisLiveStateAdapterRedisTests {
         writeState(UUID.randomUUID(), Map.of("lat", "1", "lng", "2", "last_seen", "2026-12-10T11:59:50Z"));
 
         assertThat(adapter.findLiveState(UUID.randomUUID(), NOW)).isEmpty();
+    }
+
+    @Test
+    void readsTheDevicesThatGpsGatewaySaves() {
+        UUID vehicle = UUID.randomUUID();
+        assertThat(adapter.findDevices(vehicle, NOW)).isEmpty();
+
+        redis.opsForHash().putAll("vehicle:" + vehicle + ":gps", Map.of(
+                "seen_at", "2026-12-10T11:59:00Z", "fix_at", "2026-12-10T11:20:00Z", "ignition", "false",
+                "phone_at", "2026-12-10T11:58:00Z", "phone_with_vehicle", "true", "cover_until", ""));
+
+        assertThat(adapter.findDevices(vehicle, NOW)).contains(new VehicleDevices(
+                new DeviceReport(Instant.parse("2026-12-10T11:59:00Z"), true),
+                new DeviceReport(Instant.parse("2026-12-10T11:58:00Z"), true), true, false));
     }
 
     private static void writeState(UUID vehicle, Map<String, String> fields) {
