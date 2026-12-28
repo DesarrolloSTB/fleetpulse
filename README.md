@@ -10,7 +10,7 @@ documentation is in the Confluence space **FleetPulseWeb**.
 
 | Tool | Version | Check |
 | --- | --- | --- |
-| Node.js | 22 (pinned in `.nvmrc`) | `node -v` |
+| Node.js | 22 (`>=22.23.4`, pinned in `.nvmrc`) | `node -v` |
 | pnpm | 11 (pinned by `packageManager`; enable it with `corepack enable`) | `pnpm -v` |
 | Java | JDK 21 (the wrapper `apps/backend/gradlew` downloads Gradle) | `java -version` |
 | Docker Compose v2 or Podman | `docker compose` or `podman compose` | `docker compose version` |
