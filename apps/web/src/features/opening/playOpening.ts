@@ -17,9 +17,9 @@ export interface OpeningControl {
   onDone: () => void;
 }
 
-/** Until the logo of opening.css is complete. */
-const LOGIN_LOGO_MILLIS = 1150;
-const START_LOGO_MILLIS = 950;
+/** Of openingLogo.css: until the lanes of the F are in their place after the sign-in, and until the logo is complete. */
+const LANES_MILLIS = 1000;
+const LOGO_MILLIS = 950;
 const LEAVE_MILLIS = 400;
 /** Without a map, or without vehicles in it, the opening does not wait more. */
 const NO_MAP_MILLIS = 800;
@@ -28,6 +28,7 @@ const NO_VEHICLES_MILLIS = 2500;
 /** Runs the opening until the app is on the screen. Returns how to stop it. */
 export function playOpening(box: HTMLElement, { kind, isReady, canFly, show, onDone }: OpeningControl) {
   const plain = kind === "again" || calm();
+  let lanesAt = 0;
   let readyAt = 0;
   let logoAt = plain ? 1 : 0;
   let flight: Flight | null = null;
@@ -44,6 +45,7 @@ export function playOpening(box: HTMLElement, { kind, isReady, canFly, show, onD
 
   function wait(now: number) {
     frame = requestAnimationFrame(wait);
+    lanesAt ||= now + (kind === "login" ? LANES_MILLIS : 0);
     if (!isReady()) return;
     readyAt ||= now;
     const flies = !plain && canFly();
@@ -51,12 +53,12 @@ export function playOpening(box: HTMLElement, { kind, isReady, canFly, show, onD
       flight = prepareFlight(liveMap.current, window.innerWidth, window.innerHeight);
     }
     const loading = flight ? !flight.loaded : flies && (liveMap.current || now - readyAt < NO_MAP_MILLIS);
-    // Nothing moves until the pictures of the map are ready: to prepare them stops the logo.
+    // The logo does not open until the pictures of the map are ready: to prepare them stops it.
     if (loading) return;
     if (!logoAt) {
-      if (!resting) return;
+      if (!resting || now < lanesAt) return;
       show("logo");
-      logoAt = now + (kind === "login" ? LOGIN_LOGO_MILLIS : START_LOGO_MILLIS);
+      logoAt = now + LOGO_MILLIS;
     }
     if (now < logoAt) return;
     cancelAnimationFrame(frame);
