@@ -72,4 +72,10 @@ body {
   .fp-content {
     padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
   }
+
+  /* A finger needs 44 px (FTW-300). */
+  .fp-button,
+  .fp-picker button {
+    min-height: 44px;
+  }
 }
