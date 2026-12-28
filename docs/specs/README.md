@@ -152,6 +152,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-349.md`](FTW-349.md) | Tracking page in Spanish when the phone is in Spanish |
 | [`FTW-352.md`](FTW-352.md) | The phone of the driver does not move a parked truck |
 | [`FTW-355.md`](FTW-355.md) | Opening: one thing after the other, from the F to the live map |
+| [`FTW-324.md`](FTW-324.md) | Update Vitest to 5.1.2 |
 
 ## How to use it
 
