@@ -7,6 +7,9 @@ info:
     gateway (ADR-015). Protected paths use `/api/v1`; the public tracking and OsmAnd paths and
     the assistant keep the gateway routes without `/v1`.
     Errors always use the `Error` format (`code`, `message`, `details`).
+    Any call can answer 429 (`RATE_LIMITED`, header `Retry-After`) when a client passes its limit
+    per minute (FTW-318): sign up 5 and tracking links 60 for each IP, positions 60 for each
+    device, and the rest 120 for each user.
     `x-roles` lists the Keycloak roles allowed to call each operation.
   license:
     name: Proprietary
