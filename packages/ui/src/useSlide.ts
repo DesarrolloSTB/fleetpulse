@@ -1,7 +1,10 @@
 import { useEffect, useState, type RefObject } from "react";
 
-/** After a longer time without a position, the movement is not drawn at its real speed. */
-const MAX_STEP_MS = 20_000;
+/**
+ * After a longer time without a position, the movement is not drawn at its real speed. The GPS of a truck sends each 30
+ * seconds on a straight road (FTW-356).
+ */
+const MAX_STEP_MS = 45_000;
 const SHORT_MS = 250;
 /** Between two steps nothing changes on the screen, and each drawing uses battery (FTW-327). */
 const STEPS_PER_PIXEL = 2;

@@ -11,7 +11,8 @@ it("takes the time between two positions, and a short time after a long silence"
   expect(step([0, 1], time(110))).toBe(11_000);
   expect(step([0, 1], time(120))).toBe(0);
   expect(step([0, 2], time(125))).toBe(5_500);
-  expect(step([0, 3], time(145))).toBe(250);
+  expect(step([0, 3], time(161))).toBeCloseTo(39_600);
+  expect(step([0, 5], time(206))).toBe(250);
   expect(step([0, 4])).toBe(250);
 });
 
