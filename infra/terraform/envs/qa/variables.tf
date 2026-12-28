@@ -55,8 +55,8 @@ variable "extra_env" {
   type = map(string)
   default = {
     RETENTION_DAYS_OVERRIDE = "14"
-    # Starts cms + landing (FTW-126). Apply only after landing-app-qa and cms-qa exist on Docker Hub.
-    COMPOSE_PROFILES = "web"
+    # Starts cms + landing (web, FTW-126) and customer-page (customer).
+    COMPOSE_PROFILES = "web,customer"
   }
 }
 
