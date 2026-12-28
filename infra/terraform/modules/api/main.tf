@@ -29,6 +29,8 @@ locals {
     api_preflight       = { route_key = "OPTIONS /api/{proxy+}", auth = false }
     assistant           = { route_key = "ANY /assistant/{proxy+}", auth = true }
     assistant_preflight = { route_key = "OPTIONS /assistant/{proxy+}", auth = false }
+    docs                = { route_key = "GET /api/docs", auth = false }
+    docs_files          = { route_key = "GET /api/docs/{proxy+}", auth = false }
     plans               = { route_key = "ANY /api/v1/plans", auth = false }
     signup              = { route_key = "ANY /api/v1/signup", auth = false }
     payments_webhook    = { route_key = "ANY /api/v1/webhooks/payments", auth = false }
