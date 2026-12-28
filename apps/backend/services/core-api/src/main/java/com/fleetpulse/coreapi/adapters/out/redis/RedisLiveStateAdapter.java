@@ -42,7 +42,7 @@ public class RedisLiveStateAdapter implements LiveStatePort {
         Instant engineAt = lastData == null ? recordedAt : Instant.parse(lastData);
         Double speed = optionalNumber(hash.get("speed"));
         Movement movement = movement(hash);
-        VehicleStatus status = VehicleStatus.of(recordedAt, engineAt, stoppedAt, ignition, speed,
+        VehicleStatus status = VehicleStatus.of(recordedAt, engineAt, stoppedAt, ignition,
                 movement != null && movement.moving(), now);
         boolean stopped = status == VehicleStatus.TRACKING_STOPPED;
         String battery = hash.get("battery");
@@ -53,7 +53,7 @@ public class RedisLiveStateAdapter implements LiveStatePort {
                 optionalNumber(hash.get("heading")),
                 ignition,
                 recordedAt,
-                !stopped && VehicleStatus.isRecent(recordedAt, speed, now),
+                !stopped && VehicleStatus.isRecent(recordedAt, now),
                 status,
                 stopped ? stoppedAt : null,
                 engineAt.isAfter(recordedAt) ? engineAt : recordedAt,
