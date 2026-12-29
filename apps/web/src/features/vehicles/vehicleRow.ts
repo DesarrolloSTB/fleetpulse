@@ -105,6 +105,9 @@ export const signalText = (signal?: Signal, language: Language = "en") => (signa
 export const movementText = ({ movement }: VehicleRow, language: Language = "en") =>
   movement && (movement.moving ? VEHICLE_TEXTS[language].moving : VEHICLE_TEXTS[language].stopped);
 
+/** Its speed as a number, only while it moves (FTW-363). */
+export const movingSpeed = ({ movement, kmh }: VehicleRow) => (movement?.moving && kmh !== undefined ? Math.round(kmh) : undefined);
+
 /** Engine text; the GPS only reports on or off, and says nothing on some devices (FTW-172). */
 export function engineText(ignition: boolean | null, language: Language = "en"): string {
   const { notAvailable, on, off } = VEHICLE_TEXTS[language];
