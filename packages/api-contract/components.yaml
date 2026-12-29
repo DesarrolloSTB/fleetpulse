@@ -625,6 +625,12 @@ schemas:
       routeId: { type: string, format: uuid, nullable: true, description: Saved route used as the planned route }
       customerId: { type: string, format: uuid, nullable: true }
       reverse: { type: boolean, default: false, description: Drive the saved route from B to A }
+  TripRouteCorrection:
+    type: object
+    properties:
+      routeId: { type: string, format: uuid, nullable: true, description: The route with the right path. Without it the path stays }
+      reverse: { type: boolean, default: false, description: Drive that route from B to A }
+      customerId: { type: string, format: uuid, nullable: true, description: The right customer. Without it the trip has no customer }
   CustomerInput:
     type: object
     required: [name]

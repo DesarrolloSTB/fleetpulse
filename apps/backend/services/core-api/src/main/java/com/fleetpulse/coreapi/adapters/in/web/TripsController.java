@@ -6,6 +6,7 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.Trip;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripLine;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRoute;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRouteCorrection;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRouteInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.TripRoutesInput;
 import com.fleetpulse.coreapi.application.usecase.ListHistoryUseCase;
@@ -60,6 +61,13 @@ public class TripsController implements TripsApi {
     @PreAuthorize(OPERATE)
     public ResponseEntity<Trip> changeTripRoutes(UUID tripId, TripRoutesInput input) {
         return ResponseEntity.ok(map(trips.changeRoutes(CurrentUser.subject(), tripId, toRoutes(input.getRoutes()))));
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<Trip> correctTripRoute(UUID tripId, UUID tripRouteId, TripRouteCorrection input) {
+        var right = new PlannedRoute(null, input.getRouteId(), input.getCustomerId(), input.getReverse());
+        return ResponseEntity.ok(map(trips.correctRoute(CurrentUser.subject(), tripId, tripRouteId, right)));
     }
 
     @Override
