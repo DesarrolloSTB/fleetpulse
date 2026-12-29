@@ -1,9 +1,11 @@
 package com.fleetpulse.coreapi.adapters.out.persistence;
 
 import static com.fleetpulse.coreapi.application.usecase.TripRejected.Reason.ROUTE_NOT_FOUND;
+import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.mapping;
 import static java.util.stream.Collectors.toList;
+import static java.util.stream.Collectors.toMap;
 
 import com.fleetpulse.coreapi.application.usecase.ManageVehicleShareLinksUseCase;
 import com.fleetpulse.coreapi.application.usecase.TripRejected;
@@ -25,6 +27,16 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Reads and writes the rows of a trip and its routes. The planned line stays in the database: it can be long. */
 record TripRows(JdbcClient jdbc, TripNotices notices) {
+
+    /** The places and the line of the saved route r, in the direction of the trip. */
+    private static final String PATH = """
+            r.id AS route, CASE WHEN :reversed THEN r.destination ELSE r.origin END AS origin,
+            CASE WHEN :reversed THEN r.origin ELSE r.destination END AS destination,
+            CASE WHEN :reversed THEN jsonb_set(r.geometry, '{coordinates}', (
+                SELECT jsonb_agg(point ORDER BY n DESC)
+                FROM jsonb_array_elements(r.geometry->'coordinates') WITH ORDINALITY AS line (point, n)
+            )) ELSE r.geometry END AS geometry
+            """;
     /** Reads the trips of a query with their routes, in only one more query. */
     List<Trip> read(JdbcClient.StatementSpec query) {
         List<TripRow> trips = query.query(TripRow.class).list();
@@ -66,12 +78,17 @@ record TripRows(JdbcClient jdbc, TripNotices notices) {
 
     void saveRoutes(UUID trip, List<TripRoute> before, List<TripRoute> after) {
         List<UUID> kept = after.stream().map(TripRoute::id).toList();
-        List<UUID> saved = before.stream().map(TripRoute::id).toList();
-        saved.stream().filter(id -> !kept.contains(id))
+        Map<UUID, TripRoute> saved = before.stream().collect(toMap(TripRoute::id, identity()));
+        saved.keySet().stream().filter(id -> !kept.contains(id))
                 .forEach(id -> jdbc.sql("DELETE FROM trip_route WHERE id = ?").param(id).update());
         for (int i = 0; i < after.size(); i++) {
-            if (saved.contains(after.get(i).id())) update(after.get(i), i + 1);
-            else insert(trip, after.get(i), i + 1);
+            TripRoute route = after.get(i);
+            TripRoute old = saved.get(route.id());
+            if (old == null) insert(trip, route, i + 1);
+            else {
+                update(route, i + 1);
+                if (!route.hasPathOf(old)) correctPath(route);
+            }
         }
         after.stream().map(TripRoute::customerId).filter(Objects::nonNull).distinct().forEach(customer -> jdbc.sql("""
                 INSERT INTO share_link (token, kind, trip_id, customer_id, expires_at)
@@ -82,20 +99,25 @@ record TripRows(JdbcClient jdbc, TripNotices notices) {
 
     private void insert(UUID trip, TripRoute route, int position) {
         int inserted = jdbc.sql("""
-                INSERT INTO trip_route (id, trip_id, position, saved_route_id, reversed, customer_id, status,
-                                        origin, destination, planned_geometry, added_by)
-                SELECT :id, :trip, :position, r.id, :reversed, :customer, 'PLANNED',
-                       CASE WHEN :reversed THEN r.destination ELSE r.origin END,
-                       CASE WHEN :reversed THEN r.origin ELSE r.destination END,
-                       CASE WHEN :reversed THEN jsonb_set(r.geometry, '{coordinates}', (
-                           SELECT jsonb_agg(point ORDER BY n DESC)
-                           FROM jsonb_array_elements(r.geometry->'coordinates') WITH ORDINALITY AS line (point, n)
-                       )) ELSE r.geometry END, :addedBy
-                FROM saved_route r WHERE r.id = :route
-                """).param("id", route.id()).param("trip", trip).param("position", position)
+                INSERT INTO trip_route (id, trip_id, position, saved_route_id, origin, destination, planned_geometry,
+                                        reversed, customer_id, status, added_by)
+                SELECT :id, :trip, :position, p.*, :reversed, :customer, 'PLANNED', :addedBy
+                FROM (SELECT %s FROM saved_route r WHERE r.id = :route) p
+                """.formatted(PATH)).param("id", route.id()).param("trip", trip).param("position", position)
                 .param("reversed", route.reversed()).param("customer", route.customerId(), Types.OTHER)
                 .param("route", route.savedRouteId()).param("addedBy", route.facts().addedBy(), Types.VARCHAR).update();
         if (inserted == 0) throw new TripRejected(ROUTE_NOT_FOUND);
+    }
+
+    /** Off route counts again from the new road, and a question about another way of the old one makes no sense (FTW-361). */
+    private void correctPath(TripRoute route) {
+        jdbc.sql("""
+                UPDATE trip_route t SET saved_route_id = p.route, origin = p.origin, destination = p.destination,
+                    planned_geometry = p.geometry, reversed = :reversed, reached_road = FALSE
+                FROM (SELECT %s FROM saved_route r WHERE r.id = :route) p WHERE t.id = :id
+                """.formatted(PATH)).param("id", route.id()).param("reversed", route.reversed())
+                .param("route", route.savedRouteId()).update();
+        jdbc.sql("DELETE FROM route_way WHERE trip_route_id = ? AND name IS NULL").param(route.id()).update();
     }
 
     private void update(TripRoute route, int position) {
@@ -104,8 +126,10 @@ record TripRows(JdbcClient jdbc, TripNotices notices) {
         jdbc.sql("""
                 UPDATE trip_route SET position = :position, status = :status, near_origin_since = :nearOrigin,
                     started_at = :started, near_destination_since = :nearDestination, arrived_at = :arrived,
-                    arrived_position = CAST(:arrivedPosition AS jsonb), arrived_far = :far WHERE id = :id
-                """).param("id", route.id()).param("position", position).param("status", progress.status().name())
+                    arrived_position = CAST(:arrivedPosition AS jsonb), arrived_far = :far, customer_id = :customer
+                WHERE id = :id
+                """).param("id", route.id()).param("customer", route.customerId(), Types.OTHER).param("position", position)
+                .param("status", progress.status().name())
                 .param("nearOrigin", progress.nearOriginSince()).param("started", progress.startedAt())
                 .param("nearDestination", progress.nearDestinationSince()).param("arrived", progress.arrivedAt())
                 .param("arrivedPosition", arrived == null ? null : RouteJson.writePlace(arrived), Types.VARCHAR)
