@@ -1,4 +1,4 @@
-import type { ShareLink, Trip, TripInput, TripLine, TripRouteInput } from "../model/trips";
+import type { ShareLink, Trip, TripInput, TripLine, TripRouteCorrection, TripRouteInput } from "../model/trips";
 import { apiGet, apiPost, apiPut, publicUrl } from "./apiClient";
 
 // Trip lifecycle and customer link (FTW-199). Writes need ACCOUNT_ADMIN (or the vehicle's driver for start/arrive).
@@ -37,6 +37,11 @@ export function arriveTrip(accessToken: string, id: string, tripRouteId: string)
 /** PUT /api/v1/trips/{tripId}/routes: replaces the routes that did not start. */
 export function changeTripRoutes(accessToken: string, id: string, routes: TripRouteInput[]): Promise<Trip> {
   return apiPut<Trip>(`/v1/trips/${id}/routes`, accessToken, { routes });
+}
+
+/** PUT /api/v1/trips/{tripId}/routes/{tripRouteId}: the right path and customer. Its times stay (FTW-361). */
+export function correctTripRoute(accessToken: string, id: string, tripRouteId: string, right: TripRouteCorrection): Promise<Trip> {
+  return apiPut<Trip>(`/v1/trips/${id}/routes/${tripRouteId}`, accessToken, right);
 }
 
 /** PUT /api/v1/trips/{tripId}/cancel-route: the current one, or one that waits. The others stay. */
