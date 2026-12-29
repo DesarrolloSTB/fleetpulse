@@ -109,6 +109,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-300.md`](FTW-300.md) | Buttons in the same place, with space for a finger |
 | [`FTW-303.md`](FTW-303.md) | The first sign-in does not ask for the last name |
 | [`FTW-304.md`](FTW-304.md) | GPS signal and mobile signal of each vehicle |
+| [`FTW-305.md`](FTW-305.md) | The logo starts without a pause after the welcome |
 | [`FTW-306.md`](FTW-306.md) | The street and a near place of a position |
 | [`FTW-307.md`](FTW-307.md) | Each alert keeps the place where it started |
 | [`FTW-308.md`](FTW-308.md) | Driver, kilometers and time of each trip |
