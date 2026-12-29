@@ -57,6 +57,13 @@ class RoutesController implements RoutesApi {
 
     @Override
     @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<Void> keepRoute(UUID routeId, RouteWayInput input) {
+        routes.keep(CurrentUser.subject(), routeId, input.getName());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
     public ResponseEntity<Void> deleteRoute(UUID routeId) {
         routes.delete(CurrentUser.subject(), routeId);
         return ResponseEntity.noContent().build();

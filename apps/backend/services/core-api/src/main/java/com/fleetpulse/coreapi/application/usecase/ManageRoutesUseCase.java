@@ -52,6 +52,12 @@ public class ManageRoutesUseCase {
                 .orElseThrow(() -> new TripRejected(TripRejected.Reason.ROUTE_NOT_FOUND));
     }
 
+    public void keep(String subject, UUID routeId, String name) {
+        if (!routes.keep(access.requireAdminWrite(subject).accountId(), routeId, name)) {
+            throw new TripRejected(TripRejected.Reason.ROUTE_NOT_FOUND);
+        }
+    }
+
     public void delete(String subject, UUID routeId) {
         UserProfile profile = access.requireAdminWrite(subject);
         if (routes.isPending(profile.accountId(), routeId)) {

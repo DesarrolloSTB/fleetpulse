@@ -106,6 +106,15 @@ public class JdbcSavedRouteAdapter implements SavedRoutePort {
     }
 
     @Override
+    public boolean keep(UUID accountId, UUID routeId, String name) {
+        return jdbc.sql("UPDATE saved_route SET listed = TRUE, name = :name WHERE id = :routeId AND account_id = :accountId")
+                .param("name", name)
+                .param("routeId", routeId)
+                .param("accountId", accountId)
+                .update() > 0;
+    }
+
+    @Override
     public boolean isPending(UUID accountId, UUID routeId) {
         return jdbc.sql("""
                 SELECT EXISTS (SELECT FROM trip_route t JOIN saved_route r ON r.id = t.saved_route_id

@@ -105,7 +105,8 @@ class TripRoleTests {
         token(role);
         when(access.canWrite("user")).thenReturn(true);
         for (var request : List.of(get("/api/v1/routes/ways"), delete("/api/v1/routes/ways/{id}", UUID.randomUUID()),
-                put("/api/v1/routes/ways/{id}", UUID.randomUUID()).contentType("application/json").content(NAME))) {
+                put("/api/v1/routes/ways/{id}", UUID.randomUUID()).contentType("application/json").content(NAME),
+                put("/api/v1/routes/{id}/saved", UUID.randomUUID()).contentType("application/json").content(NAME))) {
             mvc.perform(request.header("Authorization", "Bearer token")).andExpect(status().isForbidden());
         }
         verifyNoInteractions(ways);

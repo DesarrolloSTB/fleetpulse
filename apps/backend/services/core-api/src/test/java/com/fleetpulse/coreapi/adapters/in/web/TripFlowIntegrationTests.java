@@ -148,6 +148,27 @@ class TripFlowIntegrationTests {
     }
 
     @Test
+    void theAdminKeepsTheRouteOfOneTripWithItsPath() throws Exception {
+        String once = "{\"listed\":false,";
+        UUID route = created("/api/v1/routes", ROUTE.formatted("Once").replaceFirst("\\{", once));
+        created("/api/v1/routes", ROUTE.formatted("Never used").replaceFirst("\\{", once));
+        UUID trip = created("/api/v1/trips", "{\"vehicleId\":\"%s\",\"routes\":[{\"routeId\":\"%s\"}]}".formatted(fixtures.vehicleA1, route));
+        admin(get("/api/v1/routes").param("listed", "false"), "").andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].name").value("Once")).andExpect(jsonPath("$[0].trips").value(1))
+                .andExpect(jsonPath("$[0].lastUsedAt").doesNotExist());
+        driver(put("/api/v1/trips/" + trip + "/start")).andExpect(status().isOk());
+
+        admin(put("/api/v1/routes/{id}/saved", route), "{\"name\":\"By the river\"}").andExpect(status().isNoContent());
+
+        admin(get("/api/v1/routes").param("listed", "false"), "").andExpect(jsonPath("$.length()").value(0));
+        admin(get("/api/v1/routes"), "").andExpect(jsonPath("$[0].name").value("By the river"))
+                .andExpect(jsonPath("$[0].id").value(route.toString())).andExpect(jsonPath("$[0].trips").value(1))
+                .andExpect(jsonPath("$[0].lastUsedAt").exists()).andExpect(jsonPath("$[0].geometry.coordinates.length()").value(2));
+        admin(put("/api/v1/routes/{id}/saved", UUID.randomUUID()), "{\"name\":\"X\"}").andExpect(status().isNotFound());
+        admin(put("/api/v1/routes/{id}/saved", route), "{\"name\":\" \"}").andExpect(status().isBadRequest());
+    }
+
+    @Test
     void theAdminCorrectsTheTripOfADriver() throws Exception {
         UUID wrong = created("/api/v1/routes", ROUTE.formatted("Wrong"));
         UUID right = created("/api/v1/routes", ROUTE.formatted("Right").replace("-0.25", "-0.35"));

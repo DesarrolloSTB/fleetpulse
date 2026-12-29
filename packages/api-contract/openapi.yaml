@@ -180,6 +180,8 @@ paths:
     $ref: paths/trips.yaml#/routes
   /v1/routes/{routeId}:
     $ref: paths/trips.yaml#/route
+  /v1/routes/{routeId}/saved:
+    $ref: paths/trips.yaml#/routeSaved
   /v1/routes/calculate:
     $ref: paths/trips.yaml#/routeCalculate
   /v1/routes/ways:

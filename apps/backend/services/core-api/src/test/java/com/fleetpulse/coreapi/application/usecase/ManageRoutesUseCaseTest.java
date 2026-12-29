@@ -73,6 +73,7 @@ class ManageRoutesUseCaseTest {
         routes.rows.add(other);
 
         assertThat(useCase.list("admin", true)).isEmpty();
+        assertThatThrownBy(() -> useCase.keep("admin", other.id(), "Name")).hasMessage("ROUTE_NOT_FOUND");
         assertThatThrownBy(() -> useCase.update("admin", other.id(), "Name", ORIGIN, DESTINATION,
                 CalculationType.CAR))
                 .isInstanceOfSatisfying(TripRejected.class,
@@ -106,6 +107,7 @@ class ManageRoutesUseCaseTest {
                 .isInstanceOfSatisfying(TripRejected.class,
                         error -> assertThat(error.reason()).isEqualTo(Reason.ROLE_NOT_ALLOWED));
         assertThatThrownBy(() -> driver.list("driver", false)).hasMessage("ROLE_NOT_ALLOWED");
+        assertThatThrownBy(() -> driver.keep("driver", UUID.randomUUID(), "North")).hasMessage("ROLE_NOT_ALLOWED");
     }
 
     private ManageRoutesUseCase useCase(UserProfile profile) {
@@ -134,6 +136,11 @@ class ManageRoutesUseCaseTest {
         @Override
         public List<RouteUse> findByAccount(UUID accountId, boolean listed) {
             return rows.stream().filter(row -> row.accountId().equals(accountId)).map(row -> new RouteUse(row, 0, null)).toList();
+        }
+
+        @Override
+        public boolean keep(UUID accountId, UUID routeId, String name) {
+            return findById(accountId, routeId).isPresent();
         }
 
         @Override
