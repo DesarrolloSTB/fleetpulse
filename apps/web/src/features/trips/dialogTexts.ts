@@ -1,3 +1,4 @@
+import type { TripRoute } from "../../model/trips";
 import type { Language } from "../shared/language";
 
 const en = {
@@ -10,6 +11,16 @@ const en = {
   startSeen: (ago: string) => `Where the vehicle was ${ago}`,
   startNext: "Where its last trip ends",
   startDone: "Where its last trip ended",
+  startBegan: "Where the vehicle started",
+  change: {
+    PLANNED: "It keeps its turn.",
+    ACTIVE: "The trip does not stop.",
+    ARRIVED: "Its times and its kilometers stay.",
+    CANCELED: "",
+  } satisfies Record<TripRoute["status"], string>,
+  itsRoute: "Its route",
+  saveChanges: "Save changes",
+  notChanged: "Could not change the trip. Try again.",
   customer: "Customer",
   noCustomer: "Without customer (empty or own trip)",
   another: "Plan another trip after this one",
@@ -55,6 +66,16 @@ export const TRIP_DIALOG_TEXTS: Record<Language, typeof en> = {
     startSeen: (ago) => `Donde estaba el vehículo ${ago}`,
     startNext: "Donde termina su último viaje",
     startDone: "Donde terminó su último viaje",
+    startBegan: "Donde arrancó el vehículo",
+    change: {
+      PLANNED: "Conserva su turno.",
+      ACTIVE: "El viaje no se detiene.",
+      ARRIVED: "Sus horas y sus kilómetros se quedan.",
+      CANCELED: "",
+    },
+    itsRoute: "Su ruta",
+    saveChanges: "Guardar cambios",
+    notChanged: "No se pudo cambiar el viaje. Intenta de nuevo.",
     customer: "Cliente",
     noCustomer: "Sin cliente (vacío o viaje propio)",
     another: "Planificar otro viaje después de este",

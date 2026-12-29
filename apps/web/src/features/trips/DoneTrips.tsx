@@ -5,7 +5,8 @@ import type { DrawnWay } from "../routes/useRouteWays";
 import { useTexts } from "../shared/language";
 import { DoneTripCard } from "./DoneTripCard";
 import { TRIP_TEXTS } from "./texts";
-import type { TripStart } from "./TripForm";
+import { changeStart, type TripStart } from "./tripStart";
+import { TripMenu } from "./TripMenu";
 import type { TripStep } from "./vehicleTrips";
 import { WayQuestion } from "./WayQuestion";
 
@@ -45,6 +46,7 @@ export function DoneTrips({ accessToken, trips, lines, ways, selectedId, colorOf
             {/* A route that was deleted cannot be used again. */}
             <Button type="button" variant="secondary" disabled={!routeId} onClick={() => again(t.repeatTrip, { customerId })}>{t.repeat}</Button>
             <Button type="button" variant="secondary" disabled={!routeId} onClick={() => again(t.returnTrip, { reverse: !reversed })}>{t.returnTrip}</Button>
+            {step.trip.status === "ARRIVED" && <TripMenu step={step} onChange={(change) => onPlan(changeStart(t.changeTrip, change))} />}
           </div>
         )}
       </DoneTripCard>
