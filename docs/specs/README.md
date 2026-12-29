@@ -124,6 +124,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-318.md`](FTW-318.md) | Limit of requests per client in gps-gateway and core-api |
 | [`FTW-320.md`](FTW-320.md) | Request id in the logs and answers of all the services |
 | [`FTW-324.md`](FTW-324.md) | Update Vitest to 5.1.2 |
+| [`FTW-325.md`](FTW-325.md) | The Back button closes the open panel first |
 | [`FTW-299.md`](FTW-299.md) | Local test of API Gateway with Floci and DynamoDB port fix |
 | [`FTW-119.md`](FTW-119.md) | Read-only MCP tools and stateless `/assistant/mcp` endpoint for the Business assistant |
 | [`FTW-120.md`](FTW-120.md) | The SOS rings on the phone with the app closed |
