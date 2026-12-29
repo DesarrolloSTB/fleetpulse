@@ -3,13 +3,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { User } from "../../model/user";
 import { ApiError } from "../../services/apiClient";
-import { createUser, fetchUsers, resetUserPassword, updateUser } from "../../services/userService";
+import { createUser, deleteUser, fetchUsers, resetUserPassword, updateUser } from "../../services/userService";
 import { LanguageProvider } from "../shared/language";
 import { UsersPage } from "./UsersPage";
 
 vi.mock("../../services/userService", () => ({
   fetchUsers: vi.fn(),
   createUser: vi.fn(),
+  deleteUser: vi.fn(),
   updateUser: vi.fn(),
   resetUserPassword: vi.fn(),
 }));
@@ -126,6 +127,21 @@ describe("UsersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit Luis Mena" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
     expect(await screen.findByText("Zx9-new")).toBeTruthy();
+  });
+
+  it("deletes a user after a question, and the list does not have them any more", async () => {
+    vi.mocked(deleteUser).mockResolvedValue(undefined);
+    renderPage(Promise.resolve([luis, andres]));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Luis Mena" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete user" }));
+    expect(deleteUser).not.toHaveBeenCalled();
+
+    vi.mocked(fetchUsers).mockResolvedValue([andres]);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(deleteUser).toHaveBeenCalledWith("t", "u1");
+    expect(screen.queryByText("Luis Mena")).toBeNull();
+    expect(screen.getByText("Andrés Paz")).toBeTruthy();
   });
 
   it.each([
