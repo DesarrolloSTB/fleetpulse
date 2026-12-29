@@ -6,7 +6,7 @@ import { menuFor } from "../../shell/menu";
 import type { Me } from "../../model/user";
 import type { SavedRoute } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
-import { deleteRoute, deleteRouteWay, fetchRoutes, fetchRouteWays, updateRoute } from "../../services/routeService";
+import { deleteRoute, deleteRouteWay, fetchRoutes, fetchRouteWays, keepRoute, updateRoute } from "../../services/routeService";
 import { RoutesPage } from "./RoutesPage";
 import { LanguageProvider } from "../shared/language";
 
@@ -15,6 +15,7 @@ vi.mock("../../services/routeService", () => ({
   calculateRoute: vi.fn(async () => ({ distanceKm: 12, durationMin: 25, calculationType: "TRUCK" })),
   createRoute: vi.fn(),
   updateRoute: vi.fn(),
+  keepRoute: vi.fn(),
   deleteRoute: vi.fn(),
   fetchRouteWays: vi.fn(async () => []),
   deleteRouteWay: vi.fn(),
@@ -45,6 +46,10 @@ const route: SavedRoute = {
   geometry: { type: "LineString", coordinates: [[-78.5, -0.2], [-78.4, -0.25]] },
 };
 
+/** What the server has: the saved routes, and the ones that were drawn for one trip. */
+const answer = (routes: SavedRoute[], singles: SavedRoute[] = []) =>
+  vi.mocked(fetchRoutes).mockImplementation(async (_token, listed = true) => (listed ? routes : singles));
+
 function renderPage() {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -63,7 +68,7 @@ describe("RoutesPage", () => {
   });
 
   it("shows a route on the map, and changes its name", async () => {
-    vi.mocked(fetchRoutes).mockResolvedValue([route]);
+    answer([route]);
     vi.mocked(updateRoute).mockResolvedValue(route);
     renderPage();
     const card = await screen.findByRole("button", { name: /Port → Warehouse/ });
@@ -84,7 +89,7 @@ describe("RoutesPage", () => {
   });
 
   it("deletes a route with one confirmation", async () => {
-    vi.mocked(fetchRoutes).mockResolvedValue([route]);
+    answer([route]);
     vi.mocked(deleteRoute).mockResolvedValue(undefined);
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /Port → Warehouse/ }));
@@ -95,7 +100,7 @@ describe("RoutesPage", () => {
   });
 
   it("says why the route of a planned trip is not deleted", async () => {
-    vi.mocked(fetchRoutes).mockResolvedValue([route]);
+    answer([route]);
     vi.mocked(deleteRoute).mockRejectedValue(new ApiError(409, "ROUTE_IN_USE"));
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /Port → Warehouse/ }));
@@ -105,13 +110,14 @@ describe("RoutesPage", () => {
   });
 
   it("shows the empty state", async () => {
-    vi.mocked(fetchRoutes).mockResolvedValue([]);
+    answer([]);
     renderPage();
     expect(await screen.findByText("No saved routes yet.")).toBeTruthy();
   });
 
   it("tries again after a server error", async () => {
-    vi.mocked(fetchRoutes).mockRejectedValueOnce(new ApiError(500)).mockResolvedValue([route]);
+    answer([route]);
+    vi.mocked(fetchRoutes).mockRejectedValueOnce(new ApiError(500));
     renderPage();
     expect((await screen.findByRole("alert")).textContent).toContain("Could not load the saved routes.");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -124,7 +130,7 @@ describe("RoutesPage", () => {
   });
 
   it("shows the other ways of the selected route and deletes one", async () => {
-    vi.mocked(fetchRoutes).mockResolvedValue([route]);
+    answer([route]);
     const way = { id: "w1", routeId: "r1", name: "By the coast", geometry: route.geometry, distanceKm: 567 };
     vi.mocked(fetchRouteWays).mockResolvedValueOnce([way, { ...way, id: "w2", name: null }, { ...way, id: "w3", routeId: "r2" }]).mockResolvedValue([]);
     renderPage();
@@ -141,9 +147,47 @@ describe("RoutesPage", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("finds a route by its cities, and uses it for the way back (FTW-360)", async () => {
+    const south = { ...route, id: "r2", name: "South", trips: 14, lastUsedAt: "2026-12-01T10:00:00Z", origin: { ...route.origin, name: "Terminal, Quito" }, destination: { ...route.destination, name: "Cuenca" } };
+    answer([route, south]);
+    renderPage();
+    const cards = () => within(screen.getByRole("region", { name: "Saved routes" })).getAllByRole("listitem").map((card) => card.textContent);
+    expect((await screen.findByText("2 routes")).textContent).toBeTruthy();
+    expect(cards()[0]).toContain("14 trips");
+    expect(cards()[1]).toContain("Not used yet");
+    fireEvent.change(screen.getByLabelText("Order"), { target: { value: "name" } });
+    expect(cards()[0]).toContain("Port → Warehouse");
+
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "Quito" } });
+    expect(within(screen.getByLabelText("To")).getAllByRole("option").map(({ textContent }) => textContent)).toEqual(["Any city", "Cuenca"]);
+    expect(screen.queryByText("For the way back")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Change the direction" }));
+    expect(cards()).toHaveLength(1);
+    expect(screen.getByText("For the way back")).toBeTruthy();
+    expect(screen.getAllByTestId("line")).toHaveLength(1);
+  });
+
+  it("keeps the route of one trip with a name (FTW-360)", async () => {
+    answer([route], [{ ...route, id: "once", name: "Port → Market", destination: { ...route.destination, name: "Market" }, trips: 1 }]);
+    vi.mocked(keepRoute).mockRejectedValueOnce(new ApiError(500)).mockResolvedValue(undefined);
+    renderPage();
+    expect(await screen.findByText("Only for one trip (1)")).toBeTruthy();
+    expect(screen.getAllByTestId("line")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: /Port → Market/ }));
+    expect(screen.getByTitle("Destination")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Name of the route"), { target: { value: " By the market " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save route" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Could not save the route. Try again.");
+    answer([route, { ...route, id: "once", name: "By the market" }]);
+    fireEvent.click(screen.getByRole("button", { name: "Save route" }));
+    expect(await screen.findByText("By the market")).toBeTruthy();
+    expect(keepRoute).toHaveBeenLastCalledWith("t", "once", "By the market");
+    expect(screen.queryByText(/Only for one trip/)).toBeNull();
+  });
+
   it("speaks Spanish (FTW-315)", async () => {
     localStorage.setItem("fleetpulse-language", "es");
-    vi.mocked(fetchRoutes).mockResolvedValue([route]);
+    answer([route]);
     renderPage();
     expect((await screen.findByText("Port → Warehouse")).closest("li")!.textContent).toContain("Para camiones");
     fireEvent.click(screen.getByRole("button", { name: "Nueva ruta" }));

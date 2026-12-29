@@ -26,6 +26,7 @@ import "./features/sos/sosBand.css";
 import "./features/trips/driverTrip.css";
 import "./features/history/history.css";
 import "./features/routes/routes.css";
+import "./features/routes/routeSearch.css";
 import "./features/routes/routePlanMap.css";
 import "./features/alerts/alerts.css";
 import "./features/alerts/alertSheet.css";

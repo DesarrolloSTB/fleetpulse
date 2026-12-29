@@ -16,7 +16,7 @@ export interface RoutesMapProps {
   onSelect: (id: string) => void;
 }
 
-// View: every saved route on the map; the selected one has its color and its two ends (FTW-331).
+// View: the routes of the list on the map; the selected one has its color and its two ends (FTW-331).
 export function RoutesMap({ routes, ways, selectedId, onSelect }: RoutesMapProps) {
   const t = useTexts(ROUTE_TEXTS);
   const drawn = useMemo(() => routes.map(({ id, geometry }) => ({ id, line: toLine(geometry) })).filter(({ line }) => line.length > 1), [routes]);
@@ -24,7 +24,7 @@ export function RoutesMap({ routes, ways, selectedId, onSelect }: RoutesMapProps
   return (
     <section className="fp-map" aria-label={t.map}>
       <BaseMap center={ECUADOR} zoom={7}>
-        <ShowLines lines={selected ? [selected.line, ...ways.map(({ line }) => line)] : drawn.map(({ line }) => line)} view={selected?.id ?? "all"} />
+        <ShowLines lines={selected ? [selected.line, ...ways.map(({ line }) => line)] : drawn.map(({ line }) => line)} view={selected?.id ?? drawn.map(({ id }) => id).join()} />
         {drawn.map(({ id, line }) => (
           <Polyline key={id} positions={line} weight={4} className="fp-line" pathOptions={{ opacity: selected ? 0.35 : 1 }} eventHandlers={{ click: () => onSelect(id) }} />
         ))}

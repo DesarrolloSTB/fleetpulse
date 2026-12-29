@@ -83,7 +83,7 @@ it("uses a saved route in the other direction", async () => {
   change({ list: arrived, trip: { ...arrived.routes[0]!, startedAt: "2026-12-28T10:00:00Z" } });
   expect(screen.getByText("PBC-9012 · Its times and its kilometers stay.")).toBeTruthy();
   fireEvent.click(await screen.findByRole("button", { name: "Saved route" }));
-  fireEvent.change(field("Saved route"), { target: { value: "r2" } });
+  fireEvent.click(await screen.findByRole("radio", { name: /Second/ }));
   fireEvent.click(field("Opposite direction"));
   press("Save changes");
   await waitFor(() => expect(correctTripRoute).toHaveBeenCalledWith("t", "t3", "leg1", { routeId: "r2", reverse: true, customerId: "c1" }));
