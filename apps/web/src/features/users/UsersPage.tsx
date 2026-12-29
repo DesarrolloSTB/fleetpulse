@@ -16,7 +16,7 @@ import { UserForm } from "./UserForm";
 import { UserList } from "./UserList";
 
 // Figma screen 15 (US-04): drivers and vehicle owners of the account, with the same states as Vehicles.
-export function UsersPage({ accessToken }: { accessToken: string }) {
+export function UsersPage({ accessToken, userId }: { accessToken: string; userId: string }) {
   const t = useTexts(USER_TEXTS);
   const { remove: deleteText } = useTexts(SHARED_TEXTS);
   const queryClient = useQueryClient();
@@ -81,8 +81,8 @@ export function UsersPage({ accessToken }: { accessToken: string }) {
             return { id, plate: driver ? `${plate} (${driver})` : plate };
           })}
           onClose={() => setEditing(null)}
-          // Nobody can delete the main admin.
-          onDelete={editing === "new" || editing.isMainAdmin ? undefined : () => setDeleting(editing)}
+          // Nobody can delete the main admin or their own user.
+          onDelete={editing === "new" || editing.isMainAdmin || editing.id === userId ? undefined : () => setDeleting(editing)}
         />
       )}
       {deleting?.id && (

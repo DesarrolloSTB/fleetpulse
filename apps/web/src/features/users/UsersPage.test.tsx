@@ -33,7 +33,7 @@ function renderPage(users: Promise<User[]>) {
   render(
     <QueryClientProvider client={client}>
       <LanguageProvider>
-        <UsersPage accessToken="t" />
+        <UsersPage accessToken="t" userId="u9" />
       </LanguageProvider>
     </QueryClientProvider>,
   );
@@ -155,6 +155,15 @@ describe("UsersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect((await screen.findByRole("alert")).textContent).toBe(message);
     expect(screen.getByText("luis@fleet.ec")).toBeTruthy();
+  });
+
+  it("cannot delete the main admin or the signed-in admin", async () => {
+    renderPage(Promise.resolve([mainAdmin, { ...mainAdmin, id: "u9", name: "Second Admin", isMainAdmin: false }]));
+    for (const name of ["Maria Admin", "Second Admin"]) {
+      fireEvent.click(await screen.findByRole("button", { name: `Edit ${name}` }));
+      expect(screen.queryByRole("button", { name: "Delete user" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    }
   });
 
   it.each([
