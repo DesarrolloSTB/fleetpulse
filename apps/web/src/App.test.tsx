@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Session } from "./auth/useSession";
 import type { Me } from "./model/user";
 import { fetchFleetSummary } from "./services/fleetSummaryService";
+import { askAssistant } from "./services/assistantService";
 import { fetchMe } from "./services/userService";
 import { ApiError } from "./services/apiClient";
 import { restoreVehicle } from "./services/vehicleService";
@@ -49,6 +50,7 @@ vi.mock("./features/sos/SosPhone", () => ({
 vi.mock("./services/alertService", () => ({ fetchAlerts: vi.fn().mockResolvedValue([]), fetchAlertsBetween: vi.fn().mockResolvedValue([]) }));
 const live = vi.hoisted(() => vi.fn((_token: string, _ids: string[]) => false));
 vi.mock("./features/map/useLivePositions", () => ({ useLivePositions: live }));
+vi.mock("./services/assistantService", () => ({ askAssistant: vi.fn() }));
 vi.mock("./services/vehicleService", () => ({ restoreVehicle: vi.fn() }));
 vi.mock("./features/vehicles/AddVehicleForm", () => ({ AddVehicleForm: () => <form aria-label="Add vehicle" /> }));
 vi.mock("./features/users/UsersPage", () => ({ UsersPage: () => <h1>Users</h1> }));
@@ -166,7 +168,7 @@ describe("App", () => {
   // One row per line of the FTW-182 table: home page, menu and fleet counters.
   it.each([
     ["admin Fleet", { role: "ACCOUNT_ADMIN", plan: "FLEET" }, "Live map", ["Live map", "Trips", "Vehicles", "Saved routes", "Customers", "Users", "Alerts", "Route history", "Subscription", "Account"], true],
-    ["admin Business", { role: "ACCOUNT_ADMIN", plan: "BUSINESS" }, "Live map", ["Live map", "Trips", "Vehicles", "Saved routes", "Customers", "Users", "Alerts", "Route history", "Subscription", "Account"], true],
+    ["admin Business", { role: "ACCOUNT_ADMIN", plan: "BUSINESS" }, "Live map", ["Live map", "Trips", "Vehicles", "Saved routes", "Customers", "Users", "Alerts", "Route history", "Assistant", "Subscription", "Account"], true],
     ["admin Personal", { role: "ACCOUNT_ADMIN", plan: "PERSONAL" }, "Live map", ["Live map", "Vehicles", "Alerts", "Route history", "Subscription", "Account"], false],
     ["vehicle owner", { role: "VEHICLE_OWNER", plan: "FLEET" }, "Live map", ["Live map", "Trips", "My vehicles", "Alerts", "Route history", "Account"], false],
     ["driver", { role: "DRIVER", plan: "FLEET" }, "My vehicle", ["My vehicle", "Alerts", "Account"], false],
@@ -238,6 +240,20 @@ describe("App", () => {
       fireEvent.click(screen.getByRole("button", { name }));
       expect(await screen.findByRole("heading", { level: 1, name })).toBeTruthy();
     }
+  });
+
+  it("keeps the questions of the assistant after another section (FTW-235)", async () => {
+    current = signedIn;
+    vi.mocked(askAssistant).mockResolvedValue({ answer: "One alert", conversationId: "c1", sources: [] });
+    renderApp({ ...admin, plan: "BUSINESS" });
+    await home();
+    fireEvent.click(screen.getByRole("button", { name: "Assistant" }));
+    fireEvent.change(await screen.findByLabelText("Your question"), { target: { value: "Any alert?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.click(screen.getByRole("button", { name: "Users" }));
+    await screen.findByRole("heading", { level: 1, name: "Users" });
+    fireEvent.click(screen.getByRole("button", { name: "Assistant" }));
+    expect(await screen.findByText("One alert")).toBeTruthy();
   });
 
   it("opens Alerts from the live-map bell and from the driver tab", async () => {
