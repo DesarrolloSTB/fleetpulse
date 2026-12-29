@@ -70,6 +70,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-215.md`](FTW-215.md) | Internal endpoint for the pending-account cleanup |
 | [`FTW-237.md`](FTW-237.md) | New landing page |
 | [`FTW-239.md`](FTW-239.md) | One FleetPulse icon in every app |
+| [`FTW-235.md`](FTW-235.md) | AI assistant screen for the Business account admin |
 | [`FTW-240.md`](FTW-240.md) | Liquid glass bottom bar on phones and glass controls on the map |
 | [`FTW-241.md`](FTW-241.md) | Account screen for every role, and the phone as GPS in Personal and for the vehicle owner |
 | [`FTW-243.md`](FTW-243.md) | Interactive liquid glass on every screen |
