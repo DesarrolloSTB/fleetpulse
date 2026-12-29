@@ -3,6 +3,7 @@ import type { Map } from "leaflet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { liveMap } from "../map/liveMap";
 import { prepareFlight } from "./flight";
+import { askedTiles } from "./mapLevels";
 import { Opening, type OpeningProps } from "./Opening";
 
 // jsdom does not draw, does not move elements and does not load pictures.
@@ -58,6 +59,7 @@ afterEach(() => {
   loaded.mockImplementation(() => Promise.resolve());
   animate.mockClear();
   pictures.length = 0;
+  askedTiles.clear();
   Object.assign(liveMap, { current: null, placed: false, covered: false });
 });
 
@@ -186,5 +188,15 @@ describe("flight", () => {
     expect(flight.viewAt(0).scale).toBeCloseTo(2 ** -5.7);
     expect(flight.vehiclesAt(0)[0]!.y).toBeCloseTo(422, 0);
     expect(new Set(pictures.map((url) => url.split("/")[3]))).toEqual(new Set(["8", "10", "12", "14"]));
+  });
+
+  it("asks for each picture one time when the welcome prepared the same flight (FTW-305)", () => {
+    open({ kind: "start" });
+    const map = openMap();
+    prepareFlight(map, 390, 844);
+    const { length } = pictures;
+    expect(length).toBeGreaterThan(0);
+    prepareFlight(map, 390, 844);
+    expect(pictures).toHaveLength(length);
   });
 });
