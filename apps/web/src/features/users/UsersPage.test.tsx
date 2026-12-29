@@ -145,6 +145,19 @@ describe("UsersPage", () => {
   });
 
   it.each([
+    [new ApiError(409, "USER_IN_USE"), "This user is in the history of the account and cannot be deleted."],
+    [new Error("network"), "Could not delete the user. Try again."],
+  ])("keeps the user when the delete fails with %s", async (error, message) => {
+    vi.mocked(deleteUser).mockRejectedValue(error);
+    renderPage(Promise.resolve([luis]));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Luis Mena" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete user" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(message);
+    expect(screen.getByText("luis@fleet.ec")).toBeTruthy();
+  });
+
+  it.each([
     ["DRIVER", ["Share with the customer", true], ["Share a private link", true], ["Create and change trips", false]],
     ["VEHICLE_OWNER", ["Share with the customer", false], ["Share a private link", true], ["Also drives", false]],
   ])("has the permissions of a new %s, with their first value (FTW-345)", async (role, ...expected) => {

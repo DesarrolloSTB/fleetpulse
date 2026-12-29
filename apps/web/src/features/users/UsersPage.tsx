@@ -92,7 +92,7 @@ export function UsersPage({ accessToken }: { accessToken: string }) {
           confirmLabel={deleteText}
           danger
           busy={remove.isPending}
-          error={remove.error && t.notDeleted}
+          error={remove.error && (remove.error instanceof ApiError && remove.error.code === "USER_IN_USE" ? t.inUse : t.notDeleted)}
           onCancel={() => {
             remove.reset();
             setDeleting(null);
