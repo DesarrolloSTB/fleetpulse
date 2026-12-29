@@ -26,7 +26,7 @@ export interface DoneTripsProps {
 export function DoneTrips({ accessToken, trips, lines, ways, selectedId, colorOf, onToggle, onPlan }: DoneTripsProps) {
   const t = useTexts(TRIP_TEXTS);
   const { way: wayName } = useTexts(ROUTE_TEXTS);
-  return trips.map((step) => {
+  const cards = trips.map((step) => {
     const { list: { vehicleId }, trip: { id, routeId, reversed, customerId } } = step;
     const way = ways.find(({ tripRouteId }) => tripRouteId === id);
     const again = (title: string, start: Partial<TripStart>) => onPlan?.({ title, vehicleId, routeId, reverse: reversed, ...start });
@@ -50,4 +50,5 @@ export function DoneTrips({ accessToken, trips, lines, ways, selectedId, colorOf
       </DoneTripCard>
     );
   });
+  return <ul className="fp-map-cards">{cards}</ul>;
 }
