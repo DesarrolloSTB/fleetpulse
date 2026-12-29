@@ -6,6 +6,7 @@ import { fetchRoutes } from "../../services/routeService";
 import { canUse, pathTypeOf } from "../routes/pathType";
 import { EMPTY_DRAFT, pathLabel, type RouteDraft } from "../routes/routeDraft";
 import { RoutePlanMap } from "../routes/RoutePlanMap";
+import { ANY_CITY, findRoutes } from "../routes/routeSearch";
 import { ROUTE_TEXTS } from "../routes/texts";
 import { foundIn, planOnMap, useRoutePlan } from "../routes/useRoutePlan";
 import { Dialog } from "../shared/Dialog";
@@ -15,7 +16,8 @@ import { useVehicleList } from "../vehicles/useVehicleList";
 import { TRIP_DIALOG_TEXTS } from "./dialogTexts";
 import { planTripError } from "./planTripError";
 import { TRIP_TEXTS } from "./texts";
-import { savedOnMap, TripRouteFields, type TripRouteChoice } from "./TripRouteFields";
+import { savedOnMap } from "./savedOnMap";
+import { TripRouteFields, type TripRouteChoice } from "./TripRouteFields";
 import type { TripStart } from "./tripStart";
 import { useSaveTrip } from "./useSaveTrip";
 import { useDetailedLine } from "./useTrips";
@@ -72,7 +74,7 @@ function TripFields({ accessToken, start, byDriver = false, added, onAnother, on
   });
 
   const vehicle = vehicleId ?? vehicles[0]?.id;
-  const saved = routes.data ?? [];
+  const saved = findRoutes(routes.data ?? [], ANY_CITY).map(({ route: found }) => found);
   const pathType = pathTypeOf(vehicles.find(({ id }) => id === vehicle));
   // A route that is only for one trip is not in the list, but its trip can be repeated.
   const routeId = route.id ?? (saved.find((other) => canUse(pathType, other)) ?? saved[0])?.id;
