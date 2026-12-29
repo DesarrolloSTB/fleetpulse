@@ -12,6 +12,7 @@ import com.fleetpulse.coreapi.domain.trip.CalculationType;
 import com.fleetpulse.coreapi.domain.trip.LineString;
 import com.fleetpulse.coreapi.domain.trip.Place;
 import com.fleetpulse.coreapi.domain.trip.RouteCalculation;
+import com.fleetpulse.coreapi.domain.trip.RouteUse;
 import com.fleetpulse.coreapi.domain.trip.SavedRoute;
 import com.fleetpulse.coreapi.domain.user.UserProfile;
 import java.util.ArrayList;
@@ -43,7 +44,7 @@ class ManageRoutesUseCaseTest {
                 DESTINATION, ORIGIN, CalculationType.STRAIGHT_LINE);
         assertThat(updated.name()).isEqualTo("South");
         assertThat(updated.calculationType()).isEqualTo(CalculationType.STRAIGHT_LINE);
-        assertThat(useCase.list("admin")).containsExactly(updated);
+        assertThat(useCase.list("admin", true)).containsExactly(new RouteUse(updated, 0, null));
     }
 
     @Test
@@ -71,7 +72,7 @@ class ManageRoutesUseCaseTest {
                 ORIGIN, DESTINATION, LINE, CalculationType.CAR);
         routes.rows.add(other);
 
-        assertThat(useCase.list("admin")).isEmpty();
+        assertThat(useCase.list("admin", true)).isEmpty();
         assertThatThrownBy(() -> useCase.update("admin", other.id(), "Name", ORIGIN, DESTINATION,
                 CalculationType.CAR))
                 .isInstanceOfSatisfying(TripRejected.class,
@@ -104,6 +105,7 @@ class ManageRoutesUseCaseTest {
         assertThatThrownBy(() -> driver.create("driver", "North", ORIGIN, DESTINATION, CalculationType.CAR, true))
                 .isInstanceOfSatisfying(TripRejected.class,
                         error -> assertThat(error.reason()).isEqualTo(Reason.ROLE_NOT_ALLOWED));
+        assertThatThrownBy(() -> driver.list("driver", false)).hasMessage("ROLE_NOT_ALLOWED");
     }
 
     private ManageRoutesUseCase useCase(UserProfile profile) {
@@ -130,8 +132,8 @@ class ManageRoutesUseCaseTest {
         final List<UUID> pending = new ArrayList<>();
 
         @Override
-        public List<SavedRoute> findByAccount(UUID accountId) {
-            return rows.stream().filter(row -> row.accountId().equals(accountId)).toList();
+        public List<RouteUse> findByAccount(UUID accountId, boolean listed) {
+            return rows.stream().filter(row -> row.accountId().equals(accountId)).map(row -> new RouteUse(row, 0, null)).toList();
         }
 
         @Override

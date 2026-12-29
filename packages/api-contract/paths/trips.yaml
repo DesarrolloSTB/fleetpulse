@@ -221,6 +221,11 @@ routes:
     operationId: listRoutes
     summary: "Saved routes"
     x-roles: [ACCOUNT_ADMIN, DRIVER]
+    parameters:
+      - name: listed
+        in: query
+        description: False for the last 20 routes that were drawn for one trip and nobody saved. Only for the account admin.
+        schema: { type: boolean, default: true }
     responses:
       '200':
         description: Routes

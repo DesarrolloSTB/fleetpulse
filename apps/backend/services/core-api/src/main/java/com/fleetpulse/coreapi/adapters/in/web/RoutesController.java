@@ -31,8 +31,8 @@ class RoutesController implements RoutesApi {
 
     @Override
     @PreAuthorize(PLANNERS)
-    public ResponseEntity<List<SavedRoute>> listRoutes() {
-        return ResponseEntity.ok(routes.list(CurrentUser.subject()).stream()
+    public ResponseEntity<List<SavedRoute>> listRoutes(Boolean listed) {
+        return ResponseEntity.ok(routes.list(CurrentUser.subject(), listed).stream()
                 .map(RouteMapper::toSavedRoute)
                 .toList());
     }

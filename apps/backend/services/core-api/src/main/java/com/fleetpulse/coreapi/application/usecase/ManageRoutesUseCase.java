@@ -5,6 +5,7 @@ import com.fleetpulse.coreapi.application.port.out.SavedRoutePort;
 import com.fleetpulse.coreapi.domain.trip.CalculationType;
 import com.fleetpulse.coreapi.domain.trip.Place;
 import com.fleetpulse.coreapi.domain.trip.RouteCalculation;
+import com.fleetpulse.coreapi.domain.trip.RouteUse;
 import com.fleetpulse.coreapi.domain.trip.SavedRoute;
 import com.fleetpulse.coreapi.domain.user.UserProfile;
 import java.util.List;
@@ -23,9 +24,10 @@ public class ManageRoutesUseCase {
         this.calculator = calculator;
     }
 
-    public List<SavedRoute> list(String subject) {
-        UserProfile profile = access.requirePlanner(subject);
-        return routes.findByAccount(profile.accountId());
+    /** Only the admin sees the routes that were for one trip and nobody saved (FTW-360). */
+    public List<RouteUse> list(String subject, boolean listed) {
+        UserProfile profile = listed ? access.requirePlanner(subject) : access.requireAdmin(subject);
+        return routes.findByAccount(profile.accountId(), listed);
     }
 
     /** A route that is not listed is only for one trip (FTW-331), like each route that a driver draws (FTW-334). */

@@ -562,6 +562,8 @@ schemas:
         properties:
           id: { type: string, format: uuid }
           geometry: { $ref: '#/schemas/LineString' }
+          trips: { type: integer, description: Trips that have it. Only in the list., example: 14 }
+          lastUsedAt: { type: string, format: date-time, nullable: true, description: When the last of them started. Only in the list. }
       - $ref: '#/schemas/SavedRouteInput'
   TripInput:
     type: object
