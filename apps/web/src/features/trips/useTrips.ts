@@ -42,11 +42,15 @@ export function useDoneTrips(accessToken: string, enabled: boolean) {
 /** Outside the hook: a new function would make the lines again in each render. */
 const byTrip = (lines: TripLine[]) => new Map(lines.map(({ tripRouteId, geometry }) => [tripRouteId, toLine(geometry)]));
 
-/** The planned line of each trip. It never changes, so only a new trip asks again. */
+/** A line only changes when the admin corrects the path of its trip, and then it is of another route (FTW-361). */
+const lineKey = ({ trip }: TripStep) => [trip.id, trip.routeId, trip.reversed];
+
+/** The planned line of each trip. */
 export function useTripLines(accessToken: string, trips: TripStep[]) {
-  const ids = trips.slice(0, MAX_LINES).map(({ trip }) => trip.id);
+  const drawn = trips.slice(0, MAX_LINES);
+  const ids = drawn.map(({ trip }) => trip.id);
   return useQuery({
-    queryKey: ["trip-lines", ids],
+    queryKey: ["trip-lines", drawn.map(lineKey)],
     queryFn: () => fetchTripLines(accessToken, ids, FEW),
     select: byTrip,
     enabled: ids.length > 0,
@@ -56,14 +60,14 @@ export function useTripLines(accessToken: string, trips: TripStep[]) {
 }
 
 /** The line of one trip, with enough points to follow the street. */
-export function useDetailedLine(accessToken: string, tripId = "") {
+export function useDetailedLine(accessToken: string, step?: TripStep) {
   return useQuery({
-    queryKey: ["trip-lines", "detail", tripId],
-    queryFn: () => fetchTripLines(accessToken, [tripId], MANY),
+    queryKey: ["trip-lines", "detail", step && lineKey(step)],
+    queryFn: () => fetchTripLines(accessToken, [step!.trip.id], MANY),
     select: byTrip,
-    enabled: tripId !== "",
+    enabled: !!step,
     staleTime: Infinity,
-  }).data?.get(tripId);
+  }).data?.get(step!.trip.id);
 }
 
 /** The trip is always the one that the person saw: the vehicle can already be on the next one (FTW-254). */

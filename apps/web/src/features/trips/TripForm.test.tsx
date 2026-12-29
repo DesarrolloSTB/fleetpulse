@@ -7,7 +7,8 @@ import { calculateRoute, createRoute, fetchRoutes } from "../../services/routeSe
 import { fetchTrips, fetchTripsBetween, planTrip } from "../../services/tripService";
 import type { RoutePlanMapProps } from "../routes/RoutePlanMap";
 import { active, planned, savedRoute, savedRoutes } from "./tripFixtures";
-import { TripForm, type TripStart } from "./TripForm";
+import { TripForm } from "./TripForm";
+import type { TripStart } from "./tripStart";
 
 vi.mock("../../services/tripService");
 vi.mock("../../services/customerService");

@@ -166,6 +166,8 @@ paths:
     $ref: paths/trips.yaml#/tripArrive
   /v1/trips/{tripId}/routes:
     $ref: paths/trips.yaml#/tripRoutes
+  /v1/trips/{tripId}/routes/{tripRouteId}:
+    $ref: paths/trips.yaml#/tripRoute
   /v1/trips/{tripId}/cancel-route:
     $ref: paths/trips.yaml#/tripCancelRoute
   /v1/trips/{tripId}/end:

@@ -148,6 +148,37 @@ class TripFlowIntegrationTests {
     }
 
     @Test
+    void theAdminCorrectsTheTripOfADriver() throws Exception {
+        UUID wrong = created("/api/v1/routes", ROUTE.formatted("Wrong"));
+        UUID right = created("/api/v1/routes", ROUTE.formatted("Right").replace("-0.25", "-0.35"));
+        UUID one = created("/api/v1/customers", "{\"name\":\"One\"}");
+        UUID two = created("/api/v1/customers", "{\"name\":\"Two\"}");
+        String path = "/api/v1/trips/" + created("/api/v1/trips", "{\"vehicleId\":\"%s\",\"routes\":[{\"routeId\":\"%s\",\"customerId\":\"%s\"}]}"
+                .formatted(fixtures.vehicleA1, wrong, one));
+        String id = JsonPath.read(driver(put(path + "/start")).andReturn().getResponse().getContentAsString(), "$.routes[0].id");
+        jdbc.sql("UPDATE trip_route SET reached_road = TRUE").update();
+        jdbc.sql("INSERT INTO route_way (route_id, trip_route_id, geometry, distance_km) SELECT saved_route_id, id, planned_geometry, 9 FROM trip_route").update();
+        String body = "{\"routeId\":\"%s\",\"reverse\":true,\"customerId\":\"%s\"}".formatted(right, two);
+        driver(put(path + "/routes/" + id), body).andExpect(status().isForbidden());
+
+        admin(put(path + "/routes/" + id), body).andExpect(status().isOk())
+                .andExpect(jsonPath("$.routes[0].id").value(id)).andExpect(jsonPath("$.routes[0].status").value("ACTIVE"))
+                .andExpect(jsonPath("$.routes[0].origin.lat").value(-0.35)).andExpect(jsonPath("$.routes[0].reversed").value(true))
+                .andExpect(jsonPath("$.routes[0].customerName").value("Two"));
+        driver(get("/api/v1/trip-lines").param("tripRouteId", id)).andExpect(jsonPath("$[0].geometry.coordinates[0][1]").value(-0.35));
+        admin(get(path + "/share"), "").andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].customerName").value("Two"));
+        assertThat(jdbc.sql("SELECT reached_road FROM trip_route").query(Boolean.class).single()).isFalse();
+        assertThat(jdbc.sql("SELECT count(*) FROM route_way").query(Long.class).single()).isZero();
+        String old = jdbc.sql("SELECT token FROM share_link WHERE customer_id = ?").param(one).query(String.class).single();
+        mvc.perform(get("/api/public/track/{token}", old)).andExpect(status().isGone());
+
+        admin(put(path + "/routes/" + id), "{}").andExpect(jsonPath("$.routes[0].customerId").doesNotExist())
+                .andExpect(jsonPath("$.routes[0].origin.lat").value(-0.35));
+        admin(put(path + "/routes/" + UUID.randomUUID()), "{}").andExpect(status().isConflict());
+        admin(put(path + "/routes/" + id), "{\"routeId\":\"%s\"}".formatted(UUID.randomUUID())).andExpect(status().isNotFound());
+    }
+
+    @Test
     void driverAddsATripOnlyWhenTheAdminAllowsIt() throws Exception {
         UUID route = created("/api/v1/routes", ROUTE.formatted("North"));
         String plan = "{\"vehicleId\":\"%s\",\"routes\":[{\"routeId\":\"%s\",\"reverse\":false%s}]}";

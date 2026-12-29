@@ -130,6 +130,27 @@ tripRoutes:
       '404': { $ref: '../components.yaml#/responses/NotFound' }
       '409': { $ref: '../components.yaml#/responses/Conflict' }
 
+tripRoute:
+  parameters:
+    - $ref: '../components.yaml#/parameters/TripId'
+    - { name: tripRouteId, in: path, required: true, schema: { type: string, format: uuid } }
+  put:
+    tags: [Trips]
+    operationId: correctTripRoute
+    summary: "Correct the places, the path or the customer of one route"
+    description: For a route that waits, the one of now or one that arrived. Its times and what the GPS measured stay (FTW-361).
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/TripRouteCorrection' } } }
+    responses:
+      '200':
+        description: The changed trip
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Trip' } } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
 tripCancelRoute:
   parameters: [{ $ref: '../components.yaml#/parameters/TripId' }]
   put:

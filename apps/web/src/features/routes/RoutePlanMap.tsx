@@ -33,10 +33,12 @@ export interface RoutePlanMapProps {
   onMove?: (end: End, place: Point) => void;
 }
 
-/** What the map has to show: the whole path, the place that came from the search, or the vehicle. */
+/** What the map has to show: the whole path, its two ends, the place that came from the search, or the vehicle. */
 function viewOf({ origin, destination, line, near }: RoutePlanMapProps): { lines: Line[]; view: string } {
   if (line.length > 1) return { lines: [line], view: `path ${line[0]} ${line.at(-1)} ${line.length}` };
-  const places = [origin, destination].filter((place) => place?.found).map((place): [number, number] => [place!.lat, place!.lon]);
+  // With the two ends the map waits for the path there, and does not go to the last place first.
+  const all = !!origin && !!destination;
+  const places = [origin, destination].filter((place) => all || place?.found).map((place): [number, number] => [place!.lat, place!.lon]);
   if (places.length > 0) return { lines: [places], view: `found ${places}` };
   return { lines: near && !origin && !destination ? [[near]] : [], view: `near ${near}` };
 }

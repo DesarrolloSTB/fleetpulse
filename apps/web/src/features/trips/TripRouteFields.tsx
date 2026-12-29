@@ -25,6 +25,8 @@ export interface TripRouteFieldsProps {
   routeId?: string;
   /** The path that the vehicle needs. */
   pathType: CalculationType;
+  /** What the route on the map is: a new one, or the one of the trip. */
+  drawLabel: string;
   /** The new route can stay in Saved routes. */
   canSave: boolean;
   /** What happens with the new route now. */
@@ -45,9 +47,9 @@ export function savedOnMap(route: SavedRoute, reverse: boolean, language: Langua
 }
 
 // View: a new route on the map, or which known path the trip does (FTW-330, FTW-342).
-export function TripRouteFields({ accessToken, routes, routeId, pathType, canSave, listed, plan, value, onChange }: TripRouteFieldsProps) {
+export function TripRouteFields({ accessToken, routes, routeId, pathType, drawLabel, canSave, listed, plan, value, onChange }: TripRouteFieldsProps) {
   const t = useTexts(TRIP_DIALOG_TEXTS);
-  const { paths, newRoute } = useTexts(ROUTE_TEXTS);
+  const { paths } = useTexts(ROUTE_TEXTS);
   const route = routes.find(({ id }) => id === routeId);
   const ends = route && endsOf(route, value.reverse);
   return (
@@ -56,7 +58,7 @@ export function TripRouteFields({ accessToken, routes, routeId, pathType, canSav
         <GlassPicker
           label={t.route}
           options={[
-            { value: "new", label: newRoute },
+            { value: "new", label: drawLabel },
             { value: "saved", label: t.savedRoute },
           ]}
           value={value.drawing ? "new" : "saved"}

@@ -14,9 +14,10 @@ import { VEHICLE_TEXTS } from "../vehicles/texts";
 import { useVehicleList } from "../vehicles/useVehicleList";
 import { DoneTrips } from "./DoneTrips";
 import { TRIP_TEXTS } from "./texts";
-import { TripForm, type TripStart } from "./TripForm";
+import { TripForm } from "./TripForm";
 import { TripQuestion, type Question } from "./TripQuestion";
 import { TripSharePanel } from "./TripSharePanel";
+import { changeStart, type TripStart } from "./tripStart";
 import { TripsMap } from "./TripsMap";
 import { useDoneTrips, useOpenTrips, useTripAction, useTripLines, type CardAction } from "./useTrips";
 import { VehicleTripsCard } from "./VehicleTripsCard";
@@ -113,6 +114,7 @@ export function TripsPage({ accessToken, me }: { accessToken: string; me: Me }) 
           canPlan
             ? {
                 run: act,
+                change: admin ? (step) => setPlanning(changeStart(t.changeTrip, step)) : undefined,
                 share: sharingOf(me).customer ? setSharing : undefined,
                 add: () => setPlanning({ title: t.newTrip, vehicleId: vehicle.vehicleId }),
               }
