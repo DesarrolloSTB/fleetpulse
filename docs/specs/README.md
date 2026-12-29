@@ -162,6 +162,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-356.md`](FTW-356.md) | A truck that moves stays online and does not jump on the map |
 | [`FTW-357.md`](FTW-357.md) | Start a new trip from the place of the vehicle |
 | [`FTW-359.md`](FTW-359.md) | Tell the driver when Android can pause the phone GPS |
+| [`FTW-363.md`](FTW-363.md) | Show the speed of each moving vehicle on its marker |
 
 ## How to use it
 
