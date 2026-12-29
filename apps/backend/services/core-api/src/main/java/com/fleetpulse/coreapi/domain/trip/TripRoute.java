@@ -1,6 +1,7 @@
 package com.fleetpulse.coreapi.domain.trip;
 
 import java.time.Duration;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -30,6 +31,23 @@ public record TripRoute(UUID id, @Nullable UUID savedRouteId, boolean reversed, 
         if (facts.movingMinutes() == null) return null;
         double total = Duration.between(progress.startedAt(), progress.arrivedAt()).toSeconds() / 60.0;
         return Math.max(0, total - facts.movingMinutes());
+    }
+
+    /** The copy of the same saved route, in the same direction. */
+    public boolean hasPathOf(TripRoute other) {
+        return Objects.equals(savedRouteId, other.savedRouteId) && reversed == other.reversed
+                && origin.equals(other.origin) && destination.equals(other.destination);
+    }
+
+    TripRoute of(@Nullable Customer other) {
+        return new TripRoute(id, savedRouteId, reversed, other == null ? null : other.id(), other == null ? null : other.name(),
+                origin, destination, progress, facts);
+    }
+
+    /** This path for a route that already exists: its id, its times and what the GPS measured stay. */
+    TripRoute replaces(TripRoute wrong, boolean arrivedFar) {
+        return new TripRoute(wrong.id, savedRouteId, reversed, customerId, customerName, origin, destination,
+                wrong.progress.elsewhere(arrivedFar), wrong.facts);
     }
 
     TripRoute with(RouteProgress changed) {

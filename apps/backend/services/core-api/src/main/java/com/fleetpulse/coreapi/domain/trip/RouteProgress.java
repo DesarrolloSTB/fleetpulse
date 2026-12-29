@@ -26,6 +26,11 @@ public record RouteProgress(RouteStatus status, @Nullable OffsetDateTime nearOri
         return new RouteProgress(RouteStatus.ARRIVED, nearOriginSince, startedAt, nearDestinationSince, now, position, far);
     }
 
+    /** The same times with other places: the vehicle is not near them until its next position. */
+    RouteProgress elsewhere(boolean far) {
+        return new RouteProgress(status, null, startedAt, null, arrivedAt, arrivedPosition, far);
+    }
+
     RouteProgress cancel() {
         return new RouteProgress(RouteStatus.CANCELED, nearOriginSince, startedAt, nearDestinationSince, null, null, false);
     }
