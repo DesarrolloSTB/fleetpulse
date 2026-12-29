@@ -164,6 +164,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-359.md`](FTW-359.md) | Tell the driver when Android can pause the phone GPS |
 | [`FTW-360.md`](FTW-360.md) | Find a saved route by its two cities, and keep the route of a trip |
 | [`FTW-361.md`](FTW-361.md) | The admin corrects a trip: its places, its path and its customer |
+| [`FTW-362.md`](FTW-362.md) | The admin deletes a user from the Users screen |
 | [`FTW-363.md`](FTW-363.md) | Show the speed of each moving vehicle on its marker |
 
 ## How to use it
