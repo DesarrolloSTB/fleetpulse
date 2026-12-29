@@ -1,5 +1,5 @@
 // Small fetch wrapper for the FleetPulse API (through the API gateway).
-// The base URL ends in /api; callers pass paths like /v1/vehicles.
+// The base URL ends in /api; callers pass paths like /v1/vehicles. The assistant is beside it: /assistant/ask.
 
 export class ApiError extends Error {
   constructor(
@@ -57,7 +57,7 @@ export function apiDelete<T>(path: string, accessToken: string): Promise<T> {
 }
 
 async function request<T>(method: string, path: string, accessToken: string, body?: unknown, timeout?: number): Promise<T> {
-  const url = `${baseUrl}${path}`;
+  const url = (path.startsWith("/assistant/") ? baseUrl.replace(/\/api$/, "") : baseUrl) + path;
   const headers: Record<string, string> = { Accept: "application/json" };
   // Public calls (sign-up) have no token.
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
