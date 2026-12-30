@@ -136,6 +136,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-279.md`](FTW-279.md) | Alerts with the map always visible, and the bell of today |
 | [`FTW-298.md`](FTW-298.md) | The bottom bar stays in its place on Android |
 | [`FTW-332.md`](FTW-332.md) | Checks that do not fail by chance (core-api tests, landing page, browser test) |
+| [`FTW-323.md`](FTW-323.md) | Update Strapi to 5.68.0 |
 | [`FTW-326.md`](FTW-326.md) | Back does not start the Android app again |
 | [`FTW-327.md`](FTW-327.md) | The live map on the phone works less |
 | [`FTW-328.md`](FTW-328.md) | The vehicles slide over the live map on a phone |
