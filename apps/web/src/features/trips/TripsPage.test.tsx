@@ -112,6 +112,21 @@ describe("TripsPage", () => {
     expect(screen.queryByText("Luis")).toBeNull();
   });
 
+  it("opens the window to change the trip of now, one that waits, or a done one (FTW-361)", async () => {
+    renderPage();
+    const opened = () => JSON.parse(screen.getByTestId("form").textContent);
+    await open("PBB-5678");
+    for (const [index, id] of ["leg1", "leg2"].entries()) {
+      fireEvent.click(screen.getAllByText("Change trip")[index]!);
+      expect(opened()).toMatchObject({ title: "Change trip", vehicleId: "v1", change: { trip: { id } } });
+    }
+    vi.mocked(fetchTripsBetween).mockResolvedValue([{ ...arrived, routes: [arrived.routes[0]!] }]);
+    press("Done");
+    await open("PBC-9012");
+    fireEvent.click(screen.getByText("Change trip"));
+    expect(opened()).toMatchObject({ customerId: "c1", change: { list: { id: "t3" } } });
+  });
+
   it("plans the same trip again, or the way back", async () => {
     vi.mocked(fetchTripsBetween).mockResolvedValue([
       { ...arrived, routes: [{ ...arrived.routes[0]!, startedAt: "2026-12-26T10:00:00Z", distanceKm: 420, movingMinutes: 500, driverName: "Carlos" }] },
@@ -211,6 +226,12 @@ describe("TripsPage", () => {
       fireEvent.click((await screen.findAllByText(arrived.vehiclePlate))[0]!.closest("button")!);
       expect(screen.queryByRole("button", { name: "Repeat" })).toBeNull();
     });
+  });
+
+  it("does not let a driver change a trip (FTW-361)", async () => {
+    renderPage([active], undefined, driver);
+    expect(await screen.findAllByText("Cancel trip")).toHaveLength(2);
+    expect(screen.queryByText("Change trip")).toBeNull();
   });
 
   it("only shows the trips to the vehicle owner (FTW-343)", async () => {

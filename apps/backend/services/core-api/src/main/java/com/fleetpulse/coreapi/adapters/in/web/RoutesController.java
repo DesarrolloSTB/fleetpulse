@@ -31,8 +31,8 @@ class RoutesController implements RoutesApi {
 
     @Override
     @PreAuthorize(PLANNERS)
-    public ResponseEntity<List<SavedRoute>> listRoutes() {
-        return ResponseEntity.ok(routes.list(CurrentUser.subject()).stream()
+    public ResponseEntity<List<SavedRoute>> listRoutes(Boolean listed) {
+        return ResponseEntity.ok(routes.list(CurrentUser.subject(), listed).stream()
                 .map(RouteMapper::toSavedRoute)
                 .toList());
     }
@@ -53,6 +53,13 @@ class RoutesController implements RoutesApi {
                 RouteMapper.toPlace(input.getOrigin()), RouteMapper.toPlace(input.getDestination()),
                 RouteMapper.toType(input.getCalculationType()));
         return ResponseEntity.ok(RouteMapper.toSavedRoute(updated));
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ACCOUNT_ADMIN')")
+    public ResponseEntity<Void> keepRoute(UUID routeId, RouteWayInput input) {
+        routes.keep(CurrentUser.subject(), routeId, input.getName());
+        return ResponseEntity.noContent().build();
     }
 
     @Override

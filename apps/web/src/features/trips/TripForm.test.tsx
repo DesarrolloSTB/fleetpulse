@@ -7,7 +7,8 @@ import { calculateRoute, createRoute, fetchRoutes } from "../../services/routeSe
 import { fetchTrips, fetchTripsBetween, planTrip } from "../../services/tripService";
 import type { RoutePlanMapProps } from "../routes/RoutePlanMap";
 import { active, planned, savedRoute, savedRoutes } from "./tripFixtures";
-import { TripForm, type TripStart } from "./TripForm";
+import { TripForm } from "./TripForm";
+import type { TripStart } from "./tripStart";
 
 vi.mock("../../services/tripService");
 vi.mock("../../services/customerService");
@@ -45,6 +46,7 @@ function renderForm(start: Partial<TripStart> = {}, routes = savedRoutes, byDriv
 }
 
 const saved = async () => fireEvent.click(await screen.findByRole("button", { name: "Saved route" }));
+const option = (name: RegExp) => screen.getByRole<HTMLInputElement>("radio", { name });
 const draw = async () => {
   press("Tap");
   press("Tap");
@@ -60,11 +62,11 @@ afterEach(() => {
 it("adds one trip on a saved route, after the ones of the vehicle", async () => {
   renderForm();
   await saved();
-  expect(screen.getByText("Quito → Guayaquil")).toBeTruthy();
+  expect(option(/^Quito → Guayaquil First/).checked).toBe(true);
   expect(screen.getByTitle("274 km · For trucks")).toBeTruthy();
   expect(await screen.findByText("It goes after Quito → Guayaquil.")).toBeTruthy();
   fireEvent.click(screen.getByLabelText("Opposite direction"));
-  expect(screen.getByText("Guayaquil → Quito")).toBeTruthy();
+  expect(option(/^Guayaquil → Quito First/).checked).toBe(true);
   fireEvent.change(await screen.findByLabelText("Customer"), { target: { value: "c1" } });
   press("Add trip");
   await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -89,9 +91,9 @@ it("gives a truck a path for trucks, and warns when the route is for cars", asyn
   const forCars = { ...savedRoute, id: "car", name: "By the coast", calculationType: "CAR" as const };
   renderForm({}, [forCars, ...savedRoutes]);
   await saved();
-  expect(screen.getByLabelText<HTMLSelectElement>("Saved route").value).toBe("r1");
+  expect(option(/First/).checked).toBe(true);
   expect(screen.queryByText(/not for trucks/)).toBeNull();
-  fireEvent.change(screen.getByLabelText("Saved route"), { target: { value: "car" } });
+  fireEvent.click(option(/By the coast/));
   expect(screen.getByText(/not for trucks/)).toBeTruthy();
 
   press("Make the truck path");
@@ -107,7 +109,7 @@ it("gives a truck a path for trucks, and warns when the route is for cars", asyn
 
 it("lets a car use any path", async () => {
   renderForm({ vehicleId: "v2", routeId: "r1" });
-  await screen.findByText("Quito → Guayaquil");
+  await screen.findByRole("radio", { name: /First/ });
   expect(screen.queryByText(/not for trucks/)).toBeNull();
 });
 
@@ -121,7 +123,7 @@ it("starts with a drawing when the account has no routes", async () => {
 
 it("stays open to plan another one of the same vehicle", async () => {
   renderForm({ vehicleId: "v2", routeId: "r1", customerId: "c1" });
-  await screen.findByText("Quito → Guayaquil");
+  await screen.findByRole("radio", { name: /First/ });
   fireEvent.click(screen.getByLabelText("Plan another trip after this one"));
   press("Add trip");
   expect((await screen.findByRole("status")).textContent).toBe("Added: Quito → Guayaquil.");
@@ -140,7 +142,7 @@ it("closes with Cancel, which a phone without a Back button needs", () => {
 
 it("says why the trip was not added", async () => {
   renderForm({ routeId: "r1" });
-  await screen.findByText("Quito → Guayaquil");
+  await screen.findByRole("radio", { name: /First/ });
   vi.mocked(planTrip).mockRejectedValue(new ApiError(403, "PLAN_NOT_ALLOWED"));
   press("Add trip");
   expect((await screen.findByRole("alert")).textContent).toBe("Your account cannot plan trips.");
@@ -162,7 +164,24 @@ it("lets a driver add a trip to their own vehicle, without the customers", async
 it("tells the driver when the admin turned the option off", async () => {
   renderForm({ vehicleId: "v1", routeId: "r1" }, savedRoutes, true);
   vi.mocked(planTrip).mockRejectedValue(new ApiError(403, "ROLE_NOT_ALLOWED"));
-  await screen.findByText("Quito → Guayaquil");
+  await screen.findByRole("radio", { name: /First/ });
   press("Add trip");
   expect((await screen.findByRole("alert")).textContent).toBe("Your account admin does not let you add trips now.");
+});
+
+it("finds the saved route by its two cities, also for the way back", async () => {
+  const cities = (id: string, from: string, to: string) => ({ ...savedRoute, id, name: id, origin: { ...savedRoute.origin, name: from }, destination: { ...savedRoute.destination, name: to } });
+  renderForm({}, [...savedRoutes, ...["Ibarra", "Loja", "Manta", "Tulcán"].map((city) => cities(`To ${city}`, "Quito", city))]);
+  await saved();
+  expect(screen.getAllByRole("radio")).toHaveLength(4);
+  press("See the 6 routes");
+  expect(screen.getAllByRole("radio")).toHaveLength(6);
+  expect(screen.getByLabelText("Opposite direction")).toBeTruthy();
+
+  fireEvent.change(screen.getByLabelText("From"), { target: { value: "Tulcán" } });
+  expect(screen.getAllByRole("radio")).toHaveLength(1);
+  expect(option(/^Tulcán → Quito To Tulcán/).checked).toBe(true);
+  expect(screen.queryByLabelText("Opposite direction")).toBeNull();
+  press("Add trip");
+  await waitFor(() => expect(planTrip).toHaveBeenCalledWith("t", { vehicleId: "v1", routes: [{ routeId: "To Tulcán", reverse: true, customerId: null }] }));
 });

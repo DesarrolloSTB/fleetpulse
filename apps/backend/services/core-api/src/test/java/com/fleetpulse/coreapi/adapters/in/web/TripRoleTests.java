@@ -68,6 +68,17 @@ class TripRoleTests {
         verifyNoInteractions(trips);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"DRIVER", "VEHICLE_OWNER"})
+    void onlyTheAdminCorrectsATrip(String role) throws Exception {
+        token(role);
+        when(access.canWrite("user")).thenReturn(true);
+        mvc.perform(put("/api/v1/trips/{id}/routes/{route}", UUID.randomUUID(), UUID.randomUUID())
+                        .contentType("application/json").content("{}").header("Authorization", "Bearer token"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(trips);
+    }
+
     @Test
     void driverCannotEndTheWholeList() throws Exception {
         token("DRIVER");
@@ -94,7 +105,8 @@ class TripRoleTests {
         token(role);
         when(access.canWrite("user")).thenReturn(true);
         for (var request : List.of(get("/api/v1/routes/ways"), delete("/api/v1/routes/ways/{id}", UUID.randomUUID()),
-                put("/api/v1/routes/ways/{id}", UUID.randomUUID()).contentType("application/json").content(NAME))) {
+                put("/api/v1/routes/ways/{id}", UUID.randomUUID()).contentType("application/json").content(NAME),
+                put("/api/v1/routes/{id}/saved", UUID.randomUUID()).contentType("application/json").content(NAME))) {
             mvc.perform(request.header("Authorization", "Bearer token")).andExpect(status().isForbidden());
         }
         verifyNoInteractions(ways);

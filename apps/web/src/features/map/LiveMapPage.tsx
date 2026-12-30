@@ -83,7 +83,7 @@ export function LiveMapPage({ state, rows, connected, role, canShare, hasTrips, 
 
   const trips = useLiveTrips(accessToken, hasTrips);
   const trip = selected ? trips.get(selected.id) : undefined;
-  const detail = useDetailedLine(accessToken, trip?.now.trip.id);
+  const detail = useDetailedLine(accessToken, trip?.now);
 
   const list = (
     <LiveVehicleList

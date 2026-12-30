@@ -14,6 +14,8 @@ const en = {
   confirm: "Use this phone",
   unlink: "Unlink this phone",
   unlinkQuestion: (plate: string) => `This phone stops sending the location of ${plate}. You can link it again later.`,
+  battery: "Android can pause the location to save battery. Allow FleetPulse to work in the background.",
+  allow: "Allow",
   autostart: "This phone closes apps to save battery. Open the setting and turn on FleetPulse to keep tracking.",
   openSetting: "Open the setting",
   /** By the code of the Android plugin, or its whole text when it has no code. */
@@ -45,6 +47,8 @@ export const PHONE_GPS_TEXTS: Record<Language, typeof en> = {
     confirm: "Usar este teléfono",
     unlink: "Desvincular este teléfono",
     unlinkQuestion: (plate) => `Este teléfono deja de enviar la ubicación de ${plate}. Puedes vincularlo otra vez después.`,
+    battery: "Android puede pausar la ubicación para ahorrar batería. Permite que FleetPulse trabaje en segundo plano.",
+    allow: "Permitir",
     autostart: "Este teléfono cierra apps para ahorrar batería. Abre el ajuste y activa FleetPulse para seguir rastreando.",
     openSetting: "Abrir el ajuste",
     errors: {
