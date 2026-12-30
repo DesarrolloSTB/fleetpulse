@@ -18,6 +18,9 @@ export interface MapLevel {
   size: number;
 }
 
+/** The tiles that the welcome asked for. To ask twice can take them out of the cache on a slow network (FTW-305). */
+export const askedTiles = new Map<string, HTMLImageElement>();
+
 const nextFrame = () => new Promise(requestAnimationFrame);
 
 /** Puts together the tiles of the map, and then gives each picture the colors of the app. */
@@ -47,10 +50,12 @@ export function mapPainter(zoom: number) {
 
       for (let n = 0; n < columns * rows; n++) {
         const [column, row] = [n % columns, Math.floor(n / columns)];
-        const image = new Image();
-        image.src = TILES.replace("{z}", String(zoom + level))
+        const url = TILES.replace("{z}", String(zoom + level))
           .replace("{x}", String((((left + column) % count) + count) % count))
           .replace("{y}", String(top + row));
+        const image = askedTiles.get(url) ?? new Image();
+        if (!askedTiles.has(url)) image.src = url;
+        askedTiles.set(url, image);
         const place = (done: () => void) => () => {
           // Too late: it does not have the colors.
           if (!colored) {
@@ -63,7 +68,7 @@ export function mapPainter(zoom: number) {
           if (work.length === 0) requestAnimationFrame(run);
           return new Promise<void>((done) => work.push(place(done)));
         });
-        loads.push(load.catch(() => undefined));
+        loads.push(load.catch(() => void askedTiles.delete(url)));
       }
       return one;
     },

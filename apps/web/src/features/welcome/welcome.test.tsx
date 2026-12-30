@@ -5,11 +5,14 @@ import type { Me } from "../../model/user";
 import { LanguageProvider } from "../shared/language";
 import { Entrance } from "./Entrance";
 import { RoleWelcome } from "./RoleWelcome";
+import { liveMap } from "../map/liveMap";
+import { prepareFlight } from "../opening/flight";
 import { askPhone, missingSteps } from "./phoneSteps";
 
 const auth = vi.hoisted(() => ({ current: { isLoading: false, isAuthenticated: false, signinRedirect: vi.fn() } as Record<string, unknown> }));
 vi.mock("react-oidc-context", () => ({ useAuth: () => auth.current, hasAuthParams: () => false }));
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }));
+vi.mock("../opening/flight", () => ({ prepareFlight: vi.fn() }));
 vi.mock("./phoneSteps", () => ({ missingSteps: vi.fn(), askPhone: vi.fn(() => Promise.resolve()) }));
 // jsdom has no canvas: the camera is tested in camera.test.ts. Here the square of the logo lands at once.
 vi.mock("./CityMap", async () => {
@@ -112,5 +115,24 @@ describe("welcome of a user", () => {
     await open();
     await press("Start");
     expect(title()).toBe("You are ready");
+  });
+
+  it("gets the pictures of the map once, when the vehicles are on it (FTW-305)", async () => {
+    wide.mockReturnValue({ matches: false });
+    await open();
+    await pass(2_000);
+    expect(prepareFlight).not.toHaveBeenCalled();
+    liveMap.placed = true;
+    await pass(2_000);
+    expect(prepareFlight).toHaveBeenCalledOnce();
+    liveMap.placed = false;
+  });
+
+  it("does not get them when the user asked for less movement (FTW-305)", async () => {
+    liveMap.placed = true;
+    await open();
+    await pass(2_000);
+    expect(prepareFlight).not.toHaveBeenCalled();
+    liveMap.placed = false;
   });
 });
