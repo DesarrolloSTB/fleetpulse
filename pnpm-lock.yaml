@@ -147,6 +147,9 @@ importers:
       '@astrojs/node':
         specifier: ^9.5.5
         version: 9.5.5(astro@5.18.2(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.32.0)(rollup@4.70.2)(supports-color@10.2.2)(terser@5.51.4)(typescript@7.0.2))(supports-color@10.2.2)
+      '@sentry/browser':
+        specifier: ^10.78.0
+        version: 10.78.0
       astro:
         specifier: ^5.1.0
         version: 5.18.2(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.32.0)(rollup@4.70.2)(supports-color@10.2.2)(terser@5.51.4)(typescript@7.0.2)
