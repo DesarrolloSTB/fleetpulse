@@ -5,6 +5,8 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
+      // Vitest 4+ forces Vite's base to "/" in tests, so import.meta.env.BASE_URL needs the app base again.
+      env: { BASE_URL: viteConfig.base ?? "/" },
       environment: "jsdom",
       setupFiles: "./vitest.setup.ts",
       // lcov is imported by SonarCloud (FTW-131); text keeps the terminal readable.

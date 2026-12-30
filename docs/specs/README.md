@@ -106,6 +106,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-291.md`](FTW-291.md) | The map credit does not open by accident on the phone |
 | [`FTW-208.md`](FTW-208.md) | API Gateway decision record, proposal and QA check (preparation) |
 | [`FTW-296.md`](FTW-296.md) | More positions of the phone GPS on the road, fewer when it is parked |
+| [`FTW-300.md`](FTW-300.md) | Buttons in the same place, with space for a finger |
 | [`FTW-303.md`](FTW-303.md) | The first sign-in does not ask for the last name |
 | [`FTW-304.md`](FTW-304.md) | GPS signal and mobile signal of each vehicle |
 | [`FTW-306.md`](FTW-306.md) | The street and a near place of a position |
@@ -120,8 +121,10 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-315.md`](FTW-315.md) | The app in English or Spanish |
 | [`FTW-316.md`](FTW-316.md) | The lint check reads the TypeScript files |
 | [`FTW-317.md`](FTW-317.md) | The requests that one person can make in a minute |
+| [`FTW-318.md`](FTW-318.md) | Limit of requests per client in gps-gateway and core-api |
 | [`FTW-320.md`](FTW-320.md) | Request id in the logs and answers of all the services |
 | [`FTW-322.md`](FTW-322.md) | Update Astro (`^7.5.3`) and `@astrojs/node` (`^11.2.2`) in `apps/landing` |
+| [`FTW-324.md`](FTW-324.md) | Update Vitest to 5.1.2 |
 | [`FTW-299.md`](FTW-299.md) | Local test of API Gateway with Floci and DynamoDB port fix |
 | [`FTW-119.md`](FTW-119.md) | Read-only MCP tools and stateless `/assistant/mcp` endpoint for the Business assistant |
 | [`FTW-120.md`](FTW-120.md) | The SOS rings on the phone with the app closed |
@@ -130,6 +133,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-253.md`](FTW-253.md) | Split App.tsx and the sign-up page into short files |
 | [`FTW-187.md`](FTW-187.md) | Send, see and attend an SOS in the app |
 | [`FTW-279.md`](FTW-279.md) | Alerts with the map always visible, and the bell of today |
+| [`FTW-298.md`](FTW-298.md) | The bottom bar stays in its place on Android |
 | [`FTW-332.md`](FTW-332.md) | Checks that do not fail by chance (core-api tests, landing page, browser test) |
 | [`FTW-326.md`](FTW-326.md) | Back does not start the Android app again |
 | [`FTW-327.md`](FTW-327.md) | The live map on the phone works less |
@@ -152,9 +156,16 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-347.md`](FTW-347.md) | Send the link of a trip to the customer by email |
 | [`FTW-348.md`](FTW-348.md) | Slide to mark the arrival, and clearer buttons |
 | [`FTW-349.md`](FTW-349.md) | Tracking page in Spanish when the phone is in Spanish |
+| [`FTW-351.md`](FTW-351.md) | The detail of an alert in Spanish |
 | [`FTW-352.md`](FTW-352.md) | The phone of the driver does not move a parked truck |
+| [`FTW-353.md`](FTW-353.md) | Show which devices of a vehicle are on |
 | [`FTW-355.md`](FTW-355.md) | Opening: one thing after the other, from the F to the live map |
 | [`FTW-356.md`](FTW-356.md) | A truck that moves stays online and does not jump on the map |
+| [`FTW-357.md`](FTW-357.md) | Start a new trip from the place of the vehicle |
+| [`FTW-359.md`](FTW-359.md) | Tell the driver when Android can pause the phone GPS |
+| [`FTW-360.md`](FTW-360.md) | Find a saved route by its two cities, and keep the route of a trip |
+| [`FTW-361.md`](FTW-361.md) | The admin corrects a trip: its places, its path and its customer |
+| [`FTW-363.md`](FTW-363.md) | Show the speed of each moving vehicle on its marker |
 
 ## How to use it
 

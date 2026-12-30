@@ -1,9 +1,9 @@
 import { divIcon, type Marker as LeafletMarker } from "leaflet";
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Marker, Tooltip, useMap } from "react-leaflet";
 import { VehicleMapState, type MapState, liquidGlass, useSlide, vehiclePin } from "@fleetpulse/ui";
 import { useLanguage } from "../shared/language";
-import { movementText, type VehicleRow } from "../vehicles/vehicleRow";
+import { movementText, movingSpeed, type VehicleRow } from "../vehicles/vehicleRow";
 import { VehicleCard } from "./VehicleCard";
 
 export interface VehicleMarkerProps {
@@ -27,7 +27,16 @@ export const VehicleMarker = memo(function VehicleMarker({ row, state, selected,
   // Only the first place: useSlide moves the marker from there.
   const [start] = useState(row.position);
   useSlide(marker, row.position, row.recordedAt);
+  // An SOS keeps its own symbol.
+  const kmh = state === "normal" ? movingSpeed(row) : undefined;
+  useEffect(() => {
+    // Not a new icon: it would start the waves of the marker again with each location.
+    const corner = marker.current?.getElement()?.querySelector(".fp-pin__state");
+    if (kmh === undefined) corner?.removeAttribute("data-speed");
+    else corner?.setAttribute("data-speed", String(kmh));
+  }, [icon, kmh]);
   const [open, setOpen] = useState(false);
+  const movement = state === "normal" ? movementText(row, language) : undefined;
   const handlers = useMemo(() => {
     const close = () => setOpen(false);
     return {
@@ -50,7 +59,7 @@ export const VehicleMarker = memo(function VehicleMarker({ row, state, selected,
       {selected && (
         <Tooltip key="state" permanent direction="bottom" offset={[0, 26]} opacity={1} className="fp-marker__label">
           <span className="fp-marker__state fp-glass" ref={liquidGlass}>
-            <VehicleMapState state={state} label={state === "normal" ? movementText(row, language) : undefined} language={language} />
+            <VehicleMapState state={state} label={kmh === undefined ? movement : `${movement} · ${kmh} km/h`} language={language} />
           </span>
         </Tooltip>
       )}

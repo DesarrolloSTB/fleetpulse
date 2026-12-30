@@ -9,9 +9,11 @@ import com.fleetpulse.coreapi.application.port.out.TripPort;
 import com.fleetpulse.coreapi.application.port.out.UserProfilePort;
 import com.fleetpulse.coreapi.application.port.out.VehicleCatalogPort;
 import com.fleetpulse.coreapi.domain.user.UserProfile;
+import com.fleetpulse.coreapi.domain.trip.Customer;
 import com.fleetpulse.coreapi.domain.trip.Place;
 import com.fleetpulse.coreapi.domain.trip.PlannedRoute;
 import com.fleetpulse.coreapi.domain.trip.RouteStatus;
+import com.fleetpulse.coreapi.domain.trip.SavedRoute;
 import com.fleetpulse.coreapi.domain.trip.Trip;
 import com.fleetpulse.coreapi.domain.trip.TripLine;
 import com.fleetpulse.coreapi.domain.trip.TripLink;
@@ -40,6 +42,14 @@ public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, Cus
                 .map(planned -> planned.tripRouteId() == null ? copy(user, planned) : waiting(trip, planned.tripRouteId()))
                 .toList(), now()));
     }
+    /** The admin corrects one route of the trip. Without a saved route its path stays (FTW-361). */
+    public Trip correctRoute(String subject, UUID id, UUID routeId, PlannedRoute right) {
+        UUID account = access.requireAdminWrite(subject).accountId();
+        var customer = customer(account, right.customerId());
+        var path = right.savedRouteId() == null ? null : route(account, right.savedRouteId());
+        return change(subject, id, trip -> trip.correct(routeId, path, right.reverse(), customer));
+    }
+
     public Trip start(String subject, UUID id) {
         requireOperator(subject);
         return change(subject, id, trip -> trip.start(now()));
@@ -106,12 +116,16 @@ public record ManageTripsUseCase(TripPort trips, SavedRoutePort savedRoutes, Cus
         if (isDriver(user) && planned.customerId() != null) throw new TripRejected(ROLE_NOT_ALLOWED);
         UUID account = user.accountId();
         if (planned.savedRouteId() == null) throw new TripRejected(ROUTE_NOT_FOUND);
-        var customer = planned.customerId() == null ? null : customers.findById(account, planned.customerId())
-                .orElseThrow(() -> new TripRejected(CUSTOMER_NOT_FOUND));
-        return savedRoutes.findById(account, planned.savedRouteId())
-                .map(route -> TripRoute.plan(route, customer, planned.reverse()))
-                .map(route -> isDriver(user) ? route.addedBy(user.name()) : route)
-                .orElseThrow(() -> new TripRejected(ROUTE_NOT_FOUND));
+        TripRoute route = TripRoute.plan(route(account, planned.savedRouteId()), customer(account, planned.customerId()), planned.reverse());
+        return isDriver(user) ? route.addedBy(user.name()) : route;
+    }
+
+    private SavedRoute route(UUID account, UUID id) {
+        return savedRoutes.findById(account, id).orElseThrow(() -> new TripRejected(ROUTE_NOT_FOUND));
+    }
+
+    private @Nullable Customer customer(UUID account, @Nullable UUID id) {
+        return id == null ? null : customers.findById(account, id).orElseThrow(() -> new TripRejected(CUSTOMER_NOT_FOUND));
     }
     /** It can start while the admin changes the order: then it does not wait any more, and it must not be added again. */
     private static TripRoute waiting(Trip trip, UUID id) {

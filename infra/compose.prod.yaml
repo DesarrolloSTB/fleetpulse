@@ -512,6 +512,7 @@ services:
       PUBLIC_API_ORIGIN: "${PUBLIC_API_ORIGIN:-}"
       GATEWAY_UPSTREAM: api-gateway:8080
       # PROD keeps the Spring gateway (rate limits) until the QA check of FTW-208 passes (FTW-209).
+      # When these two call the services directly, set RATE_LIMIT_ENABLED as in compose.qa.yaml (FTW-318).
       CORE_API_UPSTREAM: api-gateway:8080
       GPS_GATEWAY_UPSTREAM: api-gateway:8080
       LANDING_UPSTREAM: landing:4321

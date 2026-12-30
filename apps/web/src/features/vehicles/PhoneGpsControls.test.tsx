@@ -16,7 +16,7 @@ function show(overrides: Partial<ReturnType<typeof usePhoneGps>> = {}, hasGps = 
   const gps: ReturnType<typeof usePhoneGps> = {
     available: true, busy: false, error: null,
     status: { linked: false, plate: null, state: "idle" },
-    link: vi.fn(), unlink: vi.fn(), start: vi.fn(), stop: vi.fn(), openAutostart: vi.fn(),
+    link: vi.fn(), unlink: vi.fn(), start: vi.fn(), stop: vi.fn(), askBattery: vi.fn(), openAutostart: vi.fn(),
     ...overrides,
   };
   vi.mocked(usePhoneGps).mockReturnValue(gps);
@@ -110,4 +110,15 @@ it("asks for the setting of the maker only on the phones that need it", () => {
   cleanup();
   show({ status: { linked: true, plate: "ABC-123", state: "idle", needsAutostart: false } });
   expect(screen.queryByText(/closes apps to save battery/)).toBeNull();
+});
+
+it("tells that Android can pause the location, before the setting of the maker (FTW-359)", () => {
+  const { gps } = show({ status: { linked: true, plate: "ABC-123", state: "collecting", needsBattery: true, needsAutostart: true } });
+  expect(screen.getByText(/Android can pause the location/)).toBeTruthy();
+  expect(screen.queryByText(/closes apps to save battery/)).toBeNull();
+  click("Allow");
+  expect(gps.askBattery).toHaveBeenCalledOnce();
+  cleanup();
+  show({ status: { linked: true, plate: "ABC-123", state: "collecting", needsBattery: false } });
+  expect(screen.queryByText(/Android can pause the location/)).toBeNull();
 });

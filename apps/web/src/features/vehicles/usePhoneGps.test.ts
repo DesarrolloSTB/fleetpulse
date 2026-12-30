@@ -82,3 +82,23 @@ it("skips all native calls outside the Android app", async () => {
     if (name !== "isAvailable") expect(method).not.toHaveBeenCalled();
   }
 });
+
+it("reads the battery setting after the driver answers (FTW-359)", async () => {
+  gps.status.mockResolvedValue({ ...collecting, needsBattery: true });
+  const { result } = renderHook(usePhoneGps);
+  await waitFor(() => expect(result.current.status?.needsBattery).toBe(true));
+
+  const focus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+  let done = false;
+  let asked!: Promise<void>;
+  act(() => { asked = result.current.askBattery().then(() => { done = true; }); });
+  await waitFor(() => expect(gps.askBattery).toHaveBeenCalledOnce());
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  expect(done).toBe(false);
+
+  gps.status.mockResolvedValue({ ...collecting, needsBattery: false });
+  focus.mockReturnValue(true);
+  await act(() => asked);
+  expect(result.current.status?.needsBattery).toBe(false);
+  focus.mockRestore();
+});

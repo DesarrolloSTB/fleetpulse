@@ -5,7 +5,8 @@ import type { DrawnWay } from "../routes/useRouteWays";
 import { useTexts } from "../shared/language";
 import { DoneTripCard } from "./DoneTripCard";
 import { TRIP_TEXTS } from "./texts";
-import type { TripStart } from "./TripForm";
+import { changeStart, type TripStart } from "./tripStart";
+import { TripMenu } from "./TripMenu";
 import type { TripStep } from "./vehicleTrips";
 import { WayQuestion } from "./WayQuestion";
 
@@ -26,7 +27,7 @@ export interface DoneTripsProps {
 export function DoneTrips({ accessToken, trips, lines, ways, selectedId, colorOf, onToggle, onPlan }: DoneTripsProps) {
   const t = useTexts(TRIP_TEXTS);
   const { way: wayName } = useTexts(ROUTE_TEXTS);
-  return trips.map((step) => {
+  const cards = trips.map((step) => {
     const { list: { vehicleId }, trip: { id, routeId, reversed, customerId } } = step;
     const way = ways.find(({ tripRouteId }) => tripRouteId === id);
     const again = (title: string, start: Partial<TripStart>) => onPlan?.({ title, vehicleId, routeId, reverse: reversed, ...start });
@@ -45,9 +46,11 @@ export function DoneTrips({ accessToken, trips, lines, ways, selectedId, colorOf
             {/* A route that was deleted cannot be used again. */}
             <Button type="button" variant="secondary" disabled={!routeId} onClick={() => again(t.repeatTrip, { customerId })}>{t.repeat}</Button>
             <Button type="button" variant="secondary" disabled={!routeId} onClick={() => again(t.returnTrip, { reverse: !reversed })}>{t.returnTrip}</Button>
+            {step.trip.status === "ARRIVED" && <TripMenu step={step} onChange={(change) => onPlan(changeStart(t.changeTrip, change))} />}
           </div>
         )}
       </DoneTripCard>
     );
   });
+  return <ul className="fp-map-cards">{cards}</ul>;
 }
