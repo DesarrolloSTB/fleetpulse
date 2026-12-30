@@ -17,6 +17,7 @@ export default defineConfig({
     proxy: {
       "/actuator": "http://localhost:8000",
       "/api": "http://localhost:8000",
+      "/assistant": "http://localhost:8000",
     },
   },
   // Keep the Rust errors of `tauri dev` visible in the terminal.

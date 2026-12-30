@@ -36,6 +36,7 @@ import "./features/shared/people.css";
 import "./features/customers/customers.css";
 import "./features/users/users.css";
 import "./features/account/account.css";
+import "./features/assistant/assistant.css";
 import "./features/signup/signup.css";
 import "./features/signup/signupCard.css";
 import "./features/subscription/subscription.css";

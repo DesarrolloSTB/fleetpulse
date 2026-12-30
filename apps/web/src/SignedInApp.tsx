@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "@fleetpulse/ui";
 import type { Session } from "./auth/useSession";
 import type { Me } from "./model/user";
@@ -11,6 +12,7 @@ import { HistoryPage } from "./features/history/HistoryPage";
 import { AccountPage } from "./features/account/AccountPage";
 import { PaymentPending } from "./features/signup/PaymentPending";
 import { SignupLayout } from "./features/signup/SignupLayout";
+import { AssistantPage, type Turn } from "./features/assistant/AssistantPage";
 import { AlertsPage } from "./features/alerts/AlertsPage";
 import { UsersPage } from "./features/users/UsersPage";
 import { SubscriptionPage } from "./features/subscription/SubscriptionPage";
@@ -33,6 +35,7 @@ interface SignedInAppProps {
 export function SignedInApp({ session, accessToken, me, covered }: SignedInAppProps) {
   const [page, setPage, vehicleId, day] = usePage();
   const [language] = useLanguage();
+  const [turns, setTurns] = useState<Turn[]>([]);
 
   // Unpaid account (FTW-184): no menu and no map, only the payment screen (FTW-185).
   if (me.accountStatus === "PENDING_PAYMENT") {
@@ -77,6 +80,8 @@ export function SignedInApp({ session, accessToken, me, covered }: SignedInAppPr
       <RoutesPage accessToken={accessToken} />
     ) : currentPage === "customers" ? (
       <CustomersPage accessToken={accessToken} />
+    ) : currentPage === "assistant" ? (
+      <AssistantPage accessToken={accessToken} turns={turns} onTurns={setTurns} />
     ) : currentPage === "subscription" ? (
       <SubscriptionPage accessToken={accessToken} />
     ) : (
