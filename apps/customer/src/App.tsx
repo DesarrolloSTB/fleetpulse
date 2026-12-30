@@ -11,10 +11,12 @@ const NEAR_METERS = 1000;
 
 /** The whole page, when there is no map to show. */
 const Notice = ({ text: [title, detail] }: { text: string[] }) => (
-  <main className="track-notice" role="alert">
-    <Wordmark />
-    <h1>{title}</h1>
-    <p>{detail}</p>
+  <main>
+    <div className="track-notice" role="alert">
+      <Wordmark />
+      <h1>{title}</h1>
+      <p>{detail}</p>
+    </div>
   </main>
 );
 
