@@ -3,13 +3,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { User } from "../../model/user";
 import { ApiError } from "../../services/apiClient";
-import { createUser, fetchUsers, resetUserPassword, updateUser } from "../../services/userService";
+import { createUser, deleteUser, fetchUsers, resetUserPassword, updateUser } from "../../services/userService";
 import { LanguageProvider } from "../shared/language";
 import { UsersPage } from "./UsersPage";
 
 vi.mock("../../services/userService", () => ({
   fetchUsers: vi.fn(),
   createUser: vi.fn(),
+  deleteUser: vi.fn(),
   updateUser: vi.fn(),
   resetUserPassword: vi.fn(),
 }));
@@ -32,7 +33,7 @@ function renderPage(users: Promise<User[]>) {
   render(
     <QueryClientProvider client={client}>
       <LanguageProvider>
-        <UsersPage accessToken="t" />
+        <UsersPage accessToken="t" userId="u9" />
       </LanguageProvider>
     </QueryClientProvider>,
   );
@@ -126,6 +127,43 @@ describe("UsersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit Luis Mena" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
     expect(await screen.findByText("Zx9-new")).toBeTruthy();
+  });
+
+  it("deletes a user after a question, and the list does not have them any more", async () => {
+    vi.mocked(deleteUser).mockResolvedValue(undefined);
+    renderPage(Promise.resolve([luis, andres]));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Luis Mena" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete user" }));
+    expect(deleteUser).not.toHaveBeenCalled();
+
+    vi.mocked(fetchUsers).mockResolvedValue([andres]);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(deleteUser).toHaveBeenCalledWith("t", "u1");
+    expect(screen.queryByText("Luis Mena")).toBeNull();
+    expect(screen.getByText("Andrés Paz")).toBeTruthy();
+  });
+
+  it.each([
+    [new ApiError(409, "USER_IN_USE"), "This user is in the history of the account and cannot be deleted."],
+    [new Error("network"), "Could not delete the user. Try again."],
+  ])("keeps the user when the delete fails with %s", async (error, message) => {
+    vi.mocked(deleteUser).mockRejectedValue(error);
+    renderPage(Promise.resolve([luis]));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Luis Mena" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete user" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(message);
+    expect(screen.getByText("luis@fleet.ec")).toBeTruthy();
+  });
+
+  it("cannot delete the main admin or the signed-in admin", async () => {
+    renderPage(Promise.resolve([mainAdmin, { ...mainAdmin, id: "u9", name: "Second Admin", isMainAdmin: false }]));
+    for (const name of ["Maria Admin", "Second Admin"]) {
+      fireEvent.click(await screen.findByRole("button", { name: `Edit ${name}` }));
+      expect(screen.queryByRole("button", { name: "Delete user" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    }
   });
 
   it.each([

@@ -20,11 +20,13 @@ export interface UserFormProps {
   user?: User;
   vehicles: { id: string; plate: string }[];
   onClose: () => void;
+  /** Without it the user cannot be deleted. */
+  onDelete?: () => void;
 }
 
 // View: window of Figma screens 15 (edit) and 15b (add). After a create or a password reset it shows the
 // temporary password once (screen 15c). The engine stop is a future proposal, so canStopEngine is never sent.
-export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps) {
+export function UserForm({ accessToken, user, vehicles, onClose, onDelete }: UserFormProps) {
   const [language] = useLanguage();
   const t = USER_TEXTS[language];
   const shared = SHARED_TEXTS[language];
@@ -154,6 +156,11 @@ export function UserForm({ accessToken, user, vehicles, onClose }: UserFormProps
       {user && (
         <Button type="button" variant="secondary" disabled={reset.isPending} onClick={() => reset.mutate()}>
           {t.resetPassword}
+        </Button>
+      )}
+      {onDelete && (
+        <Button type="button" variant="secondary" onClick={onDelete}>
+          {t.deleteUser}
         </Button>
       )}
       {error && (
