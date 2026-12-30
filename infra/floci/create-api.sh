@@ -127,6 +127,8 @@ create_public_route "GET /api/osmand/{proxy+}" "${GPS_INTEGRATION_ID}"
 create_public_route "POST /api/osmand/{proxy+}" "${GPS_INTEGRATION_ID}"
 create_public_route "POST /api/v1/tracker/{proxy+}" "${GPS_INTEGRATION_ID}"
 
+create_public_route "GET /api/docs" "${CORE_INTEGRATION_ID}"
+create_public_route "GET /api/docs/{proxy+}" "${CORE_INTEGRATION_ID}"
 create_public_route "GET /api/v1/plans" "${CORE_INTEGRATION_ID}"
 create_public_route "POST /api/v1/signup" "${CORE_INTEGRATION_ID}"
 create_public_route "POST /api/v1/webhooks/payments" "${CORE_INTEGRATION_ID}"
