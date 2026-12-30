@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@fleetpulse/ui";
 import type { Me } from "../../model/user";
+import { liveMap } from "../map/liveMap";
+import { prepareFlight } from "../opening/flight";
+import { calm } from "../opening/motion";
 import { useLanguage } from "../shared/language";
 import { COVER } from "./camera";
 import { CityMap } from "./CityMap";
@@ -27,6 +30,17 @@ export function RoleWelcome({ me, onDone }: { me: Me; onDone: () => void }) {
 
   // A screen reader starts here, not in the app below.
   useEffect(() => dialog.current?.focus(), []);
+
+  // The pictures of the map arrive while the user reads: the opening finds them in the cache (FTW-305).
+  useEffect(() => {
+    if (calm()) return;
+    const timer = setInterval(() => {
+      if (!liveMap.placed) return;
+      clearInterval(timer);
+      prepareFlight(liveMap.current!, window.innerWidth, window.innerHeight);
+    }, 500);
+    return () => clearInterval(timer);
+  }, []);
 
   // Back returns to the previous window. "depth" is how many entries of the history the welcome added, to take them out.
   useEffect(() => {

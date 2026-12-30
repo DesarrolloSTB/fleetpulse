@@ -1,24 +1,39 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Loader } from "@fleetpulse/ui";
 import usersIcon from "../../assets/users.svg";
 import type { User } from "../../model/user";
 import { ApiError } from "../../services/apiClient";
-import { fetchUsers } from "../../services/userService";
+import { deleteUser, fetchUsers } from "../../services/userService";
 import { TopBar } from "../../shell/TopBar";
+import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { useTexts } from "../shared/language";
 import { EmptyState, ErrorState } from "../shared/ListStates";
+import { SHARED_TEXTS } from "../shared/texts";
 import { useVehicleList } from "../vehicles/useVehicleList";
 import { USER_TEXTS } from "./texts";
 import { UserForm } from "./UserForm";
 import { UserList } from "./UserList";
 
 // Figma screen 15 (US-04): drivers and vehicle owners of the account, with the same states as Vehicles.
-export function UsersPage({ accessToken }: { accessToken: string }) {
+export function UsersPage({ accessToken, userId }: { accessToken: string; userId: string }) {
   const t = useTexts(USER_TEXTS);
+  const { remove: deleteText } = useTexts(SHARED_TEXTS);
+  const queryClient = useQueryClient();
   const users = useQuery({ queryKey: ["users"], queryFn: () => fetchUsers(accessToken) });
   const vehicles = useVehicleList(accessToken).data;
   const [editing, setEditing] = useState<User | "new" | null>(null);
+  const [deleting, setDeleting] = useState<User | null>(null);
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteUser(accessToken, id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["users"] });
+      // The vehicles of this user have no driver or owner now.
+      await queryClient.invalidateQueries({ queryKey: ["vehicles"] });
+      setDeleting(null);
+      setEditing(null);
+    },
+  });
 
   let content;
   if (users.isPending) {
@@ -66,6 +81,23 @@ export function UsersPage({ accessToken }: { accessToken: string }) {
             return { id, plate: driver ? `${plate} (${driver})` : plate };
           })}
           onClose={() => setEditing(null)}
+          // Nobody can delete the main admin or their own user.
+          onDelete={editing === "new" || editing.isMainAdmin || editing.id === userId ? undefined : () => setDeleting(editing)}
+        />
+      )}
+      {deleting?.id && (
+        <ConfirmDialog
+          title={t.deleteUser}
+          message={t.deleteText(deleting.name)}
+          confirmLabel={deleteText}
+          danger
+          busy={remove.isPending}
+          error={remove.error && (remove.error instanceof ApiError && remove.error.code === "USER_IN_USE" ? t.inUse : t.notDeleted)}
+          onCancel={() => {
+            remove.reset();
+            setDeleting(null);
+          }}
+          onConfirm={() => remove.mutate(deleting.id!)}
         />
       )}
     </>

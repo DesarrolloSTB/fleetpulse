@@ -40,6 +40,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-89.md`](FTW-89.md) | apps/fleet packaged with Tauri for desktop and Android (QA and PROD) |
 | [`FTW-91.md`](FTW-91.md) | Tauri build pipeline (Windows and Android) per environment |
 | [`FTW-101.md`](FTW-101.md) | Dependency-Check, pnpm audit, local ZAP baseline and security headers |
+| [`FTW-103.md`](FTW-103.md) | Lighthouse and axe audit of the three web apps, and its corrections |
 | [`FTW-121.md`](FTW-121.md) | Site24x7 uptime checks per environment, with gateway health through Caddy |
 | [`FTW-125.md`](FTW-125.md) | Docker image versioning |
 | [`FTW-126.md`](FTW-126.md) | Publish every QA image to Docker Hub and enable QA web profile |
@@ -70,6 +71,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-215.md`](FTW-215.md) | Internal endpoint for the pending-account cleanup |
 | [`FTW-237.md`](FTW-237.md) | New landing page |
 | [`FTW-239.md`](FTW-239.md) | One FleetPulse icon in every app |
+| [`FTW-235.md`](FTW-235.md) | AI assistant screen for the Business account admin |
 | [`FTW-240.md`](FTW-240.md) | Liquid glass bottom bar on phones and glass controls on the map |
 | [`FTW-241.md`](FTW-241.md) | Account screen for every role, and the phone as GPS in Personal and for the vehicle owner |
 | [`FTW-243.md`](FTW-243.md) | Interactive liquid glass on every screen |
@@ -109,6 +111,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-300.md`](FTW-300.md) | Buttons in the same place, with space for a finger |
 | [`FTW-303.md`](FTW-303.md) | The first sign-in does not ask for the last name |
 | [`FTW-304.md`](FTW-304.md) | GPS signal and mobile signal of each vehicle |
+| [`FTW-305.md`](FTW-305.md) | The logo starts without a pause after the welcome |
 | [`FTW-306.md`](FTW-306.md) | The street and a near place of a position |
 | [`FTW-307.md`](FTW-307.md) | Each alert keeps the place where it started |
 | [`FTW-308.md`](FTW-308.md) | Driver, kilometers and time of each trip |
@@ -122,8 +125,11 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-316.md`](FTW-316.md) | The lint check reads the TypeScript files |
 | [`FTW-317.md`](FTW-317.md) | The requests that one person can make in a minute |
 | [`FTW-318.md`](FTW-318.md) | Limit of requests per client in gps-gateway and core-api |
+| [`FTW-319.md`](FTW-319.md) | The Swagger page in core-api |
 | [`FTW-320.md`](FTW-320.md) | Request id in the logs and answers of all the services |
+| [`FTW-322.md`](FTW-322.md) | Update Astro (`^7.5.3`) and `@astrojs/node` (`^11.2.2`) in `apps/landing` |
 | [`FTW-324.md`](FTW-324.md) | Update Vitest to 5.1.2 |
+| [`FTW-325.md`](FTW-325.md) | The Back button closes the open panel first |
 | [`FTW-299.md`](FTW-299.md) | Local test of API Gateway with Floci and DynamoDB port fix |
 | [`FTW-119.md`](FTW-119.md) | Read-only MCP tools and stateless `/assistant/mcp` endpoint for the Business assistant |
 | [`FTW-120.md`](FTW-120.md) | The SOS rings on the phone with the app closed |
@@ -134,6 +140,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-279.md`](FTW-279.md) | Alerts with the map always visible, and the bell of today |
 | [`FTW-298.md`](FTW-298.md) | The bottom bar stays in its place on Android |
 | [`FTW-332.md`](FTW-332.md) | Checks that do not fail by chance (core-api tests, landing page, browser test) |
+| [`FTW-323.md`](FTW-323.md) | Update Strapi to 5.68.0 |
 | [`FTW-326.md`](FTW-326.md) | Back does not start the Android app again |
 | [`FTW-327.md`](FTW-327.md) | The live map on the phone works less |
 | [`FTW-328.md`](FTW-328.md) | The vehicles slide over the live map on a phone |
@@ -143,6 +150,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-333.md`](FTW-333.md) | The live map shows the route of the selected vehicle |
 | [`FTW-334.md`](FTW-334.md) | A driver can add a trip when the admin allows it |
 | [`FTW-335.md`](FTW-335.md) | Save the other ways of a route |
+| [`FTW-336.md`](FTW-336.md) | Fields, date and contrast on a phone |
 | [`FTW-338.md`](FTW-338.md) | A deploy shows the new sign-in page at once |
 | [`FTW-339.md`](FTW-339.md) | The app waits when several people use it on the same network |
 | [`FTW-340.md`](FTW-340.md) | The upgrade files run again when the new alerts already exist |
@@ -164,6 +172,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-359.md`](FTW-359.md) | Tell the driver when Android can pause the phone GPS |
 | [`FTW-360.md`](FTW-360.md) | Find a saved route by its two cities, and keep the route of a trip |
 | [`FTW-361.md`](FTW-361.md) | The admin corrects a trip: its places, its path and its customer |
+| [`FTW-362.md`](FTW-362.md) | The admin deletes a user from the Users screen |
 | [`FTW-363.md`](FTW-363.md) | Show the speed of each moving vehicle on its marker |
 
 ## How to use it

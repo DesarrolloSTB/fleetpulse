@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Alert } from "../../model/alert";
@@ -54,6 +54,7 @@ describe("AlertsPage", () => {
   afterEach(() => {
     cleanup();
     localStorage.clear();
+    window.history.replaceState(null, "");
     vi.resetAllMocks();
     vi.useRealTimers();
   });
@@ -124,6 +125,20 @@ describe("AlertsPage", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("complementary")).toBeNull();
     expect(document.activeElement?.textContent).toContain("Speed limit exceeded");
+  });
+
+  it("goes back from the detail to the list with its filters (FTW-325)", async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    await screen.findByText("No signal", { selector: "strong" });
+    filter("Vehicle", "v1");
+    filter("Type", "OVER_SPEED");
+    fireEvent.click(rows()[0]!);
+    expect(map()).toBe("[a1]");
+    window.history.back();
+    await waitFor(() => expect(map()).toBe("a1"));
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(rows()).toHaveLength(1);
   });
 
   it("opens with all the alerts of the vehicle that another screen chose", async () => {

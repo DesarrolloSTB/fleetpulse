@@ -68,7 +68,6 @@ export function AppShell({ menu, page, onNavigate, userName, userDetail, onSignO
         <button
           type="button"
           className="fp-nav-item fp-sidebar__toggle"
-          aria-label={t.menuNames}
           aria-expanded={!narrow}
           title={narrow ? t.showNames : undefined}
           onClick={toggle}

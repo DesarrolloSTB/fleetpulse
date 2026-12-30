@@ -13,9 +13,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@astrojs/node": "^9.5.5",
+    "@astrojs/node": "^11.2.2",
     "@sentry/browser": "^10.78.0",
-    "astro": "^5.1.0"
+    "astro": "^7.5.3"
   },
   "devDependencies": {
     "@fleetpulse/eslint-config": "workspace:*",

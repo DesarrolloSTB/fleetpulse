@@ -78,6 +78,13 @@ body {
   .fp-picker button {
     min-height: 44px;
   }
+
+  /* Safari on an iPhone makes the page bigger when a field has smaller letters (FTW-336). */
+  input,
+  select,
+  textarea {
+    font-size: 1rem !important;
+  }
 }
 
 /* In Spanish the wide options would touch the zoom of the map (FTW-300). */

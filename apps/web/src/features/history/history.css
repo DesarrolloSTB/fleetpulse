@@ -26,6 +26,12 @@
   font-weight: 600;
 }
 
+/* Safari on an iPhone gives a date its own width, wider than its place (FTW-336). */
+.fp-history__filters input {
+  min-width: 0;
+  appearance: none;
+}
+
 .fp-history__map {
   min-height: 45vh;
   overflow: hidden;

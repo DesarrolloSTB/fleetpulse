@@ -345,40 +345,13 @@ class ApiGatewayApplicationTests {
                 org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of("true"), values));
     }
 
+    /** The page is in core-api (FTW-319); PROD still reaches it through this gateway. */
     @Test
-    void docsRedirectToThePage() {
-        client.get().uri("/api/docs").exchange()
-            .expectStatus().isEqualTo(HttpStatus.PERMANENT_REDIRECT)
-            .expectHeader().location("/api/docs/");
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {
-        "", "init.js", "swagger-ui-bundle.js", "swagger-ui.css", "openapi.yaml", "components.yaml",
-        "paths/account.yaml", "paths/assistant.yaml", "paths/devices.yaml", "paths/public.yaml",
-        "paths/trips.yaml", "paths/vehicles.yaml"
-    })
-    void docsFilesArePublic(String file) {
-        client.get().uri("/api/docs/" + file).exchange()
+    void docsPassToCoreApiWithoutToken() {
+        client.get().uri("/api/docs/index.html").exchange()
             .expectStatus().isOk()
-            .expectHeader().valueEquals("Cache-Control", "no-cache")
-            .expectHeader().exists(SecurityHeadersWebFilter.CSP)
-            .expectHeader().exists(SecurityHeadersWebFilter.HSTS)
-            .expectHeader().valueEquals(SecurityHeadersWebFilter.X_CONTENT_TYPE, "nosniff")
-            .expectHeader().valueEquals(SecurityHeadersWebFilter.X_FRAME, "DENY")
-            .expectHeader().exists(SecurityHeadersWebFilter.REFERRER)
-            .expectHeader().exists(SecurityHeadersWebFilter.PERMISSIONS);
-    }
-
-    @Test
-    void missingDocsFileReturnsNotFound() {
-        client.get().uri("/api/docs/paths/missing.yaml").exchange().expectStatus().isNotFound();
-    }
-
-    @Test
-    void docsOnlyAllowAnonymousReads() {
+            .expectBody(String.class).isEqualTo(BODY_OK);
         client.post().uri("/api/docs/init.js").exchange().expectStatus().isUnauthorized();
-        client.get().uri("/api/v1/me").exchange().expectStatus().isUnauthorized();
     }
 
     @Test

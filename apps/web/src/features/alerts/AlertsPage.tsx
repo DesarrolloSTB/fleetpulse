@@ -6,6 +6,7 @@ import type { Alert } from "../../model/alert";
 import type { Role } from "../../model/user";
 import type { Navigate } from "../../shell/menu";
 import { TopBar } from "../../shell/TopBar";
+import { usePanelEntry } from "../../shell/usePage";
 import { EmptyState, ErrorState } from "../shared/ListStates";
 import { useLanguage, useTexts } from "../shared/language";
 import { useMinute } from "../shared/useMinute";
@@ -76,6 +77,7 @@ export function AlertsPage({ accessToken, role, phone, vehicleId = "", onNavigat
     flushSync(() => setSelected(null));
     row?.focus();
   };
+  usePanelEntry(selected !== null, close);
 
   useEffect(() => {
     if (!selected) return;

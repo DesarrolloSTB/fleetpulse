@@ -1,6 +1,7 @@
 import { liveMap } from "../map/liveMap";
 import { flyToMap } from "./flyToMap";
 import { prepareFlight, type Flight } from "./flight";
+import { askedTiles } from "./mapLevels";
 import { calm } from "./motion";
 
 /** "start": the app opens. "login": it comes from the sign-in page, with its city. "again": the page was only loaded again. */
@@ -51,6 +52,7 @@ export function playOpening(box: HTMLElement, { kind, isReady, canFly, show, onD
     const flies = !plain && canFly();
     if (!flight && flies && liveMap.current && (liveMap.placed || now - readyAt > NO_VEHICLES_MILLIS)) {
       flight = prepareFlight(liveMap.current, window.innerWidth, window.innerHeight);
+      askedTiles.clear();
     }
     const loading = flight ? !flight.loaded : flies && (liveMap.current || now - readyAt < NO_MAP_MILLIS);
     // The logo does not open until the pictures of the map are ready: to prepare them stops it.

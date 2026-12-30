@@ -1,5 +1,3 @@
-import { ErrorBoundary } from "@sentry/react";
-import { initSentry } from "./observability/sentry";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fleetpulse/ui/styles.css";
@@ -19,13 +17,19 @@ async function start() {
   const response = await fetch("/config.json");
   if (!response.ok) throw new Error(`Could not load runtime config: ${response.status}`);
   const config: RuntimeConfig = await response.json();
-  initSentry(config);
+  // Sentry is a fifth of the code of the page: the map does not wait for it (FTW-103).
+  if (config.sentryDsn) void import("./observability/sentry").then(({ initSentry }) => initSentry(config));
 
-  createRoot(document.getElementById("root")!).render(
+  const root = createRoot(document.getElementById("root")!, {
+    onUncaughtError: (error) => {
+      // Sentry listens to the errors of the window.
+      reportError(error);
+      root.render(<p role="alert">{pageTexts().failed}</p>);
+    },
+  });
+  root.render(
     <StrictMode>
-      <ErrorBoundary fallback={<p role="alert">{pageTexts().failed}</p>}>
-        <App />
-      </ErrorBoundary>
+      <App />
     </StrictMode>
   );
 }
