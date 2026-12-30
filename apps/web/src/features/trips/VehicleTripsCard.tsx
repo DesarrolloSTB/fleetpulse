@@ -26,6 +26,7 @@ export interface VehicleTripsCardProps {
   /** Without them the trips are only to read (FTW-343). */
   actions?: {
     run: (step: TripStep, action: CardAction) => void;
+    change?: (step: TripStep) => void;
     share?: (step: TripStep) => void;
     add: () => void;
   };
@@ -66,7 +67,7 @@ export function VehicleTripsCard({ accessToken, vehicle, color, line, position, 
       {actions && !planned && (
         <div className="fp-trip-now">
           <ArriveSlide accessToken={accessToken} step={now} position={position} />
-          {now && <TripMenu step={now} onAction={actions.run} onShare={actions.share} />}
+          {now && <TripMenu step={now} onAction={actions.run} onChange={actions.change} onShare={actions.share} />}
         </div>
       )}
       {next.length > 0 && (
@@ -82,7 +83,7 @@ export function VehicleTripsCard({ accessToken, vehicle, color, line, position, 
                   {index === 0 && !now && (
                     <Button type="button" onClick={() => actions.run(step, "start")}>{t.startTrip}</Button>
                   )}
-                  <TripMenu step={step} onAction={actions.run} onShare={actions.share} />
+                  <TripMenu step={step} onAction={actions.run} onChange={actions.change} onShare={actions.share} />
                 </div>
               )}
             </li>

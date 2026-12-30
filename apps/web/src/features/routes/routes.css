@@ -36,7 +36,7 @@
 
 .fp-end input {
   min-width: 0;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   outline: 0;
@@ -76,8 +76,8 @@
 }
 
 .fp-end__clear {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 50%;
   background: none;

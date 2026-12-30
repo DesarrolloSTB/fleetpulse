@@ -130,6 +130,27 @@ tripRoutes:
       '404': { $ref: '../components.yaml#/responses/NotFound' }
       '409': { $ref: '../components.yaml#/responses/Conflict' }
 
+tripRoute:
+  parameters:
+    - $ref: '../components.yaml#/parameters/TripId'
+    - { name: tripRouteId, in: path, required: true, schema: { type: string, format: uuid } }
+  put:
+    tags: [Trips]
+    operationId: correctTripRoute
+    summary: "Correct the places, the path or the customer of one route"
+    description: For a route that waits, the one of now or one that arrived. Its times and what the GPS measured stay (FTW-361).
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/TripRouteCorrection' } } }
+    responses:
+      '200':
+        description: The changed trip
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Trip' } } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
 tripCancelRoute:
   parameters: [{ $ref: '../components.yaml#/parameters/TripId' }]
   put:
@@ -200,6 +221,11 @@ routes:
     operationId: listRoutes
     summary: "Saved routes"
     x-roles: [ACCOUNT_ADMIN, DRIVER]
+    parameters:
+      - name: listed
+        in: query
+        description: False for the last 20 routes that were drawn for one trip and nobody saved. Only for the account admin.
+        schema: { type: boolean, default: true }
     responses:
       '200':
         description: Routes
@@ -286,6 +312,23 @@ routeWay:
     x-roles: [ACCOUNT_ADMIN]
     responses:
       '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+
+routeSaved:
+  parameters: [{ name: routeId, in: path, required: true, schema: { type: string, format: uuid } }]
+  put:
+    tags: [Routes]
+    operationId: keepRoute
+    summary: "Put the route of one trip in Saved routes, with a name"
+    description: Its path stays, so nothing is calculated again.
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/RouteWayInput' } } }
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
       '403': { $ref: '../components.yaml#/responses/Forbidden' }
       '404': { $ref: '../components.yaml#/responses/NotFound' }
 

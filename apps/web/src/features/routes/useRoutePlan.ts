@@ -6,7 +6,7 @@ import { ApiError } from "../../services/apiClient";
 import { retryLimited } from "../../services/queryClient";
 import { calculateRoute } from "../../services/routeService";
 import { duration } from "../map/lastWeek";
-import { toLine } from "../map/lines";
+import { lineKm, toLine, type Line } from "../map/lines";
 import type { Language } from "../shared/language";
 import { PLAN_TEXTS } from "./planTexts";
 import { named, nextEnd, toRouteInput, type End, type KnownStart, type Point, type RouteDraft, type RoutePlace } from "./routeDraft";
@@ -83,14 +83,14 @@ function hintOf({ next, draft, path }: RoutePlan, language: Language): string {
 export const foundIn = ({ draft }: RoutePlan) =>
   [draft.origin, draft.destination].map((place) => (place?.found ? `${place.lat} ${place.lon}` : "")).join();
 
-/** What the map needs of the plan: its ends, its path, and what a tap does. */
-export function planOnMap(plan: RoutePlan, language: Language) {
+/** What the map needs of the plan: its ends, its path, and what a tap does. A trip that keeps its path has its own line. */
+export function planOnMap(plan: RoutePlan, language: Language, kept?: Line) {
   const { draft, path, next, place } = plan;
   return {
     origin: draft.origin,
     destination: draft.destination,
-    line: toLine(path.data?.geometry),
-    hint: hintOf(plan, language),
+    line: kept ?? toLine(path.data?.geometry),
+    hint: kept && !next ? `${lineKm(kept).toFixed(0)} km` : hintOf(plan, language),
     onPick: (tapped: Point) => next && place(next, tapped),
     onMove: place,
   };

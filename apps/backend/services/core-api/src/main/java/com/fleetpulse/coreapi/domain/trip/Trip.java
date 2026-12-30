@@ -68,6 +68,13 @@ public record Trip(UUID id, UUID vehicleId, String vehiclePlate, TripStatus stat
         return with(Stream.concat(kept, pending.stream()).toList()).finishIfDone(now);
     }
 
+    /** Another path or customer for a route that was not canceled. The others and their order stay (FTW-361). */
+    public Trip correct(UUID wanted, @Nullable SavedRoute path, boolean reversed, @Nullable Customer customer) {
+        return routes.stream().filter(route -> route.id().equals(wanted) && route.status() != RouteStatus.CANCELED).findFirst()
+                .map(route -> with(map(other -> other != route ? other : path == null ? route.of(customer)
+                        : corrected(route, TripRoute.plan(path, customer, reversed))))).orElse(this);
+    }
+
     public Trip end(OffsetDateTime now) {
         if (status == TripStatus.ENDED) return this;
         return new Trip(id, vehicleId, vehiclePlate, TripStatus.ENDED, createdAt, startedAt, arrivedAt, now,
@@ -109,6 +116,13 @@ public record Trip(UUID id, UUID vehicleId, String vehiclePlate, TripStatus stat
 
     private List<TripRoute> map(UnaryOperator<TripRoute> change) {
         return routes.stream().map(change).toList();
+    }
+
+    /** The place where it arrived does not change, but now it can be the destination. */
+    private static TripRoute corrected(TripRoute route, TripRoute right) {
+        Place arrived = route.progress().arrivedPosition();
+        boolean far = route.status() == RouteStatus.ARRIVED && (arrived == null || !near(arrived, right.destination()));
+        return right.replaces(route, far);
     }
 
     private static boolean stayed(@Nullable OffsetDateTime since, OffsetDateTime now) {
