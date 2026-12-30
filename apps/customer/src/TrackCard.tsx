@@ -43,7 +43,9 @@ export function TrackCard({ track, step, live, place, ends, problem }: TrackCard
         <Wordmark />
         <Badge step={step} live={live} />
       </header>
-      <h1 role="status">{step === undefined ? track.plate : t.titles[step]}</h1>
+      <h1>
+        <span role="status">{step === undefined ? track.plate : t.titles[step]}</span>
+      </h1>
       {problem && <p role="alert">{problem === "offline" ? t.offline : t.server}</p>}
       {step !== undefined && (
         <>
