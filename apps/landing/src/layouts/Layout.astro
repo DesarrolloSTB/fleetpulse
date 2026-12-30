@@ -13,7 +13,7 @@ interface Props {
 }
 const { title, description, site } = Astro.props;
 // The apps that show a preview of a link need full addresses.
-const siteUrl = runtimeEnv().SITE_URL;
+const { SITE_URL: siteUrl, PUBLIC_SENTRY_DSN, PUBLIC_SENTRY_ENVIRONMENT } = runtimeEnv();
 const address = (path: string) => new URL(path, siteUrl).href;
 ---
 
@@ -42,7 +42,7 @@ const address = (path: string) => new URL(path, siteUrl).href;
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin />
   </head>
-  <body>
+  <body data-sentry-dsn={PUBLIC_SENTRY_DSN} data-sentry-environment={PUBLIC_SENTRY_ENVIRONMENT}>
     <a class="skip-link btn" href="#main">Skip to content</a>
     <SiteHeader site={site} />
     <main id="main" tabindex="-1">
@@ -50,6 +50,7 @@ const address = (path: string) => new URL(path, siteUrl).href;
     </main>
     <SiteFooter site={site} />
     <script>
+      import "../lib/sentry";
       import "../lib/glass";
 
       // Tell the card where the pointer is, so the light of its edge follows it (cards.css)

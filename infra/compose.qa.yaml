@@ -449,6 +449,8 @@ services:
       CMS_URL: http://cms:1337
       CMS_API_TOKEN: "${CMS_API_TOKEN:-}"
       SITE_URL: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}"
+      PUBLIC_SENTRY_DSN: "${LANDING_SENTRY_DSN:-}"
+      PUBLIC_SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-qa}"
       TZ: "${TZ:-America/Guayaquil}"
     expose:
       - "4321"

@@ -150,6 +150,9 @@ importers:
       '@astrojs/node':
         specifier: ^11.2.2
         version: 11.2.3(astro@7.5.4(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(supports-color@10.2.2)
+      '@sentry/browser':
+        specifier: ^10.78.0
+        version: 10.78.0
       astro:
         specifier: ^7.5.3
         version: 7.5.4(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)
