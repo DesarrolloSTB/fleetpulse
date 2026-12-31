@@ -92,11 +92,16 @@ class SosEscalationPostgresTests {
 
     @Test
     void keepsTheFirstTimeTheContactWasNotified() {
+        jdbc.sql("UPDATE account SET plan = 'PERSONAL' WHERE id = ?").param(fixtures.accountA).update();
+        jdbc.sql("""
+                INSERT INTO emergency_contact (account_id, name, phone, email)
+                VALUES (?, 'Ana', '+593991112222', 'ana@example.org')
+                """).param(fixtures.accountA).update();
         UUID alertId = insertSos(fixtures.vehicleA1, "1 minute", null, false);
         Instant first = Instant.parse("2026-12-21T18:00:00Z");
 
-        adapter.markContactNotified(alertId, first);
-        adapter.markContactNotified(alertId, first.plusSeconds(60));
+        assertThat(adapter.notifyEmergencyContact(alertId, "tok-1", fixtures.adminA, first)).isTrue();
+        assertThat(adapter.notifyEmergencyContact(alertId, "tok-2", fixtures.adminA, first.plusSeconds(60))).isFalse();
 
         assertThat(jdbc.sql("SELECT contact_notified_at FROM sos_event WHERE alert_id = ?")
                 .param(alertId).query(Timestamp.class).single().toInstant()).isEqualTo(first);

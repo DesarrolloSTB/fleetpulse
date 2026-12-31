@@ -160,9 +160,15 @@ class SosControllerIntegrationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"lat\":-0.21,\"lon\":-78.5}"))
                 .andExpect(status().isCreated());
-        // Placeholder mail adapter is not configured yet, so no unusable share link is created.
-        assertThat(jdbc.sql("SELECT COUNT(*) FROM share_link WHERE vehicle_id = ?")
-                .param(fixtures.vehicleA2).query(Integer.class).single()).isZero();
+        String token = jdbc.sql("SELECT token FROM share_link WHERE vehicle_id = ? AND kind = 'VEHICLE'")
+                .param(fixtures.vehicleA2).query(String.class).single();
+        assertThat(jdbc.sql("""
+                SELECT COUNT(*) FROM outbox_event
+                WHERE type = 'EmergencyContactAlerted' AND account_id = ?
+                  AND data->>'plate' = 'A-002'
+                  AND data->>'url' LIKE ?
+                  AND data->'recipients' = '["ana@example.org"]'::jsonb
+                """).params(fixtures.accountA, "%/track/" + token).query(Integer.class).single()).isEqualTo(1);
     }
 
     @Test
