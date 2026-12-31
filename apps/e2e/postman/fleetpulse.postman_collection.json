@@ -430,7 +430,17 @@
           "name": "Payment webhook oversized body",
           "request": {
             "method": "POST",
-            "url": "{{apiBaseUrl}}/v1/webhooks/payments"
+            "url": "{{apiBaseUrl}}/v1/webhooks/payments",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{oversizedBody}}"
+            }
           },
           "event": [
             {
@@ -438,7 +448,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.request.body.raw = \"x\".repeat(1024 * 256 + 1);"
+                  "pm.variables.set(\"oversizedBody\", \"x\".repeat(1024 * 256 + 1));"
                 ]
               }
             },
@@ -522,7 +532,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Test driver\",\n  \"email\": \"driver-{{$guid}}@example.com\",\n  \"role\": \"DRIVER\"\n}"
+              "raw": "{\n  \"name\": \"Test driver\",\n  \"email\": \"driver-{{$guid}}@example.com\",\n  \"role\": \"DRIVER\",\n  \"phone\": \"+593999999001\"\n}"
             }
           },
           "event": [
@@ -610,7 +620,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Updated driver\",\n  \"email\": \"{{userEmail}}\",\n  \"role\": \"DRIVER\"\n}"
+              "raw": "{\n  \"name\": \"Updated driver\",\n  \"email\": \"{{userEmail}}\",\n  \"role\": \"DRIVER\",\n  \"phone\": \"+593999999001\"\n}"
             }
           },
           "event": [
@@ -1858,7 +1868,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Create route\", function () {",
-                  "    const body = pm.response.json();\n    pm.response.to.have.status(201);\n    pm.expect(body.id).to.be.a(\"string\").and.not.be.empty;\n    pm.expect(body.distanceKm).to.be.a(\"number\").and.to.be.above(0);\n    pm.collectionVariables.set(\"routeId\", body.id);",
+                  "    pm.response.to.have.status(201);\n    const body = pm.response.json();\n    pm.expect(body.id).to.be.a(\"string\").and.not.be.empty;\n    pm.collectionVariables.set(\"routeId\", body.id);\n    pm.expect(body.geometry.type).to.equal(\"LineString\");\n    pm.expect(body.geometry.coordinates).to.be.an(\"array\").that.is.not.empty;",
                   "});"
                 ]
               }
