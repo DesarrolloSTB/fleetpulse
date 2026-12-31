@@ -5,10 +5,7 @@ import static com.fleetpulse.coreapi.application.usecase.SosRejectedException.Re
 import static com.fleetpulse.coreapi.application.usecase.SosRejectedException.Reason.VEHICLE_NOT_FOUND;
 
 import com.fleetpulse.coreapi.application.port.out.AlertPublisherPort;
-import com.fleetpulse.coreapi.application.port.out.EmergencyContactPort;
-import com.fleetpulse.coreapi.application.port.out.EmergencyEmailPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
-import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
 import com.fleetpulse.coreapi.application.port.out.SosNoticePort;
 import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort;
 import com.fleetpulse.coreapi.domain.account.Plan;
@@ -16,7 +13,6 @@ import com.fleetpulse.coreapi.domain.sos.SavedSos;
 import com.fleetpulse.coreapi.domain.sos.SendSosCommand;
 import com.fleetpulse.coreapi.domain.sos.SosAlert;
 import com.fleetpulse.coreapi.domain.sos.VehicleSosContext;
-import com.fleetpulse.coreapi.domain.tracking.VehicleShareLink;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
 import java.time.Clock;
 import java.time.Duration;
@@ -28,28 +24,20 @@ import org.jspecify.annotations.Nullable;
 /** Raises an SOS alert for a vehicle (FTW-186). */
 public class SendSosUseCase {
     private static final System.Logger LOG = System.getLogger(SendSosUseCase.class.getName());
-    private static final Duration EMERGENCY_LINK_TTL = Duration.ofHours(24);
     private static final Duration MAX_CLOCK_SKEW = Duration.ofMinutes(5);
 
     private final SosRepositoryPort sosRepo;
     private final SosNoticePort sosNotices;
     private final LiveStatePort liveState;
     private final AlertPublisherPort alertPublisher;
-    private final EmergencyContactPort emergencyContacts;
-    private final ShareLinkPort shareLinks;
-    private final EmergencyEmailPort emergencyEmail;
     private final Clock clock;
 
     public SendSosUseCase(SosRepositoryPort sosRepo, SosNoticePort sosNotices, LiveStatePort liveState,
-                          AlertPublisherPort alertPublisher, EmergencyContactPort emergencyContacts,
-                          ShareLinkPort shareLinks, EmergencyEmailPort emergencyEmail, Clock clock) {
+                          AlertPublisherPort alertPublisher, Clock clock) {
         this.sosRepo = sosRepo;
         this.sosNotices = sosNotices;
         this.liveState = liveState;
         this.alertPublisher = alertPublisher;
-        this.emergencyContacts = emergencyContacts;
-        this.shareLinks = shareLinks;
-        this.emergencyEmail = emergencyEmail;
         this.clock = clock;
     }
 
@@ -103,7 +91,7 @@ public class SendSosUseCase {
         }
     }
 
-    /** Opens the SOS that came through gps-gateway, and publishes each alert that is not delivered yet. */
+    /** Opens the SOS that came through gps-gateway, and delivers each pending alert or contact email. */
     public int publishPendingAlerts(int limit) {
         int opened = sosRepo.openWaitingSos(limit);
         if (opened > 0) {
@@ -115,6 +103,10 @@ public class SendSosUseCase {
                 delivered++;
             }
         }
+        Instant at = clock.instant();
+        for (UUID alertId : sosNotices.findUnnotifiedOpenPersonalSos(limit)) {
+            notifyEmergencyContact(alertId, null, at);
+        }
         return delivered;
     }
 
@@ -122,8 +114,8 @@ public class SendSosUseCase {
         if (!saved.published()) {
             publishAlert(saved.alert(), receivedAt);
         }
-        if (context.accountPlan() == Plan.PERSONAL && !saved.contactNotified() && emergencyEmail.isConfigured()) {
-            notifyEmergencyContact(context, saved.alert(), receivedAt);
+        if (context.accountPlan() == Plan.PERSONAL && !saved.contactNotified()) {
+            notifyEmergencyContact(saved.alert().id(), context.callerUserId(), receivedAt);
         }
     }
 
@@ -140,21 +132,15 @@ public class SendSosUseCase {
         }
     }
 
-    private void notifyEmergencyContact(VehicleSosContext context, SosAlert alert, Instant receivedAt) {
-        emergencyContacts.findByAccountId(context.accountId()).ifPresent(contact -> {
-            try {
-                String token = ManageVehicleShareLinksUseCase.randomToken();
-                VehicleShareLink link = shareLinks.save(
-                        context.vehicleId(), token, receivedAt.plus(EMERGENCY_LINK_TTL), context.callerUserId(), null);
-                emergencyEmail.sendSosAlert(contact, context.plate(), "/track/" + link.token(), alert.sentAt());
-                sosNotices.markContactNotified(alert.id(), receivedAt);
-            } catch (RuntimeException ex) {
-                // Never log contact email, tracking link, or exception message that may contain them.
-                LOG.log(System.Logger.Level.WARNING,
-                        "Emergency contact notification failed alert=" + alert.id()
-                                + " cause=" + ex.getClass().getSimpleName());
-            }
-        });
+    private void notifyEmergencyContact(UUID alertId, @Nullable UUID createdBy, Instant at) {
+        try {
+            sosNotices.notifyEmergencyContact(alertId, ManageVehicleShareLinksUseCase.randomToken(), createdBy, at);
+        } catch (RuntimeException ex) {
+            // Never log contact email, tracking link, or exception message that may contain them.
+            LOG.log(System.Logger.Level.WARNING,
+                    "Emergency contact notification failed alert=" + alertId
+                            + " cause=" + ex.getClass().getSimpleName());
+        }
     }
 
     private static boolean canSendSos(VehicleSosContext context) {

@@ -4,13 +4,11 @@ import com.fleetpulse.coreapi.application.port.out.AccountPort;
 import com.fleetpulse.coreapi.application.port.out.AlertPublisherPort;
 import com.fleetpulse.coreapi.application.port.out.ChannelAccessPort;
 import com.fleetpulse.coreapi.application.port.out.EmergencyContactPort;
-import com.fleetpulse.coreapi.application.port.out.EmergencyEmailPort;
 import com.fleetpulse.coreapi.application.port.out.IdentityProviderPort;
 import com.fleetpulse.coreapi.application.port.out.LiveStatePort;
 import com.fleetpulse.coreapi.application.port.out.MainAdminPort;
 import com.fleetpulse.coreapi.application.port.out.PaymentGateway;
 import com.fleetpulse.coreapi.application.port.out.PhoneLinkPort;
-import com.fleetpulse.coreapi.application.port.out.ShareLinkPort;
 import com.fleetpulse.coreapi.application.port.out.SignupPort;
 import com.fleetpulse.coreapi.application.port.out.SosNoticePort;
 import com.fleetpulse.coreapi.application.port.out.SosRepositoryPort;
@@ -157,28 +155,9 @@ class VehicleConfiguration {
     }
 
     @Bean
-    EmergencyEmailPort emergencyEmailPort() {
-        var log = org.slf4j.LoggerFactory.getLogger(EmergencyEmailPort.class);
-        return new EmergencyEmailPort() {
-            @Override
-            public boolean isConfigured() {
-                return false;
-            }
-
-            @Override
-            public void sendSosAlert(com.fleetpulse.coreapi.domain.sos.EmergencyContact contact,
-                                     String vehiclePlate, String trackingPath, java.time.Instant sentAt) {
-                log.info("Emergency email port not configured (no mail adapter yet); plate={}", vehiclePlate);
-            }
-        };
-    }
-
-    @Bean
     SendSosUseCase sendSosUseCase(SosRepositoryPort sosRepo, SosNoticePort sosNotices, LiveStatePort liveState,
-                                  AlertPublisherPort alertPublisher, EmergencyContactPort emergencyContacts,
-                                  ShareLinkPort shareLinks, EmergencyEmailPort emergencyEmail) {
-        return new SendSosUseCase(sosRepo, sosNotices, liveState, alertPublisher, emergencyContacts,
-                shareLinks, emergencyEmail, Clock.systemUTC());
+                                  AlertPublisherPort alertPublisher) {
+        return new SendSosUseCase(sosRepo, sosNotices, liveState, alertPublisher, Clock.systemUTC());
     }
 
     @Bean
