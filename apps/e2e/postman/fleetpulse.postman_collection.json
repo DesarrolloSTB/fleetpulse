@@ -2147,6 +2147,250 @@
           }
         ]
       }
+    },
+    {
+      "name": "Trips",
+      "item": [
+        {
+          "name": "Plan a trip",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/trips",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": \"{{vehicleId}}\",\n  \"routes\": [\n    {\n      \"routeId\": \"{{routeId}}\",\n      \"customerId\": \"{{tripCustomerId}}\",\n      \"reverse\": false\n    }\n  ]\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"tripId\");",
+                  "pm.collectionVariables.unset(\"tripRouteId\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Plan a trip\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(201);\n    pm.expect(body.status).to.equal(\"PLANNED\");\n    pm.expect(body.routes).to.be.an(\"array\").that.is.not.empty;\n    pm.collectionVariables.set(\"tripId\", body.id);\n    pm.collectionVariables.set(\"tripRouteId\", body.routes[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Correct trip route",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId}}/routes/{{tripRouteId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"routeId\": \"{{routeId}}\",\n  \"customerId\": \"{{tripCustomerId}}\",\n  \"reverse\": true\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Correct trip route\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.routes[0].customerId).to.equal(pm.collectionVariables.get(\"tripCustomerId\"));",
+                  "    pm.expect(body.routes[0].reversed).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Email trip share link",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId}}/share/email?tripRouteId={{tripRouteId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Email trip share link\", function () {",
+                  "    pm.response.to.have.status(204);\n    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List trips",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/trips"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List trips\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.map(t => t.id)).to.include(pm.collectionVariables.get(\"tripId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get trip",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get trip\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.id).to.equal(pm.collectionVariables.get(\"tripId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start trip",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId}}/start"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Start trip\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.status).to.equal(\"ACTIVE\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public track route",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/public/track/{{shareToken}}/route",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Public track route\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.type).to.equal(\"LineString\");",
+                  "    pm.expect(body.coordinates).to.be.an(\"array\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change trip routes",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId}}/routes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"routes\": []\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Change trip routes\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Arrive trip",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId}}/arrive?tripRouteId={{tripRouteId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Arrive trip\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.status).to.equal(\"ARRIVED\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      }
     }
   ]
 }
