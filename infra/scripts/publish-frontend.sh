@@ -39,18 +39,18 @@ publish() {
   printf '%s' "$config" > "$WORK/$folder/config.json"
 
   # The page goes last: it must not ask for a file that is not there yet. The old files stay for the
-  # tabs that are still open. The browser needs the exact type of .wasm and .webp, and the AWS CLI
-  # does not always know them.
-  local target="s3://$BUCKET/$folder"
-  aws s3 cp "$WORK/$folder/assets" "$target/assets" --recursive --only-show-errors \
-    --exclude '*.wasm' --exclude '*.webp' --cache-control "$FOREVER"
-  aws s3 cp "$WORK/$folder/assets" "$target/assets" --recursive --only-show-errors \
-    --exclude '*' --include '*.wasm' --content-type application/wasm --cache-control "$FOREVER"
-  aws s3 cp "$WORK/$folder/assets" "$target/assets" --recursive --only-show-errors \
-    --exclude '*' --include '*.webp' --content-type image/webp --cache-control "$FOREVER"
-  for file in config.json index.html; do
-    aws s3 cp "$WORK/$folder/$file" "$target/$file" --only-show-errors --cache-control no-store
+  # tabs that are still open.
+  local target="s3://$BUCKET/$folder" type
+  aws s3 cp "$WORK/$folder/assets" "$target/assets" --recursive --only-show-errors --cache-control "$FOREVER" \
+    --exclude '*.wasm' --exclude '*.webp' --exclude '*.woff2'
+  # The AWS CLI does not always know these types, and the browser refuses a wrong one.
+  for type in application/wasm image/webp font/woff2; do
+    aws s3 cp "$WORK/$folder/assets" "$target/assets" --recursive --only-show-errors --cache-control "$FOREVER" \
+      --exclude '*' --include "*.${type#*/}" --content-type "$type"
   done
+  aws s3 cp "$WORK/$folder" "$target" --recursive --only-show-errors --exclude 'assets/*' --exclude index.html \
+    --cache-control no-store
+  aws s3 cp "$WORK/$folder/index.html" "$target/index.html" --only-show-errors --cache-control no-store
   printf '%s' "$version" | aws s3 cp - "s3://$BUCKET/versions/$folder" --only-show-errors
   echo "publish-frontend: $service published in $target"
 }

@@ -61,6 +61,9 @@
 		header_up -Authorization
 		header_up -Cookie
 		header_up -X-Forwarded-*
+		header_up -Cf-*
+		header_up -True-Client-Ip
+		header_up -Referer
 		header_down -X-Amz-*
 		# S3 answers 403 for a file that does not exist, because the bucket cannot be listed.
 		@missing status 403 404

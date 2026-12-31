@@ -22,7 +22,7 @@ docker run -d --name "$NET-origin" --network "$NET" --network-alias origin "$IMA
 cat > /tmp/Caddyfile <<"CADDY"
 :80 {
 	header X-Amz-Request-Id test
-	header X-Got "uri={uri} cookie={header.Cookie} auth={header.Authorization} host={host} fwd={header.X-Forwarded-Host}{header.X-Forwarded-For}."
+	header X-Got "uri={uri} cookie={header.Cookie} auth={header.Authorization} host={host} fwd={header.X-Forwarded-Host}{header.X-Forwarded-For}{header.Cf-Connecting-Ip}{header.Referer}."
 	@file path /app/index.html /app/config.json /app/assets/a.js /track/index.html /track/config.json /track/assets/b.js
 	respond @file "file {path}" 200
 	respond "AccessDenied" 403
@@ -43,6 +43,7 @@ done
 check() {
   local answer
   answer=$(docker exec "$NET-$1" wget -S -O- --header 'Cookie: secret' --header 'Authorization: Bearer secret' \
+    --header 'CF-Connecting-IP: 192.0.2.1' --header 'Referer: http://x/?code=1' \
     "http://127.0.0.1$2" 2>&1 || true)
   if grep -qF -- "$3" <<<"$answer"; then
     echo "ok   $1 $2 -> $3"
