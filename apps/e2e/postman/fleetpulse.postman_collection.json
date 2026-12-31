@@ -2379,6 +2379,241 @@
               }
             }
           ]
+        },
+        {
+          "name": "List trip lines",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/trip-lines?tripRouteId={{tripRouteId}}&points=10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List trip lines\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body).to.be.an(\"array\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List trip share links",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId}}/share"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List trip share links\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body).to.be.an(\"array\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Plan a second trip",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/trips",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": \"{{vehicleId}}\",\n  \"routes\": [\n    {\n      \"routeId\": \"{{routeId}}\"\n    }\n  ]\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"tripId2\");",
+                  "pm.collectionVariables.unset(\"tripRouteId2\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Plan a second trip\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(201);\n    pm.collectionVariables.set(\"tripId2\", body.id);\n    pm.collectionVariables.set(\"tripRouteId2\", body.routes[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel trip route",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId2}}/cancel-route?tripRouteId={{tripRouteId2}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Cancel trip route\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.status).to.equal(\"ENDED\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "End trip",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId}}/end"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"End trip\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.status).to.equal(\"ENDED\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trips without token",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/trips",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Trips without token\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get nonexistent trip",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/trips/{{$guid}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get nonexistent trip\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(404);\n    pm.expect(body.code).to.equal(\"TRIP_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Plan a trip with invalid data",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/trips",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Plan a trip with invalid data\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(body.code).to.equal(\"VALIDATION_ERROR\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trips outside the plan",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/trips?from={{fromDay}}&to={{toDay}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "const from = new Date(now); from.setDate(now.getDate() - 100);",
+                  "const to = new Date(now); to.setDate(now.getDate() - 99);",
+                  "pm.collectionVariables.set(\"fromDay\", from.toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set(\"toDay\", to.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Trips outside the plan\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(403);\n    pm.expect(body.code).to.equal(\"HISTORY_OUTSIDE_PLAN\");",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ],
       "auth": {
