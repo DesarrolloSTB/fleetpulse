@@ -2626,6 +2626,151 @@
           }
         ]
       }
+    },
+    {
+      "name": "Account and subscription",
+      "item": [
+        {
+          "name": "Get subscription",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/account/subscription"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get subscription\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.plan).to.equal(\"BUSINESS\");",
+                  "    pm.expect(body.status).to.equal(\"ACTIVE\");",
+                  "    pm.collectionVariables.set(\"nextPhoneVehicles\", String(body.phoneVehicles + 1));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update subscription without Stripe",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/account/subscription",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneVehicles\": {{nextPhoneVehicles}}\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update subscription without Stripe\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(503);\n    pm.expect(body.code).to.equal(\"PAYMENT_UNAVAILABLE\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register phone",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/me/phones/{{phoneId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';",
+                  "let id = ''; for (let i = 0; i < 22; i++) id += chars.charAt(Math.floor(Math.random() * chars.length));",
+                  "pm.collectionVariables.set(\"phoneId\", id);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Register phone\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get nonexistent user",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/users/{{$guid}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get nonexistent user\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(404);\n    pm.expect(body.code).to.equal(\"USER_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Subscription without token",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/account/subscription",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Subscription without token\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      }
     }
   ]
 }
