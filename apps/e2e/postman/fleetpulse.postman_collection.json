@@ -267,7 +267,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"accountName\": \"Test fleet\",\n  \"plan\": \"PERSONAL\",\n  \"adminName\": \"Test admin\",\n  \"email\": \"fleet-{{$guid}}@example.com\",\n  \"password\": \"Aa1{{$guid}}\",\n  \"gpsVehicles\": 0,\n  \"phoneVehicles\": 1\n}"
+              "raw": "{\n  \"accountName\": \"FTW-222 local\",\n  \"plan\": \"BUSINESS\",\n  \"adminName\": \"Local admin\",\n  \"email\": \"fleet-{{$guid}}@example.com\",\n  \"password\": \"Aa1{{$guid}}\",\n  \"gpsVehicles\": 0,\n  \"phoneVehicles\": 1\n}"
             }
           },
           "event": [
@@ -356,6 +356,101 @@
                   "pm.test(\"Vehicles Without Token\", function () {",
                   "    pm.response.to.have.status(401);",
                   "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment webhook without signature",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/webhooks/payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"evt_wh_1\",\n  \"object\": \"event\",\n  \"api_version\": \"2024-06-20\",\n  \"created\": 1766000000,\n  \"livemode\": false,\n  \"type\": \"checkout.session.completed\",\n  \"data\": {\n    \"object\": {\n      \"id\": \"cs_1\",\n      \"object\": \"checkout.session\",\n      \"amount_total\": 82400,\n      \"currency\": \"usd\",\n      \"payment_status\": \"paid\"\n    }\n  }\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Payment webhook without signature\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(400);\n    pm.expect(body.code).to.equal(\"INVALID_SIGNATURE\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment webhook invalid signature",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/webhooks/payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"evt_wh_2\",\n  \"object\": \"event\",\n  \"api_version\": \"2024-06-20\",\n  \"created\": 1766000000,\n  \"livemode\": false,\n  \"type\": \"checkout.session.completed\",\n  \"data\": {\n    \"object\": {\n      \"id\": \"cs_2\",\n      \"object\": \"checkout.session\"\n    }\n  }\n}"
+            },
+            "header": [
+              {
+                "key": "Stripe-Signature",
+                "value": "t=1,v1=deadbeef"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Payment webhook invalid signature\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(400);\n    pm.expect(body.code).to.equal(\"INVALID_SIGNATURE\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment webhook oversized body",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/webhooks/payments"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.body.raw = \"x\".repeat(1024 * 256 + 1);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Payment webhook oversized body\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(413);",
+                  "    pm.expect(body.code).to.equal(\"PAYLOAD_TOO_LARGE\");",
                   "});"
                 ]
               }
@@ -937,6 +1032,155 @@
               }
             }
           ]
+        },
+        {
+          "name": "Answer aboard",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/tracker/{{imei}}/aboard",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"aboard\": true\n}"
+            },
+            "header": [
+              {
+                "key": "X-Tracker-Token",
+                "value": "{{trackerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answer aboard\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send tracker SOS",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/tracker/{{imei}}/sos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{sosClientId}}\",\n  \"sentAt\": \"{{$isoTimestamp}}\",\n  \"lat\": -0.201,\n  \"lon\": -78.5,\n  \"positionAt\": \"{{$isoTimestamp}}\"\n}"
+            },
+            "header": [
+              {
+                "key": "X-Tracker-Token",
+                "value": "{{trackerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"sosClientId\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Send tracker SOS\", function () {",
+                  "    pm.response.to.have.status(202);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send positions without tracker token",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/tracker/{{imei}}/positions",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"lat\": 0.12,\n    \"lon\": -78.5,\n    \"recordedAt\": \"{{$isoTimestamp}}\"\n  }\n]"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Send positions without tracker token\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(body.code).to.equal(\"INVALID_TRACKER_TOKEN\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stop tracking without tracker token",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/tracker/{{imei}}/stop",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stoppedAt\": \"{{$isoTimestamp}}\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stop tracking without tracker token\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(body.code).to.equal(\"INVALID_TRACKER_TOKEN\");",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1045,6 +1289,36 @@
                   "    pm.response.to.have.status(200);",
                   "    const body = pm.response.json();",
                   "    pm.expect(body.answer).to.be.a(\"string\").and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search without an AI key",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/assistant/search",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"vehicle status\",\n  \"limit\": 5\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Search without an AI key\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(503);\n    pm.expect(body.code).to.equal(\"ASSISTANT_UNAVAILABLE\");",
                   "});"
                 ]
               }
