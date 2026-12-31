@@ -5,7 +5,7 @@
   "scripts": {
     "test": "node --test \"gps-simulator/*.test.mjs\" && playwright test",
     "check-types": "tsc --noEmit",
-    "test:api": "pnpm dlx newman run postman/fleetpulse.postman_collection.json -e postman/environments/local.postman_environment.json --folder \"Public\"",
+    "test:api": "pnpm --package=newman@6.2.3 dlx newman run postman/fleetpulse.postman_collection.json -e postman/environments/local.postman_environment.json --folder \"Public\"",
     "test:api:local": "bash postman/run-local.sh",
     "simulate": "node gps-simulator/simulate.mjs",
     "simulate:gt06": "node gps-simulator/drive.mjs"
