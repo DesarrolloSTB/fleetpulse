@@ -1,16 +1,21 @@
-# Security scans - FTW-154 (OWASP A06)
+# Security scans - FTW-154 / FTW-101 (OWASP A06)
 #
-# Kept out of ci.yml on purpose: this job is not a required check yet, so the
-# required CI check never waits for it.
+# Kept out of ci.yml on purpose: these jobs are not required checks yet, so the
+# required CI check never waits for them.
 #
 # Triggers:
 #   - pull_request to `refactor`, `dev`, `test` and `main` (docs-only diffs are skipped)
 #   - workflow_dispatch: run the scans on demand
 #
 # Jobs:
-#   1. pnpm-audit       - `pnpm audit --audit-level=high`, report only for now
-#                         (continue-on-error): the JSON is uploaded, the table
-#                         stays in the job log.
+#   1. pnpm-audit      - `pnpm audit --audit-level=high`, report only for now
+#                        (continue-on-error): the JSON is uploaded, the table
+#                        stays in the job log.
+#   2. discover-images - lists every backend service and frontend/CMS Dockerfile
+#                        matching deploy.yml.
+#   3. trivy-images    - builds each image locally and scans it with Trivy for
+#                        HIGH and CRITICAL vulnerabilities (report only, JSON
+#                        artifact uploaded, summary table in job log).
 #
 # OWASP ZAP baseline is run locally only via `pnpm security:zap` using `.zap/rules.tsv`.
 #
@@ -69,5 +74,101 @@ jobs:
         with:
           name: pnpm-audit
           path: pnpm-audit.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  discover-images:
+    name: Discover container images
+    # Eight image builds are slow: only before QA and PROD, or on demand.
+    if: github.event_name == 'workflow_dispatch' || github.base_ref == 'test' || github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      services: ${{ steps.list.outputs.services }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: List Dockerfiles
+        id: list
+        run: |
+          entries=""
+          add_entry() {
+            entry="{\"name\":\"$1\",\"dockerfile\":\"$2\",\"build_args\":\"$3\"}"
+            entries="${entries:+$entries,}$entry"
+          }
+          for svc_dir in apps/backend/services/*; do
+            [ -f "$svc_dir/build.gradle.kts" ] || continue
+            svc=$(basename "$svc_dir")
+            add_entry "$svc" "apps/backend/Dockerfile" "--build-arg SERVICE=$svc"
+          done
+          for dockerfile in apps/*/Dockerfile; do
+            [ -f "$dockerfile" ] || continue
+            app_dir=$(dirname "$dockerfile")
+            app=$(basename "$app_dir")
+            case "$app" in
+              backend) continue ;;
+              cms) add_entry "cms" "$dockerfile" "" ;;
+              web) add_entry "fleet-app" "$dockerfile" "" ;;
+              *)   add_entry "${app}-app" "$dockerfile" "" ;;
+            esac
+          done
+          if [ -z "$entries" ]; then
+            echo "::error::No image Dockerfiles found."
+            exit 1
+          fi
+          echo "services=[${entries}]" >> "$GITHUB_OUTPUT"
+
+  trivy-images:
+    name: Trivy image scan (${{ matrix.service.name }})
+    needs: discover-images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        service: ${{ fromJSON(needs.discover-images.outputs.services) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build local image for scan
+        run: |
+          docker build -f "${{ matrix.service.dockerfile }}" \
+            ${{ matrix.service.build_args }} \
+            -t "fleetpulse/${{ matrix.service.name }}:scan" .
+
+      # Report only (exit-code: '0'): scans OS packages and application libraries
+      # for HIGH and CRITICAL findings without blocking PRs yet.
+      - name: Scan image with Trivy (JSON report)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'image'
+          image-ref: 'fleetpulse/${{ matrix.service.name }}:scan'
+          format: 'json'
+          output: 'trivy-${{ matrix.service.name }}.json'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '0'
+
+      - name: Print Trivy summary table
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'image'
+          image-ref: 'fleetpulse/${{ matrix.service.name }}:scan'
+          format: 'table'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '0'
+          skip-setup-trivy: 'true'
+
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-${{ matrix.service.name }}
+          path: trivy-${{ matrix.service.name }}.json
           if-no-files-found: ignore
           retention-days: 7
