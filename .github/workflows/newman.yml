@@ -1,0 +1,82 @@
+# CI - FTW-222
+#
+# Runs the Postman collection with Newman against the local Compose stack,
+# the same way a developer runs `pnpm --filter @fleetpulse/e2e test:api:local`.
+#
+# All actions are pinned to a full commit SHA (policy FTW-42). Never replace a
+# SHA with a floating tag.
+
+name: Newman API CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [refactor, dev, test, main]
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  newman:
+    name: API (Postman / Newman)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+
+      - name: Set up the monorepo
+        uses: ./.github/actions/setup
+
+      - name: Install the PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client jq
+
+      - name: Create a throwaway .env for the local stack
+        run: |
+          cp infra/.env.example infra/.env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ftw222-$(openssl rand -hex 12)/" infra/.env
+          sed -i "s/^KEYCLOAK_ADMIN_PASSWORD=.*/KEYCLOAK_ADMIN_PASSWORD=ftw222-$(openssl rand -hex 12)/" infra/.env
+          sed -i "s/^KEYCLOAK_BACKEND_SECRET=.*/KEYCLOAK_BACKEND_SECRET=ftw222-$(openssl rand -hex 12)/" infra/.env
+          sed -i "s/^KEYCLOAK_SCHEDULER_SECRET=.*/KEYCLOAK_SCHEDULER_SECRET=ftw222-$(openssl rand -hex 12)/" infra/.env
+          sed -i "s/^MONGO_ROOT_PASSWORD=.*/MONGO_ROOT_PASSWORD=ftw222-$(openssl rand -hex 12)/" infra/.env
+          sed -i "s/^MONGO_INITDB_ROOT_PASSWORD=.*/MONGO_INITDB_ROOT_PASSWORD=ftw222-$(openssl rand -hex 12)/" infra/.env
+          sed -i "s/^MONGO_APP_PASSWORD=.*/MONGO_APP_PASSWORD=ftw222-$(openssl rand -hex 12)/" infra/.env
+          sed -i "s/^REDIS_PASSWORD=.*/REDIS_PASSWORD=ftw222-$(openssl rand -hex 12)/" infra/.env
+          sed -i "s/^N8N_ENCRYPTION_KEY=.*/N8N_ENCRYPTION_KEY=ftw222-$(openssl rand -hex 12)/" infra/.env
+
+      - name: Start the local stack
+        run: docker compose -f infra/compose.yaml up -d --build
+
+      - name: Wait for the gateway
+        run: |
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:8000/actuator/health && exit 0
+            sleep 2
+          done
+          echo "Gateway did not become healthy" >&2
+          exit 1
+
+      - name: Run the Postman collection with Newman
+        id: newman
+        env:
+          KEYCLOAK_ADMIN: admin
+        run: |
+          export KEYCLOAK_ADMIN_PASSWORD="$(grep '^KEYCLOAK_ADMIN_PASSWORD=' infra/.env | cut -d= -f2-)"
+          export POSTGRES_PASSWORD="$(grep '^POSTGRES_PASSWORD=' infra/.env | cut -d= -f2-)"
+          set -o pipefail && pnpm --filter @fleetpulse/e2e test:api:local 2>&1 | tee newman-run.log
+
+      - name: Print service logs on failure
+        if: failure()
+        run: docker compose -f infra/compose.yaml logs --tail=50 core-api api-gateway gps-gateway assistant keycloak
+
+      - name: Stop the local stack
+        if: always()
+        run: docker compose -f infra/compose.yaml down -v

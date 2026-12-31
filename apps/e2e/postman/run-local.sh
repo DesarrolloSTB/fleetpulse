@@ -41,7 +41,7 @@ password="Aa1$(openssl rand -hex 20)"
 if [[ -z $subject ]]; then
   jq -nc --arg email "$username" --arg password "$password" \
     '{accountName:"FTW-222 local",adminName:"Local",plan:"BUSINESS",email:$email,
-      password:$password,gpsVehicles:0,phoneVehicles:1}' |
+      password:$password,gpsVehicles:20,phoneVehicles:50,contactPhone:"+593999999999",city:"Quito"}' |
     "${http[@]}" --json @- "$gateway/api/v1/signup" >/dev/null
   subject=$(db -c "SELECT p.keycloak_id $profile")
 else
@@ -61,5 +61,7 @@ pnpm --package=newman@6.2.3 dlx bash -c '
     --env-var "gatewayUrl=$gateway" --env-var "apiBaseUrl=$gateway/api" \
     --env-var "healthUrl=$gateway/actuator/health" --env-var "username=$username" \
     --env-var "password=$password" --folder Login --folder Public --folder Account \
-    --folder Users --folder Vehicles --folder Tracker --folder "Phone cleanup"
+    --folder Users --folder "Account and subscription" --folder Customers --folder Vehicles \
+    --folder "Saved routes" --folder Trips --folder Tracker --folder "Alerts and SOS" \
+    --folder "Phone cleanup" --folder "Small ones"
 '

@@ -267,7 +267,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"accountName\": \"Test fleet\",\n  \"plan\": \"PERSONAL\",\n  \"adminName\": \"Test admin\",\n  \"email\": \"fleet-{{$guid}}@example.com\",\n  \"password\": \"Aa1{{$guid}}\",\n  \"gpsVehicles\": 0,\n  \"phoneVehicles\": 1\n}"
+              "raw": "{\n  \"accountName\": \"FTW-222 local\",\n  \"plan\": \"BUSINESS\",\n  \"adminName\": \"Local admin\",\n  \"email\": \"fleet-{{$guid}}@example.com\",\n  \"password\": \"Aa1{{$guid}}\",\n  \"gpsVehicles\": 0,\n  \"phoneVehicles\": 1\n}"
             }
           },
           "event": [
@@ -361,6 +361,111 @@
               }
             }
           ]
+        },
+        {
+          "name": "Payment webhook without signature",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/webhooks/payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"evt_wh_1\",\n  \"object\": \"event\",\n  \"api_version\": \"2024-06-20\",\n  \"created\": 1766000000,\n  \"livemode\": false,\n  \"type\": \"checkout.session.completed\",\n  \"data\": {\n    \"object\": {\n      \"id\": \"cs_1\",\n      \"object\": \"checkout.session\",\n      \"amount_total\": 82400,\n      \"currency\": \"usd\",\n      \"payment_status\": \"paid\"\n    }\n  }\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Payment webhook without signature\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(400);\n    pm.expect(body.code).to.equal(\"INVALID_SIGNATURE\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment webhook invalid signature",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/webhooks/payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"evt_wh_2\",\n  \"object\": \"event\",\n  \"api_version\": \"2024-06-20\",\n  \"created\": 1766000000,\n  \"livemode\": false,\n  \"type\": \"checkout.session.completed\",\n  \"data\": {\n    \"object\": {\n      \"id\": \"cs_2\",\n      \"object\": \"checkout.session\"\n    }\n  }\n}"
+            },
+            "header": [
+              {
+                "key": "Stripe-Signature",
+                "value": "t=1,v1=deadbeef"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Payment webhook invalid signature\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(400);\n    pm.expect(body.code).to.equal(\"INVALID_SIGNATURE\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment webhook oversized body",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/webhooks/payments",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{oversizedBody}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"oversizedBody\", \"x\".repeat(1024 * 256 + 1));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Payment webhook oversized body\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(413);",
+                  "    pm.expect(body.code).to.equal(\"PAYLOAD_TOO_LARGE\");",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -427,7 +532,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Test driver\",\n  \"email\": \"driver-{{$guid}}@example.com\",\n  \"role\": \"DRIVER\"\n}"
+              "raw": "{\n  \"name\": \"Test driver\",\n  \"email\": \"driver-{{$guid}}@example.com\",\n  \"role\": \"DRIVER\",\n  \"phone\": \"+593999999001\"\n}"
             }
           },
           "event": [
@@ -515,7 +620,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Updated driver\",\n  \"email\": \"{{userEmail}}\",\n  \"role\": \"DRIVER\"\n}"
+              "raw": "{\n  \"name\": \"Updated driver\",\n  \"email\": \"{{userEmail}}\",\n  \"role\": \"DRIVER\",\n  \"phone\": \"+593999999001\"\n}"
             }
           },
           "event": [
@@ -805,28 +910,6 @@
           ]
         },
         {
-          "name": "Revoke Share Link",
-          "request": {
-            "method": "DELETE",
-            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/share-links/{{linkId}}"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Revoke Share Link\", function () {",
-                  "    pm.response.to.have.status(204);",
-                  "    pm.expect(pm.response.text()).to.equal(\"\");",
-                  "    pm.collectionVariables.unset(\"shareToken\");",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
           "name": "Link Phone",
           "request": {
             "method": "POST",
@@ -854,6 +937,269 @@
                   "    pm.expect(body.trackerToken).to.be.a(\"string\").and.not.be.empty;",
                   "    pm.collectionVariables.set(\"imei\", body.deviceId);",
                   "    pm.collectionVariables.set(\"trackerToken\", body.trackerToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get vehicle phone",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/phone"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get vehicle phone\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.linkedBy).to.be.a(\"string\").and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create second vehicle",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/vehicles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plate\": \"{{plate2}}\",\n  \"type\": \"CAR\",\n  \"model\": \"Second car\",\n  \"device\": {\n    \"type\": \"GT06\",\n    \"imei\": \"{{gt06Imei}}\"\n  }\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"vehicleId2\");",
+                  "pm.collectionVariables.unset(\"gt06Imei\");",
+                  "const suffix = pm.variables.replaceIn(\"{{$guid}}\").slice(0, 8).toUpperCase();",
+                  "pm.collectionVariables.set(\"plate2\", \"FT2-\" + suffix);",
+                  "let imei = \"8\";",
+                  "for (let i = 0; i < 14; i++) imei += Math.floor(Math.random() * 10);",
+                  "pm.collectionVariables.set(\"gt06Imei\", imei);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create second vehicle\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(201);\n    pm.expect(body.plate).to.equal(pm.collectionVariables.get(\"plate2\"));\n    pm.collectionVariables.set(\"vehicleId2\", body.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Archive second vehicle",
+          "request": {
+            "method": "DELETE",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId2}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Archive second vehicle\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restore second vehicle",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId2}}/restore"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Restore second vehicle\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.state).to.equal(\"ACTIVE\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get vehicle history",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/history?from={{fromInstant}}&to={{toInstant}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "const from = new Date(now.getTime() - 2 * 3600 * 1000);",
+                  "const to = new Date(now.getTime() - 1000);",
+                  "pm.collectionVariables.set(\"fromInstant\", from.toISOString());",
+                  "pm.collectionVariables.set(\"toInstant\", to.toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get vehicle history\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vehicle history outside the plan",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/history?from={{fromInstant}}&to={{toInstant}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "const from = new Date(now.getTime() - 100 * 24 * 3600 * 1000);",
+                  "const to = new Date(now.getTime() - 99 * 24 * 3600 * 1000);",
+                  "pm.collectionVariables.set(\"fromInstant\", from.toISOString());",
+                  "pm.collectionVariables.set(\"toInstant\", to.toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Vehicle history outside the plan\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(403);\n    pm.expect(body.code).to.equal(\"HISTORY_OUTSIDE_PLAN\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get vehicle stats",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/stats?from={{fromDay}}&to={{toDay}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "const from = new Date(now); from.setDate(now.getDate() - 2);",
+                  "const to = new Date(now); to.setDate(now.getDate() - 1);",
+                  "pm.collectionVariables.set(\"fromDay\", from.toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set(\"toDay\", to.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get vehicle stats\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get nonexistent vehicle",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{$guid}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get nonexistent vehicle\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(404);\n    pm.expect(body.code).to.equal(\"VEHICLE_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create vehicle with invalid data",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/vehicles",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create vehicle with invalid data\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(body.code).to.equal(\"VALIDATION_ERROR\");",
                   "});"
                 ]
               }
@@ -932,6 +1278,155 @@
                   "pm.test(\"Stop Tracking\", function () {",
                   "    pm.response.to.have.status(204);",
                   "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Answer aboard",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/tracker/{{imei}}/aboard",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"aboard\": true\n}"
+            },
+            "header": [
+              {
+                "key": "X-Tracker-Token",
+                "value": "{{trackerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answer aboard\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send tracker SOS",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/tracker/{{imei}}/sos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{sosClientId}}\",\n  \"sentAt\": \"{{$isoTimestamp}}\",\n  \"lat\": -0.201,\n  \"lon\": -78.5,\n  \"positionAt\": \"{{$isoTimestamp}}\"\n}"
+            },
+            "header": [
+              {
+                "key": "X-Tracker-Token",
+                "value": "{{trackerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"sosClientId\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Send tracker SOS\", function () {",
+                  "    pm.response.to.have.status(202);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send positions without tracker token",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/tracker/{{imei}}/positions",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"lat\": 0.12,\n    \"lon\": -78.5,\n    \"recordedAt\": \"{{$isoTimestamp}}\"\n  }\n]"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Send positions without tracker token\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(body.code).to.equal(\"INVALID_TRACKER_TOKEN\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stop tracking without tracker token",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/tracker/{{imei}}/stop",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stoppedAt\": \"{{$isoTimestamp}}\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stop tracking without tracker token\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(body.code).to.equal(\"INVALID_TRACKER_TOKEN\");",
                   "});"
                 ]
               }
@@ -1050,8 +1545,1733 @@
               }
             }
           ]
+        },
+        {
+          "name": "Search without an AI key",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/assistant/search",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"vehicle status\",\n  \"limit\": 5\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Search without an AI key\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(503);\n    pm.expect(body.code).to.equal(\"ASSISTANT_UNAVAILABLE\");",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
+    },
+    {
+      "name": "Customers",
+      "item": [
+        {
+          "name": "Create customer",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/customers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test customer {{$guid}}\",\n  \"email\": \"customer-{{$guid}}@example.com\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"customerId\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create customer\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(201);\n    pm.expect(body.id).to.be.a(\"string\").and.not.be.empty;\n    pm.collectionVariables.set(\"customerId\", body.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List customers",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/customers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List customers\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.map(c => c.id)).to.include(pm.collectionVariables.get(\"customerId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update customer",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/customers/{{customerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated customer {{$guid}}\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update customer\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.name).to.match(/^Updated customer /);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete customer",
+          "request": {
+            "method": "DELETE",
+            "url": "{{apiBaseUrl}}/v1/customers/{{customerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete customer\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create trip customer",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/customers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Trip customer {{$guid}}\",\n  \"email\": \"trip-customer-{{$guid}}@example.com\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"tripCustomerId\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create trip customer\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(body.id).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.collectionVariables.set(\"tripCustomerId\", body.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update nonexistent customer",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/customers/{{$guid}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ghost\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update nonexistent customer\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(404);\n    pm.expect(body.code).to.equal(\"CUSTOMER_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create customer with invalid data",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/customers",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create customer with invalid data\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(body.code).to.equal(\"VALIDATION_ERROR\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customers without token",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/customers",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Customers without token\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Saved routes",
+      "item": [
+        {
+          "name": "Create route",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/routes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test route\",\n  \"origin\": {\n    \"lat\": -0.201,\n    \"lon\": -78.492,\n    \"name\": \"Quito\"\n  },\n  \"destination\": {\n    \"lat\": -0.215,\n    \"lon\": -78.51,\n    \"name\": \"Los Chillos\"\n  },\n  \"calculationType\": \"CAR\",\n  \"listed\": true\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"routeId\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create route\", function () {",
+                  "    pm.response.to.have.status(201);\n    const body = pm.response.json();\n    pm.expect(body.id).to.be.a(\"string\").and.not.be.empty;\n    pm.collectionVariables.set(\"routeId\", body.id);\n    pm.expect(body.geometry.type).to.equal(\"LineString\");\n    pm.expect(body.geometry.coordinates).to.be.an(\"array\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List routes",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/routes"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List routes\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.map(r => r.id)).to.include(pm.collectionVariables.get(\"routeId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update route",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/routes/{{routeId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated route\",\n  \"origin\": {\n    \"lat\": -0.201,\n    \"lon\": -78.492,\n    \"name\": \"Quito\"\n  },\n  \"destination\": {\n    \"lat\": -0.215,\n    \"lon\": -78.51,\n    \"name\": \"Los Chillos\"\n  },\n  \"calculationType\": \"TRUCK\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update route\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.name).to.equal(\"Updated route\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Calculate route",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/routes/calculate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origin\": {\n    \"lat\": -0.201,\n    \"lon\": -78.492,\n    \"name\": \"Quito\"\n  },\n  \"destination\": {\n    \"lat\": -0.215,\n    \"lon\": -78.51,\n    \"name\": \"Los Chillos\"\n  },\n  \"calculationType\": \"CAR\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Calculate route\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.distanceKm).to.be.a(\"number\").and.to.be.above(0);\n    pm.expect(body.durationMin).to.be.a(\"number\").and.to.be.above(0);\n    pm.expect(body.geometry).to.be.an(\"object\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List route ways",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/routes/ways"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List route ways\", function () {",
+                  "    pm.response.to.have.status(200);\n    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save nonexistent route way",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/routes/ways/{{$guid}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"By the coast\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Save nonexistent route way\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(body.code).to.equal(\"ROUTE_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete nonexistent route way",
+          "request": {
+            "method": "DELETE",
+            "url": "{{apiBaseUrl}}/v1/routes/ways/{{$guid}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete nonexistent route way\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(body.code).to.equal(\"ROUTE_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Keep route",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/routes/{{routeId}}/saved",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kept route\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Keep route\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create route with invalid data",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/routes",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create route with invalid data\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(body.code).to.equal(\"VALIDATION_ERROR\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update nonexistent route",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/routes/{{$guid}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"x\",\n  \"origin\": {\n    \"lat\": 0,\n    \"lon\": 0\n  },\n  \"destination\": {\n    \"lat\": 1,\n    \"lon\": 1\n  },\n  \"calculationType\": \"CAR\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update nonexistent route\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(404);\n    pm.expect(body.code).to.equal(\"ROUTE_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Routes without token",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/routes",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Routes without token\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Trips",
+      "item": [
+        {
+          "name": "Plan a trip",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/trips",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": \"{{vehicleId}}\",\n  \"routes\": [\n    {\n      \"routeId\": \"{{routeId}}\",\n      \"customerId\": \"{{tripCustomerId}}\",\n      \"reverse\": false\n    }\n  ]\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"tripId\");",
+                  "pm.collectionVariables.unset(\"tripRouteId\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Plan a trip\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(201);\n    pm.expect(body.status).to.equal(\"PLANNED\");\n    pm.expect(body.routes).to.be.an(\"array\").that.is.not.empty;\n    pm.collectionVariables.set(\"tripId\", body.id);\n    pm.collectionVariables.set(\"tripRouteId\", body.routes[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Correct trip route",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId}}/routes/{{tripRouteId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"routeId\": \"{{routeId}}\",\n  \"customerId\": \"{{tripCustomerId}}\",\n  \"reverse\": true\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Correct trip route\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.routes[0].customerId).to.equal(pm.collectionVariables.get(\"tripCustomerId\"));",
+                  "    pm.expect(body.routes[0].reversed).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Email trip share link",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId}}/share/email?tripRouteId={{tripRouteId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Email trip share link\", function () {",
+                  "    pm.response.to.have.status(204);\n    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List trips",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/trips"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List trips\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.map(t => t.id)).to.include(pm.collectionVariables.get(\"tripId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get trip",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get trip\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.id).to.equal(pm.collectionVariables.get(\"tripId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start trip",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId}}/start"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Start trip\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.status).to.equal(\"ACTIVE\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public track route",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/public/track/{{shareToken}}/route",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Public track route\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.type).to.equal(\"LineString\");",
+                  "    pm.expect(body.coordinates).to.be.an(\"array\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change trip routes",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId}}/routes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"routes\": []\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Change trip routes\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Arrive trip",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId}}/arrive?tripRouteId={{tripRouteId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Arrive trip\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.status).to.equal(\"ARRIVED\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List trip lines",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/trip-lines?tripRouteId={{tripRouteId}}&points=10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List trip lines\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body).to.be.an(\"array\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List trip share links",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId}}/share"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List trip share links\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body).to.be.an(\"array\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Plan a second trip",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/trips",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": \"{{vehicleId}}\",\n  \"routes\": [\n    {\n      \"routeId\": \"{{routeId}}\"\n    }\n  ]\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"tripId2\");",
+                  "pm.collectionVariables.unset(\"tripRouteId2\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Plan a second trip\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(201);\n    pm.collectionVariables.set(\"tripId2\", body.id);\n    pm.collectionVariables.set(\"tripRouteId2\", body.routes[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel trip route",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId2}}/cancel-route?tripRouteId={{tripRouteId2}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Cancel trip route\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.status).to.equal(\"ENDED\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "End trip",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/trips/{{tripId}}/end"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"End trip\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.status).to.equal(\"ENDED\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trips without token",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/trips",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Trips without token\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get nonexistent trip",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/trips/{{$guid}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get nonexistent trip\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(404);\n    pm.expect(body.code).to.equal(\"TRIP_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Plan a trip with invalid data",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/trips",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Plan a trip with invalid data\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(body.code).to.equal(\"VALIDATION_ERROR\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trips outside the plan",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/trips?from={{fromDay}}&to={{toDay}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "const from = new Date(now); from.setDate(now.getDate() - 100);",
+                  "const to = new Date(now); to.setDate(now.getDate() - 99);",
+                  "pm.collectionVariables.set(\"fromDay\", from.toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set(\"toDay\", to.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Trips outside the plan\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(403);\n    pm.expect(body.code).to.equal(\"HISTORY_OUTSIDE_PLAN\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Account and subscription",
+      "item": [
+        {
+          "name": "Get subscription",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/account/subscription"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get subscription\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.plan).to.equal(\"BUSINESS\");",
+                  "    pm.expect(body.status).to.equal(\"ACTIVE\");",
+                  "    pm.collectionVariables.set(\"nextPhoneVehicles\", String(body.phoneVehicles + 1));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update subscription without Stripe",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/account/subscription",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneVehicles\": {{nextPhoneVehicles}}\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update subscription without Stripe\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(503);\n    pm.expect(body.code).to.equal(\"PAYMENT_UNAVAILABLE\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register phone",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/me/phones/{{phoneId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';",
+                  "let id = ''; for (let i = 0; i < 22; i++) id += chars.charAt(Math.floor(Math.random() * chars.length));",
+                  "pm.collectionVariables.set(\"phoneId\", id);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Register phone\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get nonexistent user",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/users/{{$guid}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get nonexistent user\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(404);\n    pm.expect(body.code).to.equal(\"USER_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Subscription without token",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/account/subscription",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Subscription without token\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Alerts and SOS",
+      "item": [
+        {
+          "name": "Watch vehicle",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId2}}/watch"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Watch vehicle\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unwatch vehicle",
+          "request": {
+            "method": "DELETE",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId2}}/watch"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unwatch vehicle\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send SOS as admin on Business plan",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/sos",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Send SOS as admin on Business plan\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(403);",
+                  "    pm.expect(body.code).to.equal(\"SOS_NOT_ALLOWED\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Attend nonexistent SOS",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/sos/{{$guid}}/attend",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Handled\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Attend nonexistent SOS\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(404);\n    pm.expect(body.code).to.equal(\"ALERT_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Answer alert with invalid body",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/alerts/{{$guid}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answer alert with invalid body\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(body.code).to.equal(\"VALIDATION_ERROR\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Answer nonexistent alert",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/alerts/{{$guid}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Driver unplugged it\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answer nonexistent alert\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(body.status).to.equal(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List alerts",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/alerts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List alerts\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alerts outside the plan",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/alerts?from={{fromDay}}&to={{toDay}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "const from = new Date(now); from.setDate(now.getDate() - 100);",
+                  "const to = new Date(now); to.setDate(now.getDate() - 99);",
+                  "pm.collectionVariables.set(\"fromDay\", from.toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set(\"toDay\", to.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Alerts outside the plan\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(403);\n    pm.expect(body.code).to.equal(\"HISTORY_OUTSIDE_PLAN\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Watch nonexistent vehicle",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{$guid}}/watch"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Watch nonexistent vehicle\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(body.status).to.equal(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SOS without token",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/sos",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SOS without token\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Small ones",
+      "item": [
+        {
+          "name": "Public track positions",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/public/track/{{shareToken}}/positions",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Public track positions\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.type).to.equal(\"LineString\");",
+                  "    pm.expect(body.coordinates).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public track address",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/public/track/{{shareToken}}/address?of=VEHICLE",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Public track address\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body).to.be.an(\"object\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List audit events",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/audit-events"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List audit events\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get address",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/addresses?lat=-0.201&lon=-78.492"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get address\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body).to.be.an(\"object\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get address with invalid coordinates",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/addresses?lat=91&lon=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get address with invalid coordinates\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(body.code).to.equal(\"VALIDATION_ERROR\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search places",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/places?q=Quito"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Search places\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete route",
+          "request": {
+            "method": "DELETE",
+            "url": "{{apiBaseUrl}}/v1/routes/{{routeId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete route\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke Share Link",
+          "request": {
+            "method": "DELETE",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/share-links/{{linkId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Revoke Share Link\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "    pm.collectionVariables.unset(\"shareToken\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      }
     }
   ]
 }
