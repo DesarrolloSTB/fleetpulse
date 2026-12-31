@@ -106,3 +106,14 @@ module "api" {
 
   cors_allowed_origins = var.api_cors_allowed_origins
 }
+
+# Daily jobs through the API Gateway (FTW-216), so it exists only with it.
+module "jobs" {
+  count  = local.internal_listener_arn != null ? 1 : 0
+  source = "../../modules/jobs"
+
+  env              = "qa"
+  jwt_issuer       = var.api_jwt_issuer
+  scheduler_secret = module.environment.keycloak_scheduler_secret
+  api_invoke_url   = module.api[0].invoke_url
+}
