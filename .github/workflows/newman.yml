@@ -2,7 +2,7 @@
 #
 # Runs the Postman collection with Newman against the local Compose stack,
 # the same way a developer runs `pnpm --filter @fleetpulse/e2e test:api:local`.
-# Then OWASP ZAP scans the web pages and the API of the same stack (FTW-101).
+# Then OWASP ZAP scans the web pages of the same stack (FTW-101).
 #
 # All actions are pinned to a full commit SHA (policy FTW-42). Never replace a
 # SHA with a floating tag.
@@ -75,16 +75,22 @@ jobs:
           set -o pipefail && pnpm --filter @fleetpulse/e2e test:api:local 2>&1 | tee newman-run.log
 
       # Not against QA: the Cloudflare of the course answers 403 to the GitHub runners.
-      - name: Scan the web pages and the API with OWASP ZAP
-        env:
-          ZAP_TARGET_URL: http://host.docker.internal:8090
+      - name: Scan the web pages with OWASP ZAP
         run: |
           docker compose -f infra/compose.yaml -f infra/compose.zap.yaml up -d --no-recreate \
             landing fleet-app customer-page caddy
-          curl -fsS -o /dev/null --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8090/
           # The user of the ZAP container writes the reports.
           mkdir -p .zap/reports && chmod 777 .zap/reports
-          pnpm security:zap
+          # One scan for each app: ZAP follows links, and the landing does not link to the other two.
+          FAILED=0
+          for page in landing: fleet-app:app/ customer-page:track/zap; do
+            curl -fsS -o /dev/null --retry 30 --retry-delay 2 --retry-all-errors "http://localhost:8090/${page#*:}"
+            ZAP_TARGET_URL="http://host.docker.internal:8090/${page#*:}" pnpm security:zap || FAILED=1
+            for type in html json; do
+              mv ".zap/reports/zap-report.$type" ".zap/reports/${page%%:*}.$type" || FAILED=1
+            done
+          done
+          exit $FAILED
 
       - name: Upload the ZAP report
         if: always()

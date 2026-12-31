@@ -137,7 +137,7 @@ if (result.status !== 0 && result.status !== 2) {
 }
 
 const report = JSON.parse(readFileSync(resolve(reportsDir, 'zap-report.json'), 'utf8'));
-const alerts = report.site.flatMap((site) => site.alerts);
+const alerts = report.site.flatMap((site) => site.alerts ?? []);
 const high = alerts.filter((alert) => alert.riskcode === '3');
 console.log(`ZAP report: ${alerts.length} alerts, ${high.length} high.`);
 for (const alert of high) {
