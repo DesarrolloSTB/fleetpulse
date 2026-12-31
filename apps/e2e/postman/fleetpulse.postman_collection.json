@@ -2771,6 +2771,300 @@
           }
         ]
       }
+    },
+    {
+      "name": "Alerts and SOS",
+      "item": [
+        {
+          "name": "Watch vehicle",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId2}}/watch"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Watch vehicle\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unwatch vehicle",
+          "request": {
+            "method": "DELETE",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId2}}/watch"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unwatch vehicle\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send SOS as admin on Business plan",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/sos",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Send SOS as admin on Business plan\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(403);",
+                  "    pm.expect(body.code).to.equal(\"SOS_NOT_ALLOWED\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Attend nonexistent SOS",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/sos/{{$guid}}/attend",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Handled\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Attend nonexistent SOS\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(404);\n    pm.expect(body.code).to.equal(\"ALERT_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Answer alert with invalid body",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/alerts/{{$guid}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answer alert with invalid body\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(body.code).to.equal(\"VALIDATION_ERROR\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Answer nonexistent alert",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/alerts/{{$guid}}/answer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Driver unplugged it\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Answer nonexistent alert\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(body.status).to.equal(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List alerts",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/alerts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List alerts\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alerts outside the plan",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/alerts?from={{fromDay}}&to={{toDay}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "const from = new Date(now); from.setDate(now.getDate() - 100);",
+                  "const to = new Date(now); to.setDate(now.getDate() - 99);",
+                  "pm.collectionVariables.set(\"fromDay\", from.toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set(\"toDay\", to.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Alerts outside the plan\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(403);\n    pm.expect(body.code).to.equal(\"HISTORY_OUTSIDE_PLAN\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Watch nonexistent vehicle",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{$guid}}/watch"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Watch nonexistent vehicle\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(body.status).to.equal(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SOS without token",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/sos",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SOS without token\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      }
     }
   ]
 }
