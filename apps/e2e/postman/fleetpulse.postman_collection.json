@@ -1567,6 +1567,261 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Customers",
+      "item": [
+        {
+          "name": "Create customer",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/customers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test customer {{$guid}}\",\n  \"email\": \"customer-{{$guid}}@example.com\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"customerId\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create customer\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(201);\n    pm.expect(body.id).to.be.a(\"string\").and.not.be.empty;\n    pm.collectionVariables.set(\"customerId\", body.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List customers",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/customers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List customers\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.map(c => c.id)).to.include(pm.collectionVariables.get(\"customerId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update customer",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/customers/{{customerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated customer {{$guid}}\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update customer\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.name).to.match(/^Updated customer /);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete customer",
+          "request": {
+            "method": "DELETE",
+            "url": "{{apiBaseUrl}}/v1/customers/{{customerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete customer\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create trip customer",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/customers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Trip customer {{$guid}}\",\n  \"email\": \"trip-customer-{{$guid}}@example.com\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"tripCustomerId\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create trip customer\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(body.id).to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.collectionVariables.set(\"tripCustomerId\", body.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update nonexistent customer",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/customers/{{$guid}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ghost\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update nonexistent customer\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(404);\n    pm.expect(body.code).to.equal(\"CUSTOMER_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create customer with invalid data",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/customers",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create customer with invalid data\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(body.code).to.equal(\"VALIDATION_ERROR\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customers without token",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/customers",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Customers without token\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      }
     }
   ]
 }
