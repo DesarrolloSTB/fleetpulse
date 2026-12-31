@@ -1822,6 +1822,331 @@
           }
         ]
       }
+    },
+    {
+      "name": "Saved routes",
+      "item": [
+        {
+          "name": "Create route",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/routes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test route\",\n  \"origin\": {\n    \"lat\": -0.201,\n    \"lon\": -78.492,\n    \"name\": \"Quito\"\n  },\n  \"destination\": {\n    \"lat\": -0.215,\n    \"lon\": -78.51,\n    \"name\": \"Los Chillos\"\n  },\n  \"calculationType\": \"CAR\",\n  \"listed\": true\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"routeId\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create route\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(201);\n    pm.expect(body.id).to.be.a(\"string\").and.not.be.empty;\n    pm.expect(body.distanceKm).to.be.a(\"number\").and.to.be.above(0);\n    pm.collectionVariables.set(\"routeId\", body.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List routes",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/routes"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List routes\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.map(r => r.id)).to.include(pm.collectionVariables.get(\"routeId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update route",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/routes/{{routeId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated route\",\n  \"origin\": {\n    \"lat\": -0.201,\n    \"lon\": -78.492,\n    \"name\": \"Quito\"\n  },\n  \"destination\": {\n    \"lat\": -0.215,\n    \"lon\": -78.51,\n    \"name\": \"Los Chillos\"\n  },\n  \"calculationType\": \"TRUCK\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update route\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.name).to.equal(\"Updated route\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Calculate route",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/routes/calculate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origin\": {\n    \"lat\": -0.201,\n    \"lon\": -78.492,\n    \"name\": \"Quito\"\n  },\n  \"destination\": {\n    \"lat\": -0.215,\n    \"lon\": -78.51,\n    \"name\": \"Los Chillos\"\n  },\n  \"calculationType\": \"CAR\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Calculate route\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.distanceKm).to.be.a(\"number\").and.to.be.above(0);\n    pm.expect(body.durationMin).to.be.a(\"number\").and.to.be.above(0);\n    pm.expect(body.geometry).to.be.an(\"object\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List route ways",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/routes/ways"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List route ways\", function () {",
+                  "    pm.response.to.have.status(200);\n    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save nonexistent route way",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/routes/ways/{{$guid}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"By the coast\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Save nonexistent route way\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(body.code).to.equal(\"ROUTE_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete nonexistent route way",
+          "request": {
+            "method": "DELETE",
+            "url": "{{apiBaseUrl}}/v1/routes/ways/{{$guid}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete nonexistent route way\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(body.code).to.equal(\"ROUTE_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Keep route",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/routes/{{routeId}}/saved",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kept route\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Keep route\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create route with invalid data",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/routes",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create route with invalid data\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(body.code).to.equal(\"VALIDATION_ERROR\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update nonexistent route",
+          "request": {
+            "method": "PUT",
+            "url": "{{apiBaseUrl}}/v1/routes/{{$guid}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"x\",\n  \"origin\": {\n    \"lat\": 0,\n    \"lon\": 0\n  },\n  \"destination\": {\n    \"lat\": 1,\n    \"lon\": 1\n  },\n  \"calculationType\": \"CAR\"\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update nonexistent route\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(404);\n    pm.expect(body.code).to.equal(\"ROUTE_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Routes without token",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/routes",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Routes without token\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{accessToken}}",
+            "type": "string"
+          }
+        ]
+      }
     }
   ]
 }
