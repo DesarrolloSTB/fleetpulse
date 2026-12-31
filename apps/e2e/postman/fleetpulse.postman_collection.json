@@ -900,28 +900,6 @@
           ]
         },
         {
-          "name": "Revoke Share Link",
-          "request": {
-            "method": "DELETE",
-            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/share-links/{{linkId}}"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Revoke Share Link\", function () {",
-                  "    pm.response.to.have.status(204);",
-                  "    pm.expect(pm.response.text()).to.equal(\"\");",
-                  "    pm.collectionVariables.unset(\"shareToken\");",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
           "name": "Link Phone",
           "request": {
             "method": "POST",
@@ -949,6 +927,269 @@
                   "    pm.expect(body.trackerToken).to.be.a(\"string\").and.not.be.empty;",
                   "    pm.collectionVariables.set(\"imei\", body.deviceId);",
                   "    pm.collectionVariables.set(\"trackerToken\", body.trackerToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get vehicle phone",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/phone"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get vehicle phone\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body.linkedBy).to.be.a(\"string\").and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create second vehicle",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/vehicles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plate\": \"{{plate2}}\",\n  \"type\": \"CAR\",\n  \"model\": \"Second car\",\n  \"device\": {\n    \"type\": \"GT06\",\n    \"imei\": \"{{gt06Imei}}\"\n  }\n}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"vehicleId2\");",
+                  "pm.collectionVariables.unset(\"gt06Imei\");",
+                  "const suffix = pm.variables.replaceIn(\"{{$guid}}\").slice(0, 8).toUpperCase();",
+                  "pm.collectionVariables.set(\"plate2\", \"FT2-\" + suffix);",
+                  "let imei = \"8\";",
+                  "for (let i = 0; i < 14; i++) imei += Math.floor(Math.random() * 10);",
+                  "pm.collectionVariables.set(\"gt06Imei\", imei);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create second vehicle\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(201);\n    pm.expect(body.plate).to.equal(pm.collectionVariables.get(\"plate2\"));\n    pm.collectionVariables.set(\"vehicleId2\", body.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Archive second vehicle",
+          "request": {
+            "method": "DELETE",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId2}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Archive second vehicle\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restore second vehicle",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId2}}/restore"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Restore second vehicle\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(200);\n    pm.expect(body.state).to.equal(\"ACTIVE\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get vehicle history",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/history?from={{fromInstant}}&to={{toInstant}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "const from = new Date(now.getTime() - 2 * 3600 * 1000);",
+                  "const to = new Date(now.getTime() - 1000);",
+                  "pm.collectionVariables.set(\"fromInstant\", from.toISOString());",
+                  "pm.collectionVariables.set(\"toInstant\", to.toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get vehicle history\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vehicle history outside the plan",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/history?from={{fromInstant}}&to={{toInstant}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "const from = new Date(now.getTime() - 100 * 24 * 3600 * 1000);",
+                  "const to = new Date(now.getTime() - 99 * 24 * 3600 * 1000);",
+                  "pm.collectionVariables.set(\"fromInstant\", from.toISOString());",
+                  "pm.collectionVariables.set(\"toInstant\", to.toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Vehicle history outside the plan\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(403);\n    pm.expect(body.code).to.equal(\"HISTORY_OUTSIDE_PLAN\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get vehicle stats",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{vehicleId}}/stats?from={{fromDay}}&to={{toDay}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "const from = new Date(now); from.setDate(now.getDate() - 2);",
+                  "const to = new Date(now); to.setDate(now.getDate() - 1);",
+                  "pm.collectionVariables.set(\"fromDay\", from.toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set(\"toDay\", to.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get vehicle stats\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(body).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get nonexistent vehicle",
+          "request": {
+            "method": "GET",
+            "url": "{{apiBaseUrl}}/v1/vehicles/{{$guid}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get nonexistent vehicle\", function () {",
+                  "    const body = pm.response.json();\n    pm.response.to.have.status(404);\n    pm.expect(body.code).to.equal(\"VEHICLE_NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create vehicle with invalid data",
+          "request": {
+            "method": "POST",
+            "url": "{{apiBaseUrl}}/v1/vehicles",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create vehicle with invalid data\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(body.code).to.equal(\"VALIDATION_ERROR\");",
                   "});"
                 ]
               }
