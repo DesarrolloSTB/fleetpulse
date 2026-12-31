@@ -144,6 +144,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-326.md`](FTW-326.md) | Back does not start the Android app again |
 | [`FTW-327.md`](FTW-327.md) | The live map on the phone works less |
 | [`FTW-328.md`](FTW-328.md) | The vehicles slide over the live map on a phone |
+| [`FTW-337.md`](FTW-337.md) | The web app and the customer page from Amazon S3 |
 | [`FTW-329.md`](FTW-329.md) | Windows installer with the look of FleetPulse |
 | [`FTW-330.md`](FTW-330.md) | Each load is a trip, and the trips are on a map |
 | [`FTW-331.md`](FTW-331.md) | Saved routes on a map, with the names of their places |

@@ -105,6 +105,7 @@ infra/terraform/
     └── environment/        # data.tf: SGs, RDS, ElastiCache, SQS, DynamoDB
                             # mongo.tf: MongoDB EC2 + EBS volume + sg-mongo (mongo_mode = ec2)
                             # ssm.tf: /fleetpulse/<env>/ parameters and generated secrets
+                            # frontend.tf: S3 bucket of the web app and the customer page (FTW-337)
                             # compute.tf: target group, host rules, launch template, ASG
                             # user_data.sh.tftpl: replica bootstrap + fleetpulse-sync
 ```
@@ -120,8 +121,8 @@ around what its policies deny:
 | Denied | Consequence in this code |
 | --- | --- |
 | `iam:CreateRole`, OIDC providers | Replicas use the existing `LabInstanceProfile` (`instance_profile_name`); no GitHub OIDC role, so CI does not call AWS and the replicas pull instead (section 1). API Gateway access logs are not configured yet (FTW-206): not tried in the lab account. |
-| CloudFront | The frontends are served by the replicas behind the ALB, not from S3 + CloudFront. |
-| `s3:GetBucketObjectLockConfiguration` (SCP) | `aws_s3_bucket` cannot be used; `bootstrap/` creates the state bucket with the AWS CLI. |
+| CloudFront | The replicas behind the ALB serve the frontends, from their containers or from S3 through Caddy (FTW-337). |
+| `s3:GetBucketObjectLockConfiguration` (SCP) | `aws_s3_bucket` cannot be used; `bootstrap/` (state) and `modules/environment/frontend.tf` create their buckets with the AWS CLI. |
 | `autoscaling:StartInstanceRefresh` (SCP) | No `instance_refresh`. Image and `.env` changes need no new instance; after a launch template change, terminate the replicas one at a time with `aws autoscaling terminate-instance-in-auto-scaling-group --no-should-decrement-desired-capacity --instance-id <id>` and the ASG relaunches them. |
 
 Learner Lab credentials expire with the lab session: export fresh ones before

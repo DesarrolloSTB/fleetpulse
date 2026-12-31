@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-25 (proposed on 2026-12-01)
-- **Jira:** FTW-67, FTW-90
+- **Jira:** FTW-67, FTW-90, FTW-337
 
 ## Context
 The course asks for microfrontends (requirement #4) and names React for the frontend (requirement #2). `ADR-014` defines three independent web apps. `FTW-90` planned a fourth one for the Users screen, with Module Federation and Vue 3. Neither of the two is a requirement of the course.
@@ -13,6 +13,8 @@ The course asks for microfrontends (requirement #4) and names React for the fron
 
 ## Decision
 Option 1. Each app has its own build, its own image and its own container, so one can be published without the others. The Users screen stays in React and `FTW-90` is not done.
+
+**Update of 2026-12-31 (FTW-337):** `apps/web` and `apps/customer` can also be served from one S3 bucket per environment, each one from its own folder (`app/` and `track/`) and published alone. Caddy reads the bucket, because the Learner Lab blocks CloudFront. The containers stay as the way back. The landing stays in its container, because Astro reads Strapi on each visit. See [FTW-337](../specs/FTW-337.md).
 
 ## Consequences
 - **Good:** One framework to learn, test and explain, and one design system (`packages/ui`).
