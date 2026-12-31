@@ -16,6 +16,7 @@ on:
     paths:
       - 'infra/terraform/**'
       - 'infra/Caddyfile'
+      - 'infra/scripts/*frontend*.sh'
       - 'infra/keycloak/themes/**'
       - 'infra/compose.aws.yaml'
       - '.github/workflows/infra-ci.yml'
@@ -24,6 +25,7 @@ on:
     paths:
       - 'infra/terraform/**'
       - 'infra/Caddyfile'
+      - 'infra/scripts/*frontend*.sh'
       - 'infra/keycloak/themes/**'
       - 'infra/compose.aws.yaml'
       - '.github/workflows/infra-ci.yml'
@@ -77,6 +79,11 @@ jobs:
           docker run --rm -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" \
             -e SITE_ADDRESS=:80 -e ACME_EMAIL=ci@example.com \
             caddy:2.9.1-alpine caddy validate --config /etc/caddy/Caddyfile
+
+      - name: Check the web app and the customer page from S3 and from the containers
+        run: |
+          bash -n infra/scripts/publish-frontend.sh
+          infra/scripts/test-frontend-s3.sh
 
   login-theme:
     name: Sign-in theme version

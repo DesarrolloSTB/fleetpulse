@@ -10,6 +10,8 @@
 #   FLEET_APP_UPSTREAM fleet-app:4173
 #   LANDING_UPSTREAM   landing:4321
 #   KEYCLOAK_UPSTREAM  keycloak:8080
+#   FRONTEND_SOURCE    containers (default) or s3: where /app and /track come from (FTW-337)
+#   FRONTEND_S3_ORIGIN https://<bucket>.s3.<region>.amazonaws.com, only for s3
 #
 # Rules:
 #   /auth/realms/* and /auth/resources/* -> Keycloak (OIDC login)
@@ -26,6 +28,45 @@
 	servers {
 		# Detras de un ALB o tunel HTTPS se confia en X-Forwarded-* de redes privadas.
 		trusted_proxies static private_ranges
+	}
+}
+
+# The web app and the customer page (FTW-337). FRONTEND_SOURCE chooses one snippet of each pair.
+(fleet_app_containers) {
+	reverse_proxy {$FLEET_APP_UPSTREAM}
+}
+
+(customer_page_containers) {
+	reverse_proxy {$CUSTOMER_PAGE_UPSTREAM}
+}
+
+(fleet_app_s3) {
+	# A page of the app has no file in S3. The empty query keeps the sign-in code out of S3.
+	@page not path_regexp \.[A-Za-z0-9]+$
+	rewrite @page /app/index.html?
+	import s3_files
+}
+
+(customer_page_s3) {
+	@page path /track /track/*
+	rewrite @page /track/index.html?
+	@file path /assets/* /config.json
+	rewrite @file /track{path}
+	import s3_files
+}
+
+(s3_files) {
+	reverse_proxy {$FRONTEND_S3_ORIGIN} {
+		header_up Host {upstream_hostport}
+		header_up -Authorization
+		header_up -Cookie
+		header_up -X-Forwarded-*
+		header_down -X-Amz-*
+		# S3 answers 403 for a file that does not exist, because the bucket cannot be listed.
+		@missing status 403 404
+		handle_response @missing {
+			respond 404
+		}
 	}
 }
 
@@ -64,7 +105,7 @@
 	@customer path /track /track/* /assets/* /config.json
 	handle @customer {
 		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.sentry.io"
-		reverse_proxy {$CUSTOMER_PAGE_UPSTREAM}
+		import customer_page_{$FRONTEND_SOURCE:containers}
 	}
 
 	@gps path /api/osmand /api/osmand/* /api/v1/tracker/*
@@ -97,7 +138,7 @@
 		# sends errors to Sentry (FTW-63, https://<org>.ingest.<region>.sentry.io).
 		# 'wasm-unsafe-eval' only lets it run the WebAssembly module of the route history (FTW-75).
 		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' wss: https://*.sentry.io {$PUBLIC_API_ORIGIN}"
-		reverse_proxy {$FLEET_APP_UPSTREAM}
+		import fleet_app_{$FRONTEND_SOURCE:containers}
 	}
 
 	handle {
