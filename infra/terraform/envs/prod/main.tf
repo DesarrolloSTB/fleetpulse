@@ -47,7 +47,7 @@ data "terraform_remote_state" "shared" {
 
 locals {
   shared                = data.terraform_remote_state.shared.outputs
-  internal_listener_arn = var.api_enabled ? local.shared.internal_listener_arn : null
+  internal_listener_arn = var.api_enabled ? try(local.shared.internal_listener_arn, null) : null
 }
 
 module "environment" {
@@ -100,7 +100,7 @@ module "api" {
   subnet_ids                 = local.shared.data_subnet_ids
   alb_security_group_id      = local.shared.alb_security_group_id
   alb_internal_listener_arn  = local.internal_listener_arn
-  alb_internal_listener_port = local.shared.internal_listener_port
+  alb_internal_listener_port = try(local.shared.internal_listener_port, 8080)
 
   jwt_issuer    = "https://${module.environment.public_hostname}/auth/realms/fleetpulse"
   jwt_audiences = ["fleetpulse-web", "fleetpulse-app"]
