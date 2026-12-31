@@ -34,3 +34,15 @@ After Terraform creates the parameters, fill these values under
 `SMTP_USER`, `SMTP_PASSWORD`, `ALERT_EMAIL_FROM`, and `ALERT_EMAIL_TO`.
 `SMTP_PASSWORD` is a SecureString. Terraform generates `N8N_WEBHOOK_SECRET`;
 do not replace it manually.
+
+## Contact mailbox auto-reply (FTW-258)
+
+To enable `contact-auto-reply.json`, set `CONTACT_IMAP_HOST`, `CONTACT_IMAP_USER`,
+and `CONTACT_IMAP_PASSWORD` (plus optional `CONTACT_IMAP_PORT` and `CONTACT_REPLY_FROM`).
+When any of those three variables is empty, n8n starts normally with the flow off.
+
+Verify the JSON and message filter without Docker:
+
+```sh
+sh infra/automation/n8n/test-contact-auto-reply.sh --unit
+```
