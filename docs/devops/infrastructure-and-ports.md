@@ -82,7 +82,7 @@ flowchart TB
     CADDY -->|"/auth/realms/* and /auth/resources/*"| KC
     CADDY -->|"/api/* /ws* (QA)"| CORE
     CADDY -->|"/api/osmand* /api/v1/tracker/* (QA)"| GPSGW
-    CADDY -->|"/assistant/* /api/docs /actuator/health<br/>PROD: also /api/* and /ws*"| GW
+    CADDY -->|"/assistant/* /actuator/health<br/>PROD: also /api/* and /ws*"| GW
     CADDY -.->|"/track/* answers 502: profile off"| CUST
     CADDY -->|"fallback"| LAND
     LAND -->|"CMS_URL"| CMS
@@ -200,20 +200,20 @@ nothing on the host; it only documents the port inside the Docker network
 | n8n | 5678 (`N8N_PORT`) | `127.0.0.1:5678:5678` | private: loopback only, reach it with SSM port forwarding | core-api webhook; humans via SSM | `compose.aws.yaml:126-127`; `compose.qa.yaml:359`, `compose.prod.yaml:357` |
 | keycloak | 8080 HTTP (path `/auth`), 9000 health | none (`expose` only) | private | Caddy (`/auth/realms/*`, `/auth/resources/*`); core-api and api-gateway fetch the JWK set | `compose.qa.yaml:137-139`, `compose.prod.yaml:136-138`; routes: `Caddyfile:53-56`; JWK: `compose.qa.yaml:176`, `compose.prod.yaml:175` |
 | core-api | 8081 | none (`expose` only) | private | QA: Caddy (`/api/*`, `/ws*`); PROD: api-gateway (`CORE_API_URI`) | `compose.qa.yaml:194-195`, `compose.prod.yaml:193-194`; upstream: `compose.qa.yaml:279`, `compose.prod.yaml:277` |
-| api-gateway | 8080 | none (`expose` only) | private | Caddy (`/assistant/*`, `/api/docs`, `/actuator/health`; PROD also `/api/*` and `/ws*`, until FTW-208) | `compose.qa.yaml:291-292`, `compose.prod.yaml:289-290`; routes: `Caddyfile:49-51`, `Caddyfile:75-91` |
+| api-gateway | 8080 | none (`expose` only) | private | Caddy (`/assistant/*`, `/actuator/health`; PROD also `/api/*` and `/ws*`, until FTW-208) | `compose.qa.yaml:291-292`, `compose.prod.yaml:289-290`; routes: `Caddyfile:49-51`, `Caddyfile:75-91` |
 | assistant | 8080 | none (`expose` only) | private | api-gateway (`ASSISTANT_URI`) | `compose.qa.yaml:342-343`, `compose.prod.yaml:340-341`; upstream: `compose.qa.yaml:281`, `compose.prod.yaml:279` |
 | fleet-app | 4173 | none (`expose` only) | private | Caddy (`/app/*`) | `compose.qa.yaml:460-461`, `compose.prod.yaml:458-459`; route: `Caddyfile:93-99` |
 | cms | 1337 | none (`expose` only) | private | landing (`CMS_URL`) | `compose.qa.yaml:414-415`, `compose.prod.yaml:412-413`; caller: `compose.qa.yaml:434`, `compose.prod.yaml:432` |
 | landing | 4321 (`PORT` env) | none (`expose` only) | private | Caddy (fallback = every path not matched above) | `compose.qa.yaml:433`, `compose.qa.yaml:437-438`, `compose.prod.yaml:431`, `compose.prod.yaml:435-436`; route: `Caddyfile:101-105` |
-| customer-page | 4174 | none — **not running**: profile `customer` is not in `COMPOSE_PROFILES` | private | Caddy would call it for `/track/*`, `/assets/*`, `/config.json` (answers 502 until the profile is enabled) | `compose.qa.yaml:487-488`, `compose.prod.yaml:485-486`; profiles: `qa/variables.tf:56-60`, `prod/variables.tf:54-59`; route: `Caddyfile:63-67` |
+| customer-page | 4174 | none (`expose` only) | private | Caddy (`/track/*`, `/assets/*`, `/config.json`): runs in QA (`COMPOSE_PROFILES=web,customer`) | `compose.qa.yaml:487-488`, `compose.prod.yaml:485-486`; profiles: `qa/variables.tf:56-60`, `prod/variables.tf:54-59`; route: `Caddyfile:63-67` |
 | postgres | 5432 | **not started on replicas** (`local-data` profile) — RDS replaces it | — | — | `compose.aws.yaml:35-36`; single-host port: `compose.qa.yaml:35-36`, `compose.prod.yaml:34-35` |
 | mongodb | 27017 | **not started on replicas** — the MongoDB EC2 instance (or Atlas) replaces it | — | — | `compose.aws.yaml:38-39`; single-host port: `compose.qa.yaml:65-66`, `compose.prod.yaml:64-65` |
 | redis | 6379 | **not started on replicas** — ElastiCache replaces it | — | — | `compose.aws.yaml:41-42`; single-host port: `compose.qa.yaml:100-101`, `compose.prod.yaml:99-100` |
 
-Profiles: `cms` and `landing` belong to profile `web`, which both environments
-enable with `COMPOSE_PROFILES=web` in `extra_env` (`qa/variables.tf:56-60`,
-`prod/variables.tf:54-59`). `customer-page` belongs to profile `customer`, which
-nobody enables.
+Profiles: `cms` and `landing` belong to profile `web`, and `customer-page` belongs
+to profile `customer`. QA enables `COMPOSE_PROFILES=web,customer` in `extra_env`
+(`qa/variables.tf:56-60`), so `customer-page` runs in QA; `prod/variables.tf:54-59`
+defaults to `COMPOSE_PROFILES=web`.
 
 ### 4.2 Data tier
 

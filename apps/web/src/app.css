@@ -72,4 +72,24 @@ body {
   .fp-content {
     padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
   }
+
+  /* A finger needs 44 px (FTW-300). */
+  .fp-button,
+  .fp-picker button {
+    min-height: 44px;
+  }
+
+  /* Safari on an iPhone makes the page bigger when a field has smaller letters (FTW-336). */
+  input,
+  select,
+  textarea {
+    font-size: 1rem !important;
+  }
+}
+
+/* In Spanish the wide options would touch the zoom of the map (FTW-300). */
+@media (max-width: 389px) {
+  .fp-picker button {
+    padding-inline: 12px;
+  }
 }

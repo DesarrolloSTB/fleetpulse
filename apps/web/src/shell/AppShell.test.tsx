@@ -17,7 +17,7 @@ const renderShell = () =>
       page
     </AppShell>,
   );
-const toggle = () => screen.getByRole("button", { name: "Names of the menu" });
+const toggle = () => screen.getByRole("button", { name: /Collapse menu|Show the names/ });
 
 afterEach(() => {
   cleanup();

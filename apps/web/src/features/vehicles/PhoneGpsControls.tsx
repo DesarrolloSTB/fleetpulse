@@ -60,7 +60,12 @@ export function PhoneGpsControls({ vehicleId, plate, hasGps }: Props) {
       >
         {linkedHere && (
           <>
-            {status.needsAutostart && (
+            {status.needsBattery ? (
+              <>
+                <p>{t.battery}</p>
+                <RowButton label={t.allow} disabled={gps.busy} onClick={gps.askBattery} />
+              </>
+            ) : status.needsAutostart && (
               <>
                 <p>{t.autostart}</p>
                 <RowButton label={t.openSetting} disabled={gps.busy} onClick={gps.openAutostart} />

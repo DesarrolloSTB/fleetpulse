@@ -106,3 +106,38 @@ test("selecting a vehicle opens its panel, and Escape closes it", async ({ page 
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
 });
+
+test("on a phone every button has space for a finger", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const small = () =>
+    page.locator("button:visible, .leaflet-bar a").evaluateAll((buttons: HTMLElement[]) =>
+      buttons
+        .filter((button) => Math.min(button.offsetWidth, button.offsetHeight) < 44)
+        .map((button) => button.getAttribute("aria-label") ?? button.textContent),
+    );
+  await page.getByRole("button", { name: /PBA-1234/ }).click();
+  await expect(page.getByRole("button", { name: "Close" })).toBeVisible();
+  expect(await small()).toEqual([]);
+
+  await page.getByRole("button", { name: "Vehicles", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Edit PBA-1234" })).toBeVisible();
+  expect(await small()).toEqual([]);
+});
+
+test("on a phone the fields have letters of 16 px, so an iPhone does not make the page bigger", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sizes = () =>
+    page.locator("input:visible, select:visible").evaluateAll((fields) => fields.map((field) => getComputedStyle(field).fontSize));
+  await expect(page.getByLabel("Signal filter")).toBeVisible();
+  expect(await sizes()).toEqual(["16px", "16px"]);
+
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("button", { name: "Route history" }).click();
+  await expect(page.getByLabel("Day", { exact: true })).toBeVisible();
+  expect(await sizes()).toEqual(["16px", "16px"]);
+});
+
+test("the filter of the live map is at least 24 px high", async ({ page }) => {
+  const box = await page.getByLabel("Signal filter").boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(24);
+});

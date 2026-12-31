@@ -4,10 +4,12 @@ import com.fleetpulse.coreapi.application.port.out.SavedRoutePort;
 import com.fleetpulse.coreapi.domain.trip.CalculationType;
 import com.fleetpulse.coreapi.domain.trip.LineString;
 import com.fleetpulse.coreapi.domain.trip.Place;
+import com.fleetpulse.coreapi.domain.trip.RouteUse;
 import com.fleetpulse.coreapi.domain.trip.SavedRoute;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,13 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class JdbcSavedRouteAdapter implements SavedRoutePort {
-    private static final String SELECT = """
-            SELECT id, account_id, name,
+    private static final String COLUMNS = """
+            id, account_id, name,
                    CAST(origin AS TEXT) AS origin_json,
                    CAST(destination AS TEXT) AS destination_json,
                    CAST(geometry AS TEXT) AS geometry_json,
                    calculation_type
-            FROM saved_route
             """;
 
     private final JdbcClient jdbc;
@@ -33,16 +34,26 @@ public class JdbcSavedRouteAdapter implements SavedRoutePort {
     }
 
     @Override
-    public List<SavedRoute> findByAccount(UUID accountId) {
-        return jdbc.sql(SELECT + " WHERE account_id = :accountId AND listed ORDER BY name, id")
+    public List<RouteUse> findByAccount(UUID accountId, boolean listed) {
+        return jdbc.sql("SELECT trips, last_used_at, " + COLUMNS + """
+                FROM saved_route CROSS JOIN LATERAL (
+                    SELECT count(*) AS trips, max(t.started_at) AS last_used_at FROM trip_route t
+                    WHERE t.saved_route_id = saved_route.id AND t.status <> 'CANCELED'
+                ) uses
+                WHERE account_id = :accountId AND listed = :listed AND (listed OR trips > 0)
+                ORDER BY last_used_at DESC, name, id
+                LIMIT CASE WHEN :listed THEN NULL ELSE 20 END
+                """)
                 .param("accountId", accountId)
-                .query(this::map)
+                .param("listed", listed)
+                .query((row, index) -> new RouteUse(map(row, index), row.getInt("trips"),
+                        row.getObject("last_used_at", OffsetDateTime.class)))
                 .list();
     }
 
     @Override
     public Optional<SavedRoute> findById(UUID accountId, UUID routeId) {
-        return jdbc.sql(SELECT + " WHERE account_id = :accountId AND id = :routeId")
+        return jdbc.sql("SELECT " + COLUMNS + " FROM saved_route WHERE account_id = :accountId AND id = :routeId")
                 .param("accountId", accountId)
                 .param("routeId", routeId)
                 .query(this::map)
@@ -92,6 +103,15 @@ public class JdbcSavedRouteAdapter implements SavedRoutePort {
         return updated == 0 ? Optional.empty()
                 : Optional.of(new SavedRoute(routeId, accountId, name, origin, destination,
                         geometry, calculationType));
+    }
+
+    @Override
+    public boolean keep(UUID accountId, UUID routeId, String name) {
+        return jdbc.sql("UPDATE saved_route SET listed = TRUE, name = :name WHERE id = :routeId AND account_id = :accountId")
+                .param("name", name)
+                .param("routeId", routeId)
+                .param("accountId", accountId)
+                .update() > 0;
     }
 
     @Override

@@ -3,9 +3,9 @@ import { apiDelete, apiGet, apiPost, apiPut } from "./apiClient";
 
 // Saved routes and route calculation (FTW-199, ADR-013). Only the account admin can call them.
 
-/** GET /api/v1/routes. */
-export function fetchRoutes(accessToken: string): Promise<SavedRoute[]> {
-  return apiGet<SavedRoute[]>("/v1/routes", accessToken);
+/** GET /api/v1/routes. Not listed: the ones that were drawn for one trip (FTW-360). */
+export function fetchRoutes(accessToken: string, listed = true): Promise<SavedRoute[]> {
+  return apiGet<SavedRoute[]>(`/v1/routes?listed=${listed}`, accessToken);
 }
 
 /** POST /api/v1/routes/calculate: returns the geometry, distance, duration and type actually used. */
@@ -21,6 +21,11 @@ export function createRoute(accessToken: string, input: NewRouteInput): Promise<
 /** PUT /api/v1/routes/{routeId}. The trips that already have it keep their copy. */
 export function updateRoute(accessToken: string, id: string, input: SavedRouteInput): Promise<SavedRoute> {
   return apiPut<SavedRoute>(`/v1/routes/${id}`, accessToken, input);
+}
+
+/** PUT /api/v1/routes/{routeId}/saved: the route of one trip goes to Saved routes, with its path. */
+export function keepRoute(accessToken: string, id: string, name: string): Promise<void> {
+  return apiPut<void>(`/v1/routes/${id}/saved`, accessToken, { name });
 }
 
 /** DELETE /api/v1/routes/{routeId}. */

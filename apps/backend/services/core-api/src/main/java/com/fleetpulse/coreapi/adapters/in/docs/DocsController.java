@@ -1,4 +1,4 @@
-package com.fleetpulse.apigateway.adapters.in.docs;
+package com.fleetpulse.coreapi.adapters.in.docs;
 
 import java.net.URI;
 
@@ -11,12 +11,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
+/** Swagger page of the API contract, public (FTW-220, moved from the Spring gateway in FTW-319). */
 @RestController
 class DocsController {
 
     @GetMapping("/api/docs")
     ResponseEntity<Void> redirect() {
-        return ResponseEntity.status(308).location(URI.create("/api/docs/"))
+        // The full name: "/api/docs/{proxy+}" of Amazon API Gateway may not match an empty name.
+        return ResponseEntity.status(308).location(URI.create("/api/docs/index.html"))
             .cacheControl(CacheControl.noCache()).build();
     }
 

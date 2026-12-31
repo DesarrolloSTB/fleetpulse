@@ -50,7 +50,7 @@ export function App() {
   if (me.isLoadingError) {
     return (
       <main className="fp-splash">
-        <div>
+        <div className="fp-state">
           <p role="alert">{t.accountNotLoaded}</p>
           <Button type="button" onClick={() => void me.refetch()}>
             {SHARED_TEXTS[language].tryAgain}

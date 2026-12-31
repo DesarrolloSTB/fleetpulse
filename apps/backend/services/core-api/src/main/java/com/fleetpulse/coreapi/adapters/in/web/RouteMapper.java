@@ -7,6 +7,7 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.RouteCalculation;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.RouteWay;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.SavedRoute;
 import com.fleetpulse.coreapi.application.usecase.TripRejected;
+import com.fleetpulse.coreapi.domain.trip.RouteUse;
 import java.math.BigDecimal;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -39,6 +40,10 @@ final class RouteMapper {
                 .destination(toPlaceModel(route.destination()))
                 .calculationType(CalculationType.fromValue(route.calculationType().name()))
                 .geometry(toLineString(route.geometry()));
+    }
+
+    static SavedRoute toSavedRoute(RouteUse use) {
+        return toSavedRoute(use.route()).trips(use.trips()).lastUsedAt(use.lastUsedAt());
     }
 
     static RouteWay toRouteWay(com.fleetpulse.coreapi.domain.trip.RouteWay way) {

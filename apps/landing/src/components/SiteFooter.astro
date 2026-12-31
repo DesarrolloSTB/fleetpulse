@@ -20,7 +20,7 @@ const href = (url: string) => (url.startsWith("#") ? `/${url}` : appLink(url));
       {
         (site?.footerColumns ?? []).map((col) => (
           <nav aria-label={col.title}>
-            <h3>{col.title}</h3>
+            <h2>{col.title}</h2>
             <ul>
               {(col.links ?? []).map((l) => (
                 <li>
@@ -59,7 +59,7 @@ const href = (url: string) => (url.startsWith("#") ? `/${url}` : appLink(url));
     max-width: 360px;
     color: var(--color-text-on-inverse-muted);
   }
-  h3 {
+  h2 {
     font: 700 18px/24px var(--font-body);
     margin-bottom: 14px;
   }

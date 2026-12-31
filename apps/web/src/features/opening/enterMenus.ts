@@ -2,7 +2,8 @@ const EASE = "cubic-bezier(0.2, 0.9, 0.25, 1)";
 const MILLIS = 560;
 const BARS = ".fp-topbar, .fp-phone__bar";
 const PANELS = ".fp-sidebar, .fp-livemap__list, .fp-myvehicle__side";
-const REST = ".fp-map__status, .fp-map__follow, .leaflet-control-container, .fp-livemap__toggle";
+// Each control, not their container: with an opacity, the container goes under the map until the end.
+const REST = ".fp-map__status, .fp-map__follow, .leaflet-control, .fp-livemap__toggle";
 
 export type MenuGroup = "bars" | "panels" | "rest";
 

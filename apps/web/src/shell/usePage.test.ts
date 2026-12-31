@@ -1,6 +1,6 @@
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { usePage } from "./usePage";
+import { usePage, usePanelEntry } from "./usePage";
 
 const back = (state: unknown) => act(() => void window.dispatchEvent(new PopStateEvent("popstate", { state })));
 
@@ -111,5 +111,64 @@ describe("usePage", () => {
   it("opens the saved page after a reload", () => {
     window.history.replaceState({ page: "users" }, "");
     expect(renderHook(() => usePage()).result.current[0]).toBe("users");
+  });
+
+  describe("with a panel (FTW-325)", () => {
+    const panel = (open: boolean, close = vi.fn()) => renderHook((props) => usePanelEntry(props, close), { initialProps: open });
+
+    it("saves the page before its panel, also when the panel opens at once", () => {
+      const { result } = renderHook(() => usePage());
+      const entries = window.history.length;
+      act(() => result.current[1]("alerts"));
+      drop();
+      panel(true);
+      expect(window.history.state).toEqual({ page: "alerts", panel: true });
+      rest();
+      expect(window.history.state).toEqual({ page: "alerts", panel: true });
+      expect(window.history.length).toBe(entries + 2);
+    });
+
+    it("puts the next page in the place of the panel", () => {
+      const { result } = renderHook(() => usePage());
+      const { unmount } = panel(true);
+      const entries = window.history.length;
+      act(() => result.current[1]("history", "v1"));
+      drop();
+      unmount();
+      rest();
+      expect(window.history.state).toEqual({ page: "history", vehicleId: "v1" });
+      expect(window.history.length).toBe(entries);
+    });
+
+    it("keeps a page or a panel that the user touches while the entry of the panel goes out", async () => {
+      const { result } = renderHook(() => usePage());
+      const close = vi.fn();
+      const { rerender } = panel(true, close);
+      vi.useRealTimers();
+      const goBack = window.history.back.bind(window.history);
+      const back = vi.spyOn(window.history, "back").mockImplementation(() => {
+        goBack();
+        // The browser answers later: the user is faster.
+        act(() => result.current[1]("alerts"));
+        rerender(true);
+      });
+      rerender(false);
+      await waitFor(() => expect(result.current[0]).toBe("alerts"));
+      expect(window.history.state).toEqual({ panel: true });
+      expect(close).not.toHaveBeenCalled();
+      back.mockRestore();
+    });
+
+    it("keeps the vehicle of a notification after Back, so the map does not start again", async () => {
+      const { result } = renderHook(() => usePage());
+      act(() => result.current[1]("map", "v1"));
+      drop();
+      const close = vi.fn();
+      panel(true, close);
+      vi.useRealTimers();
+      act(() => window.history.back());
+      await waitFor(() => expect(close).toHaveBeenCalledOnce());
+      expect(result.current[2]).toBe("v1");
+    });
   });
 });

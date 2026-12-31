@@ -87,6 +87,7 @@ describe("LiveMapPage", () => {
   afterEach(() => {
     cleanup();
     localStorage.clear();
+    window.history.replaceState(null, "");
   });
 
   it("hides the list with its filter, and remembers it (FTW-248)", () => {
@@ -148,6 +149,35 @@ describe("LiveMapPage", () => {
     fireEvent.click(card("PBA-1234"));
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("heading", { name: "PBA-1234" })).toBeNull();
+  });
+
+  it("closes the panel with Back, and the map stays (FTW-325)", async () => {
+    renderPage();
+    fireEvent.click(card("PBA-1234"));
+    // Another vehicle uses the same entry.
+    fireEvent.click(card("PBB-5678"));
+    window.history.back();
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "PBB-5678" })).toBeNull());
+    expect(plates()).toHaveLength(rows.length);
+    expect(window.history.state).toBeNull();
+  });
+
+  it.each([
+    ["Close", () => fireEvent.click(screen.getByRole("button", { name: "Close" }))],
+    ["Escape", () => fireEvent.keyDown(document, { key: "Escape" })],
+  ])("leaves no entry in the history after %s (FTW-325)", async (_, close) => {
+    renderPage();
+    fireEvent.click(card("PBA-1234"));
+    expect(window.history.state).toEqual({ panel: true });
+    close();
+    await waitFor(() => expect(window.history.state).toBeNull());
+  });
+
+  it("adds no entry to the history without a panel (FTW-325)", () => {
+    const entries = window.history.length;
+    renderPage();
+    expect(window.history.length).toBe(entries);
+    expect(window.history.state).toBeNull();
   });
 
   it("keeps the panel when Escape closes a window over it", () => {

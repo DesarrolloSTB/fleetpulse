@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { apiGet, ApiError } from "./apiClient";
-import { fetchHistory } from "./historyService";
+import { fetchHistory, fetchStartPosition } from "./historyService";
 
 vi.mock("./apiClient", async (original) => ({ ...await original<typeof import("./apiClient")>(), apiGet: vi.fn() }));
 
@@ -24,4 +24,11 @@ it("keeps the plan error", async () => {
   const error = new ApiError(403, "HISTORY_OUTSIDE_PLAN");
   vi.mocked(apiGet).mockRejectedValueOnce(error);
   await expect(fetchHistory("t", "v", "2026-01-01")).rejects.toBe(error);
+});
+
+it("finds where the vehicle was when a trip started", async () => {
+  const get = vi.mocked(apiGet).mockResolvedValueOnce(["first", "last"]).mockResolvedValueOnce([]);
+  await expect(fetchStartPosition("t", "v", "2026-12-29T16:38:00Z")).resolves.toBe("first");
+  expect(get.mock.lastCall![0]).toBe("/v1/vehicles/v/history?from=2026-12-29T16%3A38%3A00.000Z&to=2026-12-29T16%3A48%3A00.000Z");
+  await expect(fetchStartPosition("t", "v", "2026-12-29T16:38:00Z")).resolves.toBeNull();
 });

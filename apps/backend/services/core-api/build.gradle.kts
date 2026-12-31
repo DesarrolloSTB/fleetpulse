@@ -11,7 +11,23 @@ springBoot {
 // (FTW-101), fixed in 5.15.0. Remove this override once the Boot BOM ships >= 5.15.0.
 extra["mongodb.version"] = "5.15.0"
 
+val swaggerUi by configurations.creating
+
+tasks.processResources {
+    from(rootProject.file("../../packages/api-contract")) {
+        include("openapi.yaml", "components.yaml", "paths/*.yaml")
+        into("docs")
+    }
+    from(swaggerUi.elements.map { zipTree(it.single().asFile) }) {
+        include("META-INF/resources/webjars/swagger-ui/*/swagger-ui-bundle.js",
+            "META-INF/resources/webjars/swagger-ui/*/swagger-ui.css")
+        eachFile { path = "docs/$name" }
+        includeEmptyDirs = false
+    }
+}
+
 dependencies {
+    swaggerUi("org.webjars:swagger-ui:5.32.0") { isTransitive = false }
     implementation(libs.aws.dynamodb)
     implementation(project(":libs:sentry-privacy"))
     implementation(project(":libs:web-security"))

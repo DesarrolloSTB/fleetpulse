@@ -22,15 +22,17 @@ export function SignupLayout({ step, signIn = false, children }: { step: number;
           )}
         </span>
       </header>
-      <ol className="fp-stepper" aria-label={t.stepsLabel}>
-        {t.steps.map((label, i) => (
-          <li key={label} className={i < step ? "is-done" : i === step ? "is-current" : undefined} aria-current={i === step ? "step" : undefined}>
-            <span aria-hidden="true">{i < step ? "✓" : i + 1}</span>
-            {label}
-          </li>
-        ))}
-      </ol>
-      {children}
+      <main>
+        <ol className="fp-stepper" aria-label={t.stepsLabel}>
+          {t.steps.map((label, i) => (
+            <li key={label} className={i < step ? "is-done" : i === step ? "is-current" : undefined} aria-current={i === step ? "step" : undefined}>
+              <span aria-hidden="true">{i < step ? "✓" : i + 1}</span>
+              {label}
+            </li>
+          ))}
+        </ol>
+        {children}
+      </main>
     </div>
   );
 }

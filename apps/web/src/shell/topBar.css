@@ -73,7 +73,7 @@
 }
 
 .fp-counter--alert strong {
-  color: var(--color-status-danger);
+  color: var(--color-map-sos);
 }
 
 .fp-bell {
@@ -155,7 +155,7 @@
 }
 
 /* The title and the button of the page need the space of the logo. */
-@media (max-width: 359px) {
+@media (max-width: 389px) {
   .fp-topbar:has(.fp-button) > .fp-logo {
     display: none;
   }

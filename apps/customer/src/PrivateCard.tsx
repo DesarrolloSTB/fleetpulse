@@ -63,7 +63,9 @@ export function PrivateCard({ track, details, live, place, ends, next, problem }
         <Wordmark />
         {live && <StatusBadge status={badge} label={movement && (movement.moving ? t.moving : t.stopped)} language={language} />}
       </header>
-      <h1 role="status">{now && arrival ? (details.sosAt ? t.wentTo : t.goesTo)(track.plate ?? "", arrival) : track.plate}</h1>
+      <h1>
+        <span role="status">{now && arrival ? (details.sosAt ? t.wentTo : t.goesTo)(track.plate ?? "", arrival) : track.plate}</span>
+      </h1>
       {problem && <p role="alert">{problem === "offline" ? t.offline : t.server}</p>}
       {live ? (
         <Where place={place} speed={reports ? (live.speed ?? 0) : undefined} detail={movedFor(movement)} />

@@ -11,6 +11,7 @@ import type { VehicleListState } from "../vehicles/useVehicleList";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import type { Navigate } from "../../shell/menu";
 import { useCollapsed } from "../../shell/useCollapsed";
+import { usePanelEntry } from "../../shell/usePage";
 import { AboardSos } from "./AboardSos";
 import { LiveMapView } from "./LiveMapView";
 import { LiveVehicleList, type SignalFilter } from "./LiveVehicleList";
@@ -80,10 +81,11 @@ export function LiveMapPage({ state, rows, connected, role, canShare, hasTrips, 
 
   // From rows and not from visible: the panel stays open when a filter hides its vehicle.
   const selected = rows.find((row) => row.id === selectedId) ?? null;
+  usePanelEntry(selected !== null, () => setSelectedId(null));
 
   const trips = useLiveTrips(accessToken, hasTrips);
   const trip = selected ? trips.get(selected.id) : undefined;
-  const detail = useDetailedLine(accessToken, trip?.now.trip.id);
+  const detail = useDetailedLine(accessToken, trip?.now);
 
   const list = (
     <LiveVehicleList

@@ -176,6 +176,10 @@ services:
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: "6379"
       SPRING_DATA_REDIS_PASSWORD: "${REDIS_PASSWORD:?Define REDIS_PASSWORD in .env}"
+      # Caddy calls this service without the Spring gateway, so the limits per client are here (FTW-318).
+      # Cloudflare, the load balancer and Caddy append to X-Forwarded-For.
+      RATE_LIMIT_ENABLED: "true"
+      GATEWAY_TRUSTED_HOPS: "${GATEWAY_TRUSTED_HOPS:-3}"
       KEYCLOAK_ISSUER_URI: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}/auth/realms/fleetpulse"
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/auth/realms/fleetpulse/protocol/openid-connect/certs
       # Origins allowed by core-api CORS (FTW-56): the web app and the Tauri app (FTW-89).
@@ -243,6 +247,10 @@ services:
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: "6379"
       SPRING_DATA_REDIS_PASSWORD: "${REDIS_PASSWORD:?Define REDIS_PASSWORD in .env}"
+      # Caddy calls this service without the Spring gateway, so the limits per client are here (FTW-318).
+      # Cloudflare, the load balancer and Caddy append to X-Forwarded-For.
+      RATE_LIMIT_ENABLED: "true"
+      GATEWAY_TRUSTED_HOPS: "${GATEWAY_TRUSTED_HOPS:-3}"
       RETENTION_DAYS_OVERRIDE: "${RETENTION_DAYS_OVERRIDE:-14}"
       GPS_TCP_PORT: "5023"
       TZ: "${TZ:-America/Guayaquil}"
@@ -441,6 +449,8 @@ services:
       CMS_URL: http://cms:1337
       CMS_API_TOKEN: "${CMS_API_TOKEN:-}"
       SITE_URL: "https://${PUBLIC_HOSTNAME:?Define PUBLIC_HOSTNAME in .env}"
+      PUBLIC_SENTRY_DSN: "${LANDING_SENTRY_DSN:-}"
+      PUBLIC_SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-qa}"
       TZ: "${TZ:-America/Guayaquil}"
     expose:
       - "4321"

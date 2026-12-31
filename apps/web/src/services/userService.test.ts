@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UserInput } from "../model/user";
 import { setApiBaseUrl } from "./apiClient";
-import { createUser, fetchMe, fetchUsers, resetUserPassword, signup, updateUser } from "./userService";
+import { createUser, deleteUser, fetchMe, fetchUsers, resetUserPassword, signup, updateUser } from "./userService";
 
 const auth = { Accept: "application/json", Authorization: "Bearer t" };
 const json = { ...auth, "Content-Type": "application/json" };
@@ -57,6 +57,14 @@ describe("userService", () => {
       method: "POST",
       headers: auth,
     });
+  });
+
+  it("deletes a user with DELETE /v1/users/{id}", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    setApiBaseUrl("http://localhost:8000/api");
+    await expect(deleteUser("t", "u1")).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/api/v1/users/u1", { method: "DELETE", headers: auth });
   });
 
   it("signs up with POST /v1/signup and no token", async () => {

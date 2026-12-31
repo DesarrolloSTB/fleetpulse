@@ -20,4 +20,5 @@ export type ShareLink = Required<Omit<components["schemas"]["ShareLink"], "custo
   Pick<components["schemas"]["ShareLink"], "customerHasEmail">;
 export type TripRoute = components["schemas"]["TripRoute"];
 export type TripRouteInput = components["schemas"]["TripRouteInput"];
+export type TripRouteCorrection = components["schemas"]["TripRouteCorrection"];
 export type TripLine = components["schemas"]["TripLine"];

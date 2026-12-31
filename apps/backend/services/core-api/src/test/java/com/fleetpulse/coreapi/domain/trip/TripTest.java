@@ -64,6 +64,51 @@ class TripTest {
     }
 
     @Test
+    void theAdminCorrectsAPathWithoutStoppingTheTrip() {
+        Trip active = trip(route(TULCAN, QUITO), route(QUITO, CUENCA)).start(NOW).observe(QUITO, NOW.plusHours(1));
+        TripRoute wrong = active.routes().getFirst();
+        Trip right = active.correct(wrong.id(), saved(CUENCA, QUITO_SOUTH), true, null);
+        TripRoute corrected = right.routes().getFirst();
+        assertThat(states(right)).containsExactly(ACTIVE, PLANNED);
+        assertThat(corrected.id()).isEqualTo(wrong.id());
+        assertThat(corrected.origin()).isEqualTo(QUITO_SOUTH);
+        assertThat(corrected.destination()).isEqualTo(CUENCA);
+        assertThat(corrected.progress().startedAt()).isEqualTo(NOW);
+        assertThat(corrected.progress().nearDestinationSince()).isNull();
+        assertThat(right.routes().getLast()).isEqualTo(active.routes().getLast());
+    }
+
+    @Test
+    void anArrivalIsNotFarWhenTheDestinationIsCorrected() {
+        Trip far = trip(route(TULCAN, QUITO)).start(NOW).arrive(QUITO_SOUTH, NOW.plusHours(5));
+        UUID id = far.routes().getFirst().id();
+        TripRoute right = far.correct(id, saved(TULCAN, QUITO_SOUTH), false, null).routes().getFirst();
+        assertThat(right.progress().arrivedFar()).isFalse();
+        assertThat(right.progress().arrivedAt()).isEqualTo(NOW.plusHours(5));
+        assertThat(far.correct(id, saved(TULCAN, CUENCA), false, null).routes().getFirst().progress().arrivedFar()).isTrue();
+    }
+
+    @Test
+    void onlyTheCustomerChangesWithoutAPath() {
+        Trip far = trip(route(TULCAN, QUITO)).start(NOW).arrive(QUITO_SOUTH, NOW);
+        TripRoute wrong = far.routes().getFirst();
+        Customer customer = new Customer(UUID.randomUUID(), UUID.randomUUID(), "Client", null, null);
+        TripRoute right = far.correct(wrong.id(), null, false, customer).routes().getFirst();
+        assertThat(right.customerName()).isEqualTo("Client");
+        assertThat(right.hasPathOf(wrong)).isTrue();
+        assertThat(right.progress()).isEqualTo(wrong.progress());
+    }
+
+    @Test
+    void aCanceledRouteIsNotCorrected() {
+        Trip planned = trip(route(TULCAN, QUITO));
+        UUID id = planned.routes().getFirst().id();
+        Trip canceled = planned.cancelRoute(id, NOW);
+        assertThat(canceled.correct(id, null, false, null)).isSameAs(canceled);
+        assertThat(planned.correct(UUID.randomUUID(), null, false, null)).isSameAs(planned);
+    }
+
+    @Test
     void cancelingTheCurrentRouteKeepsTheTrip() {
         Trip between = trip(route(TULCAN, QUITO), route(QUITO, CUENCA)).start(NOW).cancelRoute(null, NOW);
         assertThat(between.status()).isEqualTo(TripStatus.ACTIVE);
@@ -174,6 +219,11 @@ class TripTest {
     private static Trip trip(TripRoute... routes) {
         return new Trip(UUID.randomUUID(), UUID.randomUUID(), "PBA-1234", TripStatus.PLANNED, NOW, null, null, null,
                 List.of(routes));
+    }
+
+    private static SavedRoute saved(Place origin, Place destination) {
+        return new SavedRoute(UUID.randomUUID(), UUID.randomUUID(), "Right", origin, destination,
+                new LineString(List.of()), CalculationType.TRUCK);
     }
 
     private static TripRoute route(Place origin, Place destination) {

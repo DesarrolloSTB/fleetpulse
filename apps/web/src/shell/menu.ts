@@ -8,13 +8,14 @@ import bookmarkIcon from "../assets/bookmark.svg";
 import buildingIcon from "../assets/building.svg";
 import bellIcon from "../assets/bell.svg";
 import historyIcon from "../assets/history.svg";
+import sparklesIcon from "../assets/sparkles.svg";
 import cardIcon from "../assets/card.svg";
 import carIcon from "../assets/car.svg";
 import userIcon from "../assets/user.svg";
 import { SHELL_TEXTS } from "./texts";
 
 export type Page =
-  | "map" | "trips" | "vehicles" | "routes" | "customers" | "users" | "alerts" | "history" | "subscription" | "account";
+  | "map" | "trips" | "vehicles" | "routes" | "customers" | "users" | "alerts" | "history" | "assistant" | "subscription" | "account";
 /** The vehicle and the day (year-month-day) are only for the pages that open with them chosen, like the route history. */
 export type Navigate = (page: Page, vehicleId?: string, day?: string) => void;
 
@@ -45,8 +46,8 @@ export function menuFor({ role, plan, canAddTrips }: Me, language: Language = "e
   // The owner sees only their vehicles: the API filters them too.
   if (role === "VEHICLE_OWNER") return [map, trips, { id: "vehicles", label: t.myVehicles, icon: truckIcon }, alerts, history, account];
   const vehicles: MenuItem = { id: "vehicles", label: t.vehicles, icon: truckIcon };
-  const tail = [alerts, history, { id: "subscription", label: t.subscription, icon: cardIcon } as const, account];
-  if (plan === "PERSONAL") return [map, vehicles, ...tail];
+  const subscription: MenuItem = { id: "subscription", label: t.subscription, icon: cardIcon };
+  if (plan === "PERSONAL") return [map, vehicles, alerts, history, subscription, account];
   return [
     map,
     trips,
@@ -54,6 +55,11 @@ export function menuFor({ role, plan, canAddTrips }: Me, language: Language = "e
     { id: "routes", label: t.routes, icon: bookmarkIcon },
     { id: "customers", label: t.customers, icon: buildingIcon },
     { id: "users", label: t.users, icon: usersIcon },
-    ...tail,
+    alerts,
+    history,
+    // The API refuses the other plans (FTW-235).
+    ...(plan === "BUSINESS" ? [{ id: "assistant", label: t.assistant, icon: sparklesIcon } as const] : []),
+    subscription,
+    account,
   ];
 }

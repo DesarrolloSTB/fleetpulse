@@ -61,3 +61,4 @@ In compose it is the `landing` service (profile `web`).
 | `HOST` / `PORT` | `0.0.0.0` / `4321` | Node server |
 | `APP_URL` | empty | Local only: CMS links to `/app/...` go to this URL (for example `http://localhost:5173/app/`). Empty in QA and PROD |
 | `SITE_URL` | empty | Public address of the page, for the canonical link and the preview of a shared link. Compose sets it in QA and PROD |
+| `PUBLIC_SENTRY_DSN` / `PUBLIC_SENTRY_ENVIRONMENT` | empty | Errors of the page in Sentry (FTW-221). Without a DSN nothing is loaded or sent |

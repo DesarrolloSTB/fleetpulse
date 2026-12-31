@@ -1,5 +1,5 @@
 import type { Language, Status } from "@fleetpulse/ui";
-import type { Movement, Signal, Vehicle } from "../../model/vehicle";
+import type { Movement, Signal, Vehicle, VehicleDevices } from "../../model/vehicle";
 import { timeAgo, timeLabel } from "../shared/format";
 import { VEHICLE_TEXTS } from "./texts";
 
@@ -31,6 +31,8 @@ export interface VehicleRow {
   mobileSignal?: Signal;
   /** Only while it reports with the engine on, or with a phone (FTW-314). */
   movement?: Movement;
+  /** Its GPS and its phone (FTW-353). Not set when the phone is the only device. */
+  devices?: VehicleDevices;
   /** Since when somebody watches it (FTW-313). */
   watchSince?: string;
   /** Name of its driver, when it has one. */
@@ -75,6 +77,7 @@ export function toVehicleRow(vehicle: Vehicle, language: Language = "en"): Vehic
     gpsSignal: live?.gpsSignal,
     mobileSignal: live?.mobileSignal,
     movement: live?.status === "ONLINE" ? live.movement : undefined,
+    devices: vehicle.devices,
     watchSince: vehicle.watchSince,
     driver: vehicle.driverName ?? undefined,
     pending:
@@ -86,14 +89,24 @@ export function toVehicleRow(vehicle: Vehicle, language: Language = "en"): Vehic
   };
 }
 
+/** A parked GPS says that the vehicle is still there without a new position (FTW-353). */
+export const lastNewsAt = ({ status, devices, recordedAt }: VehicleRow) =>
+  (status === "parked" && devices?.gps?.on ? devices.gps.lastAt : recordedAt);
+
 /** The complete date is in the detail of the vehicle (FTW-286). */
-export const lastPosition = (row: VehicleRow, language: Language = "en") => (row.recordedAt ? timeAgo(row.recordedAt, language) : row.lastPosition);
+export function lastPosition(row: VehicleRow, language: Language = "en"): string {
+  const newsAt = lastNewsAt(row);
+  return newsAt ? timeAgo(newsAt, language) : row.lastPosition;
+}
 
 export const signalText = (signal?: Signal, language: Language = "en") => (signal ? VEHICLE_TEXTS[language].signals[signal] : NO_VALUE);
 
 /** It takes the place of "Online" in the badge. */
 export const movementText = ({ movement }: VehicleRow, language: Language = "en") =>
   movement && (movement.moving ? VEHICLE_TEXTS[language].moving : VEHICLE_TEXTS[language].stopped);
+
+/** Its speed as a number, only while it moves (FTW-363). */
+export const movingSpeed = ({ movement, kmh }: VehicleRow) => (movement?.moving && kmh !== undefined ? Math.round(kmh) : undefined);
 
 /** Engine text; the GPS only reports on or off, and says nothing on some devices (FTW-172). */
 export function engineText(ignition: boolean | null, language: Language = "en"): string {

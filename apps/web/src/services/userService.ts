@@ -1,5 +1,5 @@
 import type { Me, SignupInput, SignupResult, TemporaryPassword, User, UserInput } from "../model/user";
-import { apiGet, apiPost, apiPut } from "./apiClient";
+import { apiDelete, apiGet, apiPost, apiPut } from "./apiClient";
 
 // Users of the account (FTW-117 in core-api, FTW-177 here). Only the account admin can call them.
 
@@ -21,6 +21,11 @@ export function updateUser(accessToken: string, id: string, input: UserInput): P
 /** POST /api/v1/users/{id}/reset-password: a new temporary password, shown once. */
 export function resetUserPassword(accessToken: string, id: string): Promise<TemporaryPassword> {
   return apiPost<TemporaryPassword>(`/v1/users/${id}/reset-password`, accessToken, undefined);
+}
+
+/** DELETE /api/v1/users/{id}: the person cannot sign in any more, and their vehicles stay. */
+export function deleteUser(accessToken: string, id: string): Promise<void> {
+  return apiDelete<void>(`/v1/users/${id}`, accessToken);
 }
 
 /** GET /api/v1/me: role, plan and account status of the signed-in user (FTW-180). */

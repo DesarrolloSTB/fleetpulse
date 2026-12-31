@@ -15,8 +15,8 @@
 #   /auth/realms/* and /auth/resources/* -> Keycloak (OIDC login)
 #   /auth/*                              -> 404 (/auth/admin console is NOT exposed)
 #   /api/osmand and /api/v1/tracker/*    -> gps-gateway
-#   /api/*, /ws and /ws/*                -> core-api (includes SSE/WebSocket)
-#   /api/docs and /assistant/*           -> Spring gateway until FTW-212
+#   /api/*, /ws and /ws/*                -> core-api (includes SSE/WebSocket and /api/docs)
+#   /assistant/*                         -> Spring gateway until FTW-212
 #   /actuator/health                     -> Spring gateway status only (uptime check, FTW-121)
 #   /track/* and customer assets         -> Customer tracking page
 #   /app/*                               -> Fleet web app (React SPA)
@@ -80,8 +80,8 @@
 		}
 	}
 
-	# Still in the Spring gateway (FTW-212): it serves the Swagger page, and the assistant has no CORS.
-	@spring path /api/docs /api/docs/* /assistant/*
+	# Still in the Spring gateway (FTW-212): the assistant has no CORS.
+	@spring path /assistant/*
 	handle @spring {
 		reverse_proxy {$GATEWAY_UPSTREAM}
 	}
@@ -102,7 +102,7 @@
 
 	handle {
 		# Landing (Astro SSR): own bundle plus Google Fonts.
-		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'"
+		header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.sentry.io"
 		reverse_proxy {$LANDING_UPSTREAM}
 	}
 

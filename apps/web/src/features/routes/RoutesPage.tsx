@@ -16,7 +16,10 @@ import { TRIP_TEXTS } from "../trips/texts";
 import { TripForm } from "../trips/TripForm";
 import { RouteCard } from "./RouteCard";
 import { RouteForm } from "./RouteForm";
+import { RouteListHead } from "./RouteListHead";
+import { ANY_CITY, findRoutes, validQuery, type RouteOrder } from "./routeSearch";
 import { RoutesMap } from "./RoutesMap";
+import { SingleRoutes } from "./SingleRoutes";
 import { ROUTE_TEXTS } from "./texts";
 import { useRouteWays, useWayAnswer } from "./useRouteWays";
 
@@ -31,8 +34,15 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
   const [editing, setEditing] = useState<{ route?: SavedRoute } | null>(null);
   const [deleting, setDeleting] = useState<SavedRoute | null>(null);
   const [leaving, setLeaving] = useState<RouteWay | null>(null);
-  const [planning, setPlanning] = useState<string | null>(null);
+  const [planning, setPlanning] = useState<{ routeId: string; reverse: boolean } | null>(null);
+  const [asked, setAsked] = useState(ANY_CITY);
+  const [order, setOrder] = useState<RouteOrder>("used");
   const routes = useQuery({ queryKey: ["routes"], queryFn: () => fetchRoutes(accessToken) });
+  const singles = useQuery({ queryKey: ["routes", "single"], queryFn: () => fetchRoutes(accessToken, false) }).data ?? [];
+  const saved = routes.data ?? [];
+  const query = validQuery(saved, asked);
+  const found = findRoutes(saved, query, order);
+  const drawn = [...found.map(({ route }) => route), ...singles.filter(({ id }) => id === selectedId)];
   const remove = useMutation({
     mutationFn: (id: string) => deleteRoute(accessToken, id),
     onSuccess: async () => {
@@ -62,28 +72,34 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
     );
   } else {
     list = (
-      <ul className="fp-map-cards">
-        {routes.data.map((route) => (
-          <RouteCard
-            key={route.id}
-            route={route}
-            open={route.id === selectedId}
-            onToggle={() => toggle(route.id)}
-            ways={ways.filter(({ routeId }) => routeId === route.id)}
-            onDeleteWay={(way) => { removeWay.reset(); setLeaving(way); }}
-          >
-            <Button type="button" onClick={() => setPlanning(route.id)}>
-              {t.use}
-            </Button>
-            <Button type="button" variant="secondary" onClick={() => setEditing({ route })}>
-              {t.change}
-            </Button>
-            <Button type="button" variant="secondary" onClick={() => { remove.reset(); setDeleting(route); }}>
-              {deleteText}
-            </Button>
-          </RouteCard>
-        ))}
-      </ul>
+      <>
+        <RouteListHead routes={saved} found={found.length} query={query} order={order} onQuery={setAsked} onOrder={setOrder} />
+        <ul className="fp-map-cards">
+          {found.map(({ route, back }) => (
+            <RouteCard
+              key={route.id}
+              route={route}
+              back={back}
+              open={route.id === selectedId}
+              onToggle={() => toggle(route.id)}
+              ways={ways.filter(({ routeId }) => routeId === route.id)}
+              onDeleteWay={(way) => { removeWay.reset(); setLeaving(way); }}
+            >
+              <div className="fp-actions">
+                <Button type="button" onClick={() => setPlanning({ routeId: route.id, reverse: back })}>
+                  {t.use}
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => setEditing({ route })}>
+                  {t.change}
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => { remove.reset(); setDeleting(route); }}>
+                  {deleteText}
+                </Button>
+              </div>
+            </RouteCard>
+          ))}
+        </ul>
+      </>
     );
   }
 
@@ -97,12 +113,13 @@ export function RoutesPage({ accessToken }: { accessToken: string }) {
       <MapPage
         label={title}
         view="list"
-        map={<RoutesMap routes={routes.data ?? []} ways={ways.filter(({ routeId }) => routeId === selectedId)} selectedId={selectedId} onSelect={toggle} />}
+        map={<RoutesMap routes={drawn} ways={ways.filter(({ routeId }) => routeId === selectedId)} selectedId={selectedId} onSelect={toggle} />}
       >
         {list}
+        <SingleRoutes accessToken={accessToken} routes={singles} selectedId={selectedId} onToggle={toggle} />
       </MapPage>
       {editing && <RouteForm accessToken={accessToken} route={editing.route} onClose={() => setEditing(null)} />}
-      {planning && <TripForm accessToken={accessToken} start={{ title: newTrip, routeId: planning }} onClose={() => setPlanning(null)} />}
+      {planning && <TripForm accessToken={accessToken} start={{ title: newTrip, ...planning }} onClose={() => setPlanning(null)} />}
       {deleting && (
         <ConfirmDialog
           title={t.deleteTitle}
