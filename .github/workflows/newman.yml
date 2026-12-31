@@ -76,11 +76,13 @@ jobs:
 
       # Not against QA: the Cloudflare of the course answers 403 to the GitHub runners.
       - name: Scan the web pages with OWASP ZAP
+        env:
+          ZAP_BIND_ADDRESS: 0.0.0.0
         run: |
           docker compose -f infra/compose.yaml -f infra/compose.zap.yaml up -d --no-recreate \
             landing fleet-app customer-page caddy
           # The user of the ZAP container writes the reports.
-          mkdir -p .zap/reports && chmod 777 .zap/reports
+          mkdir -p .zap/reports && chmod 777 .zap .zap/reports
           # One scan for each app: ZAP follows links, and the landing does not link to the other two.
           FAILED=0
           for page in landing: fleet-app:app/ customer-page:track/zap; do

@@ -26,6 +26,7 @@ services:
       CUSTOMER_PAGE_UPSTREAM: customer-page:4174
       KEYCLOAK_UPSTREAM: keycloak:8080
     ports:
-      - "127.0.0.1:8090:80"
+      # On Linux, the ZAP container cannot reach 127.0.0.1 of the host: Newman CI sets 0.0.0.0.
+      - "${ZAP_BIND_ADDRESS:-127.0.0.1}:8090:80"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
