@@ -27,7 +27,8 @@ CI/CD and PR workflow, 6.2 AWS cloud infrastructure, 4.6 to 4.8 APIs, 5.x Data a
 
 ## 2. Expected evidence by environment
 
-Run the OWASP ZAP baseline locally before deploying to QA (`pnpm security:zap`, FTW-101).
+The OWASP ZAP baseline runs in each pull request against the local stack (`newman.yml`), and locally with
+`pnpm security:zap` (FTW-101).
 Production is promoted through the weekly PR to `main` (6.1); until the FTW-101 scans stop
 being report-only, the "0 high findings" gate is a manual review of the scan reports. Evidence
 is kept as local reports, pipeline artifacts or screenshots with date, build and result (8.1).
@@ -81,7 +82,7 @@ no runtime/automated evidence yet.
 | `security.yml` currently runs `pnpm audit` and `trivy-images` in report-only mode (`continue-on-error: true` / `exit-code: '0'`), and Dependency-Check runs only locally | Resolve or suppress open findings (section 5), add Dependency-Check to `security.yml`, and make the scans blocking (`FTW-101`) | Bruno |
 | Trivy container image reports have not been collected from CI or local Docker yet | Run `security.yml` (`workflow_dispatch`) and scan built images locally once Docker is available | Bruno |
 | Raw TCP GT06 tracker channel (`gps-gateway` port `5023`) is unencrypted by device protocol design | Keep compensating controls: restricted `gps_cidr_blocks`, registered IMEI validation, rate limit (`FTW-98`), and hardware verification (`FTW-190`) | Bruno, Esteban |
-| Local ZAP baseline (`pnpm security:zap`) has not been executed against QA yet | Run ZAP baseline against QA (`FTW-101`) | Bruno |
+| ZAP runs in CI against the local stack, but not against QA yet | Run `pnpm security:zap` against QA from a computer of the team (`FTW-101`) | Bruno |
 
 ## 5. Open high and critical findings (`2026-12-31`)
 

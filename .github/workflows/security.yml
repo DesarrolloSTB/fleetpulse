@@ -17,7 +17,8 @@
 #                        HIGH and CRITICAL vulnerabilities (report only, JSON
 #                        artifact uploaded, summary table in job log).
 #
-# OWASP ZAP baseline is run locally only via `pnpm security:zap` using `.zap/rules.tsv`.
+# The OWASP ZAP baseline runs in newman.yml, which already has the whole stack, and locally with
+# `pnpm security:zap`.
 #
 # All actions are pinned to a full commit SHA, same policy as ci.yml. Never
 # replace a SHA with a floating tag.

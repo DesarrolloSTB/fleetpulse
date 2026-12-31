@@ -2,6 +2,7 @@
 #
 # Runs the Postman collection with Newman against the local Compose stack,
 # the same way a developer runs `pnpm --filter @fleetpulse/e2e test:api:local`.
+# Then OWASP ZAP scans the web pages and the API of the same stack (FTW-101).
 #
 # All actions are pinned to a full commit SHA (policy FTW-42). Never replace a
 # SHA with a floating tag.
@@ -73,10 +74,32 @@ jobs:
           export POSTGRES_PASSWORD="$(grep '^POSTGRES_PASSWORD=' infra/.env | cut -d= -f2-)"
           set -o pipefail && pnpm --filter @fleetpulse/e2e test:api:local 2>&1 | tee newman-run.log
 
+      # Not against QA: the Cloudflare of the course answers 403 to the GitHub runners.
+      - name: Scan the web pages and the API with OWASP ZAP
+        env:
+          ZAP_TARGET_URL: http://host.docker.internal:8090
+        run: |
+          docker compose -f infra/compose.yaml -f infra/compose.zap.yaml up -d --no-recreate \
+            landing fleet-app customer-page caddy
+          curl -fsS -o /dev/null --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8090/
+          # The user of the ZAP container writes the reports.
+          mkdir -p .zap/reports && chmod 777 .zap/reports
+          pnpm security:zap
+
+      - name: Upload the ZAP report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-report
+          path: .zap/reports/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Print service logs on failure
         if: failure()
         run: docker compose -f infra/compose.yaml logs --tail=50 core-api api-gateway gps-gateway assistant keycloak
 
       - name: Stop the local stack
         if: always()
-        run: docker compose -f infra/compose.yaml down -v
+        run: docker compose -f infra/compose.yaml -f infra/compose.zap.yaml down -v

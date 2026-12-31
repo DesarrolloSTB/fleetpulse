@@ -117,6 +117,8 @@ if (process.env.ZAP_EXTRA_ARGS) {
 const dockerArgs = [
   'run',
   '--rm',
+  // Docker on Linux (GitHub Actions) does not know this name by itself.
+  '--add-host=host.docker.internal:host-gateway',
   '-v',
   `${zapDir}:/zap/wrk:rw`,
   'ghcr.io/zaproxy/zaproxy:stable',
@@ -129,4 +131,16 @@ if (result.error) {
   console.error(`Failed to run docker: ${result.error.message}`);
   process.exit(1);
 }
-process.exit(result.status ?? 1);
+// 2 = only warnings, which stay in the report. 1 = a FAIL rule of rules.tsv. 3 = ZAP could not scan.
+if (result.status !== 0 && result.status !== 2) {
+  process.exit(result.status ?? 1);
+}
+
+const report = JSON.parse(readFileSync(resolve(reportsDir, 'zap-report.json'), 'utf8'));
+const alerts = report.site.flatMap((site) => site.alerts);
+const high = alerts.filter((alert) => alert.riskcode === '3');
+console.log(`ZAP report: ${alerts.length} alerts, ${high.length} high.`);
+for (const alert of high) {
+  console.error(`HIGH ${alert.pluginid} ${alert.name}`);
+}
+process.exit(high.length > 0 ? 1 : 0);

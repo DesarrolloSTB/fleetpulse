@@ -1,0 +1,31 @@
+# Web pages for the OWASP ZAP scan (FTW-101), on top of the local stack. The pages are the images of QA,
+# and Caddy uses the Caddyfile of this branch, so the scan sees the same routes and headers as QA.
+# Usage: docker compose -f infra/compose.yaml -f infra/compose.zap.yaml up -d landing fleet-app customer-page caddy
+#        ZAP_TARGET_URL=http://host.docker.internal:8090 pnpm security:zap
+
+services:
+  landing:
+    image: bnsampedro/fleetpulsefrontend:landing-app-qa
+
+  fleet-app:
+    image: bnsampedro/fleetpulsefrontend:fleet-app-qa
+
+  customer-page:
+    image: bnsampedro/fleetpulsefrontend:customer-app-qa
+
+  caddy:
+    image: caddy:2.9.1-alpine
+    environment:
+      SITE_ADDRESS: ":80"
+      ACME_EMAIL: zap@example.com
+      GATEWAY_UPSTREAM: api-gateway:8080
+      CORE_API_UPSTREAM: core-api:8081
+      GPS_GATEWAY_UPSTREAM: gps-gateway:8082
+      LANDING_UPSTREAM: landing:4321
+      FLEET_APP_UPSTREAM: fleet-app:4173
+      CUSTOMER_PAGE_UPSTREAM: customer-page:4174
+      KEYCLOAK_UPSTREAM: keycloak:8080
+    ports:
+      - "127.0.0.1:8090:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
