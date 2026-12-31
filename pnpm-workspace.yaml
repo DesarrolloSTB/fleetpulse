@@ -1,6 +1,13 @@
 packages:
   - "apps/*"
   - "packages/*"
+packageExtensions:
+  'react-leaflet@*':
+    peerDependencies:
+      '@types/react': '*'
+  '@react-leaflet/core@*':
+    peerDependencies:
+      '@types/react': '*'
 allowBuilds:
   '@swc/core': true
   better-sqlite3: true
