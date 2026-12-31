@@ -1,0 +1,158 @@
+{
+  "name": "FleetPulse contact auto-reply",
+  "nodes": [
+    {
+      "parameters": {
+        "postProcessAction": "nothing",
+        "format": "resolved",
+        "downloadAttachments": false,
+        "options": {
+          "trackLastMessageId": true
+        }
+      },
+      "id": "f7a25800-0001-4000-8000-000000000001",
+      "name": "IMAP Trigger",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.1,
+      "position": [240, 300],
+      "credentials": {
+        "imap": {
+          "id": "ftw258-imap",
+          "name": "FleetPulse Contact IMAP"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const ownAddresses = [];\nconst own = new Set(ownAddresses.map((a) => String(a).trim().toLowerCase()).filter(Boolean));\nconst headerText = (headers, name) => {\n  if (!headers || typeof headers !== 'object') return null;\n  const key = Object.keys(headers).find((k) => k.toLowerCase() === name);\n  if (!key) return null;\n  const val = headers[key];\n  if (val == null) return null;\n  const raw = Array.isArray(val)\n    ? val.map((v) => (typeof v === 'string' ? v : v?.text ?? '')).join(', ')\n    : typeof val === 'object'\n      ? (typeof val.text === 'string' ? val.text : Array.isArray(val.value) ? val.value.map((v) => v?.address ?? '').join(', ') : String(val))\n      : String(val);\n  const unfolded = raw.replace(/\\r?\\n[ \\t]+/g, ' ').trim();\n  const prefix = new RegExp(`^${name.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}\\\\s*:\\\\s*`, 'i');\n  return unfolded.replace(prefix, '').trim();\n};\nconst extractSender = (msg, headers) => {\n  const direct = msg.from?.value?.[0]?.address;\n  if (typeof direct === 'string' && direct.trim()) return direct.trim().toLowerCase();\n  const raw = String(msg.from?.text ?? headerText(headers, 'from') ?? '').trim();\n  const bracketed = raw.match(/<([^<>\\s]+@[^<>\\s]+)>/);\n  if (bracketed) return bracketed[1].toLowerCase();\n  const plain = raw.match(/[^\\s@,<>]+@[^\\s@,<>]+\\.[^\\s@,<>]+/);\n  return plain ? plain[0].toLowerCase() : '';\n};\nconst results = [];\nfor (const item of $input.all()) {\n  const msg = item.json && typeof item.json === 'object' ? item.json : {};\n  const headers = msg.headers && typeof msg.headers === 'object' ? msg.headers : {};\n  const sender = extractSender(msg, headers);\n  if (!/^[^\\s@,<>]+@[^\\s@,<>]+\\.[^\\s@,<>]+$/.test(sender)) continue;\n  if (own.has(sender)) continue;\n  if (/mailer-daemon|no-?reply/i.test(sender)) continue;\n  const autoSub = headerText(headers, 'auto-submitted');\n  if (autoSub !== null && autoSub.toLowerCase() !== 'no') continue;\n  const prec = headerText(headers, 'precedence');\n  if (prec !== null && /\\b(bulk|junk|list)\\b/i.test(prec)) continue;\n  const listId = headerText(headers, 'list-id');\n  if (listId !== null && listId !== '') continue;\n  const ret = headerText(headers, 'return-path');\n  if (ret !== null && (ret === '' || ret === '<>')) continue;\n  const rawSubject = String(msg.subject ?? '').trim();\n  const replySubject = rawSubject\n    ? (/^re:/i.test(rawSubject) ? rawSubject : `Re: ${rawSubject}`)\n    : 'We received your message';\n  results.push({ json: { sender, replySubject } });\n}\nreturn results;"
+      },
+      "id": "f7a25800-0002-4000-8000-000000000002",
+      "name": "Filter automatic messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "CREATE TABLE IF NOT EXISTS contact_auto_reply (sender TEXT PRIMARY KEY, replied_at TIMESTAMPTZ NOT NULL);",
+        "options": {}
+      },
+      "id": "f7a25800-0003-4000-8000-000000000003",
+      "name": "Ensure reply table",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [720, 300],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "ftw258-postgres",
+          "name": "FleetPulse n8n Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH batch AS (\n    SELECT DISTINCT ON (sender) sender, subject\n    FROM jsonb_to_recordset($1::jsonb) AS m(sender text, subject text)\n    ORDER BY sender\n), claimed AS (\n    INSERT INTO contact_auto_reply (sender, replied_at)\n    SELECT sender, NOW() FROM batch\n    ON CONFLICT (sender) DO UPDATE\n    SET replied_at = NOW()\n    WHERE contact_auto_reply.replied_at <= NOW() - INTERVAL '24 hours'\n    RETURNING sender\n)\nSELECT c.sender, b.subject\nFROM claimed c\nJOIN batch b ON b.sender = c.sender;",
+        "options": {
+          "queryReplacement": "={{ JSON.stringify($('Filter automatic messages').all().map((i) => ({ sender: i.json.sender, subject: i.json.replySubject }))) }}"
+        }
+      },
+      "id": "f7a25800-0004-4000-8000-000000000004",
+      "name": "Claim 24h reply slot",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [960, 300],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "ftw258-postgres",
+          "name": "FleetPulse n8n Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "CONTACT_REPLY_FROM",
+        "toEmail": "={{ $json.sender }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "We received your message. We will contact you soon.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f7a25800-0005-4000-8000-000000000005",
+      "name": "Send auto-reply",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1200, 300],
+      "credentials": {
+        "smtp": {
+          "id": "ftw66-smtp",
+          "name": "FleetPulse SMTP"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "IMAP Trigger": {
+      "main": [
+        [
+          {
+            "node": "Filter automatic messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter automatic messages": {
+      "main": [
+        [
+          {
+            "node": "Ensure reply table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ensure reply table": {
+      "main": [
+        [
+          {
+            "node": "Claim 24h reply slot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim 24h reply slot": {
+      "main": [
+        [
+          {
+            "node": "Send auto-reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1f7a2580-0001-4000-8000-000000000258",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "ftw258-contact-auto-reply",
+  "tags": []
+}
