@@ -21,8 +21,11 @@ which survives replacement but has no snapshot policy or dump.
 - **Course requirement:** #6 protect the AWS data stores with automated backups and a restore procedure.
 - **In scope:** keep RDS automated backups and document point-in-time restore; daily `mongodump` of `fleetpulse`
   from the MongoDB EC2 instance to S3, kept 7 days; one restore test of each database into an isolated target.
-- **Out of scope:** device rate limits (tracker path IMEI and GT06 TCP 5023) are a second change of the same task;
-  Redis and DynamoDB (PITR already configured in PROD), Atlas mode, cross-region copies, new IAM roles or policies.
+- **Implemented with this task:** GT06 TCP 5023 connection limit — max open connections in total (default 1000)
+  and per remote IP address (default 50) under `gps.tcp` in `application.yml`, enforced in `Gt06Server`; a slot is
+  always released when its connection ends. The HTTP tracker path already has its limit (FTW-318, RateLimitFilter).
+- **Out of scope:** Redis and DynamoDB (PITR already configured in PROD), Atlas mode, cross-region copies, new IAM
+  roles or policies.
 
 ## 3. Contract
 
