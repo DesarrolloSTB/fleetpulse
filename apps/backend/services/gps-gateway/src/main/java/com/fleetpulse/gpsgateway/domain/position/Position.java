@@ -35,10 +35,14 @@ public record Position(
     }
 
     public Position {
-        if (imei == null || imei.isBlank()) {
+        if (imei == null || imei.trim().isBlank()) {
             throw new InvalidPositionException("IMEI must not be blank");
         }
         imei = imei.trim();
+        // PostgreSQL rejects a null character in a text (FTW-364).
+        if (imei.chars().anyMatch(Character::isISOControl)) {
+            throw new InvalidPositionException("IMEI contains invalid characters");
+        }
         Objects.requireNonNull(recordedAt, "recordedAt must not be null");
         if (!Double.isFinite(lat) || lat < -90 || lat > 90) {
             throw new InvalidPositionException("Latitude must be between -90 and 90");
