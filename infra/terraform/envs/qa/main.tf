@@ -76,7 +76,7 @@ module "environment" {
 
   images             = var.images
   dockerhub_username = var.dockerhub_username
-  extra_env          = var.extra_env
+  extra_env          = merge({ RATE_LIMIT_ENABLED = "true" }, var.extra_env)
 
   db_instance_class   = var.db_instance_class
   db_multi_az         = var.db_multi_az
