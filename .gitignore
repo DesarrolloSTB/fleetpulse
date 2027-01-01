@@ -16,6 +16,7 @@ build/
 !.env.zap.example
 .zap/reports/
 .zap/zap.yaml
+.zap/openapi.bundled.yaml
 packages/api-contract/src/generated/
 coverage/
 playwright-report/

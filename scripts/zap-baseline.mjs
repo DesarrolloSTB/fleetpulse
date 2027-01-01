@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { relative, resolve, sep } from 'node:path';
 
 const rootDir = resolve(import.meta.dirname, '..');
 const envFile = resolve(rootDir, '.env.zap');
@@ -84,12 +84,35 @@ const zapDir = resolve(rootDir, '.zap');
 const reportsDir = resolve(zapDir, 'reports');
 mkdirSync(reportsDir, { recursive: true });
 
+const openapiFile = process.env.ZAP_OPENAPI_FILE;
+let containerOpenapi;
+if (openapiFile) {
+  const target = new URL(targetUrl);
+  const localHosts = ['localhost', '127.0.0.1', 'host.docker.internal'];
+  if (!localHosts.includes(target.hostname)) {
+    console.error(
+      `ZAP API mode refuses non-local target ${target.hostname}; use localhost or host.docker.internal.`,
+    );
+    process.exit(1);
+  }
+  const openapiPath = resolve(rootDir, openapiFile);
+  if (!existsSync(openapiPath)) {
+    console.error(`ZAP_OPENAPI_FILE does not exist: ${openapiPath}`);
+    process.exit(1);
+  }
+  const relativeOpenapi = relative(zapDir, openapiPath);
+  if (relativeOpenapi.startsWith('..') || relativeOpenapi.startsWith(sep)) {
+    console.error('ZAP_OPENAPI_FILE must be inside .zap/ so the ZAP container can read it.');
+    process.exit(1);
+  }
+  containerOpenapi = `/zap/wrk/${relativeOpenapi.split(sep).join('/')}`;
+}
+
 const token = await resolveBearerToken();
 
 const zapArgs = [
-  'zap-baseline.py',
-  '-t',
-  targetUrl,
+  openapiFile ? 'zap-api-scan.py' : 'zap-baseline.py',
+  ...(openapiFile ? ['-t', containerOpenapi, '-f', 'openapi', '-O', targetUrl] : ['-t', targetUrl]),
   '-c',
   'rules.tsv',
   '-r',
@@ -98,16 +121,23 @@ const zapArgs = [
   'reports/zap-report.json',
 ];
 
+const zapOptions = [];
 if (token) {
-  const replacerConfig = [
+  zapOptions.push(
     '-config replacer.full_list(0).description=auth',
     '-config replacer.full_list(0).enabled=true',
     '-config replacer.full_list(0).matchtype=REQ_HEADER',
     '-config replacer.full_list(0).matchstr=Authorization',
     '-config replacer.full_list(0).regex=false',
     `-config replacer.full_list(0).replacement=Bearer\\ ${token}`,
-  ].join(' ');
-  zapArgs.push('-z', replacerConfig);
+  );
+}
+// -T of zap-api-scan.py does not cap the active scan. Limit it so the 5-minute token stays valid.
+if (openapiFile && process.env.ZAP_MAX_SCAN_MINUTES) {
+  zapOptions.push(`-config scanner.maxScanDurationInMins=${process.env.ZAP_MAX_SCAN_MINUTES}`);
+}
+if (zapOptions.length > 0) {
+  zapArgs.push('-z', zapOptions.join(' '));
 }
 
 if (process.env.ZAP_EXTRA_ARGS) {
@@ -125,7 +155,9 @@ const dockerArgs = [
   ...zapArgs,
 ];
 
-console.log(`Running OWASP ZAP baseline against ${targetUrl}...`);
+console.log(
+  `Running OWASP ZAP ${openapiFile ? 'API scan' : 'baseline'} against ${targetUrl}...`,
+);
 const result = spawnSync('docker', dockerArgs, { stdio: 'inherit' });
 if (result.error) {
   console.error(`Failed to run docker: ${result.error.message}`);

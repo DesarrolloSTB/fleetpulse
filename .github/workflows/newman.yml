@@ -94,6 +94,46 @@ jobs:
           done
           exit $FAILED
 
+      - name: Scan the API with OWASP ZAP
+        run: |
+          pnpm --filter @fleetpulse/api-contract exec redocly bundle openapi.yaml -o ../../.zap/openapi.bundled.yaml
+          # The local admin created by the Postman runner: reset its password to get a fresh token.
+          kc=http://localhost:8080
+          realm=$kc/admin/realms/fleetpulse
+          admin_token=$(printf %s "$(grep '^KEYCLOAK_ADMIN_PASSWORD=' infra/.env | cut -d= -f2-)" |
+            curl -q -fsS -d grant_type=password -d client_id=admin-cli --data-urlencode username=admin \
+              --data-urlencode password@- "$kc/realms/master/protocol/openid-connect/token" | jq -er .access_token)
+          echo "::add-mask::$admin_token"
+          subject=$(PGHOSTADDR=127.0.0.1 PGPASSWORD="$(grep '^POSTGRES_PASSWORD=' infra/.env | cut -d= -f2-)" \
+            psql -XqAtw -h localhost -p 5432 -U "$(grep '^POSTGRES_USER=' infra/.env | cut -d= -f2- || echo fleetpulse)" \
+              -d fleetpulse -c "SELECT p.keycloak_id FROM user_profile p JOIN account a ON a.id=p.account_id
+                WHERE p.email='ftw-222-local-admin@example.invalid' AND p.role='ACCOUNT_ADMIN'
+                  AND a.name='FTW-222 local' AND a.plan='BUSINESS'")
+          password="Aa1$(openssl rand -hex 20)"
+          jq -nc --arg value "$password" '{type:"password",value:$value,temporary:false}' |
+            curl -q -fsS -H "Authorization: Bearer $admin_token" -X PUT --json @- "$realm/users/$subject/reset-password"
+          token=$(curl -q -fsS -d grant_type=password -d client_id=fleetpulse-local-cli \
+            --data-urlencode username=ftw-222-local-admin@example.invalid \
+            --data-urlencode password="$password" "$kc/realms/fleetpulse/protocol/openid-connect/token" | jq -er .access_token)
+          echo "::add-mask::$token"
+          mkdir -p .zap/reports && chmod 777 .zap .zap/reports
+          since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          ZAP_OPENAPI_FILE=.zap/openapi.bundled.yaml \
+          ZAP_TARGET_URL=http://host.docker.internal:8000 \
+          ZAP_AUTH_BEARER_TOKEN="$token" \
+          ZAP_MAX_SCAN_MINUTES=3 \
+          ZAP_EXTRA_ARGS="-T 4" \
+            pnpm security:zap || FAILED=$?
+          for type in html json; do
+            [ -f ".zap/reports/zap-report.$type" ] && mv ".zap/reports/zap-report.$type" ".zap/reports/api.$type"
+          done
+          counts=$(docker compose -f infra/compose.yaml logs --since "$since" api-gateway 2>&1 |
+            grep -oE 'status=[0-9]+' | sort | uniq -c | sort -nr || true)
+          echo "$counts"
+          echo "$counts" | awk '{n=$1; sub("status=", "", $2); t+=n; if ($2=="401") u+=n}
+            END { printf "API scan answers: %d, 401: %d (%.1f%%)\n", t, u, t ? u*100/t : 0 }'
+          exit "${FAILED:-0}"
+
       - name: Upload the ZAP report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
