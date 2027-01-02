@@ -2,13 +2,20 @@ import { divIcon, type Marker as LeafletMarker } from "leaflet";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Marker, Tooltip, useMap } from "react-leaflet";
 import { VehicleMapState, type MapState, liquidGlass, useSlide, vehiclePin } from "@fleetpulse/ui";
+import pinIcon from "../../assets/pin.svg";
+import { addressLines } from "../shared/format";
 import { useLanguage } from "../shared/language";
+import type { LiveTrip } from "../trips/LiveTrip";
 import { movementText, movingSpeed, type VehicleRow } from "../vehicles/vehicleRow";
+import { OPEN_VEHICLE, useVehicleAddress } from "./useVehicleAddress";
 import { VehicleCard } from "./VehicleCard";
 
 export interface VehicleMarkerProps {
+  accessToken: string;
   row: VehicleRow & { position: [number, number] };
   state: MapState;
+  /** The trip that it does now, if any. */
+  trip?: LiveTrip;
   selected: boolean;
   /** Its plate is always beside it. */
   named?: boolean;
@@ -18,8 +25,8 @@ export interface VehicleMarkerProps {
 /** False on a phone: its browser also sends mouse events after a tap. */
 const hasMouse = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-/** One marker: the mouse over it, or a long press on a phone, opens its card; a click selects it and leaves the state on the map (FTW-240). It renders again only when its own row changes (FTW-223). */
-export const VehicleMarker = memo(function VehicleMarker({ row, state, selected, named = false, onSelect }: VehicleMarkerProps) {
+/** One marker: the mouse over it, or a long press on a phone, opens its card; a click selects it and leaves its street on the map, or its problem (FTW-240, FTW-366). It renders again only when its own row changes (FTW-223). */
+export const VehicleMarker = memo(function VehicleMarker({ accessToken, row, state, trip, selected, named = false, onSelect }: VehicleMarkerProps) {
   const [language] = useLanguage();
   const icon = useMemo(() => divIcon(vehiclePin(row.type, state, selected)), [row.type, state, selected]);
   const map = useMap();
@@ -36,7 +43,8 @@ export const VehicleMarker = memo(function VehicleMarker({ row, state, selected,
     else corner?.setAttribute("data-speed", String(kmh));
   }, [icon, kmh]);
   const [open, setOpen] = useState(false);
-  const movement = state === "normal" ? movementText(row, language) : undefined;
+  // Here and not in the label: the map places a label again only when its marker renders.
+  const address = useVehicleAddress(accessToken, row, OPEN_VEHICLE, selected || open);
   const handlers = useMemo(() => {
     const close = () => setOpen(false);
     return {
@@ -59,7 +67,14 @@ export const VehicleMarker = memo(function VehicleMarker({ row, state, selected,
       {selected && (
         <Tooltip key="state" permanent direction="bottom" offset={[0, 26]} opacity={1} className="fp-marker__label">
           <span className="fp-marker__state fp-glass" ref={liquidGlass}>
-            <VehicleMapState state={state} label={kmh === undefined ? movement : `${movement} · ${kmh} km/h`} language={language} />
+            {address && (state === "normal" || state === "parked") ? (
+              <span className="fp-street">
+                <span className="fp-icon" style={{ maskImage: `url("${pinIcon}")` }} aria-hidden="true" />
+                <span>{addressLines(address, language)[0]}</span>
+              </span>
+            ) : (
+              <VehicleMapState state={state} label={state === "normal" ? movementText(row, language) : undefined} language={language} />
+            )}
           </span>
         </Tooltip>
       )}
@@ -70,7 +85,7 @@ export const VehicleMarker = memo(function VehicleMarker({ row, state, selected,
       )}
       {open && !selected && (
         <Tooltip key="card" permanent direction="center" opacity={1} className="fp-marker__label">
-          <VehicleCard row={row} state={state} />
+          <VehicleCard row={row} state={state} address={address} trip={trip} />
         </Tooltip>
       )}
     </Marker>

@@ -1,9 +1,12 @@
 import { act, render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { DivIcon } from "leaflet";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { VehicleRow } from "../vehicles/vehicleRow";
-import { LiveMapView } from "./LiveMapView";
+import { LiveMapView, type LiveMapViewProps } from "./LiveMapView";
+
+vi.mock("../../services/addressService", () => ({ fetchAddress: vi.fn(async () => ({})) }));
 
 const map = vi.hoisted(() => ({
   fitBounds: vi.fn(),
@@ -45,6 +48,7 @@ vi.mock("react-leaflet", () => {
   return { Marker, Tooltip, useMap: () => map, useMapEvent: vi.fn() };
 });
 
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const row = (id: string, plate: string, status: VehicleRow["status"], position: VehicleRow["position"]): VehicleRow => ({
   id,
   plate,
@@ -64,6 +68,15 @@ const offline = row("2", "PBB-5678", "offline", [-0.21, -78.51]);
 const parked = row("4", "PDD-12", "parked", [-0.22, -78.52]);
 
 const marker = ({ position }: VehicleRow) => screen.getByTestId(String(position));
+function TestMapView(props: Omit<LiveMapViewProps, "accessToken">) {
+  return <LiveMapView {...props} accessToken="t" />;
+}
+const renderMap = (props: Omit<LiveMapViewProps, "accessToken">) =>
+  render(
+    <QueryClientProvider client={queryClient}>
+      <TestMapView {...props} />
+    </QueryClientProvider>,
+  );
 /** The card that opens with the mouse over the marker of a vehicle. */
 const cardOf = (vehicle: VehicleRow) => {
   fireEvent.mouseOver(marker(vehicle));
@@ -81,11 +94,12 @@ describe("LiveMapView", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    queryClient.clear();
     renders.clear();
   });
 
   it("draws a marker with its state for each vehicle that reported", () => {
-    render(<LiveMapView connected={false} rows={[online, offline, parked, row("3", "PBC-9", "no-data", null)]} />);
+    renderMap({ connected: false, rows: [online, offline, parked, row("3", "PBC-9", "no-data", null)] });
 
     expect(screen.getByRole("status").textContent).toContain("Reconnecting");
     expect(cardOf(online)?.querySelector(".fp-map-state--normal")).toBeTruthy();
@@ -94,44 +108,48 @@ describe("LiveMapView", () => {
     expect(screen.queryByText("PBC-9")).toBeNull();
   });
 
-  it("shows plate, speed and last update in the hover card of a marker", () => {
-    render(<LiveMapView connected rows={[online]} />);
+  it("shows the plate and model, but no speed or date, in the hover card", () => {
+    renderMap({ connected: true, rows: [{ ...online, recordedAt: new Date().toISOString() }] });
 
     const card = cardOf(online);
-    expect(card?.textContent).toContain("40 km/h");
-    expect(card?.textContent).toContain("10/12/26, 10:05 AM");
+    expect(card?.textContent).toContain("PBA-1234");
+    expect(card?.textContent).toContain("Hilux");
+    expect(card?.textContent).not.toContain("km/h");
+    expect(card?.textContent).not.toContain("Engine");
+    expect(card?.textContent).not.toContain("10/12/26, 10:05 AM");
   });
 
-  it("shows battery, engine, the age of the position and a ring with the speed in the card (FTW-243)", () => {
+  it("shows the ring in the card without a healthy battery or engine (FTW-243)", () => {
     const recordedAt = new Date(Date.now() - 5 * 60_000).toISOString();
-    render(<LiveMapView connected rows={[{ ...online, kmh: 60, battery: "80%", ignition: true, recordedAt }]} />);
+    renderMap({ connected: true, rows: [{ ...online, kmh: 60, battery: "80%", ignition: true, recordedAt }] });
     const card = cardOf(online);
     expect(card?.className).toContain("fp-glass");
-    for (const text of ["Battery 80%", "Engine On", "5 min ago"]) expect(card?.textContent).toContain(text);
+    expect(card?.textContent).not.toContain("Battery");
+    expect(card?.textContent).not.toContain("Engine");
     expect(card?.querySelector<HTMLElement>(".fp-speed-ring")?.style.getPropertyValue("--part")).toBe("0.5");
   });
 
-  it("shows both times in the stopped marker", () => {
+  it("shows the stopped state in its marker card", () => {
     const stopped = { ...online, status: "stopped", stoppedAt: "10/12/26, 11:00 AM" } as const;
-    render(<LiveMapView connected rows={[stopped]} />);
+    renderMap({ connected: true, rows: [stopped] });
     const card = cardOf(online);
-    expect(card?.textContent).toContain(`Stopped ${stopped.stoppedAt}`);
-    expect(card?.textContent).toContain(`Last position ${online.lastPosition}`);
+    expect(card?.textContent).toContain("Tracking stopped");
+    expect(card?.textContent).not.toContain("Last position");
   });
 
   it("shows no legend, and the name of the state under the vehicle that is selected (FTW-240)", () => {
-    render(<LiveMapView connected rows={[online, parked]} selectedId="1" />);
+    renderMap({ connected: true, rows: [online, parked], selectedId: "1" });
     expect(screen.queryByText("Map legend")).toBeNull();
     expect(screen.getByText("Online").closest(".fp-marker__state")?.className).toContain("fp-glass");
     expect(screen.queryByText("Parked")).toBeNull();
     cleanup();
-    render(<LiveMapView connected rows={[{ ...online, movement: { moving: true } }]} selectedId={online.id} />);
+    renderMap({ connected: true, rows: [{ ...online, movement: { moving: true } }], selectedId: online.id });
     expect(document.querySelector(".fp-marker__state")?.textContent).toContain("Moving");
   });
 
   it("selects the vehicle of the marker that is clicked", () => {
     const onSelect = vi.fn();
-    render(<LiveMapView connected rows={[online]} selectedId={null} onSelect={onSelect} />);
+    renderMap({ connected: true, rows: [online], selectedId: null, onSelect });
 
     fireEvent.click(marker(online));
 
@@ -139,7 +157,7 @@ describe("LiveMapView", () => {
   });
 
   it("closes the card when the mouse leaves the marker (FTW-243)", () => {
-    render(<LiveMapView connected rows={[online]} />);
+    renderMap({ connected: true, rows: [online] });
     expect(cardOf(online)).toBeTruthy();
     fireEvent.mouseOut(marker(online));
     expect(screen.queryByText("PBA-1234")).toBeNull();
@@ -148,7 +166,7 @@ describe("LiveMapView", () => {
   it("opens the card on a phone only with a long press, until the next touch of the map or another card (FTW-243, FTW-266)", () => {
     device(false);
     const onSelect = vi.fn();
-    render(<LiveMapView connected rows={[online]} onSelect={onSelect} />);
+    renderMap({ connected: true, rows: [online], onSelect });
 
     // The browser of a phone sends this one after a tap.
     fireEvent.mouseOver(marker(online));
@@ -167,7 +185,7 @@ describe("LiveMapView", () => {
   });
 
   it("draws the silhouette of the vehicle type and marks the selected one", () => {
-    render(<LiveMapView connected rows={[{ ...online, type: "BUS" }, offline]} selectedId="1" />);
+    renderMap({ connected: true, rows: [{ ...online, type: "BUS" }, offline], selectedId: "1" });
 
     const icon = (position: VehicleRow["position"]) => screen.getByTestId(String(position)).dataset.icon;
     expect(icon(online.position)).toContain("fp-vehicle-icon--bus");
@@ -177,23 +195,23 @@ describe("LiveMapView", () => {
   });
 
   it("draws the vehicle with an open SOS in red (FTW-187)", () => {
-    render(<LiveMapView connected rows={[{ ...online, sos: true }]} />);
+    renderMap({ connected: true, rows: [{ ...online, sos: true }] });
     expect(screen.getByTestId(String(online.position)).dataset.icon).toContain("fp-pin--sos");
   });
 
   it("shows every vehicle once, when the first positions arrive", () => {
-    const { rerender } = render(<LiveMapView connected rows={[]} />);
+    const { rerender } = renderMap({ connected: true, rows: [] });
     expect(map.fitBounds).not.toHaveBeenCalled();
 
-    rerender(<LiveMapView connected rows={[online, offline]} />);
-    rerender(<LiveMapView connected rows={[{ ...online, position: [-0.3, -78.6] }, offline]} />);
+    rerender(<QueryClientProvider client={queryClient}><TestMapView connected rows={[online, offline]} /></QueryClientProvider>);
+    rerender(<QueryClientProvider client={queryClient}><TestMapView connected rows={[{ ...online, position: [-0.3, -78.6] }, offline]} /></QueryClientProvider>);
 
     expect(map.fitBounds).toHaveBeenCalledOnce();
     expect(map.fitBounds).toHaveBeenCalledWith([online.position, offline.position], expect.anything());
   });
 
   it("follows the selected vehicle", () => {
-    render(<LiveMapView connected rows={[online, offline]} selectedId="2" />);
+    renderMap({ connected: true, rows: [online, offline], selectedId: "2" });
 
     // 38 pixels lower: the control covers the 76 pixels at the bottom of the map.
     expect(map.flyTo).toHaveBeenCalledWith([-0.21 + 38, -78.51], 16, expect.anything());
@@ -202,11 +220,11 @@ describe("LiveMapView", () => {
 
   it("does not render again a marker whose vehicle did not change", () => {
     const onSelect = vi.fn();
-    const { rerender } = render(<LiveMapView connected rows={[online, offline]} onSelect={onSelect} />);
+    const { rerender } = renderMap({ connected: true, rows: [online, offline], onSelect });
     const unchanged = String(offline.position);
     expect(renders.get(unchanged)).toBe(1);
 
-    rerender(<LiveMapView connected rows={[{ ...online, speed: "45 km/h", position: [-0.25, -78.55] }, offline]} onSelect={onSelect} />);
+    rerender(<QueryClientProvider client={queryClient}><TestMapView connected rows={[{ ...online, speed: "45 km/h", position: [-0.25, -78.55] }, offline]} onSelect={onSelect} /></QueryClientProvider>);
 
     expect(renders.get(unchanged)).toBe(1);
     // React keeps the first place of the marker: useSlide moves it from there (FTW-223).

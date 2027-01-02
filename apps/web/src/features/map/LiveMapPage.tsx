@@ -17,6 +17,7 @@ import { LiveMapView } from "./LiveMapView";
 import { LiveVehicleList, type SignalFilter } from "./LiveVehicleList";
 import { MAP_TEXTS } from "./texts";
 import { VehicleDetailPanel } from "./VehicleDetailPanel";
+import { VehicleStreet } from "./VehicleStreet";
 
 /** Vehicle panel and its margin, in pixels. On a phone it is in the card over the map. */
 const PANEL_WIDTH = 332;
@@ -97,6 +98,7 @@ export function LiveMapPage({ state, rows, connected, role, canShare, hasTrips, 
       onSignIn={onSignIn}
       selectedId={selectedId}
       onSelect={setSelectedId}
+      place={(row) => <VehicleStreet accessToken={accessToken} row={row} />}
       note={(row) => {
         const going = trips.get(row.id);
         return going && <LiveTripLine trip={going} position={row.position} />;
@@ -118,7 +120,7 @@ export function LiveMapPage({ state, rows, connected, role, canShare, hasTrips, 
     />
   );
   const map = (
-    <LiveMapView rows={visible} connected={connected} selectedId={selectedId} onSelect={setSelectedId} route={trip?.line} detail={detail} covered={phone ? 0 : PANEL_WIDTH} />
+    <LiveMapView accessToken={accessToken} trips={trips} rows={visible} connected={connected} selectedId={selectedId} onSelect={setSelectedId} route={trip?.line} detail={detail} covered={phone ? 0 : PANEL_WIDTH} />
   );
   return (
     <div className={phone ? "fp-livemap fp-under-sheet" : "fp-livemap"}>

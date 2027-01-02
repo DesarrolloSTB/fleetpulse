@@ -69,19 +69,23 @@
   text-overflow: ellipsis;
 }
 
-.fp-marker__now {
+.fp-marker__fact {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   justify-content: space-between;
-  gap: 4px 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+  gap: 0 8px;
 }
 
-.fp-marker__now b {
+.fp-marker__fact b {
   color: var(--color-text-primary);
-  font: 700 1.375rem/1.75rem var(--font-display);
+  font-weight: 600;
+}
+
+.fp-marker__now {
+  flex-wrap: nowrap;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--color-text-primary) 14%, transparent);
 }
 
 .fp-marker__now .fp-map-state {
@@ -90,21 +94,12 @@
   font-size: 0.75rem;
 }
 
-.fp-marker__fact {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 16px;
+.fp-marker__fact--warning b {
+  color: var(--color-map-speeding);
 }
 
-.fp-marker__fact b {
-  color: var(--color-text-primary);
-  font-weight: 600;
-}
-
-.fp-marker__fact small {
-  flex-basis: 100%;
-  text-align: right;
+.fp-marker__fact--danger b {
+  color: var(--color-map-sos);
 }
 
 .fp-speed-ring {
@@ -174,15 +169,6 @@
   .fp-speed-ring .fp-vehicle-icon {
     width: 20px;
     height: 20px;
-  }
-
-  .fp-marker__now b {
-    font-size: 1.125rem;
-    line-height: 1.5rem;
-  }
-
-  .fp-marker__fact small {
-    display: none;
   }
 }
 

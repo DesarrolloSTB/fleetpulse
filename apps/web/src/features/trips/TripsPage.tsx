@@ -136,6 +136,7 @@ export function TripsPage({ accessToken, me }: { accessToken: string; me: Me }) 
         view={tab}
         map={
           <TripsMap
+            accessToken={accessToken}
             trips={drawn}
             lines={lines}
             rows={tab === "done" ? [] : rows.filter(({ id }) => vehicles.some(({ vehicleId }) => vehicleId === id))}

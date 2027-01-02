@@ -5,7 +5,7 @@ import type { Vehicle } from "../../model/vehicle";
 /** The ring is full at this speed. */
 const FULL_KMH = 120;
 
-/** Silhouette of the vehicle inside a ring that fills with its speed (FTW-243). The number is always next to it. */
+/** Silhouette of the vehicle inside a ring that fills with its speed (FTW-243). The number is on its marker. */
 export function SpeedRing({ type, kmh }: { type: Vehicle["type"]; kmh: number }) {
   const part = Math.min(kmh / FULL_KMH, 1);
   return (

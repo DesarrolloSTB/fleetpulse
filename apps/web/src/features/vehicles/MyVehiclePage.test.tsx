@@ -12,6 +12,7 @@ vi.mock("../map/LiveMapView", () => ({
 }));
 
 vi.mock("./usePhoneGps", () => ({ usePhoneGps: () => ({ available: false }) }));
+vi.mock("../../services/addressService", () => ({ fetchAddress: vi.fn(() => new Promise(() => {})) }));
 vi.mock("../../auth/useSession", () => ({
   useSession: () => ({
     status: "signedIn",

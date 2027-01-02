@@ -8,6 +8,7 @@
 }
 
 .fp-live-trip-line > span:first-child {
+  flex-shrink: 0;
   overflow: hidden;
   max-width: 55%;
   text-overflow: ellipsis;

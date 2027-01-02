@@ -22,6 +22,7 @@ export interface DrawnTrip {
 }
 
 export interface TripsMapProps {
+  accessToken: string;
   trips: DrawnTrip[];
   lines?: Map<string, Line>;
   /** Vehicles to show, with their last position. */
@@ -35,7 +36,7 @@ export interface TripsMapProps {
 type Placed = VehicleRow & { position: [number, number] };
 
 // View: the trips on the map of the country, each one with the color of its vehicle (FTW-330).
-export function TripsMap({ trips, lines, rows, selectedId, view, onSelect }: TripsMapProps) {
+export function TripsMap({ accessToken, trips, lines, rows, selectedId, view, onSelect }: TripsMapProps) {
   const { map } = useTexts(TRIP_TEXTS);
   const drawn = trips.flatMap((trip) => {
     const line = lines?.get(trip.step.trip.id);
@@ -68,7 +69,15 @@ export function TripsMap({ trips, lines, rows, selectedId, view, onSelect }: Tri
         {rows
           .filter((row): row is Placed => row.position !== null)
           .map((row) => (
-            <VehicleMarker key={row.id} row={row} state={markerState(row)} selected={false} named onSelect={onSelect} />
+            <VehicleMarker
+              key={row.id}
+              accessToken={accessToken}
+              row={row}
+              state={markerState(row)}
+              selected={false}
+              named
+              onSelect={onSelect}
+            />
           ))}
       </BaseMap>
     </section>
