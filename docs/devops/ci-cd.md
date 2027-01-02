@@ -41,9 +41,17 @@ status checks of the rulesets.
 | `Dependency-Check` | Post-merge (`dev`/`test`), weekly, manual — only on CVSS >= 9 (`failBuildOnCVSS` in `build.gradle.kts`); PRs run locally | Gradle log, `dependency-check-reports` artifact and **Security → Code scanning** (SARIF) |
 | `pnpm audit` | No (`continue-on-error`, report only) | Job log and the `pnpm-audit` artifact (`pnpm-audit.json`) |
 
-The OWASP ZAP baseline scan is local-only (not run in CI): copy `.env.zap.example`
-to `.env.zap`, configure `ZAP_TARGET_URL` (and optional credentials), and run
-`pnpm security:zap` (uses `.zap/rules.tsv` and writes reports to `.zap/reports/`).
+The OWASP ZAP scans run in `newman.yml` after the Postman collection, against the local stack. The web
+pages of `infra/compose.zap.yaml` are scanned without a session; then `zap-api-scan.py` scans the bundled
+OpenAPI contract with the local admin token. `newman.yml` bundles `packages/api-contract/openapi.yaml`
+with the workspace `@redocly/cli` into the git-ignored `.zap/openapi.bundled.yaml`, masks the token, and
+caps the active scan at 3 minutes because access tokens live 5 minutes. API mode refuses any target that
+is not `localhost`, `127.0.0.1` or `host.docker.internal`. It fails only with a high finding, and the
+reports (`<page>.*`, `api.*`) are the `zap-report` artifact. To run it on your computer, copy
+`.env.zap.example` to `.env.zap`, configure `ZAP_TARGET_URL` (and optional credentials; for API mode also
+`ZAP_OPENAPI_FILE` and `ZAP_MAX_SCAN_MINUTES`), bundle
+`pnpm --filter @fleetpulse/api-contract exec redocly bundle openapi.yaml -o ../../.zap/openapi.bundled.yaml`,
+and run `pnpm security:zap` (uses `.zap/rules.tsv` and writes reports to `.zap/reports/`).
 See [`docs/specs/FTW-101.md`](../specs/FTW-101.md) for rule format and thresholds.
 
 #### Run the scans locally before a PR

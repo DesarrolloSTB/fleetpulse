@@ -1,0 +1,50 @@
+# Web pages for the OWASP ZAP scan (FTW-101), on top of the local stack. The pages are the images of QA,
+# and Caddy uses the Caddyfile of this branch, so the scan sees the same routes and headers as QA.
+# Usage: docker compose -f infra/compose.yaml -f infra/compose.zap.yaml up -d landing fleet-app customer-page caddy
+#        ZAP_TARGET_URL=http://host.docker.internal:8090 pnpm security:zap
+# API scan: recreate only the gateway with the relaxed limits before the scan:
+#        docker compose -f infra/compose.yaml -f infra/compose.zap.yaml up -d --no-deps --force-recreate api-gateway
+
+services:
+  # The API scan was mostly answered 429 by the normal gateway limits. Raise them only in this stack
+  # through Spring relaxed binding of fleetpulse.ratelimit.*; compose.yaml and QA/PROD stay unchanged.
+  api-gateway:
+    environment:
+      FLEETPULSE_RATELIMIT_DEFAULT_RATE: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_SIGNUP: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_PAYMENTS-WEBHOOK: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_TRACK: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_TRACK-ROOT: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_OSMAND: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_OSMAND-SUB: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_TRACKER: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_API: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_WS: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_ASSISTANT: "100000"
+
+  landing:
+    image: bnsampedro/fleetpulsefrontend:landing-app-qa
+
+  fleet-app:
+    image: bnsampedro/fleetpulsefrontend:fleet-app-qa
+
+  customer-page:
+    image: bnsampedro/fleetpulsefrontend:customer-app-qa
+
+  caddy:
+    image: caddy:2.9.1-alpine
+    environment:
+      SITE_ADDRESS: ":80"
+      ACME_EMAIL: zap@example.com
+      GATEWAY_UPSTREAM: api-gateway:8080
+      CORE_API_UPSTREAM: core-api:8081
+      GPS_GATEWAY_UPSTREAM: gps-gateway:8082
+      LANDING_UPSTREAM: landing:4321
+      FLEET_APP_UPSTREAM: fleet-app:4173
+      CUSTOMER_PAGE_UPSTREAM: customer-page:4174
+      KEYCLOAK_UPSTREAM: keycloak:8080
+    ports:
+      # On Linux, the ZAP container cannot reach 127.0.0.1 of the host: Newman CI sets 0.0.0.0.
+      - "${ZAP_BIND_ADDRESS:-127.0.0.1}:8090:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
