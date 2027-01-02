@@ -13,7 +13,7 @@ final class SosRows {
     private static final JsonMapper JSON = new JsonMapper();
 
     static final String ALERT_SELECT = """
-            SELECT a.id, v.account_id, a.vehicle_id, v.owner_id, a.started_at,
+            SELECT a.id, v.account_id, a.vehicle_id, a.started_at,
                    COALESCE(s.sent_at, a.started_at) AS sent_at,
                    COALESCE(s.received_at, s.raised_at, a.started_at) AS received_at,
                    a.closed_at,
@@ -47,7 +47,6 @@ final class SosRows {
                 row.getObject("id", UUID.class),
                 row.getObject("account_id", UUID.class),
                 row.getObject("vehicle_id", UUID.class),
-                row.getObject("owner_id", UUID.class),
                 row.getTimestamp("started_at").toInstant(),
                 row.getTimestamp("sent_at").toInstant(),
                 row.getTimestamp("received_at").toInstant(),

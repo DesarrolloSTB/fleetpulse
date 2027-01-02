@@ -16,6 +16,8 @@ export interface VehicleRow {
   speed: string;
   /** Last speed as a number. Not set when the device does not send it. */
   kmh?: number;
+  /** The speed that opens an alert. */
+  speedLimit?: number;
   lastPosition: string;
   /** Time of the last position as the API sends it, for "5 min ago". */
   recordedAt?: string;
@@ -68,6 +70,7 @@ export function toVehicleRow(vehicle: Vehicle, language: Language = "en"): Vehic
     status: live === null ? "no-data" : live.status && Object.hasOwn(BADGES, live.status) ? BADGES[live.status] : "offline",
     speed: kmh == null || reports ? speed : t.lastSpeed(speed),
     kmh,
+    speedLimit: vehicle.speedLimit,
     recordedAt: live?.recordedAt,
     lastPosition: live === null ? t.neverReported : timeLabel(live.recordedAt, language),
     stoppedAt: live?.status === "TRACKING_STOPPED" && live.stoppedAt ? timeLabel(live.stoppedAt, language) : undefined,
@@ -104,6 +107,12 @@ export const signalText = (signal?: Signal, language: Language = "en") => (signa
 /** It takes the place of "Online" in the badge. */
 export const movementText = ({ movement }: VehicleRow, language: Language = "en") =>
   movement && (movement.moving ? VEHICLE_TEXTS[language].moving : VEHICLE_TEXTS[language].stopped);
+
+const PAUSE_MS = 2 * 60_000;
+
+/** It moves, or it stopped less than two minutes ago: a traffic light is not the end of the trip (FTW-377). */
+export const isDriving = ({ movement }: VehicleRow) =>
+  !!movement && (movement.moving || Date.now() - Date.parse(movement.since ?? "") < PAUSE_MS);
 
 /** Its speed as a number, only while it moves (FTW-363). */
 export const movingSpeed = ({ movement, kmh }: VehicleRow) => (movement?.moving && kmh !== undefined ? Math.round(kmh) : undefined);

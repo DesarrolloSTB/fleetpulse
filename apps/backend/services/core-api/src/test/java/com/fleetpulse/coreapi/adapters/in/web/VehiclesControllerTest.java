@@ -27,7 +27,7 @@ class VehiclesControllerTest {
 
     private final VehiclesController controller = new VehiclesController(new ListVisibleVehiclesUseCase(
             subject -> List.of(new VehicleSummary(UUID.randomUUID(), "A-001", VehicleType.PICKUP, "Hilux",
-                    UUID.randomUUID(), "Carlos", "+593991112222", null,
+                    UUID.randomUUID(), "Carlos", "+593991112222", List.of(),
                     new GpsDeviceInfo("111", "PHONE", "INSTALLED"))),
             (id, now) -> Optional.empty(),
             Clock.systemUTC()), null, null, null, null, null, null, null);

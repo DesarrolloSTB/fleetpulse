@@ -1,0 +1,31 @@
+.fp-panel .fp-choice {
+  min-height: 56px;
+  padding-block: 8px;
+  cursor: pointer;
+}
+
+.fp-choice > .fp-icon {
+  width: 28px;
+  height: 28px;
+  color: var(--color-text-secondary);
+}
+
+.fp-choice > span:not(.fp-icon) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fp-choice strong {
+  color: var(--color-text-primary);
+  font: 700 1rem/1.25rem var(--font-display);
+}
+
+.fp-panel .fp-choice input {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--color-action);
+}

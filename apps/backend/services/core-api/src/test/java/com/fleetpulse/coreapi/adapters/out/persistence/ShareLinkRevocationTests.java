@@ -69,11 +69,15 @@ class ShareLinkRevocationTests {
                 """).update();
         jdbc.sql("""
                 CREATE TABLE vehicle (id UUID PRIMARY KEY, account_id UUID, driver_id UUID REFERENCES user_profile(id) ON DELETE SET NULL,
-                                      owner_id UUID REFERENCES user_profile(id) ON DELETE SET NULL,
                                       plate VARCHAR, type VARCHAR, model VARCHAR,
                                       engine_state VARCHAR, doors_state VARCHAR,
                                       watch BOOLEAN, watch_armed BOOLEAN, watch_since TIMESTAMP WITH TIME ZONE, speed_limit SMALLINT,
                                       state VARCHAR DEFAULT 'ACTIVE', archived_at TIMESTAMP WITH TIME ZONE)
+                """).update();
+        jdbc.sql("""
+                CREATE TABLE vehicle_owner (vehicle_id UUID REFERENCES vehicle(id) ON DELETE CASCADE,
+                                            user_id UUID REFERENCES user_profile(id) ON DELETE CASCADE,
+                                            PRIMARY KEY (vehicle_id, user_id))
                 """).update();
         jdbc.sql("CREATE TABLE gps_device (vehicle_id UUID, imei VARCHAR, type VARCHAR, installation_status VARCHAR)")
                 .update();
@@ -115,12 +119,13 @@ class ShareLinkRevocationTests {
         jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'driver-b', 'DRIVER', 'Driver B', 'driver-b@test.io', '+593990002222', FALSE, FALSE, TRUE, FALSE, FALSE, FALSE)")
                 .params(DRIVER_B, ACCOUNT_B).update();
 
-        jdbc.sql("INSERT INTO vehicle (id, account_id, driver_id, owner_id, plate, type, model, engine_state, doors_state, watch, watch_armed, speed_limit) VALUES (?, ?, ?, ?, 'A-001', 'TRUCK', 'Hino', 'OFF', 'LOCKED', FALSE, FALSE, NULL)")
-                .params(VEHICLE_A, ACCOUNT_A, DRIVER_A, OWNER_A).update();
+        jdbc.sql("INSERT INTO vehicle (id, account_id, driver_id, plate, type, model, engine_state, doors_state, watch, watch_armed, speed_limit) VALUES (?, ?, ?, 'A-001', 'TRUCK', 'Hino', 'OFF', 'LOCKED', FALSE, FALSE, NULL)")
+                .params(VEHICLE_A, ACCOUNT_A, DRIVER_A).update();
+        jdbc.sql("INSERT INTO vehicle_owner VALUES (?, ?)").params(VEHICLE_A, OWNER_A).update();
         jdbc.sql("INSERT INTO gps_device VALUES (?, '111111111111111', 'GT06', 'INSTALLED')")
                 .param(VEHICLE_A).update();
 
-        jdbc.sql("INSERT INTO vehicle (id, account_id, driver_id, owner_id, plate, type, model, engine_state, doors_state, watch, watch_armed, speed_limit) VALUES (?, ?, ?, NULL, 'B-001', 'TRUCK', 'Hino', 'OFF', 'LOCKED', FALSE, FALSE, NULL)")
+        jdbc.sql("INSERT INTO vehicle (id, account_id, driver_id, plate, type, model, engine_state, doors_state, watch, watch_armed, speed_limit) VALUES (?, ?, ?, 'B-001', 'TRUCK', 'Hino', 'OFF', 'LOCKED', FALSE, FALSE, NULL)")
                 .params(VEHICLE_B, ACCOUNT_B, DRIVER_B).update();
         jdbc.sql("INSERT INTO gps_device VALUES (?, '222222222222222', 'GT06', 'INSTALLED')")
                 .param(VEHICLE_B).update();

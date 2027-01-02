@@ -4,7 +4,8 @@ import { lineKm, toLine } from "../map/lines";
 import { useLanguage, useTexts } from "../shared/language";
 import { timeAgo } from "../shared/format";
 import { OpenCard } from "../shared/OpenCard";
-import { pathLabel } from "./routeDraft";
+import { ownName } from "./routeDraft";
+import { RoutePath } from "./RoutePath";
 import { SEARCH_TEXTS } from "./searchTexts";
 import { ROUTE_TEXTS } from "./texts";
 import { WayList } from "./WayList";
@@ -28,15 +29,15 @@ export function RouteCard({ route, open, onToggle, back = false, ways = [], onDe
   const t = useTexts(ROUTE_TEXTS);
   const { trips, notUsed, wayBack } = useTexts(SEARCH_TEXTS);
   const km = useMemo(() => lineKm(toLine(route.geometry)), [route.geometry]);
-  const path = pathLabel(route);
+  const name = ownName(route);
   return (
     <OpenCard
       open={open}
       onToggle={onToggle}
-      title={path}
+      title={<RoutePath route={route} />}
       summary={
         <>
-          {route.name !== path && <span>{route.name}</span>}
+          {name && <span>{name}</span>}
           <small className="fp-route-facts">
             <span>
               {km.toFixed(0)} km · {t.paths[route.calculationType]}{ways.length > 0 && ` · ${t.waysCount(ways.length + 1)}`}

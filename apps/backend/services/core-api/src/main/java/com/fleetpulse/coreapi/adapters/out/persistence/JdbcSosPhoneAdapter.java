@@ -37,7 +37,7 @@ public class JdbcSosPhoneAdapter implements SosPhonePort {
                 SELECT s.alert_id, v.id AS vehicle_id, v.plate, al.closed_at IS NULL AS open,
                        ARRAY(SELECT p.id FROM sos_phone p JOIN user_profile u ON u.id = p.user_id
                              WHERE u.account_id = v.account_id
-                               AND (u.role = 'ACCOUNT_ADMIN' OR u.id = v.owner_id)) AS phones
+                               AND (u.role = 'ACCOUNT_ADMIN' OR u.id IN (SELECT user_id FROM vehicle_owner WHERE vehicle_id = v.id))) AS phones
                 FROM sos_event s
                 JOIN alert al ON al.id = s.alert_id
                 JOIN vehicle v ON v.id = s.vehicle_id

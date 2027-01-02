@@ -19,7 +19,7 @@ public class JdbcPhoneLinkAdapter implements PhoneLinkPort {
             FROM vehicle v JOIN user_profile p ON p.account_id = v.account_id
             WHERE v.id = :vehicle AND v.state = 'ACTIVE' AND p.keycloak_id = :subject
               AND (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'DRIVER' AND v.driver_id = p.id)
-                   OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id))
+                   OR (p.role = 'VEHICLE_OWNER' AND v.id IN (SELECT vehicle_id FROM vehicle_owner WHERE user_id = p.id)))
             """;
     /** An owner puts their phone only when the admin says that they also drive (FTW-345). */
     private static final String ABOARD = VISIBLE_VEHICLE + " AND (p.role <> 'VEHICLE_OWNER' OR p.also_drives)";

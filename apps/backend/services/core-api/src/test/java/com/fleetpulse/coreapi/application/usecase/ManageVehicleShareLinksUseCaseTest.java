@@ -34,7 +34,7 @@ class ManageVehicleShareLinksUseCaseTest {
     private static final UUID ACCOUNT_ID = UUID.randomUUID();
     private static final UUID VEHICLE_ID = UUID.randomUUID();
     private static final VehicleSummary VEHICLE = new VehicleSummary(
-            VEHICLE_ID, "PBA-100", VehicleType.TRUCK, "Hino", null, null,
+            VEHICLE_ID, "PBA-100", VehicleType.TRUCK, "Hino", null, List.of(),
             new GpsDeviceInfo("123456789012345", "GT06", "INSTALLED"));
 
     private final List<AuditEvent> events = new ArrayList<>();

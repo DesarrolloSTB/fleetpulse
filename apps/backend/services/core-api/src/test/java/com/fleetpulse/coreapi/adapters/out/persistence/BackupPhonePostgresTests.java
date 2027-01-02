@@ -93,7 +93,7 @@ class BackupPhonePostgresTests {
     }
 
     private static NewVehicle vehicle(String imei, String type) {
-        return new NewVehicle("A-001", VehicleType.PICKUP, "Hilux", null, null, imei, type);
+        return new NewVehicle("A-001", VehicleType.PICKUP, "Hilux", null, List.of(), imei, type);
     }
 
     private List<String> devices(UUID vehicle) {

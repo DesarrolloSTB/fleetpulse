@@ -184,7 +184,7 @@ class RegisterVehicleUseCaseTest {
     }
 
     private static NewVehicle vehicle(String plate, String imei, String type, UUID driverId) {
-        return new NewVehicle(plate, VehicleType.TRUCK, "Hino", driverId, null, imei, type);
+        return new NewVehicle(plate, VehicleType.TRUCK, "Hino", driverId, List.of(), imei, type);
     }
 
     private static final class FakeRegistry implements VehicleRegistryPort {
@@ -237,7 +237,7 @@ class RegisterVehicleUseCaseTest {
         @Override
         public VehicleSummary save(UUID accountId, NewVehicle v) {
             VehicleSummary summary = new VehicleSummary(UUID.randomUUID(), v.plate(), v.type(), v.model(),
-                    v.driverId(), v.ownerId(),
+                    v.driverId(), v.ownerIds(),
                     new GpsDeviceInfo(v.imei(), v.deviceType(), v.installationStatus()));
             saved.add(summary);
             return summary;

@@ -1,0 +1,131 @@
+/* The rows of a side panel (FTW-368). */
+.fp-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fp-group legend {
+  margin: 0 0 8px 4px;
+  padding: 0;
+  color: var(--color-text-secondary);
+  font: 600 0.8125rem/1rem var(--font-body);
+}
+
+.fp-group__card {
+  overflow: hidden;
+  border: 1px solid var(--color-border-default);
+  border-radius: 18px;
+  background: var(--color-surface-card);
+}
+
+.fp-group__card > * + * {
+  border-top: 1px solid var(--color-border-default);
+}
+
+.fp-panel .fp-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.fp-panel .fp-field[hidden] {
+  display: none;
+}
+
+.fp-field > span:first-child {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+}
+
+.fp-panel .fp-field :is(input:not([type="checkbox"], [type="radio"]), select) {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-weight: 600;
+  text-align: right;
+  text-overflow: ellipsis;
+}
+
+/* Safari draws a gray box around a list, so the arrow is ours. */
+.fp-panel .fp-field select {
+  appearance: none;
+  text-align-last: right;
+  cursor: pointer;
+}
+
+.fp-field:has(select)::after {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  background: var(--color-text-secondary);
+  mask: url("../../assets/chevron.svg") center / contain no-repeat;
+  content: "";
+  rotate: -90deg;
+  pointer-events: none;
+}
+
+.fp-panel .fp-field option {
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+}
+
+.fp-panel .fp-field input[type="number"] {
+  font-family: var(--font-display);
+  appearance: textfield;
+}
+
+.fp-field input::-webkit-inner-spin-button {
+  display: none;
+}
+
+.fp-field input::placeholder {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+/* The field has no border, so its row shows the focus. */
+.fp-field:focus-within {
+  box-shadow: inset 0 0 0 2px var(--color-action);
+}
+
+.fp-field:first-child {
+  border-radius: 17px 17px 0 0;
+}
+
+.fp-field:last-child {
+  border-radius: 0 0 17px 17px;
+}
+
+.fp-field:only-child {
+  border-radius: 17px;
+}
+
+.fp-group__pick {
+  display: flex;
+  padding: 8px;
+}
+
+/* It is inside a card, so it does not float. */
+.fp-group__pick .fp-picker__bar {
+  background: var(--color-bg-subtle);
+  box-shadow: none;
+}
+
+.fp-panel .fp-group__text {
+  padding: 14px 16px;
+  color: var(--color-text-secondary);
+}

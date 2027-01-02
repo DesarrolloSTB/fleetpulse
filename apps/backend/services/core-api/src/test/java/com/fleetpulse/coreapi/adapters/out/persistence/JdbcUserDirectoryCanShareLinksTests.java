@@ -35,9 +35,10 @@ class JdbcUserDirectoryCanShareLinksTests {
                                            also_drives BOOLEAN DEFAULT FALSE)
                 """).update();
         jdbc.sql("""
-                CREATE TABLE vehicle (id UUID, account_id UUID, driver_id UUID, owner_id UUID,
+                CREATE TABLE vehicle (id UUID, account_id UUID, driver_id UUID,
                                       state VARCHAR DEFAULT 'ACTIVE')
                 """).update();
+        jdbc.sql("CREATE TABLE vehicle_owner (vehicle_id UUID, user_id UUID, PRIMARY KEY (vehicle_id, user_id))").update();
         jdbc.sql("""
                 CREATE TABLE share_link (id UUID, token VARCHAR, kind VARCHAR, trip_id UUID, vehicle_id UUID,
                                          created_by UUID, expires_at TIMESTAMP WITH TIME ZONE, revoked BOOLEAN)

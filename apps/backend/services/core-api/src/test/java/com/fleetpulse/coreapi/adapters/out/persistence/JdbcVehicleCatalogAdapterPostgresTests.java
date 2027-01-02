@@ -66,17 +66,17 @@ class JdbcVehicleCatalogAdapterPostgresTests {
 
         assertThat(first).isEqualTo(new VehicleSummary(
                 fixtures.vehicleA1, "A-001", VehicleType.PICKUP, "Hilux", fixtures.driverA,
-                "driver-a", "+593991112222", fixtures.ownerA,
+                "driver-a", "+593991112222", List.of(fixtures.ownerA),
                 new GpsDeviceInfo("350000000000001", "PHONE", "INSTALLED")));
     }
 
     @Test
-    void vehicleWithoutDriverOrOwnerKeepsNullIds() {
+    void vehicleWithoutDriverOrOwnerHasNobody() {
         VehicleSummary second = adapter.findVisibleTo("admin-a").get(1);
 
         assertThat(second.plate()).isEqualTo("A-002");
         assertThat(second.driverId()).isNull();
-        assertThat(second.ownerId()).isNull();
+        assertThat(second.ownerIds()).isEmpty();
     }
 
     @Test

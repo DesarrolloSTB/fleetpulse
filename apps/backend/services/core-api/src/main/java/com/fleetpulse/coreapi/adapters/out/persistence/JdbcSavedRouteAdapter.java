@@ -2,8 +2,8 @@ package com.fleetpulse.coreapi.adapters.out.persistence;
 
 import com.fleetpulse.coreapi.application.port.out.SavedRoutePort;
 import com.fleetpulse.coreapi.domain.trip.CalculationType;
-import com.fleetpulse.coreapi.domain.trip.LineString;
 import com.fleetpulse.coreapi.domain.trip.Place;
+import com.fleetpulse.coreapi.domain.trip.RouteCalculation;
 import com.fleetpulse.coreapi.domain.trip.RouteUse;
 import com.fleetpulse.coreapi.domain.trip.SavedRoute;
 import java.sql.ResultSet;
@@ -13,6 +13,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,12 +63,12 @@ public class JdbcSavedRouteAdapter implements SavedRoutePort {
 
     @Override
     public SavedRoute create(UUID accountId, String name, Place origin, Place destination,
-                             LineString geometry, CalculationType calculationType, boolean listed) {
+                             RouteCalculation road, boolean listed) {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
-                INSERT INTO saved_route (id, account_id, name, origin, destination, geometry, calculation_type, listed)
+                INSERT INTO saved_route (id, account_id, name, origin, destination, geometry, calculation_type, duration_min, listed)
                 VALUES (:id, :accountId, :name, CAST(:origin AS jsonb), CAST(:destination AS jsonb),
-                        CAST(:geometry AS jsonb), :calculationType, :listed)
+                        CAST(:geometry AS jsonb), :calculationType, :minutes, :listed)
                 """)
                 .param("listed", listed)
                 .param("id", id)
@@ -75,34 +76,42 @@ public class JdbcSavedRouteAdapter implements SavedRoutePort {
                 .param("name", name)
                 .param("origin", RouteJson.writePlace(origin), Types.VARCHAR)
                 .param("destination", RouteJson.writePlace(destination), Types.VARCHAR)
-                .param("geometry", RouteJson.writeGeometry(geometry), Types.VARCHAR)
-                .param("calculationType", calculationType.name())
+                .param("geometry", RouteJson.writeGeometry(road.geometry()), Types.VARCHAR)
+                .param("calculationType", road.calculationType().name())
+                .param("minutes", minutes(road), Types.DOUBLE)
                 .update();
-        return new SavedRoute(id, accountId, name, origin, destination, geometry, calculationType);
+        return new SavedRoute(id, accountId, name, origin, destination, road.geometry(), road.calculationType());
     }
 
     @Transactional
     @Override
     public Optional<SavedRoute> update(UUID accountId, UUID routeId, String name, Place origin,
-                                       Place destination, LineString geometry, CalculationType calculationType) {
+                                       Place destination, RouteCalculation road) {
         forgetWays(accountId, routeId, origin, destination);
         int updated = jdbc.sql("""
                 UPDATE saved_route
                 SET name = :name, origin = CAST(:origin AS jsonb), destination = CAST(:destination AS jsonb),
-                    geometry = CAST(:geometry AS jsonb), calculation_type = :calculationType
+                    geometry = CAST(:geometry AS jsonb), calculation_type = :calculationType,
+                    duration_min = :minutes
                 WHERE id = :routeId AND account_id = :accountId
                 """)
                 .param("name", name)
                 .param("origin", RouteJson.writePlace(origin), Types.VARCHAR)
                 .param("destination", RouteJson.writePlace(destination), Types.VARCHAR)
-                .param("geometry", RouteJson.writeGeometry(geometry), Types.VARCHAR)
-                .param("calculationType", calculationType.name())
+                .param("geometry", RouteJson.writeGeometry(road.geometry()), Types.VARCHAR)
+                .param("calculationType", road.calculationType().name())
+                .param("minutes", minutes(road), Types.DOUBLE)
                 .param("routeId", routeId)
                 .param("accountId", accountId)
                 .update();
         return updated == 0 ? Optional.empty()
                 : Optional.of(new SavedRoute(routeId, accountId, name, origin, destination,
-                        geometry, calculationType));
+                        road.geometry(), road.calculationType()));
+    }
+
+    /** A straight line is not a road: its time would be a made-up number (FTW-377). */
+    private static @Nullable Double minutes(RouteCalculation road) {
+        return road.calculationType() == CalculationType.STRAIGHT_LINE ? null : road.durationMin();
     }
 
     @Override

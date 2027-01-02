@@ -1,6 +1,6 @@
 import { Button } from "@fleetpulse/ui";
 import plusIcon from "../../assets/plus.svg";
-import { pathLabel } from "../routes/routeDraft";
+import { RoutePath } from "../routes/RoutePath";
 import type { Line } from "../map/lines";
 import { placeLabel } from "../shared/format";
 import { useTexts } from "../shared/language";
@@ -48,15 +48,15 @@ export function VehicleTripsCard({ accessToken, vehicle, color, line, position, 
     <>
       {title && (
         <>
-          <b>{pathLabel(title.trip)}</b>
+          <b><RoutePath route={title.trip} /></b>
           <span>{customerLabel(title, t)}</span>
         </>
       )}
-      {now && (planned ? <small>{t.now}: {pathLabel(now.trip)}</small> : line && line.length > 1 && <TripProgress line={line} position={position} />)}
+      {now && (planned ? <small>{t.now}: <RoutePath route={now.trip} /></small> : line && line.length > 1 && <TripProgress line={line} position={position} expectedArrival={now.trip.expectedArrival} />)}
       {between && first && <span>{t.startsAlone(placeLabel(first.trip.origin))}</span>}
       {later[0] && (
         <small>
-          {planned ? t.after : t.next}: {pathLabel(later[0].trip)}
+          {planned ? t.after : t.next}: <RoutePath route={later[0].trip} />
           {later.length > 1 && t.more(later.length - 1)}
         </small>
       )}
@@ -75,7 +75,7 @@ export function VehicleTripsCard({ accessToken, vehicle, color, line, position, 
           {next.map((step, index) => (
             <li key={step.trip.id}>
               <div className="fp-next-trips__path">
-                <b>{pathLabel(step.trip)}</b>
+                <b><RoutePath route={step.trip} /></b>
                 <small>{customerLabel(step, t)}</small>
               </div>
               {actions && (
