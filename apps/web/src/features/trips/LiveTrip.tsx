@@ -40,7 +40,7 @@ export function LiveTripLine({ trip: { now, line }, position }: { trip: LiveTrip
       <span>
         <WayMark /> {placeLabel(now.trip.destination)}
       </span>
-      {line && <TripProgress line={line} position={position} short />}
+      {line && <TripProgress line={line} position={position} expectedArrival={now.trip.expectedArrival} short />}
     </span>
   );
 }
@@ -52,7 +52,7 @@ export function LiveTripCard({ trip: { now, next, line }, position }: { trip: Li
     <section className="fp-live-trip" aria-label={t.trip}>
       <b><RoutePath route={now.trip} /></b>
       <span>{now.trip.customerName ?? t.withoutCustomer}</span>
-      {line && <TripProgress line={line} position={position} />}
+      {line && <TripProgress line={line} position={position} expectedArrival={now.trip.expectedArrival} />}
       {next && <small>{t.next}: <RoutePath route={next.trip} /></small>}
     </section>
   );

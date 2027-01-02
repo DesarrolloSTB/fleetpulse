@@ -52,7 +52,7 @@ export function VehicleTripsCard({ accessToken, vehicle, color, line, position, 
           <span>{customerLabel(title, t)}</span>
         </>
       )}
-      {now && (planned ? <small>{t.now}: <RoutePath route={now.trip} /></small> : line && line.length > 1 && <TripProgress line={line} position={position} />)}
+      {now && (planned ? <small>{t.now}: <RoutePath route={now.trip} /></small> : line && line.length > 1 && <TripProgress line={line} position={position} expectedArrival={now.trip.expectedArrival} />)}
       {between && first && <span>{t.startsAlone(placeLabel(first.trip.origin))}</span>}
       {later[0] && (
         <small>
