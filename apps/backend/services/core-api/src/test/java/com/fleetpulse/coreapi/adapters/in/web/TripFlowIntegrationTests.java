@@ -66,6 +66,33 @@ class TripFlowIntegrationTests {
     }
 
     @Test
+    void rejectsNullCharacterInCustomerJsonWithoutTouchingDatabase() throws Exception {
+        admin(post("/api/v1/customers"), "{\"name\":\"Bad\\u0000Customer\",\"email\":\"bad@example.invalid\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.message").value("Check the request fields"));
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM customer").query(Integer.class).single()).isZero();
+    }
+
+    @Test
+    void rejectsNullCharacterInRouteJsonWithoutTouchingDatabase() throws Exception {
+        admin(post("/api/v1/routes"), ROUTE.formatted("North\\u0000Route"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.message").value("Check the request fields"));
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM saved_route").query(Integer.class).single()).isZero();
+    }
+
+    @Test
+    void keepsAccentsEmojiAndLineBreakInSavedText() throws Exception {
+        String expected = "Caf\u00e9 \uD83D\uDE9A\nLine 2";
+        UUID id = created("/api/v1/customers", "{\"name\":\"Caf\\u00e9 \\uD83D\\uDE9A\\nLine 2\"}");
+        admin(get("/api/v1/customers"), "").andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(id.toString()))
+                .andExpect(jsonPath("$[0].name").value(expected));
+    }
+
+    @Test
     void routeIsCalculatedSavedChangedAndDeleted() throws Exception {
         admin(post("/api/v1/routes/calculate"), ROUTE.formatted("-")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.geometry.coordinates[0][0]").value(-78.48));
