@@ -44,7 +44,8 @@ documentation is in the Confluence space **FleetPulseWeb**.
    With Podman use `podman compose` here and below.
 3. Create a user: open the [Keycloak admin console](http://localhost:8080/admin/) (user `admin`,
    password from `KEYCLOAK_ADMIN_PASSWORD`), select the realm `fleetpulse`, add an enabled user
-   with an email and a permanent password, and copy its **ID** (the token `sub`).
+   with an email and a permanent password (8 characters with upper case, lower case and a number),
+   assign it the realm role `ACCOUNT_ADMIN`, and copy its **ID** (the token `sub`).
 4. Load the demo vehicles for that user (add `CONTAINER_ENGINE=podman` with Podman):
    ```bash
    bash infra/db/demo/seed-vehicles.sh <user-id>
@@ -55,7 +56,7 @@ documentation is in the Confluence space **FleetPulseWeb**.
    cp apps/web/.env.example apps/web/.env.local
    pnpm turbo run dev --filter @fleetpulse/web
    ```
-6. Open http://localhost:5173/app/ and sign in. The list shows `DEMO-001` online (for 30 seconds
+6. Open http://localhost:5173/app/ and sign in. The list shows `DEMO-001` online (for 90 seconds
    after the seed; run it again to refresh), `DEMO-002` offline and `DEMO-003` without a position.
 
 Stop with `docker compose -f infra/compose.yaml down` (add `-v` to delete the local data). The

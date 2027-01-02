@@ -30,7 +30,7 @@ services:
         condition: service_healthy
 
   floci-init:
-    image: amazon/aws-cli:2.22.35
+    image: docker.io/amazon/aws-cli:2.22.35
     restart: "no"
     depends_on:
       keycloak:
