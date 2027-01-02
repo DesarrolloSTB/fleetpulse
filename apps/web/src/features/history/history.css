@@ -107,6 +107,11 @@
   margin: 0;
 }
 
+/* With the time idling they are four: two and two. */
+.fp-day dl:has(> :nth-child(5)) {
+  grid-template-columns: 1fr 1fr;
+}
+
 .fp-day dt {
   color: var(--color-text-muted);
   font-size: 0.8125rem;

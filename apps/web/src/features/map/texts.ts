@@ -39,6 +39,8 @@ const en = {
   notMoved: "This vehicle has not moved today.",
   trips: (count: number): string => (count === 1 ? "trip" : "trips"),
   moving: "moving",
+  /** Engine on without moving. A phone does not report it (FTW-379). */
+  idle: "idling",
   start: "Start",
   stoppedSince: (hour: string) => `Stopped since ${hour}`,
   watch: "Watch",
@@ -100,6 +102,7 @@ export const MAP_TEXTS: Record<Language, typeof en> = {
     notMoved: "Este vehículo no se ha movido hoy.",
     trips: (count) => (count === 1 ? "viaje" : "viajes"),
     moving: "en marcha",
+    idle: "en ralentí",
     start: "Salida",
     stoppedSince: (hour) => `Detenido desde las ${hour}`,
     watch: "Vigilar",
