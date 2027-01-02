@@ -2,8 +2,26 @@
 # and Caddy uses the Caddyfile of this branch, so the scan sees the same routes and headers as QA.
 # Usage: docker compose -f infra/compose.yaml -f infra/compose.zap.yaml up -d landing fleet-app customer-page caddy
 #        ZAP_TARGET_URL=http://host.docker.internal:8090 pnpm security:zap
+# API scan: recreate only the gateway with the relaxed limits before the scan:
+#        docker compose -f infra/compose.yaml -f infra/compose.zap.yaml up -d --no-deps --force-recreate api-gateway
 
 services:
+  # The API scan was mostly answered 429 by the normal gateway limits. Raise them only in this stack
+  # through Spring relaxed binding of fleetpulse.ratelimit.*; compose.yaml and QA/PROD stay unchanged.
+  api-gateway:
+    environment:
+      FLEETPULSE_RATELIMIT_DEFAULT_RATE: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_SIGNUP: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_PAYMENTS-WEBHOOK: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_TRACK: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_TRACK-ROOT: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_OSMAND: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_OSMAND-SUB: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_TRACKER: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_API: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_WS: "100000"
+      FLEETPULSE_RATELIMIT_ROUTES_ASSISTANT: "100000"
+
   landing:
     image: bnsampedro/fleetpulsefrontend:landing-app-qa
 

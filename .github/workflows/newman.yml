@@ -96,6 +96,16 @@ jobs:
 
       - name: Scan the API with OWASP ZAP
         run: |
+          # Newman and the web scans used the normal limits: recreate only the gateway with the relaxed ones.
+          docker compose -f infra/compose.yaml -f infra/compose.zap.yaml up -d --no-deps --force-recreate api-gateway
+          started=$SECONDS
+          until curl -fsS -o /dev/null http://localhost:8000/actuator/health; do
+            if (( SECONDS - started >= 120 )); then
+              echo "Gateway did not become healthy" >&2
+              exit 1
+            fi
+            sleep 2
+          done
           pnpm --filter @fleetpulse/api-contract exec redocly bundle openapi.yaml -o ../../.zap/openapi.bundled.yaml
           # The local admin created by the Postman runner: reset its password to get a fresh token.
           kc=http://localhost:8080
