@@ -30,7 +30,7 @@ public record MonitorTripsUseCase(TripPort trips, LiveStatePort positions, Clock
     }
 
     /** A parked tracker sends a position only from time to time, and the vehicle is still there. */
-    private static boolean isKnown(LiveState state, OffsetDateTime now) {
+    static boolean isKnown(LiveState state, OffsetDateTime now) {
         return state.status() == VehicleStatus.PARKED || state.recordedAt().isAfter(now.minusMinutes(2).toInstant());
     }
 

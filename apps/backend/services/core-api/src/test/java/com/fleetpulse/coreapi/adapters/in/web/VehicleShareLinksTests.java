@@ -63,9 +63,15 @@ class VehicleShareLinksTests {
                 """).update();
         jdbc.sql("""
                 CREATE TABLE vehicle (id UUID, account_id UUID, plate VARCHAR, type VARCHAR, model VARCHAR,
-                                      driver_id UUID, owner_id UUID,
+                                      driver_id UUID,
                                       watch BOOLEAN, watch_since TIMESTAMP WITH TIME ZONE, speed_limit SMALLINT,
                                       state VARCHAR DEFAULT 'ACTIVE', archived_at TIMESTAMP WITH TIME ZONE)
+                """).update();
+        jdbc.sql("CREATE TABLE vehicle_owner (vehicle_id UUID, user_id UUID, PRIMARY KEY (vehicle_id, user_id))").update();
+        jdbc.sql("CREATE TABLE zone (id UUID, name VARCHAR, radius INT)").update();
+        jdbc.sql("""
+                CREATE TABLE zone_visit (id UUID, zone_id UUID, vehicle_id UUID, confirmed BOOLEAN,
+                                         entered_at TIMESTAMP WITH TIME ZONE, left_at TIMESTAMP WITH TIME ZONE)
                 """).update();
         jdbc.sql("""
                 CREATE TABLE gps_device (vehicle_id UUID, imei VARCHAR, type VARCHAR,
@@ -96,17 +102,17 @@ class VehicleShareLinksTests {
         jdbc.sql("INSERT INTO user_profile VALUES (?, ?, 'admin-ro', 'ACCOUNT_ADMIN', 'Admin RO', NULL, TRUE, FALSE, FALSE, FALSE)")
                 .params(UUID.randomUUID(), ACCOUNT_RO).update();
 
-        jdbc.sql("INSERT INTO vehicle (id, account_id, plate, type, model, driver_id, owner_id, watch, speed_limit) VALUES (?, ?, 'A-001', 'TRUCK', 'Hino', ?, NULL, FALSE, NULL)")
+        jdbc.sql("INSERT INTO vehicle (id, account_id, plate, type, model, driver_id, watch, speed_limit) VALUES (?, ?, 'A-001', 'TRUCK', 'Hino', ?, FALSE, NULL)")
                 .params(VEHICLE_A1, ACCOUNT_A, DRIVER_OK).update();
         jdbc.sql("INSERT INTO gps_device VALUES (?, '111111111111111', 'GT06', 'INSTALLED')")
                 .param(VEHICLE_A1).update();
 
-        jdbc.sql("INSERT INTO vehicle (id, account_id, plate, type, model, driver_id, owner_id, watch, speed_limit) VALUES (?, ?, 'B-001', 'TRUCK', 'Hino', NULL, NULL, FALSE, NULL)")
+        jdbc.sql("INSERT INTO vehicle (id, account_id, plate, type, model, driver_id, watch, speed_limit) VALUES (?, ?, 'B-001', 'TRUCK', 'Hino', NULL, FALSE, NULL)")
                 .params(VEHICLE_B1, ACCOUNT_B).update();
         jdbc.sql("INSERT INTO gps_device VALUES (?, '222222222222222', 'GT06', 'INSTALLED')")
                 .param(VEHICLE_B1).update();
 
-        jdbc.sql("INSERT INTO vehicle (id, account_id, plate, type, model, driver_id, owner_id, watch, speed_limit) VALUES (?, ?, 'RO-001', 'TRUCK', 'Hino', NULL, NULL, FALSE, NULL)")
+        jdbc.sql("INSERT INTO vehicle (id, account_id, plate, type, model, driver_id, watch, speed_limit) VALUES (?, ?, 'RO-001', 'TRUCK', 'Hino', NULL, FALSE, NULL)")
                 .params(VEHICLE_RO, ACCOUNT_RO).update();
         jdbc.sql("INSERT INTO gps_device VALUES (?, '333333333333333', 'GT06', 'INSTALLED')")
                 .param(VEHICLE_RO).update();
@@ -182,7 +188,7 @@ class VehicleShareLinksTests {
         // Assign DRIVER_NO to VEHICLE_A1 momentarily or check another vehicle?
         // Actually DRIVER_NO is not assigned to VEHICLE_A1 -> 404; let's test another vehicle assigned to DRIVER_NO for 403!
         UUID v2 = UUID.randomUUID();
-        jdbc.sql("INSERT INTO vehicle (id, account_id, plate, type, model, driver_id, owner_id, watch, speed_limit) VALUES (?, ?, 'A-002', 'TRUCK', 'Hino', ?, NULL, FALSE, NULL)")
+        jdbc.sql("INSERT INTO vehicle (id, account_id, plate, type, model, driver_id, watch, speed_limit) VALUES (?, ?, 'A-002', 'TRUCK', 'Hino', ?, FALSE, NULL)")
                 .params(v2, ACCOUNT_A, DRIVER_NO).update();
         jdbc.sql("INSERT INTO gps_device VALUES (?, '444444444444444', 'GT06', 'INSTALLED')")
                 .param(v2).update();

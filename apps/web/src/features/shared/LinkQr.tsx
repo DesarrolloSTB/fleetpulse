@@ -32,7 +32,7 @@ export interface LinkQrProps {
   to: string;
   /** Tells which link it is when there are more. */
   caption: string;
-  detail?: string;
+  detail?: ReactNode;
   /** The person just asked for it, and it can be out of view. */
   asked?: boolean;
   /** Rows before the ones of every link, and after them. */

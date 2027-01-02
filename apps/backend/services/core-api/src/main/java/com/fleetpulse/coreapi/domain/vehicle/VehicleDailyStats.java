@@ -8,6 +8,7 @@ public record VehicleDailyStats(
         LocalDate date,
         double distanceKm,
         double movingMinutes,
+        @Nullable Double idleMinutes,
         double maxSpeedKmh,
         int alertCount,
         boolean hasPositions,

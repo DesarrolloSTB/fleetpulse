@@ -151,21 +151,21 @@ class ManageRoutesUseCaseTest {
 
         @Override
         public SavedRoute create(UUID accountId, String name, Place origin, Place destination,
-                                 LineString geometry, CalculationType calculationType, boolean listed) {
+                                 RouteCalculation road, boolean listed) {
             SavedRoute route = new SavedRoute(UUID.randomUUID(), accountId, name, origin, destination,
-                    geometry, calculationType);
+                    road.geometry(), road.calculationType());
             rows.add(route);
             return route;
         }
 
         @Override
         public Optional<SavedRoute> update(UUID accountId, UUID routeId, String name, Place origin,
-                                           Place destination, LineString geometry, CalculationType calculationType) {
+                                           Place destination, RouteCalculation road) {
             for (int i = 0; i < rows.size(); i++) {
                 SavedRoute row = rows.get(i);
                 if (row.accountId().equals(accountId) && row.id().equals(routeId)) {
                     SavedRoute updated = new SavedRoute(routeId, accountId, name, origin, destination,
-                            geometry, calculationType);
+                            road.geometry(), road.calculationType());
                     rows.set(i, updated);
                     return Optional.of(updated);
                 }

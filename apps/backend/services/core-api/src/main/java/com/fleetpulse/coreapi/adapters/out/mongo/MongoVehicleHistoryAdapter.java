@@ -42,7 +42,7 @@ class MongoVehicleHistoryAdapter implements VehicleHistoryPort {
         var coords = row.get("location", Document.class).getList("coordinates", Number.class);
         return new HistoryPoint(BigDecimal.valueOf(coords.get(1).doubleValue()),
                 BigDecimal.valueOf(coords.get(0).doubleValue()), row.getDate("time").toInstant(),
-                number(row, "speed"), number(row, "heading"));
+                number(row, "speed"), number(row, "heading"), row.getBoolean("ignition"));
     }
 
     FindIterable<Document> query(UUID account, UUID vehicle, Instant from, Instant to, Instant now, int limit) {
@@ -51,7 +51,7 @@ class MongoVehicleHistoryAdapter implements VehicleHistoryPort {
                 .append("expiresAt", new Document("$gt", Date.from(now)));
         return mongo.getCollection("positions").find(filter)
                 .projection(new Document("_id", 0).append("location.coordinates", 1).append("time", 1)
-                        .append("speed", 1).append("heading", 1))
+                        .append("speed", 1).append("heading", 1).append("ignition", 1))
                 .sort(new Document("time", 1)).limit(limit);
     }
 

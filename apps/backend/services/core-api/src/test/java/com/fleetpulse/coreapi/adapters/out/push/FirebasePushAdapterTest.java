@@ -2,8 +2,9 @@ package com.fleetpulse.coreapi.adapters.out.push;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fleetpulse.coreapi.domain.alert.AlertType;
+import com.fleetpulse.coreapi.domain.alert.PhoneAlert;
 import com.fleetpulse.coreapi.domain.sos.PushResult;
-import com.fleetpulse.coreapi.domain.sos.SosCall;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -26,7 +27,8 @@ import tools.jackson.databind.json.JsonMapper;
 class FirebasePushAdapterTest {
     private static final UUID ALERT = UUID.randomUUID();
     private static final UUID VEHICLE = UUID.randomUUID();
-    private static final SosCall OPEN = new SosCall(ALERT, VEHICLE, "ABC-1234", true, List.of("phone"));
+    private static final PhoneAlert OPEN =
+            new PhoneAlert(ALERT, AlertType.MOVED, VEHICLE, "ABC-1234", true, true, List.of("phone"));
 
     private final List<String> requests = new ArrayList<>();
     private int status = 200;
@@ -69,7 +71,7 @@ class FirebasePushAdapterTest {
         JsonNode message = new JsonMapper().readTree(requests.getLast()).get("message");
         assertThat(message.get("fid").asString()).isEqualTo("the-phone");
         assertThat(message.get("data")).isEqualTo(new JsonMapper().readTree("""
-                {"type":"SOS","open":"true","alertId":"%s","vehicleId":"%s","plate":"ABC-1234"}
+                {"type":"MOVED","open":"true","alertId":"%s","vehicleId":"%s","plate":"ABC-1234","watched":"true"}
                 """.formatted(ALERT, VEHICLE)));
         assertThat(message.get("android").get("priority").asString()).isEqualTo("HIGH");
         assertThat(message.get("android").get("collapse_key").asString()).isEqualTo(ALERT.toString());
@@ -78,7 +80,7 @@ class FirebasePushAdapterTest {
 
     @Test
     void anAttendedSosIsNotUrgent() throws Exception {
-        adapter().send("the-phone", new SosCall(ALERT, VEHICLE, "ABC-1234", false, List.of()));
+        adapter().send("the-phone", new PhoneAlert(ALERT, AlertType.SOS, VEHICLE, "ABC-1234", false, false, List.of()));
 
         JsonNode message = new JsonMapper().readTree(requests.getLast()).get("message");
         assertThat(message.get("data").get("open").asString()).isEqualTo("false");

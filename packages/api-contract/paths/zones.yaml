@@ -1,0 +1,58 @@
+zones:
+  get:
+    tags: [Zones]
+    operationId: listZones
+    summary: "Zones of the account"
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '200':
+        description: Zones
+        content:
+          application/json:
+            schema: { type: array, items: { $ref: '../components.yaml#/schemas/Zone' } }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+  post:
+    tags: [Zones]
+    operationId: createZone
+    summary: "Give a name to a place"
+    description: A vehicle that is already inside does not count as entered.
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/ZoneInput' } } }
+    responses:
+      '201':
+        description: Created
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Zone' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+
+zone:
+  parameters: [{ $ref: '../components.yaml#/parameters/ZoneId' }]
+  put:
+    tags: [Zones]
+    operationId: updateZone
+    summary: "Change a zone"
+    x-roles: [ACCOUNT_ADMIN]
+    requestBody:
+      required: true
+      content: { application/json: { schema: { $ref: '../components.yaml#/schemas/ZoneInput' } } }
+    responses:
+      '200':
+        description: Updated
+        content: { application/json: { schema: { $ref: '../components.yaml#/schemas/Zone' } } }
+      '400': { $ref: '../components.yaml#/responses/BadRequest' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }
+      '409': { $ref: '../components.yaml#/responses/Conflict' }
+  delete:
+    tags: [Zones]
+    operationId: deleteZone
+    summary: "Delete a zone"
+    description: The alerts that it gave stay in the list.
+    x-roles: [ACCOUNT_ADMIN]
+    responses:
+      '204': { $ref: '../components.yaml#/responses/NoContent' }
+      '403': { $ref: '../components.yaml#/responses/Forbidden' }
+      '404': { $ref: '../components.yaml#/responses/NotFound' }

@@ -13,7 +13,7 @@ import { PlaceAddress } from "../shared/PlaceAddress";
 import { SHARED_TEXTS } from "../shared/texts";
 import { AttendDialog } from "../sos/AttendDialog";
 import { CallLink, EMERGENCY_PHONE } from "../sos/CallLink";
-import { isOpenSos } from "./alertList";
+import { isMoment, isOpenSos } from "./alertList";
 import { AlertIcon, AlertState } from "./AlertRow";
 import { alertValue } from "./alertValue";
 import { ALERT_TEXTS } from "./texts";
@@ -46,7 +46,7 @@ export function AlertDetail({ accessToken, alert, vehicle, role, onNavigate, onC
     [t.vehicle, vehicle?.plate ?? "—"],
     [t.driver, vehicle?.driverName ?? "—"],
     [t.started, timeLabel(alert.startedAt, language)],
-    [t.ended, alert.closedAt ? timeLabel(alert.closedAt, language) : t.stillOpen],
+    ...(isMoment(alert) ? [] : [[t.ended, alert.closedAt ? timeLabel(alert.closedAt, language) : t.stillOpen]]),
   ];
   return (
     <>

@@ -16,11 +16,11 @@ interface SosPhoneProps {
   accessToken: string;
   /** Something is over the app: the question of the permission waits. */
   covered: boolean;
-  /** The person touched the notification of an SOS. */
+  /** The person touched the notification of an alert. */
   onOpen: (vehicleId: string) => void;
 }
 
-/** The Android app of an admin or an owner rings with an SOS, also when it is closed (FTW-120). */
+/** The Android app of an admin or an owner rings with an SOS (FTW-120) or a theft alert (FTW-354), also when it is closed. */
 export function SosPhone({ accessToken, covered, onOpen }: SosPhoneProps) {
   const android = gps.isAvailable();
   useQuery({ queryKey: ["sosPhone"], queryFn: () => register(accessToken), enabled: android && !covered, staleTime: Infinity });

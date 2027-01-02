@@ -130,7 +130,7 @@ class PhoneGpsPlugin(private val activity: Activity) : Plugin(activity) {
 
     /** The vehicle of the notification that the person touched, only once. */
     @Command
-    fun takeSos(invoke: Invoke) = invoke.resolve(JSObject().put("vehicleId", SosAlarm.takeTouched()))
+    fun takeSos(invoke: Invoke) = invoke.resolve(JSObject().put("vehicleId", AlertNotification.takeTouched()))
 
     @Command
     fun clearSession(invoke: Invoke) = run(invoke) {

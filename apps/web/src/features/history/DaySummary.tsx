@@ -54,6 +54,12 @@ export function DaySummary({ token, vehicle, day, points }: DaySummaryProps) {
             <dt>{t.moving}</dt>
             <dd><b>{duration(stats.data.movingMinutes)}</b></dd>
           </div>
+          {stats.data.idleMinutes != null && (
+            <div>
+              <dt>{t.idle}</dt>
+              <dd><b>{duration(stats.data.idleMinutes)}</b></dd>
+            </div>
+          )}
           <div>
             <dt>{t.topSpeed}</dt>
             <dd><b>{Math.round(stats.data.maxSpeedKmh)}</b> km/h</dd>

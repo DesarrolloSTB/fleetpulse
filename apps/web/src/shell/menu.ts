@@ -22,6 +22,8 @@ export type Navigate = (page: Page, vehicleId?: string, day?: string) => void;
 export interface MenuItem {
   id: Page;
   label: string;
+  /** A shorter name for the bar of a phone. */
+  tab?: string;
   icon: string;
 }
 
@@ -41,10 +43,10 @@ export function menuFor({ role, plan, canAddTrips }: Me, language: Language = "e
       account,
     ];
   }
-  const map = { id: "map", label: t.map, icon: mapIcon } as const;
+  const map = { id: "map", label: t.map, tab: t.mapTab, icon: mapIcon } as const;
   const history: MenuItem = { id: "history", label: t.history, icon: historyIcon };
   // The owner sees only their vehicles: the API filters them too.
-  if (role === "VEHICLE_OWNER") return [map, trips, { id: "vehicles", label: t.myVehicles, icon: truckIcon }, alerts, history, account];
+  if (role === "VEHICLE_OWNER") return [map, trips, { id: "vehicles", label: t.myVehicles, tab: t.vehicles, icon: truckIcon }, alerts, history, account];
   const vehicles: MenuItem = { id: "vehicles", label: t.vehicles, icon: truckIcon };
   const subscription: MenuItem = { id: "subscription", label: t.subscription, icon: cardIcon };
   if (plan === "PERSONAL") return [map, vehicles, alerts, history, subscription, account];

@@ -24,6 +24,7 @@ parameters:
     schema: { type: string, format: uuid }
   RouteId: { name: routeId, in: path, required: true, schema: { type: string, format: uuid } }
   CustomerId: { name: customerId, in: path, required: true, schema: { type: string, format: uuid } }
+  ZoneId: { name: zoneId, in: path, required: true, schema: { type: string, format: uuid } }
   Token: { name: token, in: path, required: true, schema: { type: string } }
   Imei: { name: imei, in: path, required: true, schema: { type: string, pattern: '^[0-9]{15}$' } }
 
@@ -236,7 +237,10 @@ schemas:
       type: { $ref: '#/schemas/VehicleType' }
       model: { type: string, minLength: 1, maxLength: 100 }
       driverId: { type: string, format: uuid, nullable: true }
-      ownerId: { type: string, format: uuid, nullable: true }
+      ownerIds:
+        type: array
+        description: Every owner sees the vehicle, its trips, its alerts and its SOS (FTW-369).
+        items: { type: string, format: uuid }
       device: { $ref: '#/schemas/GpsDevice' }
   Vehicle:
     allOf:
@@ -249,6 +253,7 @@ schemas:
           driverPhone: { type: string, nullable: true, readOnly: true }
           live: { $ref: '#/schemas/LiveState' }
           devices: { $ref: '#/schemas/VehicleDevices' }
+          zone: { $ref: '#/schemas/ZoneStay' }
           watch: { type: boolean }
           watchSince: { type: string, format: date-time, readOnly: true, description: Since when somebody watches it. Not set while nobody does. }
           speedLimit:
@@ -299,6 +304,7 @@ schemas:
       date: { type: string, format: date }
       distanceKm: { type: number }
       movingMinutes: { type: number }
+      idleMinutes: { type: number, nullable: true, description: Engine on without moving. Empty when no device reported the engine }
       maxSpeedKmh: { type: number }
       alertCount: { type: integer }
       hasPositions: { type: boolean, description: False when the day has only alerts. Its other numbers are not real zeros }
@@ -432,7 +438,7 @@ schemas:
     properties:
       id: { type: string, format: uuid }
       vehicleId: { type: string, format: uuid }
-      type: { type: string, enum: [SOS, OFF_ROUTE, OVER_SPEED, LOW_BATTERY, POWER_CUT, NO_SIGNAL, ENGINE_ON, MOVED] }
+      type: { type: string, enum: [SOS, OFF_ROUTE, OVER_SPEED, LOW_BATTERY, POWER_CUT, NO_SIGNAL, ENGINE_ON, MOVED, ZONE_ENTERED, ZONE_LEFT] }
       value: { type: string, nullable: true }
       startedAt: { type: string, format: date-time }
       sentAt: { type: string, format: date-time, nullable: true }
@@ -604,6 +610,7 @@ schemas:
       status: { type: string, enum: [PLANNED, ACTIVE, ARRIVED, CANCELED] }
       startedAt: { type: string, format: date-time, nullable: true }
       arrivedAt: { type: string, format: date-time, nullable: true }
+      expectedArrival: { type: string, format: date-time, nullable: true, description: 'Only for the route of now. Empty without signal, far from its road, or when nobody knows it' }
       arrivedFar: { type: boolean, description: True when arrival was more than 200 m from the destination }
       driverName: { type: string, nullable: true, description: Driver of the vehicle when the route started }
       addedBy: { type: string, nullable: true, description: Driver who added the route. Empty when the admin did it }
@@ -649,6 +656,45 @@ schemas:
         properties:
           id: { type: string, format: uuid }
       - $ref: '#/schemas/CustomerInput'
+
+  # Zones
+  ZoneInput:
+    type: object
+    required: [name, lat, lon, radius]
+    properties:
+      name: { type: string, maxLength: 80, pattern: '^.*\S.*$', example: North Warehouse }
+      lat: { type: number, minimum: -90, maximum: 90 }
+      lon: { type: number, minimum: -180, maximum: 180 }
+      radius: { type: integer, minimum: 50, maximum: 5000, description: Meters }
+      notice: { $ref: '#/schemas/ZoneNotice' }
+  ZoneNotice:
+    type: object
+    description: Without it the zone only has a name and nobody is told.
+    required: [when]
+    properties:
+      when: { type: string, enum: [ENTER, LEAVE, BOTH] }
+      hours: { $ref: '#/schemas/ZoneHours' }
+  ZoneHours:
+    type: object
+    description: Only between these hours of Ecuador. From 22:00 to 05:00 goes past midnight.
+    required: [from, until]
+    properties:
+      from: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$', example: '22:00' }
+      until: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$', example: '05:00' }
+  Zone:
+    allOf:
+      - type: object
+        required: [id]
+        properties:
+          id: { type: string, format: uuid }
+      - $ref: '#/schemas/ZoneInput'
+  ZoneStay:
+    type: object
+    description: The zone where the vehicle is now. With two zones, the smallest one.
+    required: [name, since]
+    properties:
+      name: { type: string }
+      since: { type: string, format: date-time }
 
   # Assistant
   AskInput:

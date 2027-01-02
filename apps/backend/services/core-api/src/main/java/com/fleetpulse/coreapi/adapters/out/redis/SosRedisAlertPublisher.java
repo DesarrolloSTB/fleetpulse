@@ -24,9 +24,6 @@ public class SosRedisAlertPublisher implements AlertPublisherPort {
         payload.put("id", alert.id().toString());
         payload.put("accountId", alert.accountId().toString());
         payload.put("vehicleId", alert.vehicleId().toString());
-        if (alert.ownerId() != null) {
-            payload.put("ownerId", alert.ownerId().toString());
-        }
         payload.put("type", "SOS");
         payload.put("startedAt", alert.startedAt().toString());
         payload.put("sentAt", alert.sentAt().toString());

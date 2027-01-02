@@ -105,7 +105,47 @@ class VehicleStatsCalculatorTest {
 
         var stats = calc.result();
         assertThat(stats).containsExactly(new VehicleDailyStats(
-                LocalDate.of(2026, 12, 18), 0.0, 0.0, 0.0, 2, false, null, null));
+                LocalDate.of(2026, 12, 18), 0.0, 0.0, null, 0.0, 2, false, null, null));
+    }
+
+    @Test
+    void theEngineOnWithoutMovingIsIdle() {
+        var calc = new VehicleStatsCalculator();
+        calc.accept(point("12:00", "40", true));
+        calc.accept(point("12:04", "0", true));
+        calc.accept(point("12:08", "3", true));
+        calc.accept(point("12:10", "30", true));
+        calc.accept(point("12:12", "0", false));
+        calc.accept(point("12:15", "0", true));
+        // The GPS was silent: nobody knows what the engine did.
+        calc.accept(point("12:45", "0", true));
+
+        var day = calc.result().getFirst();
+        assertThat(day.idleMinutes()).isCloseTo(6, within(0.001));
+        assertThat(day.movingMinutes()).isCloseTo(6, within(0.001));
+    }
+
+    @Test
+    void aLatePositionSaysNothingAboutTheEngine() {
+        var calc = new VehicleStatsCalculator();
+        calc.accept(point("12:00", "0", true));
+        calc.accept(point("12:02", "0", null));
+        calc.accept(point("12:04", "0", true));
+        calc.accept(point("12:05", "0", false));
+        assertThat(calc.result().getFirst().idleMinutes()).isCloseTo(3, within(0.001));
+    }
+
+    @Test
+    void withAPhoneTheEngineIsNotKnownAndItIsNotZero() {
+        var calc = new VehicleStatsCalculator();
+        calc.accept(point("12:00", "0", null));
+        calc.accept(point("12:02", "0", null));
+        assertThat(calc.result().getFirst().idleMinutes()).isNull();
+    }
+
+    private static HistoryPoint point(String time, String speed, Boolean ignition) {
+        return new HistoryPoint(BigDecimal.ZERO, BigDecimal.ZERO, Instant.parse("2026-12-20T" + time + ":00Z"),
+                new BigDecimal(speed), null, ignition);
     }
 
     private static HistoryPoint point(double lat, double lon, String time, String speed) {
@@ -114,6 +154,7 @@ class VehicleStatsCalculatorTest {
                 BigDecimal.valueOf(lon),
                 Instant.parse(time),
                 speed == null ? null : new BigDecimal(speed),
+                null,
                 null);
     }
 }

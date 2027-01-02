@@ -62,11 +62,11 @@ afterEach(() => {
 it("adds one trip on a saved route, after the ones of the vehicle", async () => {
   renderForm();
   await saved();
-  expect(option(/^Quito → Guayaquil First/).checked).toBe(true);
+  expect(option(/^Quito to Guayaquil First/).checked).toBe(true);
   expect(screen.getByTitle("274 km · For trucks")).toBeTruthy();
-  expect(await screen.findByText("It goes after Quito → Guayaquil.")).toBeTruthy();
+  expect(await screen.findByText("It goes after Quito - Guayaquil.")).toBeTruthy();
   fireEvent.click(screen.getByLabelText("Opposite direction"));
-  expect(option(/^Guayaquil → Quito First/).checked).toBe(true);
+  expect(option(/^Guayaquil to Quito First/).checked).toBe(true);
   fireEvent.change(await screen.findByLabelText("Customer"), { target: { value: "c1" } });
   press("Add trip");
   await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -79,11 +79,11 @@ it("draws a new route for one trip only, without keeping it in Saved routes", as
   expect(screen.getByText("The driver starts it with a button.")).toBeTruthy();
   await draw();
   expect(screen.getByLabelText<HTMLInputElement>("Start").value).toBe("Olmedo, Tulcán");
-  expect(screen.getByLabelText<HTMLInputElement>("Name of the route").value).toBe("Tulcán → Quito");
+  expect(screen.getByLabelText<HTMLInputElement>("Name of the route").value).toBe("Tulcán - Quito");
   fireEvent.click(screen.getByLabelText("Save it to use it again"));
   press("Add trip");
   await waitFor(() => expect(onClose).toHaveBeenCalled());
-  expect(createRoute).toHaveBeenCalledWith("t", expect.objectContaining({ name: "Tulcán → Quito", calculationType: "CAR", listed: false }));
+  expect(createRoute).toHaveBeenCalledWith("t", expect.objectContaining({ name: "Tulcán - Quito", calculationType: "CAR", listed: false }));
   expect(planTrip).toHaveBeenCalledWith("t", { vehicleId: "v2", routes: [{ routeId: "new", reverse: false, customerId: null }] });
 });
 
@@ -99,7 +99,7 @@ it("gives a truck a path for trucks, and warns when the route is for cars", asyn
   press("Make the truck path");
   press("Add trip");
   await waitFor(() => expect(createRoute).toHaveBeenCalledWith("t", {
-    name: "Quito → Guayaquil",
+    name: "Quito - Guayaquil",
     origin: savedRoute.origin,
     destination: savedRoute.destination,
     calculationType: "TRUCK",
@@ -126,7 +126,7 @@ it("stays open to plan another one of the same vehicle", async () => {
   await screen.findByRole("radio", { name: /First/ });
   fireEvent.click(screen.getByLabelText("Plan another trip after this one"));
   press("Add trip");
-  expect((await screen.findByRole("status")).textContent).toBe("Added: Quito → Guayaquil.");
+  expect((await screen.findByRole("status")).textContent).toBe("Added: Quito - Guayaquil.");
   expect((screen.getByLabelText("Vehicle") as HTMLSelectElement).value).toBe("v2");
   expect((screen.getByLabelText("Customer") as HTMLSelectElement).value).toBe("");
   expect((screen.getByLabelText("Plan another trip after this one") as HTMLInputElement).checked).toBe(true);
@@ -180,7 +180,7 @@ it("finds the saved route by its two cities, also for the way back", async () =>
 
   fireEvent.change(screen.getByLabelText("From"), { target: { value: "Tulcán" } });
   expect(screen.getAllByRole("radio")).toHaveLength(1);
-  expect(option(/^Tulcán → Quito To Tulcán/).checked).toBe(true);
+  expect(option(/^Tulcán to Quito To Tulcán/).checked).toBe(true);
   expect(screen.queryByLabelText("Opposite direction")).toBeNull();
   press("Add trip");
   await waitFor(() => expect(planTrip).toHaveBeenCalledWith("t", { vehicleId: "v1", routes: [{ routeId: "To Tulcán", reverse: true, customerId: null }] }));

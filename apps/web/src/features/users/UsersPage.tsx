@@ -9,8 +9,11 @@ import { TopBar } from "../../shell/TopBar";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { useTexts } from "../shared/language";
 import { EmptyState, ErrorState } from "../shared/ListStates";
+import type { RowAction } from "../shared/RowMenu";
+import { matches, NothingFound, SearchBox } from "../shared/SearchBox";
 import { SHARED_TEXTS } from "../shared/texts";
 import { useVehicleList } from "../vehicles/useVehicleList";
+import { NewPassword } from "./NewPassword";
 import { USER_TEXTS } from "./texts";
 import { UserForm } from "./UserForm";
 import { UserList } from "./UserList";
@@ -18,12 +21,14 @@ import { UserList } from "./UserList";
 // Figma screen 15 (US-04): drivers and vehicle owners of the account, with the same states as Vehicles.
 export function UsersPage({ accessToken, userId }: { accessToken: string; userId: string }) {
   const t = useTexts(USER_TEXTS);
-  const { remove: deleteText } = useTexts(SHARED_TEXTS);
+  const { edit, remove: deleteText } = useTexts(SHARED_TEXTS);
   const queryClient = useQueryClient();
   const users = useQuery({ queryKey: ["users"], queryFn: () => fetchUsers(accessToken) });
   const vehicles = useVehicleList(accessToken).data;
   const [editing, setEditing] = useState<User | "new" | null>(null);
   const [deleting, setDeleting] = useState<User | null>(null);
+  const [renewing, setRenewing] = useState<User | null>(null);
+  const [query, setQuery] = useState("");
   const remove = useMutation({
     mutationFn: (id: string) => deleteUser(accessToken, id),
     onSuccess: async () => {
@@ -31,7 +36,6 @@ export function UsersPage({ accessToken, userId }: { accessToken: string; userId
       // The vehicles of this user have no driver or owner now.
       await queryClient.invalidateQueries({ queryKey: ["vehicles"] });
       setDeleting(null);
-      setEditing(null);
     },
   });
 
@@ -58,7 +62,23 @@ export function UsersPage({ accessToken, userId }: { accessToken: string; userId
       </EmptyState>
     );
   } else {
-    content = <UserList users={users.data} vehicles={vehicles} onEdit={setEditing} />;
+    const found = users.data.filter(({ name, email, vehicleIds }) =>
+      matches(query, name, email, ...vehicles.filter(({ id = "" }) => vehicleIds?.includes(id)).map(({ plate }) => plate)),
+    );
+    const actions = (user: User): RowAction[] => [
+      { label: edit, run: () => setEditing(user) },
+      { label: t.newPassword, run: () => setRenewing(user) },
+      // Nobody can delete the main admin or their own user.
+      ...(user.isMainAdmin || user.id === userId ? [] : [{ label: deleteText, run: () => setDeleting(user), danger: true }]),
+    ];
+    content = (
+      <>
+        <div className="fp-list-tools">
+          <SearchBox label={t.searchLabel} value={query} onChange={setQuery} />
+        </div>
+        {found.length > 0 ? <UserList users={found} vehicles={vehicles} actions={actions} /> : <NothingFound />}
+      </>
+    );
   }
 
   return (
@@ -75,16 +95,12 @@ export function UsersPage({ accessToken, userId }: { accessToken: string; userId
           key={editing === "new" ? "new" : editing.id}
           accessToken={accessToken}
           user={editing === "new" ? undefined : editing}
-          // A vehicle has one driver: the admin sees who drives it now before giving it to another one (FTW-193).
-          vehicles={vehicles.map(({ id = "", plate, driverId }) => {
-            const driver = users.data?.find((other) => other.id === driverId)?.name;
-            return { id, plate: driver ? `${plate} (${driver})` : plate };
-          })}
+          users={users.data ?? []}
+          vehicles={vehicles}
           onClose={() => setEditing(null)}
-          // Nobody can delete the main admin or their own user.
-          onDelete={editing === "new" || editing.isMainAdmin || editing.id === userId ? undefined : () => setDeleting(editing)}
         />
       )}
+      {renewing && <NewPassword accessToken={accessToken} user={renewing} onClose={() => setRenewing(null)} />}
       {deleting?.id && (
         <ConfirmDialog
           title={t.deleteUser}

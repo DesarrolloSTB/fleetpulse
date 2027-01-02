@@ -53,6 +53,13 @@ describe("TodayTab", () => {
     expect(fetchHistory).toHaveBeenCalledWith("t", "1", DAY);
   });
 
+  it("shows the minutes idling only when the GPS reports the engine (FTW-379)", async () => {
+    vi.mocked(fetchStats).mockResolvedValue([{ date: DAY, distanceKm: 42.83, movingMinutes: 95, idleMinutes: 12, maxSpeedKmh: 80, alertCount: 0 }]);
+    open({}, false);
+    await lines();
+    expect(totals()).toEqual(["42.8 km", "1:35 moving", "0:12 idling"]);
+  });
+
   it("says since when the vehicle waits", async () => {
     vi.mocked(fetchHistory).mockResolvedValue([at("08:10", -0.2), at("08:52", -0.25), at("11:59", -0.25)]);
     open({ kmh: 0, speed: "0 km/h" });

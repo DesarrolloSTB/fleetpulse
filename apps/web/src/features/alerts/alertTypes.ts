@@ -1,6 +1,7 @@
 import alertIcon from "../../assets/alert.svg";
 import batteryIcon from "../../assets/battery.svg";
 import gaugeIcon from "../../assets/gauge.svg";
+import pinIcon from "../../assets/pin.svg";
 import plugIcon from "../../assets/plug.svg";
 import powerIcon from "../../assets/power.svg";
 import routeIcon from "../../assets/route.svg";
@@ -18,4 +19,6 @@ export const ALERT_TYPES: Record<Alert["type"], { level: "critical" | "warning" 
   OVER_SPEED: { level: "warning", icon: gaugeIcon },
   LOW_BATTERY: { level: "notice", icon: batteryIcon },
   NO_SIGNAL: { level: "notice", icon: signalIcon },
+  ZONE_ENTERED: { level: "notice", icon: pinIcon },
+  ZONE_LEFT: { level: "notice", icon: pinIcon },
 };

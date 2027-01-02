@@ -1,0 +1,31 @@
+/* The line over a list: its search, and a filter at its side. */
+.fp-list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.fp-search.fp-search {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 420px;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 0 18px;
+  border-radius: 23px;
+  background: var(--color-surface-card);
+}
+
+.fp-nothing {
+  margin: 32px 0;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .fp-search.fp-search {
+    max-width: none;
+  }
+}

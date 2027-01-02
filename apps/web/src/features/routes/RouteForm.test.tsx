@@ -78,14 +78,14 @@ it("makes a route with two taps and one button, without writing", async () => {
   expect(hint()).toBe("Now tap the destination");
   tap(QUITO);
   await waitFor(() => expect(hint()).toBe("237 km · 3 h 48 min · For trucks"));
-  await waitFor(() => expect(field("Name of the route").value).toBe("Tulcán → Quito"));
+  await waitFor(() => expect(field("Name of the route").value).toBe("Tulcán - Quito"));
   tap(TULCAN);
   expect(field("Destination").value).toBe("Avenida Amazonas, Quito");
 
   fireEvent.click(save());
   await waitFor(() => expect(onClose).toHaveBeenCalled());
   expect(createRoute).toHaveBeenCalledWith("t", {
-    name: "Tulcán → Quito",
+    name: "Tulcán - Quito",
     origin: { name: "Olmedo, Tulcán", lat: 0.812, lon: -77.717 },
     destination: { name: "Avenida Amazonas, Quito", lat: -0.22, lon: -78.51 },
     calculationType: "TRUCK",
@@ -144,7 +144,7 @@ it("lets the person write the name when a place has no address", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Call this place “Our yard”" }));
   fireEvent.change(field("Destination"), { target: { value: "Port" } });
   fireEvent.blur(field("Destination"));
-  expect(field("Name of the route").value).toBe("Our yard → Port");
+  expect(field("Name of the route").value).toBe("Our yard - Port");
   expect(save().disabled).toBe(false);
 });
 

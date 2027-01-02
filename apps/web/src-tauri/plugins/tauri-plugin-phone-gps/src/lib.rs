@@ -132,7 +132,7 @@ async fn clear_session<R: Runtime>(app: AppHandle<R>) -> Result<Status, String> 
     app.state::<PhoneGps<R>>().call("clearSession", ()).await
 }
 
-/// An admin or an owner gets the SOS on this phone, also with the app closed (FTW-120).
+/// An admin or an owner gets the SOS (FTW-120) and the theft alerts (FTW-354) on this phone, also with the app closed.
 #[tauri::command]
 async fn start_sos<R: Runtime>(app: AppHandle<R>) -> Result<BTreeMap<String, String>, String> {
     app.state::<PhoneGps<R>>().call("startSos", ()).await

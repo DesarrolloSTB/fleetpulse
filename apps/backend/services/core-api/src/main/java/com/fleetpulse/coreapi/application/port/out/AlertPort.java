@@ -2,6 +2,7 @@ package com.fleetpulse.coreapi.application.port.out;
 
 import com.fleetpulse.coreapi.domain.alert.Alert;
 import com.fleetpulse.coreapi.domain.alert.AlertPolicy;
+import com.fleetpulse.coreapi.domain.alert.AlertType;
 import com.fleetpulse.coreapi.domain.alert.MonitoredVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.LiveState;
 import java.time.Instant;
@@ -21,6 +22,9 @@ public interface AlertPort {
      * place of the live state.
      */
     void apply(MonitoredVehicle vehicle, @Nullable LiveState live, AlertPolicy.Decision decision);
+
+    /** Saves something of one moment, already closed, and announces it. It has no email (FTW-376). */
+    void note(UUID accountId, UUID vehicleId, AlertType type, String value, Instant at, LiveState live);
 
     /** The newest 200 alerts of the vehicles this user can see. */
     List<Alert> findVisible(String subject, boolean onlyActive);

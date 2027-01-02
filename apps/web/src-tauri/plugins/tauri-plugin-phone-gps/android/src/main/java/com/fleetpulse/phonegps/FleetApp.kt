@@ -19,8 +19,8 @@ class FleetApp : Application(), Application.ActivityLifecycleCallbacks {
     override fun onActivityCreated(activity: Activity, state: Bundle?) {
         if (Build.VERSION.SDK_INT >= 31) activity.splashScreen.setOnExitAnimationListener { it.remove() }
         // With a state, Android repeats the intent of the first time.
-        if (state == null) SosAlarm.onOpen(activity.intent)
-        (activity as? ComponentActivity)?.addOnNewIntentListener(SosAlarm::onOpen)
+        if (state == null) AlertNotification.onOpen(activity.intent)
+        (activity as? ComponentActivity)?.addOnNewIntentListener(AlertNotification::onOpen)
     }
 
     override fun onActivityResumed(activity: Activity) {

@@ -3,6 +3,7 @@ import { Loader, StatusBadge, VehicleIcon, VehicleMapState } from "@fleetpulse/u
 import truckIcon from "../../assets/truck.svg";
 import { useLanguage } from "../shared/language";
 import { EmptyState, ErrorState } from "../shared/ListStates";
+import type { RowAction } from "../shared/RowMenu";
 import { useMinute } from "../shared/useMinute";
 import { VEHICLE_TEXTS } from "./texts";
 import { VehicleRows } from "./VehicleRows";
@@ -25,8 +26,8 @@ export interface VehicleListViewProps {
   place?: (row: VehicleRow) => ReactNode;
   /** Cards only: a line under the data of a vehicle. */
   note?: (row: VehicleRow) => ReactNode;
-  /** Rows only: given to the account admin, it adds an Edit button to each row (FTW-193). */
-  onEdit?: (id: string) => void;
+  /** Rows only: given to the account admin, it adds a menu to each row (FTW-193). */
+  actions?: (row: VehicleRow) => RowAction[];
   /** Rows only: given to the account admin when viewing archived vehicles (FTW-203). */
   onRestore?: (id: string) => void;
   restoringId?: string | null;
@@ -45,7 +46,7 @@ export function VehicleListView({
   onAdd,
   place,
   note,
-  onEdit,
+  actions,
   onRestore,
   restoringId = null,
   restoreError = null,
@@ -112,7 +113,7 @@ export function VehicleListView({
           {restoreError}
         </p>
       )}
-      <VehicleRows rows={rows} onEdit={onEdit} onRestore={onRestore} restoringId={restoringId} />
+      <VehicleRows rows={rows} actions={actions} onRestore={onRestore} restoringId={restoringId} />
     </>
   );
 }

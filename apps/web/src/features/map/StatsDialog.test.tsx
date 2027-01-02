@@ -30,7 +30,7 @@ const fact = (name: string) => screen.getByText(name).nextElementSibling?.textCo
 
 it("shows today and the numbers of the day that the user picks", async () => {
   api.mockResolvedValue([
-    { date: "2026-12-23", distanceKm: 312.44, movingMinutes: 312, maxSpeedKmh: 88.4, alertCount: 2 },
+    { date: "2026-12-23", distanceKm: 312.44, movingMinutes: 312, idleMinutes: 25, maxSpeedKmh: 88.4, alertCount: 2 },
     { date: "2026-12-24", distanceKm: 10, movingMinutes: 59.6, maxSpeedKmh: 40, alertCount: 0 },
   ]);
   open();
@@ -44,6 +44,7 @@ it("shows today and the numbers of the day that the user picks", async () => {
   fireEvent.click(screen.getByRole("button", { name: "23 Wednesday: 312.4 km" }));
   expect(screen.getByRole("heading", { name: "Wednesday, Dec 23" })).toBeTruthy();
   expect(fact("Time moving")).toBe("5 h 12 min");
+  expect(fact("Idling")).toBe("25 min");
   expect(fact("Top speed")).toBe("88 km/h");
   expect(fact("Alerts")).toBe("2");
 });

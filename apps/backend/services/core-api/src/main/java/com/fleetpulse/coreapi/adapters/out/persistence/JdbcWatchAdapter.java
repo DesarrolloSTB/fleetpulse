@@ -22,7 +22,7 @@ public class JdbcWatchAdapter implements WatchPort {
                     watch_since = CASE WHEN :on THEN COALESCE(v.watch_since, NOW()) END
                 FROM user_profile p
                 WHERE v.id = :vehicle AND v.state = 'ACTIVE' AND p.keycloak_id = :subject AND p.account_id = v.account_id
-                  AND (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id))
+                  AND (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'VEHICLE_OWNER' AND v.id IN (SELECT vehicle_id FROM vehicle_owner WHERE user_id = p.id)))
                   AND EXISTS (SELECT 1 FROM gps_device d WHERE d.vehicle_id = v.id AND d.type = 'GT06')
                 """).param("on", on).param("vehicle", vehicleId).param("subject", subject).update() == 1;
     }

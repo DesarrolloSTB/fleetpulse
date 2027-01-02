@@ -137,7 +137,8 @@ public class TripsController implements TripsApi {
                 .customerId(route.customerId()).customerName(route.customerName())
                 .origin(RouteMapper.toPlaceModel(route.origin())).destination(RouteMapper.toPlaceModel(route.destination()))
                 .status(TripRoute.StatusEnum.fromValue(route.status().name())).startedAt(route.progress().startedAt())
-                .arrivedAt(route.progress().arrivedAt()).arrivedFar(route.progress().arrivedFar())
+                .arrivedAt(route.progress().arrivedAt()).expectedArrival(route.facts().expectedArrival())
+                .arrivedFar(route.progress().arrivedFar())
                 .driverName(route.facts().driverName()).addedBy(route.facts().addedBy())
                 .distanceKm(decimal(route.facts().distanceKm()))
                 .movingMinutes(decimal(route.facts().movingMinutes())).stoppedMinutes(decimal(route.stoppedMinutes()));

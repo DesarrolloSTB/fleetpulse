@@ -3,7 +3,8 @@ import { Button } from "@fleetpulse/ui";
 import type { CalculationType, SavedRoute } from "../../model/trips";
 import { lineKm, toLine } from "../map/lines";
 import { canUse } from "../routes/pathType";
-import { pathLabel } from "../routes/routeDraft";
+import { ownName } from "../routes/routeDraft";
+import { RoutePath } from "../routes/RoutePath";
 import { ANY_CITY, findRoutes, validQuery, type RouteQuery } from "../routes/routeSearch";
 import { RouteSearch } from "../routes/RouteSearch";
 import { SEARCH_TEXTS } from "../routes/searchTexts";
@@ -54,12 +55,12 @@ export function SavedRouteChoice({ routes, routeId, reverse, pathType, onChange 
         )}
         {shown.map(({ route, back }) => {
           const chosen = route.id === routeId;
-          const path = pathLabel(endsOf(route, chosen ? reverse : back));
+          const name = ownName(route);
           return (
             <label key={route.id} className="fp-route-option">
               <input type="radio" name="saved-route" checked={chosen} onChange={() => onChange(route.id, back)} />
-              <b>{path}</b>
-              {route.name !== pathLabel(route) && <span>{route.name}</span>}
+              <b><RoutePath route={endsOf(route, chosen ? reverse : back)} /></b>
+              {name && <span>{name}</span>}
               <small>
                 {lineKm(toLine(route.geometry)).toFixed(0)} km · {paths[route.calculationType]}
               </small>

@@ -39,9 +39,9 @@ export const phoneGpsService = {
   askBattery: () => command("ask_battery"),
   openAutostart: () => command("open_autostart"),
   clearSession: () => command("clear_session"),
-  /** The id of this phone, that rings with an SOS until the sign-out. Nothing in an app without Firebase. */
+  /** The id of this phone, that rings with the alerts until the sign-out. Nothing in an app without Firebase. */
   startSos: () => onAndroid(() => invoke<{ phoneId?: string }>("plugin:phone-gps|start_sos")),
-  /** The vehicle of the SOS notification that the person touched, only once. */
+  /** The vehicle of the notification that the person touched, only once. */
   takeSos: () => onAndroid(() => invoke<{ vehicleId?: string }>("plugin:phone-gps|take_sos")),
   checkPermissions: () => onAndroid(() => checkPermissions<PhoneGpsPermissions>("phone-gps")),
   /** Without a list it asks for all of them. */
