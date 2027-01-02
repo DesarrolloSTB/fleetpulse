@@ -180,6 +180,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-367.md`](FTW-367.md) | Keep the session for 30 days with Remember me |
 | [`FTW-368.md`](FTW-368.md) | Edit vehicles, users and customers in one side panel |
 | [`FTW-369.md`](FTW-369.md) | A vehicle with several owners |
+| [`FTW-377.md`](FTW-377.md) | What the driver sees while driving, and when each trip arrives |
 | [`FTW-378.md`](FTW-378.md) | Show from where to where with our own mark |
 
 ## How to use it
