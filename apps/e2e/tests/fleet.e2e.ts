@@ -54,7 +54,7 @@ async function mockBackend(page: Page) {
       if (text.startsWith("CONNECT")) ws.send("CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0");
       if (text.startsWith("SUBSCRIBE")) {
         const id = /\nid:(.+)\n/.exec(text)?.[1];
-        const position = { vehicleId: "v1", time: "2026-12-10T15:01:00Z", lat: -0.19, lng: -78.48, speed: 72, online: true };
+        const position = { vehicleId: "v1", time: "2026-12-10T15:01:00Z", lat: -0.19, lng: -78.48, speed: 72, online: true, movement: { moving: true, since: "2026-12-10T15:00:00Z" } };
         sendPosition = () =>
           ws.send(`MESSAGE\ndestination:/topic/vehicle.v1.position\nsubscription:${id}\nmessage-id:1\n\n${JSON.stringify(position)}\0`);
       }
@@ -91,7 +91,8 @@ test("live map shows the vehicle and moves with STOMP updates", async ({ page })
   // Retry: the list reload done on connect can land after the first update.
   await expect(async () => {
     sendPosition();
-    await expect(page.getByRole("listitem").filter({ hasText: "PBA-1234" })).toContainText("72 km/h", { timeout: 500 });
+    // The marker has the speed (FTW-363), and the list has the street (FTW-366).
+    await expect(map.locator(".fp-pin__state")).toHaveAttribute("data-speed", "72", { timeout: 500 });
   }).toPass();
 });
 
