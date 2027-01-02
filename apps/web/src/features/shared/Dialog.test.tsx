@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dialog } from "./Dialog";
 
@@ -24,6 +24,41 @@ const tapOutside = () => act(async () => void fireEvent.click(dialog()));
 const write = () => fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ana" } });
 
 describe("Dialog", () => {
+  it("closes a side panel from the Close button", async () => {
+    const onClose = vi.fn();
+    render(
+      <Dialog
+        title="Edit vehicle"
+        side={{ picture: "T", subtitle: "PBA-1234" }}
+        onClose={onClose}
+        actions={<button type="button">Save</button>}
+      >
+        <p>Vehicle</p>
+      </Dialog>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+  });
+
+  it("asks before a side panel loses written text", async () => {
+    const onClose = vi.fn();
+    render(
+      <Dialog
+        title="Edit vehicle"
+        side={{ picture: "T" }}
+        onClose={onClose}
+        onSubmit={vi.fn()}
+        actions={<button type="submit">Save</button>}
+      >
+        <input aria-label="Plate" />
+      </Dialog>,
+    );
+    fireEvent.change(screen.getByLabelText("Plate"), { target: { value: "PBA-1234" } });
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(await screen.findByRole("dialog", { name: "Discard changes?" })).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["Escape", pressEscape],
     ["a tap outside", tapOutside],
