@@ -10,6 +10,7 @@ import { SHELL_TEXTS } from "../../shell/texts";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { useTexts } from "../shared/language";
 import { EmptyState, ErrorState } from "../shared/ListStates";
+import { matches, NothingFound, SearchBox } from "../shared/SearchBox";
 import { SHARED_TEXTS } from "../shared/texts";
 import { CustomerForm } from "./CustomerForm";
 import { CustomerList } from "./CustomerList";
@@ -23,6 +24,7 @@ export function CustomersPage({ accessToken }: { accessToken: string }) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Customer | "new" | null>(null);
   const [deleting, setDeleting] = useState<Customer | null>(null);
+  const [query, setQuery] = useState("");
   const customers = useQuery({ queryKey: ["customers"], queryFn: () => fetchCustomers(accessToken) });
   const remove = useMutation({
     mutationFn: (id: string) => deleteCustomer(accessToken, id),
@@ -48,7 +50,15 @@ export function CustomersPage({ accessToken }: { accessToken: string }) {
       </EmptyState>
     );
   } else {
-    content = <CustomerList customers={customers.data ?? []} onEdit={setEditing} onDelete={setDeleting} />;
+    const found = (customers.data ?? []).filter(({ name, email, phone }) => matches(query, name, email, phone));
+    content = (
+      <>
+        <div className="fp-list-tools">
+          <SearchBox label={t.searchLabel} value={query} onChange={setQuery} />
+        </div>
+        {found.length > 0 ? <CustomerList customers={found} onEdit={setEditing} onDelete={setDeleting} /> : <NothingFound />}
+      </>
+    );
   }
 
   return (

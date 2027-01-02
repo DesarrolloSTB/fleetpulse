@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@fleetpulse/ui";
+import buildingIcon from "../../assets/building.svg";
 import type { Customer, CustomerInput } from "../../model/trips";
 import { ApiError } from "../../services/apiClient";
 import { createCustomer, updateCustomer } from "../../services/customerService";
 import { Dialog } from "../shared/Dialog";
+import { FormGroup, FormRow } from "../shared/FormRows";
+import { initials } from "../shared/format";
 import { useTexts } from "../shared/language";
 import { SHARED_TEXTS } from "../shared/texts";
 import { CUSTOMER_TEXTS } from "./texts";
@@ -16,7 +19,7 @@ export interface CustomerFormProps {
   onClose: () => void;
 }
 
-// View: window to add or edit a customer (FTW-199).
+// View: panel to add or edit a customer (FTW-199, FTW-368).
 export function CustomerForm({ accessToken, customer, onClose }: CustomerFormProps) {
   const t = useTexts(CUSTOMER_TEXTS);
   const shared = useTexts(SHARED_TEXTS);
@@ -36,12 +39,16 @@ export function CustomerForm({ accessToken, customer, onClose }: CustomerFormPro
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "").trim();
     const phone = String(form.get("phone") ?? "").trim();
-    save.mutate({ name: String(form.get("name") ?? "").trim(), email: email || null, phone: phone || null });
+    save.mutate({ name: name.trim(), email: email || null, phone: phone || null });
   }
 
   return (
     <Dialog
       title={customer ? t.edit : t.create}
+      side={{
+        picture: name.trim() ? initials(name) : <span className="fp-icon" style={{ maskImage: `url("${buildingIcon}")` }} />,
+        subtitle: customer?.name,
+      }}
       onClose={onClose}
       onSubmit={submit}
       actions={
@@ -55,18 +62,17 @@ export function CustomerForm({ accessToken, customer, onClose }: CustomerFormPro
         </>
       }
     >
-      <label>
-        {t.name}
-        <input name="name" required maxLength={150} value={name} onChange={(event) => setName(event.target.value)} />
-      </label>
-      <label>
-        {t.email}
-        <input name="email" type="email" maxLength={255} defaultValue={customer?.email ?? ""} />
-      </label>
-      <label>
-        {t.phone}
-        <input name="phone" type="tel" maxLength={30} defaultValue={customer?.phone ?? ""} />
-      </label>
+      <FormGroup title={t.contact}>
+        <FormRow label={t.name}>
+          <input name="name" required maxLength={150} value={name} onChange={(event) => setName(event.target.value)} />
+        </FormRow>
+        <FormRow label={t.email}>
+          <input name="email" type="email" maxLength={255} placeholder={shared.optional} defaultValue={customer?.email ?? ""} />
+        </FormRow>
+        <FormRow label={t.phone}>
+          <input name="phone" type="tel" maxLength={30} placeholder={shared.optional} defaultValue={customer?.phone ?? ""} />
+        </FormRow>
+      </FormGroup>
       {save.error && (
         <p className="fp-panel__error" role="alert">
           {save.error instanceof ApiError && save.error.code === "CUSTOMER_NAME_TAKEN" ? t.nameTaken : t.notSaved}
