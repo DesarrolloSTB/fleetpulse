@@ -118,7 +118,7 @@ class VehicleRegistrationConcurrencyPostgresTests {
             start.await();
             try {
                 return registerVehicle.register("admin-a", new NewVehicle(
-                        plate, VehicleType.CAR, "Sedan", null, null, null, "PHONE"));
+                        plate, VehicleType.CAR, "Sedan", null, List.of(), null, "PHONE"));
             } catch (VehicleRegistrationRejected rejected) {
                 return rejected;
             }

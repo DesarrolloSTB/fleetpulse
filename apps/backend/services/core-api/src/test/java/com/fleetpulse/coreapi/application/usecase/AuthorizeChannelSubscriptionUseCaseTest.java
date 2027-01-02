@@ -19,7 +19,7 @@ class AuthorizeChannelSubscriptionUseCaseTest {
     private static final UUID OTHER_ACCOUNT = UUID.randomUUID();
 
     private final VehicleCatalogPort catalog = subject -> List.of(
-            new VehicleSummary(MY_VEHICLE, "A-001", VehicleType.TRUCK, "Hino", null, null, null));
+            new VehicleSummary(MY_VEHICLE, "A-001", VehicleType.TRUCK, "Hino", null, List.of(), null));
     private final ChannelAccessPort access = new ChannelAccessPort() {
         @Override
         public boolean isAccountAdmin(String subject, UUID accountId) {

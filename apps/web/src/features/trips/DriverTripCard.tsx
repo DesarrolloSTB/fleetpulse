@@ -3,7 +3,7 @@ import { Button } from "@fleetpulse/ui";
 import routeIcon from "../../assets/route.svg";
 import shareIcon from "../../assets/share.svg";
 import { ShareDialog } from "../map/ShareDialog";
-import { pathLabel } from "../routes/routeDraft";
+import { RoutePath } from "../routes/RoutePath";
 import { placeLabel } from "../shared/format";
 import { useTexts } from "../shared/language";
 import { RowButton } from "../shared/RowButton";
@@ -43,12 +43,12 @@ export function DriverTripCard({ accessToken, vehicleId, plate, position, canSha
   else
     info = (
       <>
-        <strong>{pathLabel(step.trip)}</strong>
+        <strong><RoutePath route={step.trip} /></strong>
         <small>{customerLabel(step, t)}</small>
         {between && <small>{t.youLeave(placeLabel(step.trip.origin))}</small>}
         {after[0] && (
           <small>
-            {t.next}: {pathLabel(after[0].trip)}
+            {t.next}: <RoutePath route={after[0].trip} />
             {after.length > 1 && t.more(after.length - 1)}
           </small>
         )}

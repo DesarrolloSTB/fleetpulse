@@ -156,7 +156,7 @@ class FleetGraphqlSecurityTests {
     }
 
     private static VehicleSummary summary(UUID id) {
-        return new VehicleSummary(id, "A-001", VehicleType.CAR, "Model", null, null,
+        return new VehicleSummary(id, "A-001", VehicleType.CAR, "Model", null, List.of(),
                 new GpsDeviceInfo(null, "PHONE", "INSTALLED"));
     }
 }

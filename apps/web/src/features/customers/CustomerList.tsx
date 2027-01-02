@@ -1,10 +1,10 @@
 import mailIcon from "../../assets/mail.svg";
-import moreIcon from "../../assets/more.svg";
 import phoneIcon from "../../assets/phone.svg";
 import type { Customer } from "../../model/trips";
 import { SHELL_TEXTS } from "../../shell/texts";
 import { initials } from "../shared/format";
 import { useTexts } from "../shared/language";
+import { RowMenu } from "../shared/RowMenu";
 import { SHARED_TEXTS } from "../shared/texts";
 import { CUSTOMER_TEXTS } from "./texts";
 
@@ -27,7 +27,6 @@ export function CustomerList({ customers, onEdit, onDelete }: CustomerListProps)
     <ul className="fp-people" aria-label={label}>
       {customers.map((customer) => {
         const { id, name = "", email, phone } = customer;
-        const menu = `menu-${id}`;
         return (
           <li key={id} className="fp-customer">
             <span className="fp-people__avatar" aria-hidden="true">
@@ -56,17 +55,13 @@ export function CustomerList({ customers, onEdit, onDelete }: CustomerListProps)
                 </button>
               )}
             </span>
-            <button type="button" className="fp-customer__more" popoverTarget={menu} aria-label={t.more(name)}>
-              <Icon src={moreIcon} />
-            </button>
-            <div className="fp-menu" id={menu} popover="auto">
-              <button type="button" popoverTarget={menu} popoverTargetAction="hide" onClick={() => onEdit(customer)}>
-                {shared.edit}
-              </button>
-              <button type="button" popoverTarget={menu} popoverTargetAction="hide" onClick={() => onDelete(customer)}>
-                {shared.remove}
-              </button>
-            </div>
+            <RowMenu
+              label={t.more(name)}
+              actions={[
+                { label: shared.edit, run: () => onEdit(customer) },
+                { label: shared.remove, run: () => onDelete(customer), danger: true },
+              ]}
+            />
           </li>
         );
       })}

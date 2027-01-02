@@ -12,7 +12,7 @@ export function RouteNameField({ plan }: { plan: RoutePlan }) {
       <input
         value={name ?? routeName(origin, destination)}
         maxLength={120}
-        placeholder="Tulcán → Quito"
+        placeholder="Tulcán - Quito"
         onChange={(event) => plan.change({ name: event.target.value })}
       />
     </label>

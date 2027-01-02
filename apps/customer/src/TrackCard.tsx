@@ -1,9 +1,10 @@
 import { StatusBadge, VehicleIcon, Wordmark } from "@fleetpulse/ui";
 import { Progress } from "./Progress";
-import { wayText, type Place, type TripEnds } from "./places";
+import type { Place, TripEnds } from "./places";
 import { signalOf } from "./signal";
 import { pageLanguage, pageTexts } from "./texts";
 import type { Problem, Track } from "./useTrack";
+import { Way } from "./Way";
 import { Where } from "./Where";
 
 export interface TrackCardProps {
@@ -49,7 +50,7 @@ export function TrackCard({ track, step, live, place, ends, problem }: TrackCard
       {problem && <p role="alert">{problem === "offline" ? t.offline : t.server}</p>}
       {step !== undefined && (
         <>
-          <p className="track-way">{wayText(ends)}</p>
+          <p className="track-way"><Way ends={ends} /></p>
           <Progress now={step} />
         </>
       )}

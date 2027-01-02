@@ -284,7 +284,7 @@ class FleetGraphqlTests {
     }
 
     private static VehicleSummary vehicle(UUID id, String plate) {
-        return new VehicleSummary(id, plate, VehicleType.CAR, "Model", null, null,
+        return new VehicleSummary(id, plate, VehicleType.CAR, "Model", null, List.of(),
                 new GpsDeviceInfo(null, "PHONE", "INSTALLED"));
     }
 

@@ -88,7 +88,7 @@ class ArchiveVehicleHttpTests {
                 .andExpect(status().isNotFound());
 
         var archived = new VehicleSummary(VEHICLE_ID, "A-001", VehicleType.TRUCK, "Hino",
-                null, null, null, null, new GpsDeviceInfo(null, "GT06", "PENDING"),
+                null, null, null, List.of(), new GpsDeviceInfo(null, "GT06", "PENDING"),
                 null, 70, VehicleState.ARCHIVED, Instant.parse("2026-12-24T10:00:00Z"));
         when(listVisibleVehicles.execute("sub-ACCOUNT_ADMIN", VehicleState.ARCHIVED))
                 .thenReturn(List.of(new VehicleWithLiveState(archived, null)));
@@ -97,7 +97,7 @@ class ArchiveVehicleHttpTests {
                 .andExpect(jsonPath("$[0].state").value("ARCHIVED"));
 
         var restored = new VehicleSummary(VEHICLE_ID, "A-001", VehicleType.TRUCK, "Hino",
-                null, null, null, null, new GpsDeviceInfo(null, "GT06", "PENDING"),
+                null, null, null, List.of(), new GpsDeviceInfo(null, "GT06", "PENDING"),
                 null, 70, VehicleState.ACTIVE, null);
         when(archiveVehicle.restore("sub-ACCOUNT_ADMIN", VEHICLE_ID)).thenReturn(restored);
         mvc.perform(post("/api/v1/vehicles/{id}/restore", VEHICLE_ID).header("Authorization", "Bearer tok-ACCOUNT_ADMIN"))

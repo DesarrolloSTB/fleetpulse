@@ -51,13 +51,13 @@ class SendSosUseCaseTest {
     @Test
     void rejectsDriverOnAnotherVehicleAndFleetAdmin() {
         when(sosRepo.findVehicleContext("other-driver", VEHICLE)).thenReturn(Optional.of(
-                new VehicleSosContext(UUID.randomUUID(), ACCOUNT, "DRIVER", Plan.FLEET, VEHICLE, DRIVER, OWNER, "A-001")));
+                new VehicleSosContext(UUID.randomUUID(), ACCOUNT, "DRIVER", Plan.FLEET, VEHICLE, false, false, "A-001")));
         assertThatThrownBy(() -> useCase.send("other-driver", VEHICLE, new SendSosCommand(null, -0.2, -78.5, null)))
                 .isInstanceOfSatisfying(SosRejectedException.class,
                         r -> assertThat(r.reason()).isEqualTo(SosRejectedException.Reason.SOS_NOT_ALLOWED));
 
         when(sosRepo.findVehicleContext("fleet-admin", VEHICLE)).thenReturn(Optional.of(
-                new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.FLEET, VEHICLE, DRIVER, OWNER, "A-001")));
+                new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.FLEET, VEHICLE, false, false, "A-001")));
         assertThatThrownBy(() -> useCase.send("fleet-admin", VEHICLE, new SendSosCommand(null, -0.2, -78.5, null)))
                 .isInstanceOfSatisfying(SosRejectedException.class,
                         r -> assertThat(r.reason()).isEqualTo(SosRejectedException.Reason.SOS_NOT_ALLOWED));
@@ -66,11 +66,11 @@ class SendSosUseCaseTest {
     @Test
     void allowsOwnerOnOwnVehicleAndPersonalAdminAndUsesLastKnownPositionFallback() {
         when(sosRepo.findVehicleContext("owner", VEHICLE)).thenReturn(Optional.of(
-                new VehicleSosContext(OWNER, ACCOUNT, "VEHICLE_OWNER", Plan.FLEET, VEHICLE, DRIVER, OWNER, "A-001")));
+                new VehicleSosContext(OWNER, ACCOUNT, "VEHICLE_OWNER", Plan.FLEET, VEHICLE, false, true, "A-001")));
         when(liveState.findLiveState(VEHICLE, NOW)).thenReturn(Optional.of(
                 new LiveState(-0.18, -78.48, 40.0, 90.0, true, NOW, true, VehicleStatus.ONLINE, null, null,
                         null, null, null, null, null)));
-        SosAlert expected = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
+        SosAlert expected = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE,
                 NOW, NOW, NOW, null, -0.18, -78.48, NOW, null, null);
         when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.18, -78.48, NOW, NOW, NOW))
                 .thenReturn(new SavedSos(expected, true));
@@ -81,10 +81,10 @@ class SendSosUseCaseTest {
         verify(alertPublisher).publishSos(expected);
 
         when(sosRepo.findVehicleContext("personal-admin", VEHICLE)).thenReturn(Optional.of(
-                new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, null, null, "P-001")));
+                new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, false, false, "P-001")));
         Instant clientTime = Instant.parse("2026-12-21T17:30:00Z");
         UUID clientId = UUID.randomUUID();
-        SosAlert personalAlert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, null,
+        SosAlert personalAlert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE,
                 clientTime, clientTime, NOW, null, -0.22, -78.51, NOW, null, null);
         when(sosRepo.saveSos(ACCOUNT, VEHICLE, clientId, -0.22, -78.51, clientTime, clientTime, NOW))
                 .thenReturn(new SavedSos(personalAlert, true));
@@ -98,8 +98,8 @@ class SendSosUseCaseTest {
     @Test
     void sosIsSavedWithTheAgeOfTheLastPositionAndWithoutOneWhenUnknownOrRedisIsDown() {
         when(sosRepo.findVehicleContext("driver", VEHICLE)).thenReturn(Optional.of(
-                new VehicleSosContext(DRIVER, ACCOUNT, "DRIVER", Plan.FLEET, VEHICLE, DRIVER, OWNER, "A-001")));
-        SosAlert alert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
+                new VehicleSosContext(DRIVER, ACCOUNT, "DRIVER", Plan.FLEET, VEHICLE, true, false, "A-001")));
+        SosAlert alert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE,
                 NOW, NOW, NOW, null, null, null, null, null, null);
         when(sosRepo.saveSos(any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(new SavedSos(alert, true));
@@ -124,13 +124,13 @@ class SendSosUseCaseTest {
     @Test
     void returnsExistingAlertOnDuplicateClientIdAndValidatesPartialPosition() {
         when(sosRepo.findVehicleContext("driver", VEHICLE)).thenReturn(Optional.of(
-                new VehicleSosContext(DRIVER, ACCOUNT, "DRIVER", Plan.FLEET, VEHICLE, DRIVER, OWNER, "A-001")));
+                new VehicleSosContext(DRIVER, ACCOUNT, "DRIVER", Plan.FLEET, VEHICLE, true, false, "A-001")));
         assertThatThrownBy(() -> useCase.send("driver", VEHICLE, new SendSosCommand(null, -0.2, null, null)))
                 .isInstanceOfSatisfying(SosRejectedException.class,
                         r -> assertThat(r.reason()).isEqualTo(SosRejectedException.Reason.INVALID_POSITION));
 
         UUID clientId = UUID.randomUUID();
-        SosAlert existing = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
+        SosAlert existing = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE,
                 NOW, NOW, NOW, null, -0.2, -78.5, NOW, null, null);
         when(sosRepo.findByClientId(VEHICLE, clientId)).thenReturn(Optional.of(new SavedSos(existing, false, true, true)));
 
@@ -144,8 +144,8 @@ class SendSosUseCaseTest {
     @Test
     void personalSosNotifiesEmergencyContactAndSurvivesFailure() {
         when(sosRepo.findVehicleContext("personal-admin", VEHICLE)).thenReturn(Optional.of(
-                new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, null, null, "P-001")));
-        SosAlert personalAlert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, null,
+                new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, false, false, "P-001")));
+        SosAlert personalAlert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE,
                 NOW, NOW, NOW, null, -0.22, -78.51, NOW, null, null);
         when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW, NOW))
                 .thenReturn(new SavedSos(personalAlert, true));
@@ -162,8 +162,8 @@ class SendSosUseCaseTest {
     void redisFailureStillNotifiesContactAndRetryPublishesOnceWithoutReNotifyingContact() {
         UUID clientId = UUID.randomUUID();
         when(sosRepo.findVehicleContext("personal-admin", VEHICLE)).thenReturn(Optional.of(
-                new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, null, null, "P-001")));
-        SosAlert alert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, null,
+                new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, false, false, "P-001")));
+        SosAlert alert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE,
                 NOW, NOW, NOW, null, -0.22, -78.51, NOW, null, null);
         when(sosRepo.findByClientId(VEHICLE, clientId))
                 .thenReturn(Optional.empty())
@@ -188,9 +188,9 @@ class SendSosUseCaseTest {
     @Test
     void clampsFutureSentAtToReceivedAtAndUsesShareLinkTokenFormat() {
         when(sosRepo.findVehicleContext("personal-admin", VEHICLE)).thenReturn(Optional.of(
-                new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, null, null, "P-001")));
+                new VehicleSosContext(ADMIN, ACCOUNT, "ACCOUNT_ADMIN", Plan.PERSONAL, VEHICLE, false, false, "P-001")));
         Instant future = NOW.plus(Duration.ofHours(2));
-        SosAlert alert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, null,
+        SosAlert alert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE,
                 NOW, NOW, NOW, null, -0.22, -78.51, NOW, null, null);
         when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW, NOW))
                 .thenReturn(new SavedSos(alert, true));
@@ -206,8 +206,8 @@ class SendSosUseCaseTest {
     @Test
     void doesNotNotifyEmergencyContactForFleetAccount() {
         when(sosRepo.findVehicleContext("driver", VEHICLE)).thenReturn(Optional.of(
-                new VehicleSosContext(DRIVER, ACCOUNT, "DRIVER", Plan.FLEET, VEHICLE, DRIVER, OWNER, "A-001")));
-        SosAlert alert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
+                new VehicleSosContext(DRIVER, ACCOUNT, "DRIVER", Plan.FLEET, VEHICLE, true, false, "A-001")));
+        SosAlert alert = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE,
                 NOW, NOW, NOW, null, -0.22, -78.51, NOW, null, null);
         when(sosRepo.saveSos(ACCOUNT, VEHICLE, null, -0.22, -78.51, NOW, NOW, NOW))
                 .thenReturn(new SavedSos(alert, true, false, false));
@@ -218,9 +218,9 @@ class SendSosUseCaseTest {
 
     @Test
     void publishPendingAlertsContinuesPastOneFailingSosAndNotifiesPersonalContacts() {
-        SosAlert failing = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
+        SosAlert failing = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE,
                 NOW, NOW, NOW, null, -0.2, -78.5, NOW, null, null);
-        SosAlert succeeding = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE, OWNER,
+        SosAlert succeeding = new SosAlert(UUID.randomUUID(), ACCOUNT, VEHICLE,
                 NOW, NOW, NOW, null, -0.21, -78.51, NOW, null, null);
         UUID firstPersonal = UUID.randomUUID();
         UUID secondPersonal = UUID.randomUUID();
