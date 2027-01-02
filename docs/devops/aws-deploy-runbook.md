@@ -447,6 +447,16 @@ in the Keycloak admin console, as described in
 [manual-deploy.md](manual-deploy.md#7-keycloak-redirect-uri-setup). Without it the
 login redirect is rejected.
 
+For an existing realm, the "Remember me" values from the realm file are not
+applied again. Set them once per environment (after `kcadm.sh config credentials`
+inside the keycloak container):
+
+```bash
+docker compose -f infra/compose.qa.yaml exec keycloak \
+  /opt/keycloak/bin/kcadm.sh update realms/fleetpulse \
+  -s ssoSessionIdleTimeoutRememberMe=2592000 -s ssoSessionMaxLifespanRememberMe=2592000
+```
+
 ---
 
 ## 9. Validation checklist
