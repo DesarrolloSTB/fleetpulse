@@ -54,6 +54,12 @@ describe("freeArea (FTW-243)", () => {
     expect(freeArea(map)).toEqual({ left: 0, top: 76, right: 348, bottom: 700 });
   });
 
+  it("leaves out the list that a phone has over the map (FTW-366)", () => {
+    document.body.innerHTML = '<div class="fp-sheet__panel"></div>';
+    vi.spyOn(document.querySelector("div")!, "getBoundingClientRect").mockReturnValue(box(window.innerHeight - 300, 390, 800, 0));
+    expect(freeArea(map).bottom).toBe(window.innerHeight - 300);
+  });
+
   it("leaves out the hint of a map window, and not the bar of the page behind it (FTW-342)", () => {
     document.body.innerHTML = '<header class="fp-topbar"></header><p class="fp-map__hint"></p>';
     vi.spyOn(document.querySelector("header")!, "getBoundingClientRect").mockReturnValue(box(182, 374, 246, 8));

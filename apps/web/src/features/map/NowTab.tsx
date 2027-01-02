@@ -23,7 +23,8 @@ function when(row: VehicleRow, language: Language): string {
   if (row.stoppedAt) return `${t.trackingStopped} ${row.stoppedAt}`;
   const newsAt = lastNewsAt(row);
   if (!reportsNow(row) || !newsAt) return `${t.lastPosition} ${row.lastPosition}`;
-  return [timeAgo(newsAt, language), movementTime(row, language)].filter(Boolean).join(" · ");
+  const time = movementTime(row);
+  return time ? `${timeAgo(newsAt, language)} · ${t.forTime(time)}` : timeAgo(newsAt, language);
 }
 
 /** What the vehicle does at this moment (FTW-312). A phone reports no engine and no mobile signal, so it has two cards. */

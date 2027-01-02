@@ -69,6 +69,14 @@
   text-overflow: ellipsis;
 }
 
+/* The card is small: a long address has two lines. */
+.fp-marker__card .fp-address :is(b, small) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .fp-marker__fact {
   display: flex;
   flex-wrap: wrap;
@@ -82,7 +90,6 @@
 }
 
 .fp-marker__now {
-  flex-wrap: nowrap;
   align-items: center;
   padding-top: 8px;
   border-top: 1px solid color-mix(in srgb, var(--color-text-primary) 14%, transparent);

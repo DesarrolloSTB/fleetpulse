@@ -4,6 +4,8 @@
   align-items: center;
   gap: 10px;
   color: var(--color-text-primary);
+  /* A marker of the map keeps its text in one line. */
+  white-space: normal;
 }
 
 .fp-address > span:last-child {
@@ -44,6 +46,10 @@
 .fp-street .fp-icon {
   width: 15px;
   height: 15px;
+}
+
+.fp-marker__state .fp-street {
+  max-width: 220px;
 }
 
 .fp-street > span:last-child {

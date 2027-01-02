@@ -49,7 +49,7 @@ export function VehicleCard({ row, state, address, trip }: VehicleCardProps) {
       {address && <AddressBlock address={address} />}
       <span className="fp-marker__fact fp-marker__now">
         <VehicleMapState state={state} label={state === "normal" ? movementText(row, language) : undefined} language={language} />
-        <b>{row.stoppedAt ?? movementTime(row, language) ?? lastPosition(row, language)}</b>
+        <b>{row.stoppedAt ?? movementTime(row) ?? lastPosition(row, language)}</b>
       </span>
       {trip && <LiveTripLine trip={trip} position={row.position} />}
       {(power === "warning" || power === "danger") && (
