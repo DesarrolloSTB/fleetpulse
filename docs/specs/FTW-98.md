@@ -21,8 +21,13 @@ which survives replacement but has no snapshot policy or dump.
 - **Course requirement:** #6 protect the AWS data stores with automated backups and a restore procedure.
 - **In scope:** keep RDS automated backups and document point-in-time restore; daily `mongodump` of `fleetpulse`
   from the MongoDB EC2 instance to S3, kept 7 days; one restore test of each database into an isolated target.
-- **Out of scope:** device rate limits (tracker path IMEI and GT06 TCP 5023) are a second change of the same task;
-  Redis and DynamoDB (PITR already configured in PROD), Atlas mode, cross-region copies, new IAM roles or policies.
+- **Implemented with this task:** GT06 TCP 5023 connection limit — max open connections in total (default 1000)
+  and per remote IP address (default 50) under `gps.tcp` in `application.yml`, enforced in `Gt06Server`; a slot is
+  always released when its connection ends. Both limits are configurable through `GPS_TCP_MAX_CONNECTIONS` and
+  `GPS_TCP_MAX_CONNECTIONS_PER_ADDRESS` in every Compose file and `infra/.env.example`. The HTTP tracker path already
+  has its limit (FTW-318, RateLimitFilter).
+- **Out of scope:** Redis and DynamoDB (PITR already configured in PROD), Atlas mode, cross-region copies, new IAM
+  roles or policies.
 
 ## 3. Contract
 
@@ -55,7 +60,7 @@ which survives replacement but has no snapshot policy or dump.
 
 - **Validation in QA:** on the existing MongoDB instance run `install qa` by hand, run the timer once and follow `docs/devops/backups.md` on the latest backup.
 - **Promotion to production:** after QA passes, merge to `main`, apply `envs/prod` and run `install prod` on the existing instance.
-- **Configuration:** no new variables or secrets; the bucket name includes env and account.
+- **Configuration:** the bucket name includes env and account. `GPS_TCP_MAX_CONNECTIONS*` are optional Compose variables; on AWS their defaults need nothing else. The rate limit of FTW-318 was off on AWS and needs the next `terraform apply` of QA.
 - **Rollback:** disable the timer and delete the bucket; revert the commit to remove the script call.
 
 ## 8. Risks and open points

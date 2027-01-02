@@ -20,6 +20,8 @@ spring:
 gps:
   tcp:
     port: ${GPS_TCP_PORT:5023}
+    max-connections: ${GPS_TCP_MAX_CONNECTIONS:1000}
+    max-connections-per-address: ${GPS_TCP_MAX_CONNECTIONS_PER_ADDRESS:50}
 
 fleetpulse:
   ratelimit:
