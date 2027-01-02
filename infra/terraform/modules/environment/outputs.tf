@@ -48,3 +48,8 @@ output "manual_parameters" {
     [for parameter in values(aws_ssm_parameter.automation) : parameter.name],
   )
 }
+
+output "keycloak_scheduler_secret" {
+  value     = random_password.keycloak_scheduler.result
+  sensitive = true
+}

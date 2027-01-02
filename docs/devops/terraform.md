@@ -100,6 +100,7 @@ infra/terraform/
 │   └── prod/               # module "environment", env = prod -> key fleetpulse/prod/...
 └── modules/
     ├── api/                # HTTP API, JWT authorizer, CORS + OPTIONS preflight, VPC Link + SG, routes and throttling (FTW-206/207; QA only until FTW-208)
+    ├── jobs/               # EventBridge rule that starts the jobs of core-api (FTW-216; QA only)
     ├── network/            # VPC, 3 public + 3 data subnets, IGW, endpoints, sg-alb
     ├── alb/                # ALB, :80 -> 301, :443 with 404 default, :8080 for the VPC Link (FTW-209)
     └── environment/        # data.tf: SGs, RDS, ElastiCache, SQS, DynamoDB

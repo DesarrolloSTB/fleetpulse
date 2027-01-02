@@ -69,6 +69,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-202.md`](FTW-202.md) | Cancel the share links of a person who loses the vehicle |
 | [`FTW-200.md`](FTW-200.md) | Screens of trips, saved routes and customers |
 | [`FTW-215.md`](FTW-215.md) | Internal endpoint for the pending-account cleanup |
+| [`FTW-216.md`](FTW-216.md) | EventBridge starts the cleanup of the unpaid sign-ups |
 | [`FTW-237.md`](FTW-237.md) | New landing page |
 | [`FTW-239.md`](FTW-239.md) | One FleetPulse icon in every app |
 | [`FTW-235.md`](FTW-235.md) | AI assistant screen for the Business account admin |
