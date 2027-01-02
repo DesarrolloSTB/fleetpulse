@@ -1,0 +1,52 @@
+/* Where a vehicle is, in words (FTW-366). */
+.fp-address {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text-primary);
+}
+
+.fp-address > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fp-address :is(b, small) {
+  display: block;
+}
+
+.fp-address b {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.fp-address small {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+:is(.fp-address, .fp-street) .fp-icon {
+  flex-shrink: 0;
+  color: var(--color-brand-primary);
+}
+
+/* One line: in the list and under the marker. */
+.fp-street {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--color-text-primary);
+}
+
+.fp-street .fp-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.fp-street > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

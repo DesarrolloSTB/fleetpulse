@@ -7,37 +7,23 @@ import { timeAgo } from "../shared/format";
 import { useLanguage, type Language } from "../shared/language";
 import { useMinute } from "../shared/useMinute";
 import { VEHICLE_TEXTS } from "../vehicles/texts";
-import { engineText, lastNewsAt, movementText, reportsNow, signalText, type VehicleRow } from "../vehicles/vehicleRow";
-import { duration } from "./lastWeek";
+import { engineText, lastNewsAt, reportsNow, signalText, type VehicleRow } from "../vehicles/vehicleRow";
+import { batteryTone, movementTime, type Tone } from "./rowFacts";
 import { MAP_TEXTS } from "./texts";
 import "./nowTab.css";
 import "./vehiclePanel.css";
 
-type Tone = "good" | "warning" | "danger" | "none";
-
-const LOW_BATTERY = 15;
 const SIGNAL_TONES: Record<Signal, Tone> = { GOOD: "good", WEAK: "warning", NONE: "danger" };
-
-function batteryTone(battery: string, noPower: string): Tone {
-  if (battery === noPower) return "danger";
-  const percent = Number.parseInt(battery);
-  if (Number.isNaN(percent)) return "none";
-  return percent <= LOW_BATTERY ? "warning" : "good";
-}
 
 const signalTone = (signal?: Signal) => (signal ? SIGNAL_TONES[signal] : "none");
 
-/** How old the data is, and for how long the vehicle moves or is stopped (FTW-314). */
+/** How old the data is, and for how long the vehicle moves or is stopped. Its badge already says which one. */
 function when(row: VehicleRow, language: Language): string {
   const t = MAP_TEXTS[language];
   if (row.stoppedAt) return `${t.trackingStopped} ${row.stoppedAt}`;
   const newsAt = lastNewsAt(row);
   if (!reportsNow(row) || !newsAt) return `${t.lastPosition} ${row.lastPosition}`;
-  const age = timeAgo(newsAt, language);
-  if (!row.movement?.since) return age;
-  // The clock of this device can be behind the server.
-  const minutes = Math.max(0, (Date.now() - Date.parse(row.movement.since)) / 60_000);
-  return `${age} · ${t.since(movementText(row, language) ?? "", duration(minutes))}`;
+  return [timeAgo(newsAt, language), movementTime(row, language)].filter(Boolean).join(" · ");
 }
 
 /** What the vehicle does at this moment (FTW-312). A phone reports no engine and no mobile signal, so it has two cards. */
