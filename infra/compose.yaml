@@ -56,7 +56,7 @@ services:
       retries: 10
 
   dynamodb:
-    image: amazon/dynamodb-local:2.6.1
+    image: docker.io/amazon/dynamodb-local:2.6.1
     # Fresh Docker named volumes are root-owned; needed so DynamoDB Local can write -dbPath.
     user: "root"
     command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "/home/dynamodblocal/data"]
@@ -71,7 +71,7 @@ services:
       retries: 10
 
   dynamodb-init:
-    image: amazon/aws-cli:2.22.35
+    image: docker.io/amazon/aws-cli:2.22.35
     restart: "no"
     depends_on:
       dynamodb:
