@@ -2,6 +2,16 @@ import type { Vehicle } from "../../model/vehicle";
 import type { Language } from "../shared/language";
 
 const en = {
+  people: "Who uses it",
+  driver: "Driver",
+  owner: "Owner",
+  nobody: "Nobody",
+  busy: (name: string) => `${name} (drives another)`,
+  errors: {
+    PLATE_TAKEN: "This plate is already registered.",
+    IMEI_TAKEN: "This IMEI is already registered. Check the digits on the device label.",
+    ONE_VEHICLE_PER_DRIVER: "This driver already has another vehicle.",
+  } as Record<string, string>,
   add: "Add vehicle",
   edit: "Edit vehicle",
   vehicle: "Vehicle",
@@ -33,6 +43,16 @@ const en = {
 export const VEHICLE_DIALOG_TEXTS: Record<Language, typeof en> = {
   en,
   es: {
+    people: "Quién lo usa",
+    driver: "Conductor",
+    owner: "Propietario",
+    nobody: "Nadie",
+    busy: (name) => `${name} (maneja otro)`,
+    errors: {
+      PLATE_TAKEN: "Esta placa ya está registrada.",
+      IMEI_TAKEN: "Este IMEI ya está registrado. Revisa los números en la etiqueta del equipo.",
+      ONE_VEHICLE_PER_DRIVER: "Este conductor ya tiene otro vehículo.",
+    },
     add: "Agregar vehículo",
     edit: "Editar vehículo",
     vehicle: "Vehículo",
