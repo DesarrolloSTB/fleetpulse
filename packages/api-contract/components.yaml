@@ -302,6 +302,7 @@ schemas:
       date: { type: string, format: date }
       distanceKm: { type: number }
       movingMinutes: { type: number }
+      idleMinutes: { type: number, nullable: true, description: Engine on without moving. Empty when no device reported the engine }
       maxSpeedKmh: { type: number }
       alertCount: { type: integer }
       hasPositions: { type: boolean, description: False when the day has only alerts. Its other numbers are not real zeros }

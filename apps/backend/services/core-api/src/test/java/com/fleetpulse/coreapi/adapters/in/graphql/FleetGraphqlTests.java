@@ -145,7 +145,7 @@ class FleetGraphqlTests {
         when(catalog.findVisibleById(SUBJECT, v1)).thenReturn(Optional.of(vehicle(v1, "A-001")));
         when(history.read(any(), eq(v1), any(), any(), any(), anyInt())).thenReturn(List.of(new HistoryPoint(
                 new BigDecimal("1.5"), new BigDecimal("2.5"), Instant.parse("2026-01-01T12:00:00Z"),
-                new BigDecimal("47.2"), null)));
+                new BigDecimal("47.2"), null, null)));
 
         graphql(historyQuery(Instant.now().minusSeconds(3600), Instant.now()))
                 .andExpect(status().isOk())

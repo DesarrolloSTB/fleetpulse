@@ -96,6 +96,7 @@ class VehiclesController implements VehiclesApi {
                 BigDecimal.valueOf(d.movingMinutes()),
                 BigDecimal.valueOf(d.maxSpeedKmh()),
                 d.alertCount())
+                .idleMinutes(d.idleMinutes() == null ? null : BigDecimal.valueOf(d.idleMinutes()))
                 .hasPositions(d.hasPositions())
                 .firstStartAt(utc(d.firstStartAt()))
                 .lastStopAt(utc(d.lastStopAt()))).toList());
