@@ -2,6 +2,11 @@ import type { Language } from "../shared/language";
 import type { Permission } from "./permissions";
 
 const en = {
+  searchVehicle: "Search plate or model",
+  nowOf: (name: string) => `now of ${name}`,
+  newPassword: "New password",
+  newPasswordText: (name: string) => `Create a new password for ${name}? The one of now stops working.`,
+  createPassword: "Create password",
   title: "Users",
   loading: "Loading users…",
   notLoaded: "Could not load the users.",
@@ -54,6 +59,11 @@ const en = {
 export const USER_TEXTS: Record<Language, typeof en> = {
   en,
   es: {
+    searchVehicle: "Buscar placa o modelo",
+    nowOf: (name) => `ahora de ${name}`,
+    newPassword: "Contraseña nueva",
+    newPasswordText: (name) => `¿Crear una contraseña nueva para ${name}? La de ahora deja de servir.`,
+    createPassword: "Crear contraseña",
     title: "Usuarios",
     loading: "Cargando usuarios…",
     notLoaded: "No se pudieron cargar los usuarios.",
