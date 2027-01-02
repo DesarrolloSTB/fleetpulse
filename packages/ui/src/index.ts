@@ -14,6 +14,8 @@ export type { MapLegendProps } from "./MapLegend";
 export { clockLabel, duration, hourLabel, LOCALES, timeAgo, timeLabel } from "./dateTime";
 export type { Language } from "./dateTime";
 export { initials } from "./initials";
+export { FromTo, WayMark } from "./FromTo";
+export type { FromToProps } from "./FromTo";
 export { Wordmark } from "./Wordmark";
 export { Loader } from "./Loader";
 export { MapSheet } from "./MapSheet";
