@@ -179,6 +179,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-366.md`](FTW-366.md) | Show where each vehicle is, and say each thing only once |
 | [`FTW-367.md`](FTW-367.md) | Keep the session for 30 days with Remember me |
 | [`FTW-368.md`](FTW-368.md) | Edit vehicles, users and customers in one side panel |
+| [`FTW-369.md`](FTW-369.md) | A vehicle with several owners |
 | [`FTW-378.md`](FTW-378.md) | Show from where to where with our own mark |
 
 ## How to use it
