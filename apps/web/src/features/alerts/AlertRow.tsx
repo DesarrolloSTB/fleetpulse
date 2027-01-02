@@ -1,6 +1,7 @@
 import type { Alert } from "../../model/alert";
 import { timeAgo } from "../shared/format";
 import { useLanguage, useTexts } from "../shared/language";
+import { isMoment } from "./alertList";
 import { ALERT_TYPES } from "./alertTypes";
 import { alertValue } from "./alertValue";
 import { ALERT_TEXTS } from "./texts";
@@ -16,6 +17,7 @@ export function AlertIcon({ type }: { type: Alert["type"] }) {
 
 export function AlertState({ alert }: { alert: Alert }) {
   const t = useTexts(ALERT_TEXTS);
+  if (isMoment(alert)) return null;
   return <span className={alert.closedAt ? "fp-alert-state" : "fp-alert-state fp-alert-state--open"}>{alert.closedAt ? t.closed : t.open}</span>;
 }
 

@@ -21,6 +21,8 @@ export interface AlertGroup {
 
 const DAY_MS = 86_400_000;
 const dayOf = ({ startedAt }: Alert) => localDay.format(Date.parse(startedAt));
+/** To enter or leave a place is one moment: it has no end, and nothing stays open. */
+export const isMoment = ({ type }: Alert) => type === "ZONE_ENTERED" || type === "ZONE_LEFT";
 export const isOpenSos = ({ type, closedAt }: Alert) => type === "SOS" && !closedAt;
 
 export function matchesFilters(alert: Alert, { vehicleId, type, day }: AlertFilters): boolean {

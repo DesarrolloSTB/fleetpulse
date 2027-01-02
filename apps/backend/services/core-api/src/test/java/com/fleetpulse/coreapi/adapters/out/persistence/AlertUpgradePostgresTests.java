@@ -56,12 +56,14 @@ class AlertUpgradePostgresTests {
                 .query(Integer.class).single()).isEqualTo(7);
         assertThat(jdbc.sql("SELECT COUNT(*) FROM trip_route WHERE reached_road").query(Integer.class).single()).isZero();
 
+        assertThat(jdbc.sql("INSERT INTO alert (vehicle_id, type) VALUES (?, 'ZONE_LEFT')").param(vehicle).update()).isOne();
+
         // The server runs every file again when one changes, now with alerts of the new types (FTW-340).
         assertThatCode(() -> upgrade(database)).doesNotThrowAnyException();
     }
 
     private static void upgrade(DataSource database) {
-        for (var version : List.of("197", "251", "307", "313", "278-answer")) {
+        for (var version : List.of("197", "251", "307", "313", "376", "278-answer")) {
             var file = FleetPulseContainers.schemaSql().resolveSibling("upgrade-ftw-" + version + ".sql");
             new ResourceDatabasePopulator(new FileSystemResource(file)).execute(database);
         }
