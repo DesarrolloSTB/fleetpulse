@@ -60,9 +60,9 @@ export function AddVehicleForm({ accessToken, vehicle, withPeople = false, onClo
       plate: value("plate"),
       type,
       model: value("model"),
-      // PUT replaces the driver and the owner, so without their fields the edit sends the ones of now.
+      // PUT replaces the driver and the owners, so without their fields the edit sends the ones of now.
       driverId: users ? value("driverId") || null : vehicle?.driverId,
-      ownerId: users ? value("ownerId") || null : vehicle?.ownerId,
+      ownerIds: users ? form.getAll("ownerIds").map(String) : vehicle?.ownerIds,
       device: { imei: device === "PHONE" ? phoneId : value("imei") || null, type: device },
       ...(value("speedLimit") && { speedLimit: Number(value("speedLimit")) }),
     });

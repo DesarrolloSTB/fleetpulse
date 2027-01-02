@@ -4,12 +4,9 @@ import type { Role, User } from "../../model/user";
 import type { Vehicle } from "../../model/vehicle";
 import { FormGroup } from "../shared/FormRows";
 import { useTexts } from "../shared/language";
-import { matches, SearchBox } from "../shared/SearchBox";
+import { MANY, matches, SearchBox } from "../shared/SearchBox";
 import { USER_TEXTS } from "./texts";
-import "./vehicleChoice.css";
-
-/** With more vehicles the admin needs the search. */
-const MANY = 8;
+import "../shared/choiceRow.css";
 
 export interface VehicleChoiceProps {
   role: Role;
@@ -39,16 +36,16 @@ export function VehicleChoice({ role, user, users, vehicles }: VehicleChoiceProp
           {input("")}
         </label>
       )}
-      {vehicles.map(({ id = "", plate, model, type, driverId, ownerId }) => {
-        const holder = isDriver ? driverId : ownerId;
-        const other = holder !== user?.id && users.find((person) => person.id === holder)?.name;
+      {vehicles.map(({ id = "", plate, model, type, driverId, ownerIds = [] }) => {
+        const holders = isDriver ? [driverId] : ownerIds;
+        const others = users.filter((person) => person.id !== user?.id && holders.includes(person.id)).map(({ name }) => name).join(", ");
         return (
           // Hidden and not removed: it keeps its answer.
           <label key={id} className="fp-field fp-choice" hidden={!matches(query, plate, model)}>
             <VehicleIcon type={type} />
             <span>
               <strong>{plate}</strong>
-              <small>{other ? `${model} · ${t.nowOf(other)}` : model}</small>
+              <small>{others ? `${model} · ${isDriver ? t.nowOf(others) : t.alsoOf(others)}` : model}</small>
             </span>
             {input(id)}
           </label>

@@ -1,5 +1,6 @@
 .fp-panel .fp-choice {
   min-height: 56px;
+  padding-block: 8px;
   cursor: pointer;
 }
 

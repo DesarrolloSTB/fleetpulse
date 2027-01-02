@@ -1,8 +1,8 @@
 .fp-types {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-  padding: 8px;
+  gap: 2px;
+  padding: 8px 6px;
 }
 
 .fp-panel .fp-types label {
@@ -12,7 +12,7 @@
   padding: 9px 0 7px;
   border-radius: 12px;
   color: var(--color-text-secondary);
-  font: 500 0.75rem/1rem var(--font-body);
+  font: 500 min(0.75rem, 3.15vw)/1rem var(--font-body); /* "Camioneta" fits at 360 px. */
   cursor: pointer;
 }
 

@@ -17,8 +17,8 @@ vi.mock("../../services/userService", () => ({
 vi.mock("../vehicles/useVehicleList", () => ({
   useVehicleList: () => ({
     data: [
-      { id: "v1", plate: "PBA-1234", model: "Toyota Hilux", type: "PICKUP", driverId: "u1", ownerId: "u2" },
-      { id: "v2", plate: "GYE-5521", model: "Hino 500", type: "TRUCK", ownerId: "u4" },
+      { id: "v1", plate: "PBA-1234", model: "Toyota Hilux", type: "PICKUP", driverId: "u1", ownerIds: ["u2", "u4"] },
+      { id: "v2", plate: "GYE-5521", model: "Hino 500", type: "TRUCK", ownerIds: ["u4"] },
     ],
   }),
 }));
@@ -208,14 +208,14 @@ describe("UsersPage", () => {
   });
 
   // FTW-193: a vehicle has one driver, so the admin sees who drives it before choosing it.
-  it("gives two vehicles to an owner, and says who has each one now", async () => {
+  it("gives two vehicles to an owner, and says who else owns each one", async () => {
     vi.mocked(createUser).mockResolvedValue({ ...andres, temporaryPassword: "Temp-2468" });
     renderPage(Promise.resolve([andres, { ...luis, id: "u4", name: "Ana", role: "VEHICLE_OWNER" }]));
     fireEvent.click(await screen.findByRole("button", { name: "Add user" }));
     fireEvent.click(screen.getByRole("button", { name: "Vehicle owner" }));
     expect(screen.getAllByRole("checkbox")).toHaveLength(2);
-    expect(screen.getByText(/Toyota Hilux · now of Andrés Paz/)).toBeTruthy();
-    expect(screen.getByText(/Hino 500 · now of Ana/)).toBeTruthy();
+    expect(screen.getByText(/Toyota Hilux · also of Andrés Paz, Ana/)).toBeTruthy();
+    expect(screen.getByText(/Hino 500 · also of Ana/)).toBeTruthy();
 
     for (const box of screen.getAllByRole("checkbox")) fireEvent.click(box);
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Eva" } });

@@ -7,6 +7,9 @@ const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toL
 /** True when one of the texts has the words of the search. Accents and capital letters are the same. */
 export const matches = (query: string, ...texts: (string | null | undefined)[]) => texts.some((text) => text && plain(text).includes(plain(query.trim())));
 
+/** With more rows than these, a list to choose from needs the search. */
+export const MANY = 8;
+
 export interface SearchBoxProps {
   /** What it finds by. */
   label: string;
