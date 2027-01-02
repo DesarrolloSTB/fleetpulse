@@ -18,6 +18,7 @@ import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import com.fleetpulse.coreapi.support.VehicleFixtures;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -72,7 +73,7 @@ class DowngradeLimitConcurrencyPostgresTests {
         when(gateway.openCheckoutUrl("cs_open_1")).thenReturn("https://checkout.stripe.test/open");
         doAnswer(invocation -> {
             registerVehicle.register("admin-a", new NewVehicle(
-                    "PAA-0001", VehicleType.CAR, "Sedan", null, null, null, "PHONE"));
+                    "PAA-0001", VehicleType.CAR, "Sedan", null, List.of(), null, "PHONE"));
             return null;
         }).when(gateway).expireCheckout("cs_open_1");
 

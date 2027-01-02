@@ -50,7 +50,7 @@ class ListVisibleVehiclesUseCaseTest {
     @Test
     void addsTheDevicesOnlyWhenTheVehicleHasAGps() {
         VehicleSummary phone = vehicle("A-001");
-        VehicleSummary gps = new VehicleSummary(UUID.randomUUID(), "A-002", VehicleType.TRUCK, "Actros", null, null,
+        VehicleSummary gps = new VehicleSummary(UUID.randomUUID(), "A-002", VehicleType.TRUCK, "Actros", null, List.of(),
                 new GpsDeviceInfo("222", "GT06", "INSTALLED"));
         var devices = new VehicleDevices(new DeviceReport(NOW, true), null, false, false);
         LiveStatePort reports = new LiveStatePort() {
@@ -120,7 +120,7 @@ class ListVisibleVehiclesUseCaseTest {
     }
 
     private static VehicleSummary vehicle(String plate) {
-        return new VehicleSummary(UUID.randomUUID(), plate, VehicleType.PICKUP, "Hilux", null, null,
+        return new VehicleSummary(UUID.randomUUID(), plate, VehicleType.PICKUP, "Hilux", null, List.of(),
                 new GpsDeviceInfo("111", "PHONE", "INSTALLED"));
     }
 }

@@ -220,13 +220,17 @@ class JdbcFleetReadAdapterPostgresTests {
 
     private UUID vehicle(UUID accountId, String plate, String type, UUID ownerId, UUID driverId, String state) {
         OffsetDateTime archivedAt = "ARCHIVED".equals(state) ? OffsetDateTime.parse("2026-12-21T00:00:00Z") : null;
-        return jdbc.sql("""
-                INSERT INTO vehicle(account_id, plate, type, model, owner_id, driver_id, engine_state, doors_state, state, archived_at)
-                VALUES (?, ?, ?, 'Model', ?, ?, 'OFF', 'LOCKED', ?, ?) RETURNING id
+        UUID id = jdbc.sql("""
+                INSERT INTO vehicle(account_id, plate, type, model, driver_id, engine_state, doors_state, state, archived_at)
+                VALUES (?, ?, ?, 'Model', ?, 'OFF', 'LOCKED', ?, ?) RETURNING id
                 """)
-                .params(accountId, plate, type, ownerId, driverId, state, archivedAt)
+                .params(accountId, plate, type, driverId, state, archivedAt)
                 .query(UUID.class)
                 .single();
+        if (ownerId != null) {
+            jdbc.sql("INSERT INTO vehicle_owner VALUES (?, ?)").params(id, ownerId).update();
+        }
+        return id;
     }
 
     private void device(UUID vehicleId, String imei, String type) {

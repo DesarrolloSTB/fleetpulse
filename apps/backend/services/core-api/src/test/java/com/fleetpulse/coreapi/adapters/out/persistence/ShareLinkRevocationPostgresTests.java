@@ -47,7 +47,7 @@ class ShareLinkRevocationPostgresTests {
         shareLinks.save(f.vehicleA1, "adm-tok-1", future, f.adminA, null);
 
         vehicleRegistry.update(f.accountA, f.vehicleA1, new NewVehicle(
-                "A-001", VehicleType.TRUCK, "Hino", null, null, null, "PHONE"));
+                "A-001", VehicleType.TRUCK, "Hino", null, List.of(), null, "PHONE"));
 
         assertThat(shareLinks.findByToken("drv-tok-1").orElseThrow().revoked()).isTrue();
         assertThat(shareLinks.findByToken("own-tok-1").orElseThrow().revoked()).isTrue();
@@ -56,7 +56,7 @@ class ShareLinkRevocationPostgresTests {
         // Clear vehicleA3's driver so driverA can be assigned back to vehicleA1 (one vehicle per driver).
         jdbc.sql("UPDATE vehicle SET driver_id = NULL WHERE id = ?").param(f.vehicleA3).update();
         vehicleRegistry.update(f.accountA, f.vehicleA1, new NewVehicle(
-                "A-001", VehicleType.TRUCK, "Hino", f.driverA, f.ownerA, null, "PHONE"));
+                "A-001", VehicleType.TRUCK, "Hino", f.driverA, List.of(f.ownerA), null, "PHONE"));
         shareLinks.save(f.vehicleA1, "drv-tok-2", future, f.driverA, null);
 
         userDirectory.save(f.accountA, "new-driver-sub", new NewUser(
@@ -85,7 +85,7 @@ class ShareLinkRevocationPostgresTests {
         try (var executor = Executors.newSingleThreadExecutor()) {
             Future<?> creation = tx.execute(status -> {
                 registry.update(f.accountA, f.vehicleA1, new NewVehicle(
-                        "A-001", VehicleType.TRUCK, "Hino", null, f.ownerA, null, "PHONE"));
+                        "A-001", VehicleType.TRUCK, "Hino", null, List.of(f.ownerA), null, "PHONE"));
                 Future<?> waiting = executor.submit(() -> tx.execute(
                         inner -> shareLinks.save(f.vehicleA1, "race-tok", future, f.driverA, null)));
                 await().atMost(Duration.ofSeconds(10)).until(() -> observer.sql(
