@@ -34,7 +34,7 @@ public class JdbcTripAdapter implements TripPort {
              AND (p.role = 'ACCOUNT_ADMIN' OR (
                  EXISTS (SELECT FROM gps_device d WHERE d.vehicle_id = v.id)
                  AND ((p.role = 'DRIVER' AND p.id = v.driver_id)
-                      OR (p.role = 'VEHICLE_OWNER' AND p.id = v.owner_id))))
+                      OR (p.role = 'VEHICLE_OWNER' AND v.id IN (SELECT vehicle_id FROM vehicle_owner WHERE user_id = p.id)))))
             """;
 
     private final JdbcClient jdbc;

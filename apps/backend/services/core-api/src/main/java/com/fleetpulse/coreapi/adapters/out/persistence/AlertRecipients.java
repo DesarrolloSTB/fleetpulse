@@ -5,7 +5,7 @@ final class AlertRecipients {
     static final String SQL = """
             COALESCE((SELECT jsonb_agg(DISTINCT p.email) FROM user_profile p
                       WHERE p.account_id = v.account_id
-                        AND (p.role = 'ACCOUNT_ADMIN' OR p.id = v.owner_id)), '[]'::jsonb)
+                        AND (p.role = 'ACCOUNT_ADMIN' OR p.id IN (SELECT user_id FROM vehicle_owner WHERE vehicle_id = v.id))), '[]'::jsonb)
             """;
 
     private AlertRecipients() {

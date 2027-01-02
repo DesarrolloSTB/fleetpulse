@@ -38,7 +38,7 @@ public class JdbcFleetReadAdapter implements FleetReadPort {
     private static final String ACCOUNT_AND_ROLE_FILTER = """
             v.account_id = :accountId
               AND (:role = 'ACCOUNT_ADMIN'
-                   OR (:role = 'VEHICLE_OWNER' AND v.owner_id = :profileId)
+                   OR (:role = 'VEHICLE_OWNER' AND v.id IN (SELECT vehicle_id FROM vehicle_owner WHERE user_id = :profileId))
                    OR (:role = 'DRIVER' AND v.driver_id = :profileId))
             """;
 

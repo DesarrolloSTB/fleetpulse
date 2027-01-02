@@ -49,22 +49,22 @@ class RedisChannelForwarder implements MessageListener {
                     .setHeader(MessageHeaders.CONTENT_TYPE, MimeTypeUtils.APPLICATION_JSON)
                     .build());
             if (channel.startsWith("account.") && channel.endsWith(".alerts")) {
-                forwardToVehicleOwner(message.getBody());
+                forwardToVehicle(message.getBody());
             }
         } catch (MessagingException e) {
             log.warn("Could not forward Redis channel {} to WebSocket", channel, e);
         }
     }
 
-    /** A failed send reaches the caller, which logs it. */
-    private void forwardToVehicleOwner(byte[] body) {
+    /** Only the owners of the vehicle can listen to its topic. A failed send reaches the caller, which logs it. */
+    private void forwardToVehicle(byte[] body) {
         JsonNode tree;
         try {
             tree = JSON.readTree(body);
         } catch (JacksonException notJson) {
             return; // The account topic already received it.
         }
-        if (tree.hasNonNull("ownerId") && tree.hasNonNull("vehicleId")) {
+        if (tree.hasNonNull("vehicleId")) {
             stomp.send("/topic/vehicle." + tree.get("vehicleId").asString() + ".alerts",
                     MessageBuilder.withPayload(body)
                             .setHeader(MessageHeaders.CONTENT_TYPE, MimeTypeUtils.APPLICATION_JSON)

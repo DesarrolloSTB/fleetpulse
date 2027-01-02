@@ -57,14 +57,13 @@ BEGIN
     UPDATE phone_tracker_link l SET token_digest = NULL
     FROM gps_device d
     WHERE d.id = l.device_id AND d.vehicle_id = OLD.id
-      AND ((OLD.driver_id IS DISTINCT FROM NEW.driver_id AND l.linked_by = OLD.driver_id)
-        OR (OLD.owner_id IS DISTINCT FROM NEW.owner_id AND l.linked_by = OLD.owner_id));
+      AND OLD.driver_id IS DISTINCT FROM NEW.driver_id AND l.linked_by = OLD.driver_id;
     RETURN NEW;
 END;
 $$;
 
 CREATE OR REPLACE TRIGGER revoke_reassigned_phone
-AFTER UPDATE OF driver_id, owner_id ON vehicle
+AFTER UPDATE OF driver_id ON vehicle
 FOR EACH ROW EXECUTE FUNCTION revoke_reassigned_phone();
 
 -- FTW-77: Stripe customer/subscription ids, event ordering and webhook idempotency.

@@ -55,7 +55,7 @@ public class JdbcAlertAdapter implements AlertPort {
 
     /** The admin sees every vehicle of the account. The owner and the driver see theirs. */
     private static final String SEES_VEHICLE = """
-            (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id)
+            (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'VEHICLE_OWNER' AND v.id IN (SELECT vehicle_id FROM vehicle_owner WHERE user_id = p.id))
              OR (p.role = 'DRIVER' AND v.driver_id = p.id))
             """;
 

@@ -42,7 +42,7 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
                    p.can_stop_engine, %s,
                    ARRAY(SELECT v.id FROM vehicle v WHERE v.account_id = p.account_id AND v.state = 'ACTIVE'
                          AND ((p.role = 'DRIVER' AND v.driver_id = p.id)
-                           OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id))
+                           OR (p.role = 'VEHICLE_OWNER' AND v.id IN (SELECT vehicle_id FROM vehicle_owner WHERE user_id = p.id)))
                          ORDER BY v.id) AS vehicles
             FROM user_profile p
             WHERE p.account_id = :account
@@ -102,12 +102,11 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
             return new ManagedUser(userId, user.name(), user.email(), user.role(), user.phone(),
                     isMainAdmin, user.canStopEngine(), user.permissions(), List.of());
         }
-        String column = assignmentColumn(user.role());
-        String unassign = "UPDATE vehicle SET " + column + " = NULL WHERE account_id = :account AND state = 'ACTIVE' AND " + column + " = :id";
         // Clearing a retained assignment would revoke its phone credential.
-        var removed = user.vehicleIds().isEmpty() ? jdbc.sql(unassign)
-                : jdbc.sql(unassign + " AND id NOT IN (:retained)").param("retained", user.vehicleIds());
-        removed.param("account", accountId).param("id", userId).update();
+        boolean isDriver = user.role() == ManagedRole.DRIVER;
+        String unassign = isDriver ? "UPDATE vehicle SET driver_id = NULL WHERE driver_id = :id" : "DELETE FROM vehicle_owner WHERE user_id = :id";
+        String others = user.vehicleIds().isEmpty() ? "" : " AND " + (isDriver ? "id" : "vehicle_id") + " NOT IN (:retained)";
+        jdbc.sql(unassign + others).param("id", userId).param("retained", user.vehicleIds()).update();
         assignVehicles(userId, accountId, user.role(), user.vehicleIds());
         shareLinks.revokeIneligibleVehicleLinks(accountId);
         if (user.role() == ManagedRole.VEHICLE_OWNER && !user.permissions().alsoDrives()) unlinkPhones(userId);
@@ -130,10 +129,6 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
     /** The phone of an owner who does not drive any more stops being a GPS. The GPS of the vehicle stays. */
     private void unlinkPhones(UUID userId) {
         jdbc.sql("UPDATE phone_tracker_link SET token_digest = NULL WHERE linked_by = :id").param("id", userId).update();
-    }
-
-    private static String assignmentColumn(ManagedRole role) {
-        return role == ManagedRole.DRIVER ? "driver_id" : "owner_id";
     }
 
     @Override
@@ -180,13 +175,17 @@ public class JdbcUserDirectoryAdapter implements UserDirectoryPort {
                 false, user.canStopEngine(), user.permissions(), vehicles);
     }
 
-    /** A driver goes to {@code vehicle.driver_id}, a vehicle owner to {@code vehicle.owner_id}. */
+    /** A driver goes to {@code vehicle.driver_id}. An owner joins the other owners of the vehicle (FTW-369). */
     private void assignVehicles(UUID userId, UUID accountId, ManagedRole role, List<UUID> vehicleIds) {
         if (vehicleIds.isEmpty()) {
             return;
         }
-        String column = assignmentColumn(role);
-        int assigned = jdbc.sql("UPDATE vehicle SET " + column + " = :userId WHERE account_id = :accountId AND state = 'ACTIVE' AND id IN (:ids)")
+        String vehicles = " WHERE account_id = :accountId AND state = 'ACTIVE' AND id IN (:ids)";
+        // DO UPDATE and not DO NOTHING: the vehicles that the owner already has count too.
+        int assigned = jdbc.sql(role == ManagedRole.DRIVER
+                ? "UPDATE vehicle SET driver_id = :userId" + vehicles
+                : "INSERT INTO vehicle_owner (vehicle_id, user_id) SELECT id, :userId FROM vehicle" + vehicles
+                        + " ON CONFLICT (vehicle_id, user_id) DO UPDATE SET user_id = EXCLUDED.user_id")
                 .param("userId", userId).param("accountId", accountId).param("ids", vehicleIds)
                 .update();
         if (assigned != new HashSet<>(vehicleIds).size()) {

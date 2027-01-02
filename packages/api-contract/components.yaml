@@ -236,7 +236,10 @@ schemas:
       type: { $ref: '#/schemas/VehicleType' }
       model: { type: string, minLength: 1, maxLength: 100 }
       driverId: { type: string, format: uuid, nullable: true }
-      ownerId: { type: string, format: uuid, nullable: true }
+      ownerIds:
+        type: array
+        description: Every owner sees the vehicle, its trips, its alerts and its SOS (FTW-369).
+        items: { type: string, format: uuid }
       device: { $ref: '#/schemas/GpsDevice' }
   Vehicle:
     allOf:
