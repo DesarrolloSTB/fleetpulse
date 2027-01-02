@@ -1,7 +1,8 @@
 package com.fleetpulse.coreapi.adapters.out.persistence;
 
 import com.fleetpulse.coreapi.application.port.out.SosPhonePort;
-import com.fleetpulse.coreapi.domain.sos.SosCall;
+import com.fleetpulse.coreapi.domain.alert.AlertType;
+import com.fleetpulse.coreapi.domain.alert.PhoneAlert;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -30,37 +31,37 @@ public class JdbcSosPhoneAdapter implements SosPhonePort {
         jdbc.sql("DELETE FROM sos_phone WHERE id = :phone").param("phone", phoneId).update();
     }
 
-    /** In a Personal account the person in the vehicle is the admin, so nobody rings. */
+    /** In a Personal account the person in the vehicle is the admin, so an SOS does not ring. An SOS can arrive late. */
     @Override
-    public List<SosCall> findPending(int limit) {
+    public List<PhoneAlert> findPending(int limit) {
         return jdbc.sql("""
-                SELECT s.alert_id, v.id AS vehicle_id, v.plate, al.closed_at IS NULL AS open,
+                SELECT al.id, al.type, v.id AS vehicle_id, v.plate, v.watch, al.closed_at IS NULL AS open,
                        ARRAY(SELECT p.id FROM sos_phone p JOIN user_profile u ON u.id = p.user_id
                              WHERE u.account_id = v.account_id
                                AND (u.role = 'ACCOUNT_ADMIN' OR u.id IN (SELECT user_id FROM vehicle_owner WHERE vehicle_id = v.id))) AS phones
-                FROM sos_event s
-                JOIN alert al ON al.id = s.alert_id
-                JOIN vehicle v ON v.id = s.vehicle_id
+                FROM alert al
+                LEFT JOIN sos_event s ON s.alert_id = al.id
+                JOIN vehicle v ON v.id = al.vehicle_id
                 JOIN account a ON a.id = v.account_id
-                WHERE a.plan IN ('FLEET', 'BUSINESS')
-                  AND ((al.closed_at IS NULL AND s.phones_rang_at IS NULL
-                        AND s.received_at > NOW() - INTERVAL '10 minutes')
-                    OR (al.closed_at > NOW() - INTERVAL '10 minutes' AND s.phones_rang_at IS NOT NULL
-                        AND s.phones_cleared_at IS NULL))
-                ORDER BY s.received_at
+                WHERE al.type IN ('SOS', 'POWER_CUT', 'ENGINE_ON', 'MOVED') AND al.phones_cleared_at IS NULL
+                  AND (al.type <> 'SOS' OR a.plan IN ('FLEET', 'BUSINESS'))
+                  AND ((al.closed_at IS NULL AND al.phones_rang_at IS NULL
+                        AND COALESCE(s.received_at, al.started_at) > NOW() - INTERVAL '10 minutes')
+                    OR (al.closed_at > NOW() - INTERVAL '10 minutes' AND al.phones_rang_at IS NOT NULL))
+                ORDER BY al.type <> 'SOS', al.started_at
                 LIMIT :limit
-                """).param("limit", limit).query(JdbcSosPhoneAdapter::call).list();
+                """).param("limit", limit).query(JdbcSosPhoneAdapter::alert).list();
     }
 
     @Override
-    public void markSent(SosCall call) {
-        String column = call.open() ? "phones_rang_at" : "phones_cleared_at";
-        jdbc.sql("UPDATE sos_event SET " + column + " = NOW() WHERE alert_id = :alert")
-                .param("alert", call.alertId()).update();
+    public void markSent(PhoneAlert alert) {
+        String column = alert.open() ? "phones_rang_at" : "phones_cleared_at";
+        jdbc.sql("UPDATE alert SET " + column + " = NOW() WHERE id = :alert").param("alert", alert.alertId()).update();
     }
 
-    private static SosCall call(ResultSet row, int index) throws SQLException {
-        return new SosCall(row.getObject("alert_id", UUID.class), row.getObject("vehicle_id", UUID.class),
-                row.getString("plate"), row.getBoolean("open"), List.of((String[]) row.getArray("phones").getArray()));
+    private static PhoneAlert alert(ResultSet row, int index) throws SQLException {
+        return new PhoneAlert(row.getObject("id", UUID.class), AlertType.valueOf(row.getString("type")),
+                row.getObject("vehicle_id", UUID.class), row.getString("plate"), row.getBoolean("watch"),
+                row.getBoolean("open"), List.of((String[]) row.getArray("phones").getArray()));
     }
 }

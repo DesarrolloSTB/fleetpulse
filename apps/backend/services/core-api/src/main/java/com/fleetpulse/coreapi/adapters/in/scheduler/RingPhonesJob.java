@@ -24,7 +24,7 @@ class RingPhonesJob {
     void ringPhones() {
         int done = ringPhones.execute(BATCH_SIZE);
         if (done > 0) {
-            log.info("Sent SOS to the phones count={}", done);
+            log.info("Sent alerts to the phones count={}", done);
         }
     }
 }

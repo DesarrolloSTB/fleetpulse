@@ -17,7 +17,7 @@ phone:
   put:
     tags: [Phones]
     operationId: registerPhone
-    summary: Make this phone ring with the SOS of the user
+    summary: Make this phone ring with the SOS and the theft alerts of the user
     description: The id is the Firebase installation ID of the app. A phone with another user changes hands.
     x-roles: [ACCOUNT_ADMIN, VEHICLE_OWNER]
     parameters:

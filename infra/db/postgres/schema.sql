@@ -245,7 +245,9 @@ CREATE TABLE IF NOT EXISTS alert (
     lon DOUBLE PRECISION,
     position_at TIMESTAMPTZ,
     answered_by VARCHAR(150), -- a copy of the name (FTW-278)
-    answer VARCHAR(200)
+    answer VARCHAR(200),
+    phones_rang_at TIMESTAMPTZ, -- the notification on the phones (FTW-120, FTW-354)
+    phones_cleared_at TIMESTAMPTZ
 );
 
 -- Places of the account with a name, and the vehicles that were in them (FTW-376)
@@ -312,15 +314,13 @@ CREATE TABLE IF NOT EXISTS sos_event (
     attended_by UUID REFERENCES user_profile (id) ON DELETE SET NULL,
     attended_at TIMESTAMPTZ,
     attend_note VARCHAR(500),
-    escalated BOOLEAN NOT NULL DEFAULT FALSE,
-    phones_rang_at TIMESTAMPTZ, -- the notification on the phones (FTW-120)
-    phones_cleared_at TIMESTAMPTZ
+    escalated BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_sos_event_vehicle_client
     ON sos_event (vehicle_id, client_id) WHERE client_id IS NOT NULL;
 
--- The phones that ring with an SOS: each app has its Firebase installation ID and only one user (FTW-120).
+-- The phones that ring with an alert: each app has its Firebase installation ID and only one user (FTW-120).
 CREATE TABLE IF NOT EXISTS sos_phone (
     id VARCHAR(22) PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES user_profile (id) ON DELETE CASCADE
@@ -406,6 +406,8 @@ CREATE INDEX IF NOT EXISTS idx_trip_route_customer ON trip_route (customer_id);
 CREATE UNIQUE INDEX IF NOT EXISTS uk_share_link_trip_customer ON share_link (trip_id, customer_id) WHERE kind = 'TRIP';
 CREATE INDEX IF NOT EXISTS idx_share_link_expires ON share_link (expires_at) WHERE revoked = FALSE;
 CREATE INDEX IF NOT EXISTS idx_alert_vehicle_open ON alert (vehicle_id, started_at DESC) WHERE closed_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_alert_phones ON alert (started_at) -- each 2 seconds (FTW-354)
+    WHERE type IN ('SOS', 'POWER_CUT', 'ENGINE_ON', 'MOVED') AND phones_cleared_at IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uk_alert_open_watch_type ON alert (vehicle_id, type)
     WHERE closed_at IS NULL AND type <> 'SOS';
 CREATE INDEX IF NOT EXISTS idx_sos_vehicle_raised ON sos_event (vehicle_id, raised_at DESC);

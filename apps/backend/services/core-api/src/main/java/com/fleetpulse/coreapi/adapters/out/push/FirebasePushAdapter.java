@@ -2,7 +2,7 @@ package com.fleetpulse.coreapi.adapters.out.push;
 
 import com.fleetpulse.coreapi.application.port.out.PushPort;
 import com.fleetpulse.coreapi.domain.sos.PushResult;
-import com.fleetpulse.coreapi.domain.sos.SosCall;
+import com.fleetpulse.coreapi.domain.alert.PhoneAlert;
 import com.google.auth.oauth2.ServiceAccountCredentials;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -38,7 +38,7 @@ class FirebasePushAdapter implements PushPort {
                 HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build());
         requests.setReadTimeout(Duration.ofSeconds(5));
         client = RestClient.builder().baseUrl(url).requestFactory(requests).build();
-        if (key == null) log.info("FIREBASE_KEY_BASE64 is not set: an SOS does not ring on the phones");
+        if (key == null) log.info("FIREBASE_KEY_BASE64 is not set: the alerts do not ring on the phones");
     }
 
     @Override
@@ -47,12 +47,12 @@ class FirebasePushAdapter implements PushPort {
     }
 
     @Override
-    public PushResult send(String phoneId, SosCall call) {
+    public PushResult send(String phoneId, PhoneAlert alert) {
         try {
             key.refreshIfExpired();
             client.post().uri("/v1/projects/{project}/messages:send", key.getProjectId())
                     .headers(headers -> headers.setBearerAuth(key.getAccessToken().getTokenValue()))
-                    .body(Map.of("message", message(phoneId, call)))
+                    .body(Map.of("message", message(phoneId, alert)))
                     .retrieve().toBodilessEntity();
             return PushResult.SENT;
         } catch (RestClientResponseException refused) {
@@ -60,20 +60,21 @@ class FirebasePushAdapter implements PushPort {
             if (refused.getStatusCode().value() == 400 || refused.getResponseBodyAsString().contains("UNREGISTERED")) {
                 return PushResult.GONE;
             }
-            log.warn("Firebase refused an SOS alert={} status={}", call.alertId(), refused.getStatusCode());
+            log.warn("Firebase refused an alert={} status={}", alert.alertId(), refused.getStatusCode());
         } catch (IOException | RestClientException failure) {
-            log.warn("Firebase did not answer alert={}", call.alertId(), failure);
+            log.warn("Firebase did not answer alert={}", alert.alertId(), failure);
         }
         return PushResult.FAILED;
     }
 
-    /** With the same collapse key, a phone that was off gets only the last message of an SOS. */
-    private static Map<String, Object> message(String phoneId, SosCall call) {
-        String alert = call.alertId().toString();
+    /** With the same collapse key, a phone that was off gets only the last message of an alert. */
+    private static Map<String, Object> message(String phoneId, PhoneAlert alert) {
+        String id = alert.alertId().toString();
         return Map.of(
                 "fid", phoneId,
-                "android", Map.of("priority", call.open() ? "HIGH" : "NORMAL", "ttl", "86400s", "collapse_key", alert),
-                "data", Map.of("type", "SOS", "open", String.valueOf(call.open()), "alertId", alert,
-                        "vehicleId", call.vehicleId().toString(), "plate", call.plate()));
+                "android", Map.of("priority", alert.open() ? "HIGH" : "NORMAL", "ttl", "86400s", "collapse_key", id),
+                "data", Map.of("type", alert.type().name(), "open", String.valueOf(alert.open()), "alertId", id,
+                        "vehicleId", alert.vehicleId().toString(), "plate", alert.plate(),
+                        "watched", String.valueOf(alert.watched())));
     }
 }
