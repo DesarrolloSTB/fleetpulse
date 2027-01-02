@@ -168,6 +168,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-351.md`](FTW-351.md) | The detail of an alert in Spanish |
 | [`FTW-352.md`](FTW-352.md) | The phone of the driver does not move a parked truck |
 | [`FTW-353.md`](FTW-353.md) | Show which devices of a vehicle are on |
+| [`FTW-354.md`](FTW-354.md) | The phone rings when somebody can be taking the vehicle |
 | [`FTW-355.md`](FTW-355.md) | Opening: one thing after the other, from the F to the live map |
 | [`FTW-356.md`](FTW-356.md) | A truck that moves stays online and does not jump on the map |
 | [`FTW-357.md`](FTW-357.md) | Start a new trip from the place of the vehicle |
