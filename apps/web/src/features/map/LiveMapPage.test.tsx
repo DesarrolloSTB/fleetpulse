@@ -18,6 +18,8 @@ vi.mock("../../services/shareLinkService", () => ({
 
 vi.mock("../../services/alertService", () => ({ fetchAlerts: vi.fn(() => Promise.resolve([])) }));
 
+vi.mock("../../services/addressService", () => ({ fetchAddress: vi.fn(() => new Promise(() => {})) }));
+
 vi.mock("../../services/tripService", () => ({ fetchTrips: vi.fn(() => Promise.resolve([])), fetchTripLines: vi.fn(() => Promise.resolve([])) }));
 
 // jsdom cannot draw Leaflet: the map is tested in LiveMapView.test.tsx.
@@ -36,6 +38,11 @@ vi.mock("./LiveMapView", () => ({
 
 let phone = false;
 vi.stubGlobal("matchMedia", () => ({ matches: phone, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+vi.stubGlobal("IntersectionObserver", class {
+  constructor(_callback: IntersectionObserverCallback) {}
+  observe() {}
+  disconnect() {}
+});
 
 const row = (id: string, plate: string, status: VehicleRow["status"]): VehicleRow => ({
   id,

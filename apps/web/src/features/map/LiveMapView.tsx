@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
 import { liquidGlass } from "@fleetpulse/ui";
 import { useTexts } from "../shared/language";
+import type { LiveTrip } from "../trips/LiveTrip";
 import type { VehicleRow } from "../vehicles/vehicleRow";
 import { BaseMap } from "./BaseMap";
 import { FollowVehicle } from "./FollowVehicle";
@@ -18,6 +19,9 @@ const NO_SELECT = () => {};
 type PlacedRow = VehicleRow & { position: [number, number] };
 
 export interface LiveMapViewProps {
+  accessToken: string;
+  /** The trips of now, by vehicle, for the cards of the markers. */
+  trips?: Map<string, LiveTrip>;
   rows: VehicleRow[];
   connected: boolean;
   /** The vehicle whose panel is open, if any. */
@@ -54,7 +58,7 @@ function FitVehicles({ rows }: { rows: PlacedRow[] }) {
 }
 
 // View: one marker per vehicle that has reported; its state is shown with icon and text (FTW-65, NFR-05).
-export function LiveMapView({ rows, connected, selectedId = null, onSelect = NO_SELECT, route, detail, covered = 0 }: LiveMapViewProps) {
+export function LiveMapView({ accessToken, trips, rows, connected, selectedId = null, onSelect = NO_SELECT, route, detail, covered = 0 }: LiveMapViewProps) {
   const t = useTexts(MAP_TEXTS);
   const placed = rows.filter((row): row is PlacedRow => row.position !== null);
   const selected = placed.find((row) => row.id === selectedId) ?? null;
@@ -67,7 +71,15 @@ export function LiveMapView({ rows, connected, selectedId = null, onSelect = NO_
         <FitVehicles rows={placed} />
         {selected && route && <TripLine line={detail ?? route} status="ACTIVE" position={selected.position} />}
         {placed.map((row) => (
-          <VehicleMarker key={row.id} row={row} state={markerState(row)} selected={row === selected} onSelect={onSelect} />
+          <VehicleMarker
+            key={row.id}
+            accessToken={accessToken}
+            row={row}
+            state={markerState(row)}
+            trip={trips?.get(row.id)}
+            selected={row === selected}
+            onSelect={onSelect}
+          />
         ))}
         {selected && <FollowVehicle key={selected.id} position={selected.position} recordedAt={selected.recordedAt} route={route} covered={covered} />}
       </BaseMap>

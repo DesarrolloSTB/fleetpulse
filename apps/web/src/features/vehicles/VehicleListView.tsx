@@ -21,6 +21,8 @@ export interface VehicleListViewProps {
   onSelect?: (id: string) => void;
   /** Given to the account admin, who can add the first vehicle. */
   onAdd?: () => void;
+  /** Cards only: where a vehicle is, in place of its model (FTW-366). */
+  place?: (row: VehicleRow) => ReactNode;
   /** Cards only: a line under the data of a vehicle. */
   note?: (row: VehicleRow) => ReactNode;
   /** Rows only: given to the account admin, it adds an Edit button to each row (FTW-193). */
@@ -41,6 +43,7 @@ export function VehicleListView({
   selectedId = null,
   onSelect,
   onAdd,
+  place,
   note,
   onEdit,
   onRestore,
@@ -91,9 +94,7 @@ export function VehicleListView({
                 {row.sos ? <VehicleMapState state="sos" language={language} /> : <StatusBadge status={row.status} label={movementText(row, language)} language={language} />}
               </span>
               <span className="fp-vehicle-card__line fp-vehicle-card__meta">
-                <span title={row.model}>
-                  {row.speed} · {row.model}
-                </span>
+                {place?.(row) ?? <span>{row.model}</span>}
                 <span>{lastPosition(row, language)}</span>
               </span>
               {note?.(row)}

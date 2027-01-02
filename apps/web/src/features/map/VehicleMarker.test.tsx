@@ -1,10 +1,14 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MapContainer } from "react-leaflet";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import type { MapState } from "@fleetpulse/ui";
 import { toVehicleRow, type VehicleRow } from "../vehicles/vehicleRow";
 import { VehicleMarker } from "./VehicleMarker";
 
+vi.mock("../../services/addressService", () => ({ fetchAddress: vi.fn(async () => ({ street: "Panamericana Sur", city: "Riobamba" })) }));
+
+const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const row = {
   ...toVehicleRow({ id: "v1", plate: "ABC-1234", model: "Hino", type: "TRUCK", device: { type: "GT06" } }),
   position: [-0.2, -78.5],
@@ -14,9 +18,11 @@ const row = {
 } as VehicleRow & { position: [number, number] };
 
 const onMap = (change: Partial<VehicleRow> = {}, state: MapState = "normal", selected = false) => (
-  <MapContainer center={[-0.2, -78.5]} zoom={12}>
-    <VehicleMarker row={{ ...row, ...change, position: row.position }} state={state} selected={selected} onSelect={vi.fn()} />
-  </MapContainer>
+  <QueryClientProvider client={client}>
+    <MapContainer center={[-0.2, -78.5]} zoom={12}>
+      <VehicleMarker accessToken="t" row={{ ...row, ...change, position: row.position }} state={state} selected={selected} onSelect={vi.fn()} />
+    </MapContainer>
+  </QueryClientProvider>
 );
 const corner = () => document.querySelector(".fp-pin__state")!;
 
@@ -25,7 +31,10 @@ beforeAll(() => {
   Element.prototype.getAnimations = () => [];
   Element.prototype.animate = vi.fn();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  client.clear();
+});
 
 it("shows the speed in the corner while it moves, and then its symbol again", () => {
   const { rerender } = render(onMap());
@@ -48,7 +57,19 @@ it("has no number when it is parked, without signal or with an SOS", () => {
   }
 });
 
-it("says the speed in the label of the selected vehicle", () => {
+it("shows the street and not the speed in the label of the selected vehicle", async () => {
   render(onMap({}, "normal", true));
-  expect(document.querySelector(".fp-marker__state")?.textContent).toContain("Moving · 71 km/h");
+  await waitFor(() => expect(document.querySelector(".fp-marker__state")?.textContent).toContain("Panamericana Sur"));
+  expect(document.querySelector(".fp-marker__state")?.textContent).not.toContain("71 km/h");
+});
+
+it.each([
+  ["no-signal", "No signal"],
+  ["speeding", "Speeding"],
+  ["sos", "SOS"],
+] as const)("shows %s instead of the street", (state, text) => {
+  client.setQueryData(["vehicle address", row.id], { address: { street: "Panamericana Sur" }, at: row.position });
+  render(onMap({}, state, true));
+  expect(document.querySelector(".fp-marker__state")?.textContent).toContain(text);
+  expect(document.querySelector(".fp-marker__state")?.textContent).not.toContain("Panamericana Sur");
 });

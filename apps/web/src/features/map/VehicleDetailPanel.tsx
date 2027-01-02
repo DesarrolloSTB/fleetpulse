@@ -18,6 +18,7 @@ import { ShareDialog } from "./ShareDialog";
 import { StatsDialog } from "./StatsDialog";
 import { MAP_TEXTS } from "./texts";
 import { TodayTab } from "./TodayTab";
+import { VehicleAddress } from "./VehicleAddress";
 import { WatchSwitch } from "./WatchSwitch";
 
 export interface VehicleDetailPanelProps {
@@ -57,6 +58,7 @@ export function VehicleDetailPanel({ row, role, canShare, hasTrips, trip, aboard
             ×
           </button>
         </header>
+        <VehicleAddress accessToken={accessToken} row={row} />
         {manages && (
           <GlassPicker
             label={t.data}

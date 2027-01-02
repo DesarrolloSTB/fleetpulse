@@ -67,19 +67,20 @@ public class SavedAddressFinder implements AddressPort {
     }
 
     private Optional<Address> saved(BigDecimal lat, BigDecimal lon) {
-        return jdbc.sql("SELECT street, near_place, city FROM address WHERE lat = :lat AND lon = :lon")
+        return jdbc.sql("SELECT street, near_place, area, city, province FROM address WHERE lat = :lat AND lon = :lon")
                 .param("lat", lat).param("lon", lon)
-                .query((row, n) -> new Address(
-                        row.getString("street"), row.getString("near_place"), row.getString("city")))
+                .query((row, n) -> new Address(row.getString("street"), row.getString("near_place"),
+                        row.getString("area"), row.getString("city"), row.getString("province")))
                 .optional();
     }
 
     private void save(BigDecimal lat, BigDecimal lon, Address address) {
         jdbc.sql("""
-                INSERT INTO address (lat, lon, street, near_place, city)
-                VALUES (:lat, :lon, :street, :nearPlace, :city)
+                INSERT INTO address (lat, lon, street, near_place, area, city, province)
+                VALUES (:lat, :lon, :street, :nearPlace, :area, :city, :province)
                 ON CONFLICT DO NOTHING
                 """).param("lat", lat).param("lon", lon).param("street", address.street())
-                .param("nearPlace", address.nearPlace()).param("city", address.city()).update();
+                .param("nearPlace", address.nearPlace()).param("area", address.area())
+                .param("city", address.city()).param("province", address.province()).update();
     }
 }

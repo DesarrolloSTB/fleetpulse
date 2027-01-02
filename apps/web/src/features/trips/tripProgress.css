@@ -22,6 +22,12 @@
   flex: 1;
   flex-wrap: nowrap;
   align-items: center;
+  /* The bar gets shorter in a narrow card: its own width is 160 px. */
+  min-width: 0;
+}
+
+.fp-trip-progress--short small {
+  white-space: nowrap;
 }
 
 .fp-trip-progress--short progress {

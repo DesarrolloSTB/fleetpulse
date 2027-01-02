@@ -491,7 +491,9 @@ schemas:
     properties:
       street: { type: string }
       nearPlace: { type: string }
+      area: { type: string, description: The neighborhood or the sector }
       city: { type: string }
+      province: { type: string }
   FoundPlace:
     type: object
     description: The street, city and province tell it from another with the same name. A city has no city.

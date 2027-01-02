@@ -4,6 +4,7 @@ import { useSession } from "../../auth/useSession";
 import { LiveMapView } from "../map/LiveMapView";
 import { NowTab } from "../map/NowTab";
 import { MAP_TEXTS } from "../map/texts";
+import { VehicleAddress } from "../map/VehicleAddress";
 import { useLanguage } from "../shared/language";
 import { SosButton } from "../sos/SosButton";
 import { DriverTripCard } from "../trips/DriverTripCard";
@@ -53,7 +54,7 @@ export function MyVehiclePage({ state, rows, connected, canShare, onRetry, onSig
   return (
     <div className="fp-myvehicle">
       {/* selectedId keeps the map centered on the vehicle while it moves. */}
-      <LiveMapView rows={[row]} connected={connected} selectedId={row.id} />
+      <LiveMapView accessToken={accessToken} rows={[row]} connected={connected} selectedId={row.id} />
       <aside className="fp-myvehicle__side" aria-label={map.vehicleName(row.plate)}>
         <SosButton key={row.id} accessToken={accessToken} vehicle={row} className="fp-sos" />
         <section className="fp-mycard">
@@ -64,6 +65,7 @@ export function MyVehiclePage({ state, rows, connected, canShare, onRetry, onSig
             </div>
             <StatusBadge status={row.status} label={movementText(row, language)} language={language} />
           </header>
+          <VehicleAddress accessToken={accessToken} row={row} />
           <NowTab row={row} />
           <PhoneGpsControls key={row.id} vehicleId={row.id} plate={row.plate} hasGps={row.deviceType !== "PHONE"} />
           <DriverTripCard

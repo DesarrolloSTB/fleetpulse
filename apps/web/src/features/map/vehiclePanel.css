@@ -2,7 +2,7 @@
 .fp-vehicle-panel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   width: 320px;
   flex-shrink: 0;
   box-sizing: border-box;

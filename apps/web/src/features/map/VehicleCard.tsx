@@ -1,22 +1,29 @@
 import { useLayoutEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
 import { liquidGlass, VehicleMapState, type MapState } from "@fleetpulse/ui";
-import { timeAgo } from "../shared/format";
+import type { PlaceAddress } from "../../services/addressService";
 import { useLanguage } from "../shared/language";
-import { engineText, movementText, reportsNow, type VehicleRow } from "../vehicles/vehicleRow";
+import { LiveTripLine, type LiveTrip } from "../trips/LiveTrip";
+import { VEHICLE_TEXTS } from "../vehicles/texts";
+import { lastPosition, movementText, reportsNow, type VehicleRow } from "../vehicles/vehicleRow";
 import { freeArea, placeCard } from "./placeCard";
+import { batteryTone, movementTime } from "./rowFacts";
 import { SpeedRing } from "./SpeedRing";
 import { MAP_TEXTS } from "./texts";
+import { AddressBlock } from "./VehicleAddress";
 
 interface VehicleCardProps {
   row: VehicleRow & { position: [number, number] };
   state: MapState;
+  address?: PlaceAddress;
+  trip?: LiveTrip;
 }
 
-/** What the map shows of the vehicle under the mouse, or under a finger that stays on it: a drop of glass that comes out of its marker (FTW-243). */
-export function VehicleCard({ row, state }: VehicleCardProps) {
+/** What the map shows of the vehicle under the mouse, or under a finger that stays on it: a drop of glass that comes out of its marker (FTW-243). It says who it is, where it is and where it goes; the battery only with a problem (FTW-366). */
+export function VehicleCard({ row, state, address, trip }: VehicleCardProps) {
   const [language] = useLanguage();
   const t = MAP_TEXTS[language];
+  const power = batteryTone(row.battery, VEHICLE_TEXTS[language].noPower);
   const map = useMap();
   const card = useRef<HTMLSpanElement>(null);
 
@@ -39,25 +46,17 @@ export function VehicleCard({ row, state }: VehicleCardProps) {
           <small>{row.model}</small>
         </span>
       </span>
-      <span className="fp-marker__now">
-        <b>{row.speed}</b>
+      {address && <AddressBlock address={address} />}
+      <span className="fp-marker__fact fp-marker__now">
         <VehicleMapState state={state} label={state === "normal" ? movementText(row, language) : undefined} language={language} />
+        <b>{row.stoppedAt ?? movementTime(row) ?? lastPosition(row, language)}</b>
       </span>
-      {row.stoppedAt && (
-        <span className="fp-marker__fact">
-          {t.stopped} <b>{row.stoppedAt}</b>
+      {trip && <LiveTripLine trip={trip} position={row.position} />}
+      {(power === "warning" || power === "danger") && (
+        <span className={`fp-marker__fact fp-marker__fact--${power}`}>
+          {t.battery} <b>{row.battery}</b>
         </span>
       )}
-      <span className="fp-marker__fact">
-        {t.lastPosition} <b>{row.recordedAt ? timeAgo(row.recordedAt, language) : row.lastPosition}</b>
-        {row.recordedAt && <small>{row.lastPosition}</small>}
-      </span>
-      <span className="fp-marker__fact">
-        {t.engine} <b>{engineText(row.ignition, language)}</b>
-      </span>
-      <span className="fp-marker__fact">
-        {t.battery} <b>{row.battery}</b>
-      </span>
     </span>
   );
 }

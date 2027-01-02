@@ -20,14 +20,14 @@ export const barHeight = (map: Map) =>
 /** Pixels of the map under the card of a phone. At its top it covers all: then, as in the middle (FTW-328). */
 export const sheetHeight = () => Math.min(window.innerHeight - edge(".fp-sheet__panel", "top", window.innerHeight), window.innerHeight / 2);
 
-/** The part of the map that no bar or panel covers, in pixels of the map. */
+/** The part of the map that no bar, panel or card of a phone covers, in pixels of the map. */
 export function freeArea(map: Map): Area {
   const box = map.getContainer().getBoundingClientRect();
   return {
     left: 0,
     top: barHeight(map),
     right: Math.min(edge(".fp-vehicle-panel.fp-glass", "left", window.innerWidth), box.right) - box.left,
-    bottom: Math.min(edge(".fp-tabbar", "top", window.innerHeight), box.bottom) - box.top,
+    bottom: Math.min(edge(".fp-tabbar", "top", window.innerHeight), window.innerHeight - sheetHeight(), box.bottom) - box.top,
   };
 }
 

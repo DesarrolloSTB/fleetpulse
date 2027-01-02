@@ -25,8 +25,7 @@ const en = {
   stopped: "Stopped",
   lastPosition: "Last position",
   trackingStopped: "Tracking stopped",
-  /** "Moving for 5 min". */
-  since: (state: string, time: string) => `${state} for ${time}`,
+  forTime: (time: string) => `for ${time}`,
   vehicleName: (plate: string) => `Vehicle ${plate}`,
   data: "Data of the vehicle",
   now: "Now",
@@ -87,7 +86,7 @@ export const MAP_TEXTS: Record<Language, typeof en> = {
     stopped: "Detenido",
     lastPosition: "Última posición",
     trackingStopped: "Rastreo detenido",
-    since: (state, time) => `${state} desde hace ${time}`,
+    forTime: (time) => `desde hace ${time}`,
     vehicleName: (plate) => `Vehículo ${plate}`,
     data: "Datos del vehículo",
     now: "Ahora",

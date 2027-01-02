@@ -71,7 +71,9 @@ final class PhotonClient {
     private static Address address(JsonNode features) {
         String street = null;
         String nearPlace = null;
+        String area = null;
         String city = null;
+        String province = null;
         for (JsonNode feature : features) {
             JsonNode found = feature.path("properties");
             String name = found.path("name").asString(null);
@@ -83,11 +85,17 @@ final class PhotonClient {
             if (nearPlace == null && !isStreet) {
                 nearPlace = name;
             }
+            if (area == null) {
+                area = found.path("district").asString(found.path("locality").asString(null));
+            }
             if (city == null) {
                 city = found.path("city").asString(null);
             }
+            if (province == null) {
+                province = found.path("state").asString(null);
+            }
         }
-        return new Address(street, nearPlace, city);
+        return new Address(street, nearPlace, area, city, province);
     }
 
     private static List<FoundPlace> places(JsonNode features) {

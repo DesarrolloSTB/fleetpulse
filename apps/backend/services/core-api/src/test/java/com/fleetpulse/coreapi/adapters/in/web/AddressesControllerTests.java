@@ -34,10 +34,12 @@ class AddressesControllerTests {
     @MockitoBean AddressPort addresses;
 
     @Test
-    void answersTheStreetTheNearPlaceAndTheCity() throws Exception {
-        when(addresses.find(-0.201, -78.492)).thenReturn(new Address("Avenida Amazonas", "Parque El Ejido", "Quito"));
+    void answersTheStreetTheNearPlaceTheAreaTheCityAndTheProvince() throws Exception {
+        when(addresses.find(-0.201, -78.492))
+                .thenReturn(new Address("Avenida Amazonas", "Parque El Ejido", "La Mariscal", "Quito", "Pichincha"));
 
-        expect(QUITO, 200, "{\"street\":\"Avenida Amazonas\",\"nearPlace\":\"Parque El Ejido\",\"city\":\"Quito\"}");
+        expect(QUITO, 200, "{\"street\":\"Avenida Amazonas\",\"nearPlace\":\"Parque El Ejido\","
+                + "\"area\":\"La Mariscal\",\"city\":\"Quito\",\"province\":\"Pichincha\"}");
     }
 
     @Test

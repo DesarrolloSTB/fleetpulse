@@ -14,6 +14,8 @@ vi.mock("../../services/shareLinkService", () => ({
   revokeShareLink: vi.fn(),
 }));
 
+vi.mock("../../services/addressService", () => ({ fetchAddress: vi.fn(() => new Promise(() => {})) }));
+
 vi.mock("../../services/statsService", () => ({ fetchStats: vi.fn() }));
 
 vi.mock("./TodayTab", () => ({ TodayTab: ({ row }: { row: { plate: string } }) => <p>{`today of ${row.plate}`}</p> }));
@@ -89,7 +91,7 @@ describe("VehicleDetailPanel", () => {
     const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
     renderPanel({ kmh: 42, recordedAt: ago(5), ignition: true, battery: "Sin energía", gpsSignal: "WEAK", movement: { moving: true, since: ago(10) } });
     const panel = screen.getByRole("complementary", { name: "Vehículo PBA-1234" });
-    expect(panel.textContent).toContain("hace 5 min · En movimiento desde hace 10 min");
+    expect(panel.textContent).toContain("hace 5 min · desde hace 10 min");
     expect(within(panel).getByText("Sin energía").closest(".fp-now__card--danger")).not.toBeNull();
     expect(within(panel).getByText("Débil")).toBeTruthy();
     for (const name of ["Ahora", "Hoy", "Compartir", "Historial", "Alertas", "Estadísticas", "Cerrar"]) {
@@ -125,14 +127,14 @@ describe("VehicleDetailPanel", () => {
     const since = new Date(Date.now() - 38 * 60_000).toISOString();
     renderPanel({ recordedAt: new Date().toISOString(), movement: { moving: false, since } });
     expect(screen.getByText("Stopped").className).toContain("fp-badge--online");
-    expect(screen.getByText("now · Stopped for 38 min")).toBeTruthy();
+    expect(screen.getByText("now · for 38 min")).toBeTruthy();
     cleanup();
     renderPanel({ recordedAt: new Date().toISOString(), movement: { moving: true, since } });
-    expect(screen.getByText("now · Moving for 38 min")).toBeTruthy();
+    expect(screen.getByText("now · for 38 min")).toBeTruthy();
     cleanup();
     // The clock of this computer is late.
     renderPanel({ recordedAt: new Date().toISOString(), movement: { moving: true, since: new Date(Date.now() + 60_000).toISOString() } });
-    expect(screen.getByText("now · Moving for 0 min")).toBeTruthy();
+    expect(screen.getByText("now · for 0 min")).toBeTruthy();
   });
 
   it("says how old the data of a vehicle without signal is", () => {
