@@ -176,6 +176,7 @@ development) means that logs, metrics and Sentry errors are defined with each fe
 | [`FTW-361.md`](FTW-361.md) | The admin corrects a trip: its places, its path and its customer |
 | [`FTW-362.md`](FTW-362.md) | The admin deletes a user from the Users screen |
 | [`FTW-363.md`](FTW-363.md) | Show the speed of each moving vehicle on its marker |
+| [`FTW-366.md`](FTW-366.md) | Show where each vehicle is, and say each thing only once |
 | [`FTW-367.md`](FTW-367.md) | Keep the session for 30 days with Remember me |
 
 ## How to use it
