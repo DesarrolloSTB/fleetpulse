@@ -289,8 +289,8 @@ describe("App", () => {
     ["an admin", admin, true],
     ["an owner", { ...admin, role: "VEHICLE_OWNER" } as Me, true],
     ["a driver", { ...admin, role: "DRIVER" } as Me, false],
-    ["a Personal admin", { ...admin, plan: "PERSONAL" } as Me, false],
-  ])("rings with an SOS for %s: %s (FTW-120)", async (_, who, rings) => {
+    ["a Personal admin", { ...admin, plan: "PERSONAL" } as Me, true],
+  ])("rings with an alert for %s: %s (FTW-120, FTW-354)", async (_, who, rings) => {
     current = signedIn;
     renderApp(who);
     await home();

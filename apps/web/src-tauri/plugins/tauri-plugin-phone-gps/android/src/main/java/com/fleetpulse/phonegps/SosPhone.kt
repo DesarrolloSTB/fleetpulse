@@ -8,7 +8,7 @@ import com.google.firebase.installations.FirebaseInstallations
 import com.google.firebase.messaging.FirebaseMessaging
 import java.util.concurrent.TimeUnit
 
-/** This phone rings with an SOS while an admin or an owner is signed in (FTW-120). */
+/** This phone rings with the alerts while an admin or an owner is signed in (FTW-120, FTW-354). */
 internal object SosPhone {
     /** The id of this phone for the server. Null: the app was built without the values of Firebase. */
     fun start(context: Context): String? {
@@ -22,7 +22,7 @@ internal object SosPhone {
     /** At once and also without internet. When Firebase knows it, the server forgets the phone. */
     fun stop(context: Context) {
         store(context).edit { clear() }
-        SosAlarm.clearAll(context)
+        AlertNotification.clearAll(context)
         if (hasFirebase(context)) FirebaseMessaging.getInstance().unregister()
     }
 

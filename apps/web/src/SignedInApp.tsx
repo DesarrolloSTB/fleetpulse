@@ -109,8 +109,7 @@ export function SignedInApp({ session, accessToken, me, covered }: SignedInAppPr
   return (
     <>
       <SosBand accessToken={accessToken} me={me} />
-      {/* In a Personal account the person in the vehicle is the admin. */}
-      {me.plan !== "PERSONAL" && <SosPhone accessToken={accessToken} covered={covered} onOpen={(id) => setPage("map", id)} />}
+      <SosPhone accessToken={accessToken} covered={covered} onOpen={(id) => setPage("map", id)} />
       <AppShell
         menu={menu}
         page={currentPage}
