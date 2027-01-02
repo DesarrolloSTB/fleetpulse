@@ -1,5 +1,6 @@
 package com.fleetpulse.coreapi.domain.vehicle;
 
+import com.fleetpulse.coreapi.domain.zone.ZoneStay;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -18,7 +19,8 @@ public record VehicleSummary(
         @Nullable Instant watchSince,
         int speedLimit,
         VehicleState state,
-        @Nullable Instant archivedAt) {
+        @Nullable Instant archivedAt,
+        @Nullable ZoneStay zone) {
 
     public VehicleSummary(
             UUID id,
@@ -29,7 +31,7 @@ public record VehicleSummary(
             List<UUID> ownerIds,
             GpsDeviceInfo device) {
         this(id, plate, type, model, driverId, null, null, ownerIds, device,
-                null, type.defaultSpeedLimit(), VehicleState.ACTIVE, null);
+                null, type.defaultSpeedLimit(), VehicleState.ACTIVE, null, null);
     }
 
     public VehicleSummary(
@@ -43,7 +45,7 @@ public record VehicleSummary(
             List<UUID> ownerIds,
             GpsDeviceInfo device) {
         this(id, plate, type, model, driverId, driverName, driverPhone, ownerIds, device,
-                null, type.defaultSpeedLimit(), VehicleState.ACTIVE, null);
+                null, type.defaultSpeedLimit(), VehicleState.ACTIVE, null, null);
     }
 
     public VehicleSummary(
@@ -57,7 +59,7 @@ public record VehicleSummary(
             @Nullable Instant watchSince,
             int speedLimit) {
         this(id, plate, type, model, driverId, null, null, ownerIds, device,
-                watchSince, speedLimit, VehicleState.ACTIVE, null);
+                watchSince, speedLimit, VehicleState.ACTIVE, null, null);
     }
 
     public VehicleSummary(
@@ -73,6 +75,6 @@ public record VehicleSummary(
             @Nullable Instant watchSince,
             int speedLimit) {
         this(id, plate, type, model, driverId, driverName, driverPhone, ownerIds, device,
-                watchSince, speedLimit, VehicleState.ACTIVE, null);
+                watchSince, speedLimit, VehicleState.ACTIVE, null, null);
     }
 }

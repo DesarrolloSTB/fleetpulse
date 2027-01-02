@@ -11,6 +11,7 @@ import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleState;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleUpdateInput;
 import com.fleetpulse.coreapi.adapters.in.web.api.model.VehicleType;
+import com.fleetpulse.coreapi.adapters.in.web.api.model.ZoneStay;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleWithLiveState;
@@ -42,7 +43,9 @@ final class VehicleMapper {
                 .watchSince(vehicle.watchSince() == null ? null : vehicle.watchSince().atOffset(ZoneOffset.UTC))
                 .speedLimit(vehicle.speedLimit())
                 .live(toLiveState(item.live()))
-                .devices(devices(item.devices()));
+                .devices(devices(item.devices()))
+                .zone(vehicle.zone() == null ? null
+                        : new ZoneStay(vehicle.zone().name(), vehicle.zone().since().atOffset(ZoneOffset.UTC)));
     }
 
     static @Nullable LiveState toLiveState(com.fleetpulse.coreapi.domain.vehicle.@Nullable LiveState live) {

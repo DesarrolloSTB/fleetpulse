@@ -5,7 +5,6 @@ import com.fleetpulse.coreapi.application.port.out.VehicleRegistryPort;
 import com.fleetpulse.coreapi.application.usecase.VehicleRegistrationRejected;
 import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
-import com.fleetpulse.coreapi.domain.vehicle.VehicleState;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.sql.Types;
@@ -281,8 +280,7 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
                         null, null, null, List.of(),
                         new GpsDeviceInfo(row.imei(), row.type(), row.installationStatus()),
                         null,
-                        row.speedLimit() != null ? row.speedLimit() : VehicleType.valueOf(row.vehicleType()).defaultSpeedLimit(),
-                        VehicleState.ACTIVE, null));
+                        row.speedLimit() != null ? row.speedLimit() : VehicleType.valueOf(row.vehicleType()).defaultSpeedLimit()));
     }
 
     private static VehicleSummary toSummary(UUID id, NewVehicle vehicle) {

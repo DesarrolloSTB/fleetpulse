@@ -35,6 +35,11 @@ public class JdbcVehicleCatalogAdapterTests {
                                       state VARCHAR DEFAULT 'ACTIVE', archived_at TIMESTAMP WITH TIME ZONE)
                 """).update();
         jdbc.sql("CREATE TABLE vehicle_owner (vehicle_id UUID, user_id UUID, PRIMARY KEY (vehicle_id, user_id))").update();
+        jdbc.sql("CREATE TABLE zone (id UUID, name VARCHAR, radius INT)").update();
+        jdbc.sql("""
+                CREATE TABLE zone_visit (id UUID, zone_id UUID, vehicle_id UUID, confirmed BOOLEAN,
+                                         entered_at TIMESTAMP WITH TIME ZONE, left_at TIMESTAMP WITH TIME ZONE)
+                """).update();
         jdbc.sql("""
                 CREATE TABLE gps_device (vehicle_id UUID, imei VARCHAR, type VARCHAR,
                                          installation_status VARCHAR)

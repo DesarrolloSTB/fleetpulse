@@ -5,6 +5,7 @@ import com.fleetpulse.coreapi.domain.vehicle.GpsDeviceInfo;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleState;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
+import com.fleetpulse.coreapi.domain.zone.ZoneStay;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -23,11 +24,16 @@ public class JdbcVehicleCatalogAdapter implements VehicleCatalogPort {
                    driver.name AS driver_name, driver.phone AS driver_phone,
                    ARRAY(SELECT user_id FROM vehicle_owner WHERE vehicle_id = v.id ORDER BY user_id) AS owner_ids,
                    v.watch_since, v.speed_limit, v.state, v.archived_at,
-                   d.imei, d.type, d.installation_status
+                   d.imei, d.type, d.installation_status, zone.name AS zone_name, stay.entered_at
             FROM user_profile p
             JOIN vehicle v ON v.account_id = p.account_id
             """ + MainDevice.JOIN + """
             LEFT JOIN user_profile driver ON driver.id = v.driver_id
+            LEFT JOIN zone_visit stay ON stay.id = (
+                SELECT visit.id FROM zone_visit visit JOIN zone z ON z.id = visit.zone_id
+                WHERE visit.vehicle_id = v.id AND visit.left_at IS NULL AND visit.confirmed
+                ORDER BY z.radius LIMIT 1)
+            LEFT JOIN zone ON zone.id = stay.zone_id
             WHERE p.keycloak_id = :subject
               AND (p.role = 'ACCOUNT_ADMIN'
                    OR (p.role = 'DRIVER' AND v.driver_id = p.id)
@@ -79,7 +85,9 @@ public class JdbcVehicleCatalogAdapter implements VehicleCatalogPort {
                 instant(row, "watch_since"),
                 speedLimit != null ? speedLimit : type.defaultSpeedLimit(),
                 VehicleState.valueOf(row.getString("state")),
-                instant(row, "archived_at"));
+                instant(row, "archived_at"),
+                row.getString("zone_name") == null ? null
+                        : new ZoneStay(row.getString("zone_name"), instant(row, "entered_at")));
     }
 
     private static @Nullable Instant instant(ResultSet row, String column) throws SQLException {
