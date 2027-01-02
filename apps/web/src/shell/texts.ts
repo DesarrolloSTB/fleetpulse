@@ -3,6 +3,7 @@ import type { Language } from "../features/shared/language";
 
 const en = {
   map: "Live map",
+  mapTab: "Map",
   trips: "Trips",
   vehicles: "Vehicles",
   myVehicles: "My vehicles",
@@ -37,6 +38,7 @@ export const SHELL_TEXTS: Record<Language, typeof en> = {
   en,
   es: {
     map: "Mapa en vivo",
+    mapTab: "Mapa",
     trips: "Viajes",
     vehicles: "Vehículos",
     myVehicles: "Mis vehículos",

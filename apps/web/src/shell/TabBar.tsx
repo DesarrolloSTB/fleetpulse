@@ -44,7 +44,7 @@ export function TabBar({ menu, page, onNavigate, account }: TabBarProps) {
         <span className="fp-tabbar__bar fp-glass" ref={liquidGlass} aria-hidden="true" />
         <GlassDrop />
         <ul>
-          {tabs.map(({ id, label, icon }) => (
+          {tabs.map(({ id, label, tab = label, icon }) => (
             <li key={label}>
               <button
                 type="button"
@@ -53,7 +53,7 @@ export function TabBar({ menu, page, onNavigate, account }: TabBarProps) {
                 onClick={() => onNavigate(id)}
               >
                 <Icon src={icon} />
-                {label}
+                {tab}
               </button>
             </li>
           ))}
