@@ -63,4 +63,18 @@ class PositionTest {
         assertThatThrownBy(() -> Position.fromOsmand(" ", 0, 0, NOW.getEpochSecond(), null, null, NOW))
                 .isInstanceOf(InvalidPositionException.class);
     }
+
+    @Test
+    void rejectsControlCharactersInImeiWithoutRepeatingTheValue() {
+        for (String invalid : new String[] {
+                "\0", "123\0abc", "'\"\0<scrIpt>test", "123\nabc", "123\u001fabc", "123\u007fabc"}) {
+            assertThatThrownBy(() -> Position.fromOsmand(invalid, 0, 0, NOW.getEpochSecond(), null, null, NOW))
+                    .isInstanceOf(InvalidPositionException.class)
+                    .satisfies(error -> {
+                        assertThat(error.getMessage()).doesNotContain(invalid);
+                        assertThat(error.getMessage()).doesNotContain("scrIpt");
+                        assertThat(error.getMessage()).doesNotContain("123");
+                    });
+        }
+    }
 }

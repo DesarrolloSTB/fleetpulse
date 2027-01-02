@@ -78,4 +78,14 @@ class OsmandTests {
                         .queryParam("lat", "95").queryParam("lon", "0").queryParam("timestamp", now))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void controlCharactersInIdAreABadRequestWithoutEchoingInput() throws Exception {
+        mvc.perform(post(OsmandController.PATH).queryParam("id", "'\"\0<scrIpt>test")
+                        .queryParam("lat", "-0.22").queryParam("lon", "-78.49").queryParam("timestamp", now))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_POSITION"))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("scrIpt"))));
+    }
 }
