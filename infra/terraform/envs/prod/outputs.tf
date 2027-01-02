@@ -37,3 +37,7 @@ output "manual_parameters" {
 output "mongo_private_ip" {
   value = module.environment.mongo_private_ip
 }
+
+output "api_invoke_url" {
+  value = one(module.api[*].invoke_url)
+}

@@ -46,7 +46,8 @@ data "terraform_remote_state" "shared" {
 }
 
 locals {
-  shared = data.terraform_remote_state.shared.outputs
+  shared                = data.terraform_remote_state.shared.outputs
+  internal_listener_arn = var.api_enabled ? try(local.shared.internal_listener_arn, null) : null
 }
 
 module "environment" {
@@ -60,6 +61,7 @@ module "environment" {
   data_subnet_ids       = local.shared.data_subnet_ids
   alb_security_group_id = local.shared.alb_security_group_id
   https_listener_arn    = local.shared.https_listener_arn
+  internal_listener_arn = local.internal_listener_arn
 
   hostnames          = ["grupo1prod.programacionwebuce.net"]
   http_hostnames     = ["grupo1prod.programacionwebuce.net"]
@@ -86,4 +88,27 @@ module "environment" {
   mongo_mode          = var.mongo_mode
   mongo_ebs_encrypted = true
   atlas_mongodb_uri   = var.atlas_mongodb_uri
+}
+
+# Off until FTW-208 passes in QA (FTW-321).
+module "api" {
+  count  = var.api_enabled ? 1 : 0
+  source = "../../modules/api"
+
+  env                        = "prod"
+  vpc_id                     = local.shared.vpc_id
+  subnet_ids                 = local.shared.data_subnet_ids
+  alb_security_group_id      = local.shared.alb_security_group_id
+  alb_internal_listener_arn  = local.internal_listener_arn
+  alb_internal_listener_port = try(local.shared.internal_listener_port, 8080)
+
+  jwt_issuer    = "https://${module.environment.public_hostname}/auth/realms/fleetpulse"
+  jwt_audiences = ["fleetpulse-web", "fleetpulse-app"]
+
+  # No localhost in PROD. tauri.localhost is the installed app of Windows and Android.
+  cors_allowed_origins = [
+    "https://${module.environment.public_hostname}",
+    "https://app.fleetpulse.systems",
+    "http://tauri.localhost",
+  ]
 }

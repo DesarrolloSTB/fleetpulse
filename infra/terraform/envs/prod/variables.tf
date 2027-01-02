@@ -100,3 +100,9 @@ variable "atlas_mongodb_uri" {
   default     = ""
   sensitive   = true
 }
+
+variable "api_enabled" {
+  description = "Creates the API Gateway of PROD (FTW-321). Never with QA in the same AWS account: the internal listener rule matches only the path, so PROD would take the API calls of QA."
+  type        = bool
+  default     = false
+}
