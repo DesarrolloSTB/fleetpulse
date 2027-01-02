@@ -5,7 +5,7 @@ export interface OpenCardProps {
   onToggle: () => void;
   /** Color of its line on the map. */
   color?: string;
-  title: string;
+  title: ReactNode;
   /** What the closed card says. All of it is the button that opens it. */
   summary: ReactNode;
   /** Only in the open card. */

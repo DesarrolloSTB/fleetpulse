@@ -145,8 +145,8 @@ public class SendSosUseCase {
 
     private static boolean canSendSos(VehicleSosContext context) {
         return switch (context.callerRole()) {
-            case "DRIVER" -> context.callerUserId().equals(context.driverId());
-            case "VEHICLE_OWNER" -> context.callerUserId().equals(context.ownerId());
+            case "DRIVER" -> context.drives();
+            case "VEHICLE_OWNER" -> context.owns();
             case "ACCOUNT_ADMIN" -> context.accountPlan() == Plan.PERSONAL;
             default -> false;
         };

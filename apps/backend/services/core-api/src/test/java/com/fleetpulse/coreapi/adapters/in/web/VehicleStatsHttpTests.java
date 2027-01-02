@@ -90,9 +90,9 @@ class VehicleStatsHttpTests {
         doAnswer(inv -> {
             Consumer<HistoryPoint> c = inv.getArgument(5);
             c.accept(new HistoryPoint(BigDecimal.valueOf(-0.20), BigDecimal.valueOf(-78.50),
-                    t1, BigDecimal.valueOf(40), null));
+                    t1, BigDecimal.valueOf(40), null, true));
             c.accept(new HistoryPoint(BigDecimal.valueOf(-0.20), BigDecimal.valueOf(-78.50),
-                    t1.plusSeconds(120), BigDecimal.valueOf(55), null));
+                    t1.plusSeconds(120), BigDecimal.valueOf(55), null, true));
             return null;
         }).when(history).stream(any(), eq(id), any(), any(), any(), any());
         when(alerts.countByVehiclePerDay(any(), eq(id), any(), any(), any())).thenReturn(Map.of(today, 2));
@@ -101,6 +101,7 @@ class VehicleStatsHttpTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].date").value(today.toString()))
                 .andExpect(jsonPath("$[0].movingMinutes").value(2.0))
+                .andExpect(jsonPath("$[0].idleMinutes").value(0.0))
                 .andExpect(jsonPath("$[0].maxSpeedKmh").value(55.0))
                 .andExpect(jsonPath("$[0].alertCount").value(2))
                 .andExpect(jsonPath("$[0].hasPositions").value(true))

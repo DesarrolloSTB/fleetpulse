@@ -71,7 +71,7 @@ describe("RoutesPage", () => {
     answer([route]);
     vi.mocked(updateRoute).mockResolvedValue(route);
     renderPage();
-    const card = await screen.findByRole("button", { name: /Port → Warehouse/ });
+    const card = await screen.findByRole("button", { name: /Port to Warehouse/ });
     expect(card.textContent).toContain("12 km · For trucks");
     expect(screen.queryByTitle("Destination")).toBeNull();
     fireEvent.click(card);
@@ -92,7 +92,7 @@ describe("RoutesPage", () => {
     answer([route]);
     vi.mocked(deleteRoute).mockResolvedValue(undefined);
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: /Port → Warehouse/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Port to Warehouse/ }));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(deleteRoute).not.toHaveBeenCalled();
     fireEvent.click(within(screen.getByRole("dialog", { name: "Delete route" })).getByRole("button", { name: "Delete" }));
@@ -103,7 +103,7 @@ describe("RoutesPage", () => {
     answer([route]);
     vi.mocked(deleteRoute).mockRejectedValue(new ApiError(409, "ROUTE_IN_USE"));
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: /Port → Warehouse/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Port to Warehouse/ }));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "Delete route" })).getByRole("button", { name: "Delete" }));
     expect((await screen.findByRole("alert")).textContent).toBe("A planned trip still uses this route.");
@@ -156,7 +156,7 @@ describe("RoutesPage", () => {
     expect(cards()[0]).toContain("14 trips");
     expect(cards()[1]).toContain("Not used yet");
     fireEvent.change(screen.getByLabelText("Order"), { target: { value: "name" } });
-    expect(cards()[0]).toContain("Port → Warehouse");
+    expect(cards()[0]).toContain("Port to Warehouse");
 
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "Quito" } });
     expect(within(screen.getByLabelText("To")).getAllByRole("option").map(({ textContent }) => textContent)).toEqual(["Any city", "Cuenca"]);
@@ -168,12 +168,12 @@ describe("RoutesPage", () => {
   });
 
   it("keeps the route of one trip with a name (FTW-360)", async () => {
-    answer([route], [{ ...route, id: "once", name: "Port → Market", destination: { ...route.destination, name: "Market" }, trips: 1 }]);
+    answer([route], [{ ...route, id: "once", name: "Port to Market", destination: { ...route.destination, name: "Market" }, trips: 1 }]);
     vi.mocked(keepRoute).mockRejectedValueOnce(new ApiError(500)).mockResolvedValue(undefined);
     renderPage();
     expect(await screen.findByText("Only for one trip (1)")).toBeTruthy();
     expect(screen.getAllByTestId("line")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: /Port → Market/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Port to Market/ }));
     expect(screen.getByTitle("Destination")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Name of the route"), { target: { value: " By the market " } });
     fireEvent.click(screen.getByRole("button", { name: "Save route" }));
@@ -189,7 +189,8 @@ describe("RoutesPage", () => {
     localStorage.setItem("fleetpulse-language", "es");
     answer([route]);
     renderPage();
-    expect((await screen.findByText("Port → Warehouse")).closest("li")!.textContent).toContain("Para camiones");
+    const card = await screen.findByRole("button", { name: /Port a Warehouse/ });
+    expect(card.textContent).toContain("Para camiones");
     fireEvent.click(screen.getByRole("button", { name: "Nueva ruta" }));
     expect(screen.getByText("Toca la salida en el mapa")).toBeTruthy();
   });

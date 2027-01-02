@@ -31,6 +31,7 @@ public final class VehicleStatsCalculator {
         LocalDate day = point.recordedAt().atZone(ZONE).toLocalDate();
         DayAccumulator acc = days.computeIfAbsent(day, ignored -> new DayAccumulator());
         acc.hasPositions = true;
+        acc.knowsEngine |= point.ignition() != null;
         if (point.speed() != null) {
             acc.recordSpeed(point.speed().doubleValue());
         }
@@ -43,15 +44,15 @@ public final class VehicleStatsCalculator {
                 counted = point;
             }
             Duration gap = Duration.between(previous.recordedAt(), point.recordedAt());
-            if (previous.speed() != null
-                    && previous.speed().doubleValue() > MOVING_SPEED_THRESHOLD_KMH
-                    && !gap.isNegative()
-                    && gap.compareTo(MAX_MOVING_GAP) <= 0) {
+            boolean known = previous.speed() != null && !gap.isNegative() && gap.compareTo(MAX_MOVING_GAP) <= 0;
+            if (known && previous.speed().doubleValue() > MOVING_SPEED_THRESHOLD_KMH) {
                 acc.movingMillis += gap.toMillis();
                 if (acc.firstStartAt == null) {
                     acc.firstStartAt = previous.recordedAt();
                 }
                 acc.lastStopAt = point.recordedAt();
+            } else if (known && Boolean.TRUE.equals(previous.ignition())) {
+                acc.idleMillis += gap.toMillis();
             }
         } else {
             counted = point;
@@ -72,6 +73,7 @@ public final class VehicleStatsCalculator {
                         e.getKey(),
                         e.getValue().distanceKm,
                         e.getValue().movingMillis / 60_000.0,
+                        e.getValue().knowsEngine ? e.getValue().idleMillis / 60_000.0 : null,
                         e.getValue().maxSpeedKmh,
                         e.getValue().alertCount,
                         e.getValue().hasPositions,
@@ -92,6 +94,9 @@ public final class VehicleStatsCalculator {
     private static final class DayAccumulator {
         double distanceKm;
         long movingMillis;
+        /** Engine on without moving. Not known with a phone: it does not report the engine (FTW-379). */
+        long idleMillis;
+        boolean knowsEngine;
         double maxSpeedKmh;
         int alertCount;
         boolean hasPositions;

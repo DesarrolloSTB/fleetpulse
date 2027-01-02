@@ -39,7 +39,8 @@ public class JdbcShareLinkAdapterTests {
      */
     public static void seedLinks(JdbcClient jdbc) {
         jdbc.sql("CREATE TABLE IF NOT EXISTS vehicle (id UUID, account_id UUID, plate VARCHAR, type VARCHAR, model VARCHAR,"
-                + " driver_id UUID, owner_id UUID)").update();
+                + " driver_id UUID)").update();
+        jdbc.sql("CREATE TABLE IF NOT EXISTS vehicle_owner (vehicle_id UUID, user_id UUID, PRIMARY KEY (vehicle_id, user_id))").update();
         jdbc.sql("CREATE TABLE IF NOT EXISTS user_profile (id UUID, name VARCHAR)").update();
         jdbc.sql("CREATE TABLE trip (id UUID, vehicle_id UUID, status VARCHAR)").update();
         jdbc.sql("""

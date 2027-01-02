@@ -2,9 +2,11 @@ package com.fleetpulse.coreapi.adapters.out.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fleetpulse.coreapi.domain.trip.CalculationType;
 import com.fleetpulse.coreapi.domain.trip.FinishedRoute;
 import com.fleetpulse.coreapi.domain.trip.LineString;
 import com.fleetpulse.coreapi.domain.trip.Place;
+import com.fleetpulse.coreapi.domain.trip.RouteCalculation;
 import com.fleetpulse.coreapi.domain.trip.RouteWay;
 import com.fleetpulse.coreapi.support.FleetPulseContainers;
 import java.nio.file.Files;
@@ -84,10 +86,11 @@ class RouteWayPostgresTests extends TripPostgresFixture {
     void aRouteThatGoesToAnotherPlaceLosesItsWays() {
         ways.found(finished, COAST, 567);
         var routes = new JdbcSavedRouteAdapter(jdbc);
+        var coast = new RouteCalculation(COAST, 567, 500, CalculationType.TRUCK);
         Place renamed = new Place("New name", route.origin().lat(), route.origin().lon());
-        routes.update(f.accountA, route.id(), "New name", renamed, route.destination(), COAST, route.calculationType());
+        routes.update(f.accountA, route.id(), "New name", renamed, route.destination(), coast);
         assertThat(ways.findByAccount(f.accountA)).hasSize(1);
-        routes.update(f.accountA, route.id(), "New name", route.origin(), new Place("Loja", 3, 3), COAST, route.calculationType());
+        routes.update(f.accountA, route.id(), "New name", route.origin(), new Place("Loja", 3, 3), coast);
         assertThat(ways.findByAccount(f.accountA)).isEmpty();
     }
 

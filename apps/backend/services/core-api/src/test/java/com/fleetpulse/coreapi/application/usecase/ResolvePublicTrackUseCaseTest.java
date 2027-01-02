@@ -62,7 +62,7 @@ class ResolvePublicTrackUseCaseTest {
         }
 
         private static HistoryPoint at(double lat, long secondsAgo) {
-            return new HistoryPoint(BigDecimal.valueOf(lat), BigDecimal.valueOf(-78.49), NOW.minusSeconds(secondsAgo), null, null);
+            return new HistoryPoint(BigDecimal.valueOf(lat), BigDecimal.valueOf(-78.49), NOW.minusSeconds(secondsAgo), null, null, null);
         }
     };
 

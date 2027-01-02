@@ -81,7 +81,7 @@ class VehicleWatchTests {
     @Test
     void theOwnerWatchesOnlyTheirVehicle() throws Exception {
         watch(HttpMethod.PUT, "owner-a", "VEHICLE_OWNER", fixtures.vehicleA2).andExpect(status().isNotFound());
-        jdbc.sql("UPDATE vehicle SET owner_id = ? WHERE id = ?").params(fixtures.ownerA, fixtures.vehicleA2).update();
+        jdbc.sql("INSERT INTO vehicle_owner VALUES (?, ?)").params(fixtures.vehicleA2, fixtures.ownerA).update();
         watch(HttpMethod.PUT, "owner-a", "VEHICLE_OWNER", fixtures.vehicleA2).andExpect(status().isNoContent());
     }
 

@@ -90,7 +90,7 @@ class GetVehicleStatsUseCaseTest {
         doAnswer(inv -> {
             Consumer<HistoryPoint> c = inv.getArgument(5);
             c.accept(new HistoryPoint(BigDecimal.valueOf(-0.2), BigDecimal.valueOf(-78.5),
-                    expectedFrom.plusSeconds(60), BigDecimal.valueOf(50), null));
+                    expectedFrom.plusSeconds(60), BigDecimal.valueOf(50), null, null));
             return null;
         }).when(history).stream(eq(ACCOUNT), eq(VEHICLE), eq(expectedFrom), eq(expectedTo), eq(NOW), any());
 
@@ -99,8 +99,8 @@ class GetVehicleStatsUseCaseTest {
 
         List<VehicleDailyStats> result = useCase.execute("adm", VEHICLE, TODAY.minusDays(20), TODAY.plusDays(5));
         assertThat(result).containsExactly(
-                new VehicleDailyStats(oldestAllowed, 0.0, 0.0, 50.0, 0, true, null, null),
-                new VehicleDailyStats(TODAY, 0.0, 0.0, 0.0, 3, false, null, null));
+                new VehicleDailyStats(oldestAllowed, 0.0, 0.0, null, 50.0, 0, true, null, null),
+                new VehicleDailyStats(TODAY, 0.0, 0.0, null, 0.0, 3, false, null, null));
     }
 
     private static UserProfile profile(String role, Plan plan) {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { User } from "../../model/user";
 import { ApiError } from "../../services/apiClient";
@@ -17,8 +17,8 @@ vi.mock("../../services/userService", () => ({
 vi.mock("../vehicles/useVehicleList", () => ({
   useVehicleList: () => ({
     data: [
-      { id: "v1", plate: "PBA-1234", type: "PICKUP", driverId: "u1" },
-      { id: "v2", plate: "GYE-5521", type: "TRUCK" },
+      { id: "v1", plate: "PBA-1234", model: "Toyota Hilux", type: "PICKUP", driverId: "u1", ownerIds: ["u2", "u4"] },
+      { id: "v2", plate: "GYE-5521", model: "Hino 500", type: "TRUCK", ownerIds: ["u4"] },
     ],
   }),
 }));
@@ -39,6 +39,13 @@ function renderPage(users: Promise<User[]>) {
   );
 }
 
+const openUserMenu = (name: string, action: string) => {
+  const item = screen.getAllByRole("listitem").find((entry) => entry.textContent?.includes(name))!;
+  const dots = within(item).getAllByRole("button").find((button) => (button.getAttribute("aria-label") ?? "").includes(name))!;
+  fireEvent.click(dots);
+  fireEvent.click(within(item).getByRole("button", { name: action, hidden: true }));
+};
+
 describe("UsersPage", () => {
   afterEach(() => {
     cleanup();
@@ -51,9 +58,10 @@ describe("UsersPage", () => {
     localStorage.setItem("fleetpulse-language", "es");
     renderPage(Promise.resolve([luis]));
     vi.mocked(updateUser).mockRejectedValue(new ApiError(409, "EMAIL_TAKEN"));
-    fireEvent.click(await screen.findByRole("button", { name: "Editar a Luis Mena" }));
+    await screen.findByText("Luis Mena");
+    openUserMenu("Luis Mena", "Editar");
     expect(screen.getByRole("heading", { name: "Conductores 1" })).toBeTruthy();
-    expect(screen.getByLabelText("Vehículo asignado")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /PBA-1234/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Este correo ya está en uso.");
   });
@@ -102,7 +110,7 @@ describe("UsersPage", () => {
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: " Luis Mena " } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "luis@fleet.ec" } });
     fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "+593991112222" } });
-    fireEvent.change(screen.getByLabelText("Assigned vehicle"), { target: { value: "v1" } });
+    fireEvent.click(screen.getByRole("radio", { name: /PBA-1234/ }));
     fireEvent.click(screen.getByRole("button", { name: "Create user" }));
 
     expect((await screen.findByText("Tq7-mX4p")).tagName).toBe("CODE");
@@ -117,27 +125,32 @@ describe("UsersPage", () => {
     vi.mocked(updateUser).mockResolvedValue(luis);
     vi.mocked(resetUserPassword).mockResolvedValue({ temporaryPassword: "Zx9-new" });
     renderPage(Promise.resolve([luis]));
-    fireEvent.click(await screen.findByRole("button", { name: "Edit Luis Mena" }));
-    expect((screen.getByLabelText(/^Role/) as HTMLSelectElement).disabled).toBe(true);
+    await screen.findByText("Luis Mena");
+    openUserMenu("Luis Mena", "Edit");
+    expect(screen.queryByRole("button", { name: "Vehicle owner" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit user" })).toBeNull());
     expect(updateUser).toHaveBeenCalledWith("t", "u1", { name: "Luis Mena", email: "luis@fleet.ec", role: "DRIVER", phone: "+593991112222", canShareCustomer: false, canShareLinks: false, canAddTrips: false, alsoDrives: false, vehicleIds: ["v1"] });
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit Luis Mena" }));
-    fireEvent.click(screen.getByRole("button", { name: "Reset password" }));
+    openUserMenu("Luis Mena", "New password");
+    expect(screen.getByRole("dialog", { name: "New password" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(resetUserPassword).not.toHaveBeenCalled();
+    openUserMenu("Luis Mena", "New password");
+    fireEvent.click(screen.getByRole("button", { name: "Create password" }));
     expect(await screen.findByText("Zx9-new")).toBeTruthy();
   });
 
   it("deletes a user after a question, and the list does not have them any more", async () => {
     vi.mocked(deleteUser).mockResolvedValue(undefined);
     renderPage(Promise.resolve([luis, andres]));
-    fireEvent.click(await screen.findByRole("button", { name: "Edit Luis Mena" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete user" }));
+    await screen.findByText("Luis Mena");
+    openUserMenu("Luis Mena", "Delete");
     expect(deleteUser).not.toHaveBeenCalled();
 
     vi.mocked(fetchUsers).mockResolvedValue([andres]);
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Delete user" })).getByRole("button", { name: "Delete" }));
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(deleteUser).toHaveBeenCalledWith("t", "u1");
     expect(screen.queryByText("Luis Mena")).toBeNull();
@@ -150,20 +163,18 @@ describe("UsersPage", () => {
   ])("keeps the user when the delete fails with %s", async (error, message) => {
     vi.mocked(deleteUser).mockRejectedValue(error);
     renderPage(Promise.resolve([luis]));
-    fireEvent.click(await screen.findByRole("button", { name: "Edit Luis Mena" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete user" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await screen.findByText("Luis Mena");
+    openUserMenu("Luis Mena", "Delete");
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Delete user" })).getByRole("button", { name: "Delete" }));
     expect((await screen.findByRole("alert")).textContent).toBe(message);
     expect(screen.getByText("luis@fleet.ec")).toBeTruthy();
   });
 
   it("cannot delete the main admin or the signed-in admin", async () => {
     renderPage(Promise.resolve([mainAdmin, { ...mainAdmin, id: "u9", name: "Second Admin", isMainAdmin: false }]));
-    for (const name of ["Maria Admin", "Second Admin"]) {
-      fireEvent.click(await screen.findByRole("button", { name: `Edit ${name}` }));
-      expect(screen.queryByRole("button", { name: "Delete user" })).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    }
+    await screen.findByText("Maria Admin");
+    expect(screen.getAllByText("New password")).toHaveLength(2);
+    expect(screen.queryByText("Delete")).toBeNull();
   });
 
   it.each([
@@ -172,7 +183,7 @@ describe("UsersPage", () => {
   ])("has the permissions of a new %s, with their first value (FTW-345)", async (role, ...expected) => {
     renderPage(Promise.resolve([]));
     fireEvent.click(await screen.findByRole("button", { name: "Add user" }));
-    fireEvent.change(screen.getByLabelText("Role"), { target: { value: role } });
+    fireEvent.click(screen.getByRole("button", { name: role === "DRIVER" ? "Driver" : "Vehicle owner" }));
 
     expect(screen.getAllByRole<HTMLInputElement>("switch").map((option) => [option.getAttribute("aria-label"), option.checked])).toEqual(expected);
   });
@@ -185,7 +196,8 @@ describe("UsersPage", () => {
   ] as const)("shows what is saved in \"%s\", and changes it", async (label, name, user) => {
     vi.mocked(updateUser).mockResolvedValue(user);
     renderPage(Promise.resolve([{ ...user, [name]: true }]));
-    fireEvent.click(await screen.findByRole("button", { name: `Edit ${user.name}` }));
+    await screen.findByText(user.name);
+    openUserMenu(user.name, "Edit");
     const option = screen.getByRole<HTMLInputElement>("switch", { name: label });
     expect(option.checked).toBe(true);
 
@@ -196,18 +208,43 @@ describe("UsersPage", () => {
   });
 
   // FTW-193: a vehicle has one driver, so the admin sees who drives it before choosing it.
+  it("gives two vehicles to an owner, and says who else owns each one", async () => {
+    vi.mocked(createUser).mockResolvedValue({ ...andres, temporaryPassword: "Temp-2468" });
+    renderPage(Promise.resolve([andres, { ...luis, id: "u4", name: "Ana", role: "VEHICLE_OWNER" }]));
+    fireEvent.click(await screen.findByRole("button", { name: "Add user" }));
+    fireEvent.click(screen.getByRole("button", { name: "Vehicle owner" }));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    expect(screen.getByText(/Toyota Hilux · also of Andrés Paz, Ana/)).toBeTruthy();
+    expect(screen.getByText(/Hino 500 · also of Ana/)).toBeTruthy();
+
+    for (const box of screen.getAllByRole("checkbox")) fireEvent.click(box);
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Eva" } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "eva@fleet.ec" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create user" }));
+    expect(await screen.findByText("Temp-2468")).toBeTruthy();
+    expect(createUser).toHaveBeenCalledWith("t", expect.objectContaining({ vehicleIds: ["v1", "v2"] }));
+  });
+
+  it("searches users by plate", async () => {
+    renderPage(Promise.resolve([luis, andres]));
+    await screen.findByText("Luis Mena");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search by name, email or plate" }), { target: { value: "GYE-5521" } });
+    expect(screen.queryByText("Luis Mena")).toBeNull();
+    expect(screen.getByText("Andrés Paz")).toBeTruthy();
+  });
+
   it("shows the current driver beside each plate", async () => {
     renderPage(Promise.resolve([luis]));
     fireEvent.click(await screen.findByRole("button", { name: "Add user" }));
-    const options = screen.getByLabelText("Assigned vehicle").querySelectorAll("option");
-    expect(Array.from(options, (option) => option.textContent)).toEqual(["No vehicle", "PBA-1234 (Luis Mena)", "GYE-5521"]);
+    const names = screen.getAllByRole("radio").map((option) => option.closest("label")?.textContent);
+    expect(names).toEqual(["No vehicle", "PBA-1234Toyota Hilux · now of Luis Mena", "GYE-5521Hino 500"]);
   });
 
   it("shows the API error when the email is taken", async () => {
     vi.mocked(createUser).mockRejectedValue(new ApiError(409, "EMAIL_TAKEN"));
     renderPage(Promise.resolve([]));
     fireEvent.click(await screen.findByRole("button", { name: "Add user" }));
-    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "VEHICLE_OWNER" } });
+    fireEvent.click(screen.getByRole("button", { name: "Vehicle owner" }));
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Ana" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ana@fleet.ec" } });
     fireEvent.click(screen.getByRole("button", { name: "Create user" }));
@@ -221,7 +258,8 @@ describe("UsersPage", () => {
     vi.mocked(createUser).mockRejectedValue(new ApiError(400, "PHONE_REQUIRED"));
     renderPage(Promise.resolve([andres, mainAdmin]));
 
-    fireEvent.click(await screen.findByRole("button", { name: "Edit Andrés Paz" }));
+    await screen.findByText("Andrés Paz");
+    openUserMenu("Andrés Paz", "Edit");
     expect((screen.getByLabelText("Phone") as HTMLInputElement).value).toBe("+593998887777");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit user" })).toBeNull());
@@ -237,8 +275,7 @@ describe("UsersPage", () => {
       vehicleIds: ["v1", "v2"],
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit Maria Admin" }));
-    expect((screen.getByLabelText(/^Role/) as HTMLSelectElement).value).toBe("ACCOUNT_ADMIN");
+    openUserMenu("Maria Admin", "Edit");
     expect(screen.queryByLabelText("Vehicles")).toBeNull();
     expect(screen.queryByRole("switch")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));

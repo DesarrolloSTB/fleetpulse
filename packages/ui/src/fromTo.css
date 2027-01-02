@@ -1,0 +1,20 @@
+/* The mark between two places (FTW-378). It grows with the letters beside it. */
+.fp-way-mark {
+  width: 1.62em;
+  height: 0.84em;
+  fill: var(--color-text-brand);
+  vertical-align: -0.06em;
+}
+
+.fp-way-mark path:nth-child(1) {
+  opacity: 0.3;
+}
+
+.fp-way-mark path:nth-child(2) {
+  opacity: 0.6;
+}
+
+.fp-from-to > span {
+  display: inline-block;
+  max-width: 100%;
+}

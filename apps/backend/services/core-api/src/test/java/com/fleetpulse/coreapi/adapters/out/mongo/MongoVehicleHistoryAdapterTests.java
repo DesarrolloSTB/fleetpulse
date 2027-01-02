@@ -37,7 +37,7 @@ class MongoVehicleHistoryAdapterTests {
             var rows = mongo.getCollection("positions");
             Instant now = from.plusSeconds(86400);
             Instant to = from.plusMillis(5);
-            rows.insertMany(List.of(point(account, vehicle, 4).append("speed", 3).append("heading", 90.5),
+            rows.insertMany(List.of(point(account, vehicle, 4).append("speed", 3).append("heading", 90.5).append("ignition", true),
                     point(account, vehicle, 0), point(account, vehicle, -1), point(account, vehicle, 5),
                     point(UUID.randomUUID(), vehicle, 1), point(account, UUID.randomUUID(), 2),
                     point(account, vehicle, 3).append("expiresAt", Date.from(now))));
@@ -49,6 +49,8 @@ class MongoVehicleHistoryAdapterTests {
             assertThat(first.recordedAt()).isEqualTo(from);
             assertThat(first.speed()).isNull();
             assertThat(first.heading()).isNull();
+            assertThat(first.ignition()).isNull();
+            assertThat(points.getLast().ignition()).isTrue();
             assertThat(points.getLast().recordedAt()).isEqualTo(from.plusMillis(4));
             assertThat(points.getLast().speed()).isEqualByComparingTo("3");
             assertThat(points.getLast().heading()).isEqualByComparingTo("90.5");

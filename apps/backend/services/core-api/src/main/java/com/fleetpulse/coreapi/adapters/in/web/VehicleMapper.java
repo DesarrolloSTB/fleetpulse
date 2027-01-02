@@ -16,6 +16,9 @@ import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleWithLiveState;
 import java.math.BigDecimal;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /** Maps the vehicle domain to the generated contract models and back. */
@@ -34,7 +37,7 @@ final class VehicleMapper {
                 .driverId(vehicle.driverId())
                 .driverName(vehicle.driverName())
                 .driverPhone(vehicle.driverPhone())
-                .ownerId(vehicle.ownerId())
+                .ownerIds(vehicle.ownerIds())
                 .watch(vehicle.watchSince() != null)
                 .watchSince(vehicle.watchSince() == null ? null : vehicle.watchSince().atOffset(ZoneOffset.UTC))
                 .speedLimit(vehicle.speedLimit())
@@ -83,7 +86,7 @@ final class VehicleMapper {
                 com.fleetpulse.coreapi.domain.vehicle.VehicleType.valueOf(input.getType().getValue()),
                 input.getModel(),
                 input.getDriverId(),
-                input.getOwnerId(),
+                owners(input.getOwnerIds()),
                 device.getImei(),
                 device.getType().getValue());
     }
@@ -95,7 +98,7 @@ final class VehicleMapper {
                 com.fleetpulse.coreapi.domain.vehicle.VehicleType.valueOf(input.getType().getValue()),
                 input.getModel(),
                 input.getDriverId(),
-                input.getOwnerId(),
+                owners(input.getOwnerIds()),
                 device.getImei(),
                 device.getType().getValue(),
                 input.getSpeedLimit());
@@ -113,5 +116,10 @@ final class VehicleMapper {
 
     private static @Nullable BigDecimal decimal(@Nullable Double value) {
         return value == null ? null : BigDecimal.valueOf(value);
+    }
+
+    /** A client can send null, and an empty or a repeated id. */
+    private static List<UUID> owners(@Nullable List<UUID> ids) {
+        return ids == null ? List.of() : ids.stream().filter(Objects::nonNull).distinct().toList();
     }
 }

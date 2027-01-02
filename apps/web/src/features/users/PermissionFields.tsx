@@ -1,4 +1,5 @@
 import type { Role, User } from "../../model/user";
+import { FormGroup } from "../shared/FormRows";
 import { useTexts } from "../shared/language";
 import "../shared/toggle.css";
 import { PERMISSIONS, type Permission } from "./permissions";
@@ -10,12 +11,11 @@ export function PermissionFields({ role, user }: { role: Role; user?: User }) {
   const options = Object.entries(PERMISSIONS[role]) as [Permission, boolean][];
   if (options.length === 0) return null;
   return (
-    <fieldset key={role}>
-      <legend>{t.permissions}</legend>
+    <FormGroup key={role} title={t.permissions}>
       {options.map(([name, atFirst]) => {
         const [title, text] = t.options[name];
         return (
-          <label key={name} className="fp-option">
+          <label key={name} className="fp-field fp-option">
             <span>
               {title}
               <small id={`${name}-text`}>{text}</small>
@@ -32,6 +32,6 @@ export function PermissionFields({ role, user }: { role: Role; user?: User }) {
           </label>
         );
       })}
-    </fieldset>
+    </FormGroup>
   );
 }

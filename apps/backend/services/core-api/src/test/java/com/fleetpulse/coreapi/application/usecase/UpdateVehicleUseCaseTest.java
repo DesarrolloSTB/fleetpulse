@@ -49,7 +49,7 @@ class UpdateVehicleUseCaseTest {
     @Test
     void enteringImeiChangesStatusToInstalled() {
         VehicleSummary updated = useCase().update("admin", VEHICLE_1,
-                new NewVehicle("A-001", VehicleType.CAR, "Corolla", OWN_USER, null, "350000000000001", "GT06"));
+                new NewVehicle("A-001", VehicleType.CAR, "Corolla", OWN_USER, List.of(), "350000000000001", "GT06"));
 
         assertThat(events).singleElement().satisfies(event -> {
             assertThat(event.action()).isEqualTo(AuditEvent.Action.VEHICLE_UPDATED);
@@ -92,11 +92,11 @@ class UpdateVehicleUseCaseTest {
     @Test
     void rejectsAssigningDriverWhoAlreadyHasAnotherVehicleWhileKeepingSameDriverAllowed() {
         assertThat(useCase().update("admin", VEHICLE_1,
-                new NewVehicle("A-001", VehicleType.TRUCK, "Hino", OWN_USER, null, "111", "GT06"))
+                new NewVehicle("A-001", VehicleType.TRUCK, "Hino", OWN_USER, List.of(), "111", "GT06"))
                 .driverId()).isEqualTo(OWN_USER);
 
         assertRejected(VEHICLE_2,
-                new NewVehicle("A-002", VehicleType.TRUCK, "Hino", OWN_USER, null, "350000000000002", "GT06"),
+                new NewVehicle("A-002", VehicleType.TRUCK, "Hino", OWN_USER, List.of(), "350000000000002", "GT06"),
                 Reason.ONE_VEHICLE_PER_DRIVER);
     }
 
@@ -112,7 +112,7 @@ class UpdateVehicleUseCaseTest {
     }
 
     private static NewVehicle vehicle(String plate, String imei) {
-        return new NewVehicle(plate, VehicleType.TRUCK, "Hino", null, null, imei, "GT06");
+        return new NewVehicle(plate, VehicleType.TRUCK, "Hino", null, List.of(), imei, "GT06");
     }
 
     private record Stored(UUID accountId, String plate, String imei, UUID driverId) {
@@ -176,7 +176,7 @@ class UpdateVehicleUseCaseTest {
         @Override
         public VehicleSummary update(UUID accountId, UUID vehicleId, NewVehicle v) {
             vehicles.put(vehicleId, new Stored(accountId, v.plate(), v.imei(), v.driverId()));
-            return new VehicleSummary(vehicleId, v.plate(), v.type(), v.model(), v.driverId(), v.ownerId(),
+            return new VehicleSummary(vehicleId, v.plate(), v.type(), v.model(), v.driverId(), v.ownerIds(),
                     new GpsDeviceInfo(v.imei(), v.deviceType(), v.installationStatus()));
         }
     }

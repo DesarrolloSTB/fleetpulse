@@ -10,6 +10,7 @@ import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleType;
 import java.sql.Types;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -141,14 +142,15 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
         lockAndEnsureSingleVehicle(vehicle.driverId(), null);
         UUID id = UUID.randomUUID();
         jdbc.sql("""
-                INSERT INTO vehicle (id, account_id, driver_id, owner_id, plate, type, model, engine_state, doors_state)
-                VALUES (:id, :accountId, :driverId, :ownerId, :plate, :type, :model, 'OFF', 'LOCKED')
+                INSERT INTO vehicle (id, account_id, driver_id, plate, type, model, engine_state, doors_state)
+                VALUES (:id, :accountId, :driverId, :plate, :type, :model, 'OFF', 'LOCKED')
                 """)
                 .param("id", id).param("accountId", accountId)
-                .param("driverId", vehicle.driverId()).param("ownerId", vehicle.ownerId())
+                .param("driverId", vehicle.driverId())
                 .param("plate", vehicle.plate()).param("type", vehicle.type().name())
                 .param("model", vehicle.model())
                 .update();
+        saveOwners(id, vehicle.ownerIds());
         saveDevice(id, vehicle);
         return toSummary(id, vehicle);
     }
@@ -159,7 +161,7 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
         lockAndEnsureSingleVehicle(vehicle.driverId(), vehicleId);
         var settings = jdbc.sql("""
                 UPDATE vehicle
-                SET driver_id = :driverId, owner_id = :ownerId, plate = :plate, type = :type, model = :model,
+                SET driver_id = :driverId, plate = :plate, type = :type, model = :model,
                     watch = watch AND :deviceType = 'GT06',
                     watch_armed = watch_armed AND :deviceType = 'GT06',
                     watch_since = CASE WHEN :deviceType = 'GT06' THEN watch_since END,
@@ -167,19 +169,29 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
                 WHERE id = :vehicleId AND account_id = :accountId
                 RETURNING watch_since, speed_limit
                 """)
-                .param("driverId", vehicle.driverId()).param("ownerId", vehicle.ownerId())
+                .param("driverId", vehicle.driverId())
                 .param("plate", vehicle.plate()).param("type", vehicle.type().name())
                 .param("model", vehicle.model()).param("deviceType", vehicle.deviceType())
                 .param("speedLimit", vehicle.speedLimit())
                 .param("vehicleId", vehicleId).param("accountId", accountId)
                 .query(VehicleSettings.class).single();
+        saveOwners(vehicleId, vehicle.ownerIds());
         saveDevice(vehicleId, vehicle);
         shareLinks.revokeIneligibleVehicleLinks(accountId);
         return new VehicleSummary(vehicleId, vehicle.plate(), vehicle.type(), vehicle.model(),
-                vehicle.driverId(), vehicle.ownerId(),
+                vehicle.driverId(), vehicle.ownerIds(),
                 new GpsDeviceInfo(vehicle.imei(), vehicle.deviceType(), vehicle.installationStatus()),
                 settings.watchSince() == null ? null : settings.watchSince().toInstant(),
                 settings.speedLimit() != null ? settings.speedLimit() : vehicle.type().defaultSpeedLimit());
+    }
+
+    /** Only the removed owners are deleted: a deleted row also ends the phone of that owner as GPS (FTW-369). */
+    private void saveOwners(UUID vehicleId, List<UUID> ownerIds) {
+        String removed = ownerIds.isEmpty() ? "" : " AND user_id NOT IN (:owners)";
+        jdbc.sql("DELETE FROM vehicle_owner WHERE vehicle_id = :vehicle" + removed)
+                .param("vehicle", vehicleId).param("owners", ownerIds).update();
+        ownerIds.forEach(owner -> jdbc.sql("INSERT INTO vehicle_owner (vehicle_id, user_id) VALUES (?, ?) ON CONFLICT DO NOTHING")
+                .params(vehicleId, owner).update());
     }
 
     /** A new GPS keeps the phone as its backup. Without a GPS, the phone is the only device (FTW-289). */
@@ -207,7 +219,7 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
     public boolean archive(UUID accountId, UUID vehicleId) {
         int archived = jdbc.sql("""
                 UPDATE vehicle
-                SET state = 'ARCHIVED', archived_at = NOW(), driver_id = NULL, owner_id = NULL,
+                SET state = 'ARCHIVED', archived_at = NOW(), driver_id = NULL,
                     watch = FALSE, watch_armed = FALSE, watch_since = NULL
                 WHERE id = :vehicleId AND account_id = :accountId AND state = 'ACTIVE'
                 """)
@@ -216,6 +228,7 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
         if (archived == 0) {
             return false;
         }
+        saveOwners(vehicleId, List.of());
         jdbc.sql("""
                 UPDATE gps_device
                 SET imei = NULL, installation_status = 'PENDING'
@@ -265,7 +278,7 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
                 .optional()
                 .map(row -> new VehicleSummary(
                         row.id(), row.plate(), VehicleType.valueOf(row.vehicleType()), row.model(),
-                        null, null, null, null,
+                        null, null, null, List.of(),
                         new GpsDeviceInfo(row.imei(), row.type(), row.installationStatus()),
                         null,
                         row.speedLimit() != null ? row.speedLimit() : VehicleType.valueOf(row.vehicleType()).defaultSpeedLimit(),
@@ -274,7 +287,7 @@ public class JdbcVehicleRegistryAdapter implements VehicleRegistryPort {
 
     private static VehicleSummary toSummary(UUID id, NewVehicle vehicle) {
         return new VehicleSummary(id, vehicle.plate(), vehicle.type(), vehicle.model(),
-                vehicle.driverId(), vehicle.ownerId(),
+                vehicle.driverId(), vehicle.ownerIds(),
                 new GpsDeviceInfo(vehicle.imei(), vehicle.deviceType(), vehicle.installationStatus()));
     }
 

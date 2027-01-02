@@ -1,23 +1,17 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, GlassPicker } from "@fleetpulse/ui";
 import type { Me } from "../../model/user";
-import type { Vehicle, VehicleState } from "../../model/vehicle";
-import { ApiError } from "../../services/apiClient";
-import { restoreVehicle } from "../../services/vehicleService";
+import type { VehicleState } from "../../model/vehicle";
 import { TopBar } from "../../shell/TopBar";
 import type { Navigate, Page } from "../../shell/menu";
 import { AlertsBell } from "../alerts/AlertsBell";
 import { FleetCounters } from "../map/FleetCounters";
 import { LiveMapPage } from "../map/LiveMapPage";
 import { useLivePositions } from "../map/useLivePositions";
-import { useLanguage, type Language } from "../shared/language";
-import { SHARED_TEXTS } from "../shared/texts";
+import { useLanguage } from "../shared/language";
 import { isAboard, sharingOf } from "../users/permissions";
-import { AddVehicleForm } from "./AddVehicleForm";
 import { MyVehiclePage } from "./MyVehiclePage";
 import { VEHICLE_TEXTS } from "./texts";
-import { VehicleListView } from "./VehicleListView";
+import { VehiclesScreen } from "./VehiclesScreen";
 import { useVehicleList } from "./useVehicleList";
 
 interface VehiclesPageProps {
@@ -31,59 +25,19 @@ interface VehiclesPageProps {
   onNavigate: Navigate;
 }
 
-function restoreErrorMessage(error: unknown, language: Language): string {
-  const t = VEHICLE_TEXTS[language];
-  const code = error instanceof ApiError ? error.code : undefined;
-  if (code === "PLAN_LIMIT_REACHED") {
-    const { maxVehicles, maxGpsVehicles } = (error as ApiError).details ?? {};
-    return maxGpsVehicles === undefined
-      ? t.restoreLimit(String(maxVehicles))
-      : t.restoreGpsLimit(String(maxGpsVehicles));
-  }
-  if (code === "ACCOUNT_READ_ONLY") return SHARED_TEXTS[language].readOnly;
-  return t.notRestored;
-}
-
 // Figma operator app screens 4 (Live map) and 11 (Vehicles), both fed by the same hooks.
 export function VehiclesPage({ page, title, accessToken, me, vehicleId, onSignIn, onNavigate }: VehiclesPageProps) {
   const [language] = useLanguage();
   const t = VEHICLE_TEXTS[language];
-  const [editing, setEditing] = useState<Vehicle | "new" | null>(null);
   const [vehicleState, setVehicleState] = useState<VehicleState>("ACTIVE");
   const [query, setQuery] = useState("");
   const isAdmin = me.role === "ACCOUNT_ADMIN";
   const activeFilter: VehicleState = page === "vehicles" && isAdmin ? vehicleState : "ACTIVE";
   const vehicles = useVehicleList(accessToken, activeFilter);
-  const queryClient = useQueryClient();
-  const restoreMutation = useMutation({
-    mutationFn: (id: string) => restoreVehicle(accessToken, id),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["vehicles"] }),
-        queryClient.invalidateQueries({ queryKey: ["fleetSummary"] }),
-      ]);
-    },
-  });
   // The server refuses the live channel of an archived vehicle and closes the socket.
   const connected = useLivePositions(accessToken, activeFilter === "ACTIVE" ? vehicles.rows.map((row) => row.id) : []);
   // Fleet counters only for the account admin of Fleet or Business (FTW-182).
   const withCounters = isAdmin && me.plan !== "PERSONAL";
-  const total = vehicles.rows.length;
-  const list = (
-    <VehicleListView
-      variant="rows"
-      state={vehicles.state}
-      rows={vehicles.rows}
-      onRetry={vehicles.retry}
-      onSignIn={onSignIn}
-      onAdd={isAdmin && activeFilter === "ACTIVE" ? () => setEditing("new") : undefined}
-      onEdit={isAdmin && activeFilter === "ACTIVE" ? (id) => setEditing(vehicles.data.find((vehicle) => vehicle.id === id) ?? null) : undefined}
-      onRestore={isAdmin && activeFilter === "ARCHIVED" ? (id) => restoreMutation.mutate(id) : undefined}
-      restoringId={restoreMutation.isPending ? restoreMutation.variables : null}
-      restoreError={restoreMutation.isError ? restoreErrorMessage(restoreMutation.error, language) : null}
-    />
-  );
-
   if (me.role === "DRIVER") {
     return (
       <MyVehiclePage
@@ -98,45 +52,16 @@ export function VehiclesPage({ page, title, accessToken, me, vehicleId, onSignIn
   }
   if (page === "vehicles") {
     return (
-      <>
-        <TopBar title={title}>
-          <span className="fp-topbar__count">{t.count(total)}</span>
-          {/* Only the account admin can add, edit and archive vehicles (FTW-175, FTW-193, FTW-203); the API checks it again. */}
-          {isAdmin && (
-            <Button type="button" onClick={() => setEditing("new")}>
-              {t.add}
-            </Button>
-          )}
-        </TopBar>
-        <div className="fp-content">
-          {isAdmin && (
-            <div className="fp-vehicles__filter">
-              <GlassPicker
-                label={t.filter}
-                options={[
-                  { value: "ACTIVE", label: t.active },
-                  { value: "ARCHIVED", label: t.archived },
-                ]}
-                value={vehicleState}
-                onChange={(value) => {
-                  restoreMutation.reset();
-                  setVehicleState(value);
-                }}
-              />
-            </div>
-          )}
-          {list}
-        </div>
-        {editing && (
-          <AddVehicleForm
-            // A new key resets the form when another vehicle is opened.
-            key={editing === "new" ? "new" : editing.id}
-            accessToken={accessToken}
-            vehicle={editing === "new" ? undefined : editing}
-            onClose={() => setEditing(null)}
-          />
-        )}
-      </>
+      <VehiclesScreen
+        title={title}
+        accessToken={accessToken}
+        me={me}
+        vehicles={vehicles}
+        filter={activeFilter}
+        onFilter={setVehicleState}
+        onSignIn={onSignIn}
+        onNavigate={onNavigate}
+      />
     );
   }
   return (

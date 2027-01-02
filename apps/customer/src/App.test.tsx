@@ -238,7 +238,7 @@ describe("App", () => {
       expect(screen.getByText("Ibarra · moving for 1 h 20 min")).toBeTruthy();
       expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
         "CMCarlos M.DriverCall",
-        "→Tulcán → QuitoNext: Quito → Ambato",
+        "Tulcán to QuitoNext: Quito to Ambato",
         "Good signalLast position: now",
       ]);
       expect(call()[0]!.getAttribute("href")).toBe("tel:+593990000002");
@@ -285,7 +285,7 @@ describe("App", () => {
       server.track = reply(200, { ...shared, details: { untilArrival: false, hasNextTrip: true } });
       await wait();
       expect(title()).toBe("PBA-1234");
-      expect(screen.getByText("Next trip").previousSibling!.textContent).toBe("Quito → Ambato");
+      expect(screen.getByText("Next trip").previousSibling!.textContent).toBe("Quito to Ambato");
       expect(screen.getByText(/^This link ends on Jan 9, 2027/).textContent).toBeTruthy();
       expect(drawn("rest")).toBeUndefined();
       expect(screen.queryByRole("button", { name: "Trip" })).toBeNull();
@@ -304,7 +304,7 @@ describe("App", () => {
       const live = { ...moving, movement: { moving: true, since: "2026-12-10T17:59:30Z" } };
       await openLink("/track/car", { track: reply(200, { ...shared, live, details: { ...details, hasNextTrip: false } }), route: reply(200, line), streets: near });
       expect(title()).toBe("PBA-1234 is going to Avenida Amazonas");
-      expect(screen.getByText("Calle Sucre → Avenida Amazonas")).toBeTruthy();
+      expect(document.body.textContent).toContain("Calle Sucre to Avenida Amazonas");
       expect(screen.getByText("This link ends on the arrival in Avenida Amazonas.")).toBeTruthy();
       expect(screen.queryByText(/moving for/)).toBeNull();
     });
@@ -328,7 +328,7 @@ describe("App", () => {
       const { server } = await openLink("/track/trip", { track: reply(200, waiting), route: reply(200, line), streets });
       expect(title()).toBe("Your load is ready to leave");
       expect(stepNow()).toBe("Ready");
-      expect(screen.getByText("Ibarra → Quito")).toBeTruthy();
+      expect(document.body.textContent).toContain("Ibarra to Quito");
       expect(screen.getByText("You will see the vehicle here when it leaves.")).toBeTruthy();
       expect(vehicle()).toBeNull();
       expect(drawn("plan")).toBe("0.35,-78.12 -0.2,-78.5 -0.3,-78.5");
@@ -401,7 +401,7 @@ describe("App", () => {
 
     it("says the streets when the trip stays in one city", async () => {
       await openLink("/track/trip", { track: reply(200, trip), streets: { ...streets, ORIGIN: reply(200, { street: "Calle Sucre", city: "Quito" }) } });
-      expect(screen.getByText("Calle Sucre → Avenida Amazonas")).toBeTruthy();
+      expect(document.body.textContent).toContain("Calle Sucre to Avenida Amazonas");
     });
 
     it("reads the route again when another trip of the customer comes", async () => {

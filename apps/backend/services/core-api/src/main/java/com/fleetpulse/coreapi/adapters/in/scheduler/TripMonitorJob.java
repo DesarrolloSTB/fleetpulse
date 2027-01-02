@@ -1,5 +1,6 @@
 package com.fleetpulse.coreapi.adapters.in.scheduler;
 
+import com.fleetpulse.coreapi.application.usecase.ExpectArrivalsUseCase;
 import com.fleetpulse.coreapi.application.usecase.MeasureTripsUseCase;
 import com.fleetpulse.coreapi.application.usecase.MonitorTripsUseCase;
 import org.slf4j.Logger;
@@ -13,10 +14,12 @@ import org.springframework.stereotype.Component;
 class TripMonitorJob {
     private static final Logger log = LoggerFactory.getLogger(TripMonitorJob.class);
     private final MonitorTripsUseCase monitor;
+    private final ExpectArrivalsUseCase expect;
     private final MeasureTripsUseCase measure;
 
-    TripMonitorJob(MonitorTripsUseCase monitor, MeasureTripsUseCase measure) {
+    TripMonitorJob(MonitorTripsUseCase monitor, ExpectArrivalsUseCase expect, MeasureTripsUseCase measure) {
         this.monitor = monitor;
+        this.expect = expect;
         this.measure = measure;
     }
 
@@ -24,6 +27,7 @@ class TripMonitorJob {
     void monitor() {
         try {
             monitor.execute();
+            expect.execute();
             measure.execute();
         } catch (RuntimeException e) {
             log.error("Trip monitor run failed", e);
