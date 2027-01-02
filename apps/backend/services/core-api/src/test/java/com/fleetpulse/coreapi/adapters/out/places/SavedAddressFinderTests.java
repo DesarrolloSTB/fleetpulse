@@ -28,10 +28,12 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /** The saved addresses and the turn to ask, with a false Photon (FTW-306). */
 @Testcontainers(disabledWithoutDocker = true)
 class SavedAddressFinderTests {
-    private static final Address AMAZONAS = new Address("Avenida Amazonas", "Parque El Ejido", "Quito");
+    private static final Address AMAZONAS =
+            new Address("Avenida Amazonas", "Parque El Ejido", "La Mariscal", "Quito", "Pichincha");
     private static final String FOUND = """
             {"features":[
-            {"properties":{"osm_key":"highway","name":"Avenida Amazonas","city":"Quito"}},
+            {"properties":{"osm_key":"highway","name":"Avenida Amazonas","district":"La Mariscal","city":"Quito",
+             "state":"Pichincha"}},
             {"properties":{"osm_key":"leisure","name":"Parque El Ejido","city":"Quito"}}]}
             """;
 

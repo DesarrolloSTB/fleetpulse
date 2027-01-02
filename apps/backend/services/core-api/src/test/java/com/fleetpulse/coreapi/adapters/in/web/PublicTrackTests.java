@@ -157,7 +157,7 @@ class PublicTrackTests {
     @ParameterizedTest
     @CsvSource({"DESTINATION, -0.22, -78.49", "NEXT_ORIGIN, -0.22, -78.49", "NEXT_DESTINATION, -1.24, -78.62"})
     void aPrivateLinkAlsoHasTheStreetsOfTheNextTrip(String of, double lat, double lon) throws Exception {
-        when(addresses.find(lat, lon)).thenReturn(new Address(null, null, "Ambato"));
+        when(addresses.find(lat, lon)).thenReturn(new Address(null, null, null, "Ambato", null));
 
         mvc.perform(get("/api/public/track/{token}/address", "private-link").param("of", of))
                 .andExpect(status().isOk())
@@ -202,7 +202,7 @@ class PublicTrackTests {
 
     @Test
     void theStreetIsTheOneOfThePositionThatTheLinkShows() throws Exception {
-        when(addresses.find(-0.22, -78.49)).thenReturn(new Address("Avenida Amazonas", null, "Quito"));
+        when(addresses.find(-0.22, -78.49)).thenReturn(new Address("Avenida Amazonas", null, null, "Quito", null));
 
         mvc.perform(get("/api/public/track/{token}/address", "vehicle-link"))
                 .andExpect(status().isOk())
@@ -213,7 +213,7 @@ class PublicTrackTests {
     @ParameterizedTest
     @CsvSource({"ORIGIN, 0.35, -78.12", "DESTINATION, -0.22, -78.49"})
     void aTripLinkHasTheStreetsOfTheEndsOfItsRoute(String of, double lat, double lon) throws Exception {
-        when(addresses.find(lat, lon)).thenReturn(new Address("Calle Sucre", null, null));
+        when(addresses.find(lat, lon)).thenReturn(new Address("Calle Sucre", null, null, null, null));
 
         mvc.perform(get("/api/public/track/{token}/address", "active-trip-link").param("of", of))
                 .andExpect(status().isOk())

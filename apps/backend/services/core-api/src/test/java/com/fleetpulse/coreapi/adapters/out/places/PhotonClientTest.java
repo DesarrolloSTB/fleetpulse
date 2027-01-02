@@ -67,7 +67,7 @@ class PhotonClientTest {
                 {"properties":{"osm_key":"amenity","name":"Banco"}}]}
                 """;
 
-        assertThat(ask()).contains(new Address("Avenida Amazonas", "Parque El Ejido", "Quito"));
+        assertThat(ask()).contains(new Address("Avenida Amazonas", "Parque El Ejido", null, "Quito", null));
     }
 
     @Test
@@ -76,7 +76,30 @@ class PhotonClientTest {
                 {"features":[{"properties":{"osm_key":"building","housenumber":"12","street":"Tarqui"}}]}
                 """;
 
-        assertThat(ask()).contains(new Address("Tarqui", null, null));
+        assertThat(ask()).contains(new Address("Tarqui", null, null, null, null));
+    }
+
+    @Test
+    void aDistrictIsTheAreaAndTheStateIsTheProvince() {
+        answer = """
+                {"features":[
+                {"properties":{"osm_key":"building","street":"Tarqui","district":"La Mariscal","city":"Quito",
+                 "state":"Pichincha"}},
+                {"properties":{"osm_key":"building","street":"Tarqui","district":"La Floresta","city":"Quito",
+                 "state":"Pichincha"}}]}
+                """;
+
+        assertThat(ask()).contains(new Address("Tarqui", null, "La Mariscal", "Quito", "Pichincha"));
+    }
+
+    @Test
+    void withoutADistrictTheLocalityIsTheArea() {
+        answer = """
+                {"features":[{"properties":{"osm_key":"building","street":"Tarqui","locality":"La Floresta",
+                 "city":"Quito","state":"Pichincha"}}]}
+                """;
+
+        assertThat(ask()).contains(new Address("Tarqui", null, "La Floresta", "Quito", "Pichincha"));
     }
 
     @Test
@@ -87,7 +110,7 @@ class PhotonClientTest {
                 {"properties":{"osm_key":"highway","name":"Radar","street":"Vía Alóag Latacunga","city":"Aloasí"}}]}
                 """;
 
-        assertThat(ask()).contains(new Address("Vía Alóag Latacunga", "Quebrada Cuchucu", "Mulaló"));
+        assertThat(ask()).contains(new Address("Vía Alóag Latacunga", "Quebrada Cuchucu", null, "Mulaló", null));
     }
 
     @Test

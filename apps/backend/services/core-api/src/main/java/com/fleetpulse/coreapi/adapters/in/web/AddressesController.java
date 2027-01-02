@@ -23,7 +23,8 @@ class AddressesController implements AddressesApi {
     public ResponseEntity<Address> getAddress(Double lat, Double lon) {
         var found = addresses.find(lat, lon);
         return ResponseEntity.ok(new Address()
-                .street(found.street()).nearPlace(found.nearPlace()).city(found.city()));
+                .street(found.street()).nearPlace(found.nearPlace()).area(found.area())
+                .city(found.city()).province(found.province()));
     }
 
     @Override
