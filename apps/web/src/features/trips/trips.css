@@ -31,24 +31,6 @@
   order: 1;
 }
 
-.fp-dots {
-  display: grid;
-  place-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-}
-
-.fp-dots:hover,
-.fp-dots:active {
-  background: color-mix(in srgb, var(--color-text-brand) 12%, transparent);
-}
-
 .fp-add {
   display: flex;
   align-items: center;
@@ -109,37 +91,4 @@
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
   color: var(--color-text-primary);
   font: 700 0.75rem/1.125rem var(--font-display);
-}
-
-/* What else can be done with a trip: a popover is over the cards and the bar of the phone, next to its button. */
-.fp-menu {
-  position-area: bottom span-left;
-  position-try-fallbacks: flip-block;
-  min-width: 170px;
-  margin: 6px 0;
-  padding: 6px;
-  border: 1px solid var(--color-border-default);
-  border-radius: 16px;
-  background: var(--color-surface-card);
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
-}
-
-.fp-menu:popover-open {
-  display: grid;
-}
-
-.fp-menu button {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--color-text-primary);
-  font: 600 0.8125rem/1rem var(--font-body);
-  text-align: left;
-  cursor: pointer;
-}
-
-.fp-menu button:hover {
-  background: var(--color-brand-primary-soft);
 }

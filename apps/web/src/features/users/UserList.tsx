@@ -1,9 +1,9 @@
-import { Button, VehicleIcon } from "@fleetpulse/ui";
+import { VehicleIcon } from "@fleetpulse/ui";
 import type { User } from "../../model/user";
 import type { Vehicle } from "../../model/vehicle";
 import { initials } from "../shared/format";
 import { useTexts } from "../shared/language";
-import { SHARED_TEXTS } from "../shared/texts";
+import { RowMenu, type RowAction } from "../shared/RowMenu";
 import { USER_TEXTS } from "./texts";
 
 const ROLES: User["role"][] = ["DRIVER", "VEHICLE_OWNER", "ACCOUNT_ADMIN"];
@@ -11,13 +11,12 @@ const ROLES: User["role"][] = ["DRIVER", "VEHICLE_OWNER", "ACCOUNT_ADMIN"];
 export interface UserListProps {
   users: User[];
   vehicles: Vehicle[];
-  onEdit: (user: User) => void;
+  actions: (user: User) => RowAction[];
 }
 
 // View: the users in one group for each role, so the role is not repeated in every row (FTW-281).
-export function UserList({ users, vehicles, onEdit }: UserListProps) {
+export function UserList({ users, vehicles, actions }: UserListProps) {
   const t = useTexts(USER_TEXTS);
-  const { edit } = useTexts(SHARED_TEXTS);
   const vehicleText = ({ role, vehicleIds = [] }: User) => {
     if (role === "ACCOUNT_ADMIN") return <small>{t.allVehicles}</small>;
     return vehicleIds.length === 0 && <small>{t.noVehicle}</small>;
@@ -54,9 +53,7 @@ export function UserList({ users, vehicles, onEdit }: UserListProps) {
                           </span>
                         ))}
                   </span>
-                  <Button type="button" variant="secondary" aria-label={t.editName(user.name)} onClick={() => onEdit(user)}>
-                    {edit}
-                  </Button>
+                  <RowMenu label={t.more(user.name)} actions={actions(user)} />
                 </li>
               ))}
             </ul>

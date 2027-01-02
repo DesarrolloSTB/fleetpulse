@@ -33,7 +33,7 @@ describe("TabBar", () => {
         content
       </AppShell>,
     );
-    expect(labels(bar())).toEqual(["Live map", "Trips", "Vehicles", "Alerts", "More"]);
+    expect(labels(bar())).toEqual(["Map", "Trips", "Vehicles", "Alerts", "More"]);
     const more = screen.getByRole("group", { name: "More sections", hidden: true });
     expect(labels(more)).toEqual(["Saved routes", "Customers", "Users", "Route history", "Subscription", "Account", "Logout"]);
     // Users is inside More, so the glass is on More.
@@ -99,7 +99,7 @@ describe("TabBar", () => {
 
   it("gives the vehicle owner the daily sections, and the history in More", () => {
     render(<TabBar menu={menuFor({ ...admin, role: "VEHICLE_OWNER" })} page="history" onNavigate={vi.fn()} account="Ana" />);
-    expect(labels(bar())).toEqual(["Live map", "Trips", "My vehicles", "Alerts", "More"]);
+    expect(labels(bar())).toEqual(["Map", "Trips", "Vehicles", "Alerts", "More"]);
     expect(screen.getByText("Route history").getAttribute("aria-current")).toBe("page");
   });
 
