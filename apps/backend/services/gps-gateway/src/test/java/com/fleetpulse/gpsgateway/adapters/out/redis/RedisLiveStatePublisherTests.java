@@ -20,6 +20,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.listener.PatternTopic;
@@ -98,6 +100,15 @@ class RedisLiveStatePublisherTests {
 
         assertThat(state()).isEqualTo(before);
         assertThat(messages.poll(300, TimeUnit.MILLISECONDS)).isNull();
+    }
+
+    /** The same 90 seconds as VehicleStatus of core-api: the map and the list must say the same (FTW-356). */
+    @ParameterizedTest
+    @CsvSource({"80, true", "100, false"})
+    void aPositionOfTheLast90SecondsIsOnline(int seconds, boolean online) throws Exception {
+        publish(position(NOW.minusSeconds(seconds), 36.0, true));
+
+        assertThat(nextMessage()).contains("\"online\":" + online);
     }
 
     @Test

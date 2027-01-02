@@ -344,7 +344,7 @@ schemas:
         properties:
           online:
             type: boolean
-            description: True when the last position is less than 30 seconds old, or 90 without movement (FTW-296), and tracking has no active stop.
+            description: True when the last data is less than 90 seconds old (FTW-356) and tracking has no active stop.
           status:
             type: string
             enum: [ONLINE, PARKED, NO_SIGNAL, TRACKING_STOPPED]

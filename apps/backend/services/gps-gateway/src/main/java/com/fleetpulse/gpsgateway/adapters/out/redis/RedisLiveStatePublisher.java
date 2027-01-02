@@ -26,8 +26,8 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @Component
 class RedisLiveStatePublisher implements PublishPositionPort, PublishStatusPort, RecordStopPort, FindMovementPort {
-    /** Same rule as core-api: online means a position less than 30 seconds old. */
-    private static final Duration ONLINE_WINDOW = Duration.ofSeconds(30);
+    /** Same rule as VehicleStatus of core-api: online means a position less than 90 seconds old. */
+    private static final Duration ONLINE_WINDOW = Duration.ofSeconds(90);
 
     private final StringRedisTemplate redis;
     private final HashOperations<String, String, String> hashes;
