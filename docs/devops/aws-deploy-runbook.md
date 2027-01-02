@@ -19,29 +19,18 @@ Scope: FTW-40 (deployment) on top of the infrastructure from FTW-48
 
 ## 1. Current topology (read before validating)
 
-Terraform in `infra/terraform/` provisions, per environment:
+Terraform in `infra/terraform/` provisions:
 
-- VPC with 2 public + 2 private subnets in 2 AZs, Internet Gateway, no NAT.
-- Security groups: `app` (attached to the EC2) and `data` (5432/6379 from `app` only).
-- One EC2 instance (Amazon Linux 2023) with an Elastic IP and an IAM instance
-  profile (SSM Session Manager, S3 backups, CloudWatch Logs, `fleetpulse-*`
-  secrets/parameters).
-- S3 backups bucket with the 6.2 lifecycle and the DynamoDB `command_audit` table
-  plus its VPC gateway endpoint.
+- Shared VPC across 3 AZs (`public` and `data` subnets), Internet Gateway, no NAT, and S3/DynamoDB VPC gateway endpoints (`envs/shared`).
+- Shared ALB (`fleetpulse-alb`) with HTTP (`80`), HTTPS (`443`, ACM certificate), and internal (`8080`) listeners (`envs/shared`).
+- Per environment (`envs/qa`, `envs/prod`): security groups (`ec2`, `data`, `mongo`), an Auto Scaling Group of Amazon Linux 2023 EC2 replicas with an Elastic IP for GPS (`5023`) and `LabInstanceProfile` (SSM Session Manager), RDS PostgreSQL 16 + pgvector, ElastiCache Redis 7.1, MongoDB 8 EC2 + EBS (when `mongo_mode = "ec2"`), SQS `vector-sync` + DLQ, DynamoDB `command_audit`, SSM Parameter Store entries under `/fleetpulse/<env>/`, and (in QA) an API Gateway HTTP API with a VPC Link.
+- Daily MongoDB backups are installed on an S3 bucket by `infra/scripts/mongo-backup.sh` during bootstrap.
 
-What Terraform does **not** create yet: ALB (FTW-52), NLB, Route 53, RDS,
-ElastiCache, Atlas. Those are the documented 6.2 evolution
-(`docs/devops/terraform.md`, section 1). Consequence for this runbook:
+What Terraform does **not** create: NLB, Route 53 (DNS stays in Cloudflare / Name.com), or MongoDB Atlas (external when `mongo_mode = "atlas"`). Consequence for this runbook:
 
-- Today the **public entry point is Caddy on the EC2 host** (Elastic IP), and
-  Caddy terminates TLS on 80/443. DNS points at the Elastic IP.
-- The `app` security group currently allows **80 and 443 from `0.0.0.0/0`** and
-  **5023 from `var.gps_cidr_blocks`** (default `0.0.0.0/0`). SSH (22) is allowed
-  **only from `var.admin_cidr`**.
-- The checks in section 9 are written for that topology. Section 9.2b describes
-  the ALB variant: once the ALB exists, port 80 on the instance must be reachable
-  **only** from the ALB security group and 443 must leave the instance security
-  group.
+- Today the **public web entry point is the shared ALB** behind Cloudflare: the ALB terminates TLS on 443 and forwards plain HTTP (`80`) to Caddy on each EC2 replica (`infra/compose.aws.yaml`). The **Elastic IP** is used only for GPS trackers on TCP `5023`.
+- The replica security group (`fleetpulse-<env>-ec2`) currently allows **80 only from the ALB security group** (`sg-alb`), **no 443** on the instances, **5023 from `0.0.0.0/0`**, and **no SSH (22)** rule (replica access uses SSM Session Manager).
+- The ALB checks in section 9.2b match the active Terraform topology; single-host sections 8 and 9 still apply when running `compose.<env>.yaml` alone on a single host.
 
 ---
 
