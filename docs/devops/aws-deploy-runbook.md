@@ -616,6 +616,17 @@ without wanting it.
    - Disable `module.api` in Terraform (`count = 0` or remove `internal_listener_arn` wiring) and
      apply so API traffic returns through ALB -> Caddy -> `api-gateway` without downtime.
 
+### 9.7 Web app and customer page from S3 (FTW-337)
+
+1. Apply `envs/qa` and replace the replicas one by one ([terraform.md](terraform.md)), so they get the new `fleetpulse-sync`.
+2. On a replica, `journalctl -u fleetpulse-sync` must show `fleet-app published` and `customer-page published`.
+3. From a replica, `curl -s -o /dev/null -w '%{http_code}\n' https://<bucket>.s3.us-east-1.amazonaws.com/app/index.html`
+   must answer `200`. From your computer it must answer `403`.
+4. Add `FRONTEND_SOURCE = "s3"` to `extra_env`, keep its other values, and apply. `COMPOSE_PROFILES` must have
+   `customer` (PROD does not have it yet), or `/track/` answers `404`. The next sync uses it.
+5. Check `/app/`, a refresh on an inner page, the sign-in, the live map and a customer link.
+6. **Go back:** set `FRONTEND_SOURCE = "containers"` and apply. Try it once in QA.
+
 ---
 
 ## 10. Troubleshooting

@@ -71,6 +71,8 @@ locals {
       DYNAMODB_AUDIT_TABLE = aws_dynamodb_table.command_audit.name
       SQS_VECTOR_SYNC_URL  = aws_sqs_queue.vector_sync.url
 
+      FRONTEND_BUCKET = terraform_data.frontend_bucket.output
+
       # compose.<env>.yaml interpolates these for the local postgres/mongodb
       # services even when compose.aws.yaml disables them, so they must exist.
       MONGO_INITDB_ROOT_USERNAME = "unused"

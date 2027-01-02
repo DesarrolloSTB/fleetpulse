@@ -123,6 +123,11 @@ COMPOSE="docker compose --env-file $ENV_FILE -f $REPO/infra/compose.$FP_ENV.yaml
 $COMPOSE pull --quiet
 $COMPOSE up -d --remove-orphans
 
+# Copy the web app and the customer page to S3 (FTW-337). If it fails, S3 keeps the last files and
+# the next run tries again.
+AWS_DEFAULT_REGION="$FP_REGION" bash "$REPO/infra/scripts/publish-frontend.sh" "$(env_value FRONTEND_BUCKET)" $COMPOSE \
+  || echo "fleetpulse-sync: the frontend was not published to S3"
+
 # Reconcile Keycloak clients once in case RDS already held an older realm import
 # (--import-realm skips realms that already exist in PostgreSQL).
 if [ ! -f /opt/fleetpulse/.keycloak-clients-synced ]; then

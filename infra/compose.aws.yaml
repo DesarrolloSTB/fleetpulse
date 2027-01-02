@@ -149,6 +149,10 @@ services:
     depends_on: !reset {}
 
   caddy:
+    environment:
+      # s3: /app and /track come from the bucket. containers: the way back (FTW-337).
+      FRONTEND_SOURCE: "${FRONTEND_SOURCE:-containers}"
+      FRONTEND_S3_ORIGIN: "https://${FRONTEND_BUCKET:-}.s3.${AWS_REGION:-us-east-1}.amazonaws.com"
     # TLS ends at the ALB: only plain HTTP, reachable from the ALB only (sg-ec2).
     ports: !override
       - "80:80"
