@@ -7,6 +7,7 @@ import static com.fleetpulse.coreapi.application.usecase.TripRejected.Reason.VEH
 import com.fleetpulse.coreapi.application.port.out.TripPort;
 import com.fleetpulse.coreapi.application.usecase.TripRejected;
 import com.fleetpulse.coreapi.domain.trip.FinishedRoute;
+import com.fleetpulse.coreapi.domain.trip.RouteAhead;
 import com.fleetpulse.coreapi.domain.trip.Trip;
 import com.fleetpulse.coreapi.domain.trip.TripLine;
 import com.fleetpulse.coreapi.domain.trip.TripLink;
@@ -153,6 +154,23 @@ public class JdbcTripAdapter implements TripPort {
     public void endOldArrivals(OffsetDateTime cutoff) {
         jdbc.sql("UPDATE trip SET status = 'ENDED', ended_at = now() WHERE status = 'ARRIVED' AND arrived_at <= ?")
                 .param(cutoff).update();
+    }
+
+    @Override
+    public List<RouteAhead> onTheWay() {
+        return jdbc.sql("""
+                SELECT r.id, v.account_id, v.id AS vehicle_id, r.started_at, r.planned_geometry, r.planned_minutes
+                FROM trip_route r JOIN trip t ON t.id = r.trip_id JOIN vehicle v ON v.id = t.vehicle_id
+                WHERE r.status = 'ACTIVE'
+                """).query((row, n) -> new RouteAhead(row.getObject("id", UUID.class), row.getObject("account_id", UUID.class),
+                row.getObject("vehicle_id", UUID.class), row.getObject("started_at", OffsetDateTime.class),
+                RouteJson.readGeometry(row.getString("planned_geometry")), row.getObject("planned_minutes", Double.class))).list();
+    }
+
+    @Override
+    public void expectArrival(UUID route, @Nullable OffsetDateTime arrival) {
+        jdbc.sql("UPDATE trip_route SET expected_arrival = :arrival WHERE id = :id")
+                .param("arrival", arrival, Types.TIMESTAMP_WITH_TIMEZONE).param("id", route).update();
     }
 
     @Override

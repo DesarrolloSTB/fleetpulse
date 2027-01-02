@@ -36,8 +36,8 @@ public class ManageRoutesUseCase {
         UserProfile profile = access.requirePlannerWrite(subject);
         validate(origin, destination, requested);
         RouteCalculation calculated = calculator.calculate(origin, destination, requested);
-        return routes.create(profile.accountId(), name, origin, destination, calculated.geometry(),
-                calculated.calculationType(), listed && "ACCOUNT_ADMIN".equals(profile.role()));
+        return routes.create(profile.accountId(), name, origin, destination, calculated,
+                listed && "ACCOUNT_ADMIN".equals(profile.role()));
     }
 
     public SavedRoute update(String subject, UUID routeId, String name, @Nullable Place origin,
@@ -47,8 +47,7 @@ public class ManageRoutesUseCase {
         routes.findById(profile.accountId(), routeId)
                 .orElseThrow(() -> new TripRejected(TripRejected.Reason.ROUTE_NOT_FOUND));
         RouteCalculation calculated = calculator.calculate(origin, destination, requested);
-        return routes.update(profile.accountId(), routeId, name, origin, destination,
-                        calculated.geometry(), calculated.calculationType())
+        return routes.update(profile.accountId(), routeId, name, origin, destination, calculated)
                 .orElseThrow(() -> new TripRejected(TripRejected.Reason.ROUTE_NOT_FOUND));
     }
 

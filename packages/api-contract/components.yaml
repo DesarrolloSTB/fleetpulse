@@ -607,6 +607,7 @@ schemas:
       status: { type: string, enum: [PLANNED, ACTIVE, ARRIVED, CANCELED] }
       startedAt: { type: string, format: date-time, nullable: true }
       arrivedAt: { type: string, format: date-time, nullable: true }
+      expectedArrival: { type: string, format: date-time, nullable: true, description: 'Only for the route of now. Empty without signal, far from its road, or when nobody knows it' }
       arrivedFar: { type: boolean, description: True when arrival was more than 200 m from the destination }
       driverName: { type: string, nullable: true, description: Driver of the vehicle when the route started }
       addedBy: { type: string, nullable: true, description: Driver who added the route. Empty when the admin did it }

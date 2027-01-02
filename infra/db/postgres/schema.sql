@@ -147,6 +147,8 @@ CREATE TABLE IF NOT EXISTS saved_route (
     destination JSONB NOT NULL,
     geometry JSONB NOT NULL,
     calculation_type VARCHAR(20) NOT NULL CHECK (calculation_type IN ('TRUCK', 'CAR', 'STRAIGHT_LINE')),
+    -- Empty for a straight line, and for a route saved before FTW-377
+    duration_min DOUBLE PRECISION,
     -- False for a route that is only for one trip: it is not in Saved routes (FTW-331)
     listed BOOLEAN NOT NULL DEFAULT TRUE
 );
@@ -188,7 +190,10 @@ CREATE TABLE IF NOT EXISTS trip_route (
     added_by VARCHAR(150),
     distance_km DOUBLE PRECISION,
     moving_minutes DOUBLE PRECISION,
-    measured BOOLEAN NOT NULL DEFAULT FALSE
+    measured BOOLEAN NOT NULL DEFAULT FALSE,
+    -- How long the route takes in the plan, and when the trip of now arrives (FTW-377)
+    planned_minutes DOUBLE PRECISION,
+    expected_arrival TIMESTAMPTZ
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_trip_route_one_active
