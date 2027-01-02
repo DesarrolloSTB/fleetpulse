@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { savedRoute } from "../trips/tripFixtures";
-import { draftOf, EMPTY_DRAFT, named, nextEnd, pathLabel, placeOf, routeName, toRouteInput } from "./routeDraft";
+import { draftOf, EMPTY_DRAFT, named, nextEnd, ownName, pathLabel, placeOf, routeName, toRouteInput } from "./routeDraft";
 
 const quito = { lat: -0.18, lon: -78.47 };
 const tulcan = { lat: 0.81, lon: -77.71 };
@@ -31,26 +31,31 @@ it("names a place of the search without saying the city two times", () => {
 it("names the route with its two cities, or with the places when the city is the same", () => {
   const start = { ...tulcan, name: "Olmedo, Tulcán", city: "Tulcán" };
   const end = { ...quito, name: "Quitumbe, Quito", city: "Quito" };
-  expect(routeName(start, end)).toBe("Tulcán → Quito");
-  expect(routeName({ ...start, city: "Quito" }, end)).toBe("Olmedo, Tulcán → Quitumbe, Quito");
+  expect(routeName(start, end)).toBe("Tulcán - Quito");
+  expect(routeName({ ...start, city: "Quito" }, end)).toBe("Olmedo, Tulcán - Quitumbe, Quito");
   expect(routeName(start, { ...end, name: "" })).toBe("");
 });
 
 it("needs the names of the two places", () => {
   const drawn = { ...EMPTY_DRAFT, origin: { ...tulcan, name: " Tulcán ", found: true }, destination: { ...quito, name: "Quito" } };
   expect(toRouteInput(drawn)).toEqual({
-    name: "Tulcán → Quito",
+    name: "Tulcán - Quito",
     origin: { name: "Tulcán", ...tulcan },
     destination: { name: "Quito", ...quito },
     calculationType: "TRUCK",
   });
   expect(toRouteInput({ ...drawn, name: "By the lake" })!.name).toBe("By the lake");
-  expect(toRouteInput({ ...drawn, name: " " })!.name).toBe("Tulcán → Quito");
+  expect(toRouteInput({ ...drawn, name: " " })!.name).toBe("Tulcán - Quito");
   expect(toRouteInput({ ...drawn, destination: { ...quito, name: " " } })).toBeNull();
   expect(toRouteInput({ ...drawn, destination: null })).toBeNull();
 });
 
 it("opens a saved route with everything it has", () => {
   expect(draftOf(savedRoute)).toMatchObject({ name: "First", origin: { name: "Quito" }, destination: { name: "Guayaquil" }, type: "TRUCK" });
-  expect(pathLabel(savedRoute)).toBe("Quito → Guayaquil");
+  expect(pathLabel(savedRoute)).toBe("Quito - Guayaquil");
+});
+
+it("says the name of a route only when it is more than its two places, also with the arrow of before", () => {
+  expect(ownName({ ...savedRoute, name: "Quito → Guayaquil" })).toBe("");
+  expect(ownName({ ...savedRoute, name: "By the coast" })).toBe("By the coast");
 });

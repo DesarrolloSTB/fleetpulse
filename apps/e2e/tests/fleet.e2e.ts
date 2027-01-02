@@ -121,7 +121,12 @@ test("on a phone every button has space for a finger", async ({ page }) => {
   expect(await small()).toEqual([]);
 
   await page.getByRole("button", { name: "Vehicles", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Edit PBA-1234" })).toBeVisible();
+  await page.getByRole("button", { name: "More actions for PBA-1234" }).click();
+  expect(await small()).toEqual([]);
+
+  // The panel to edit, with its buttons always on the screen (FTW-368).
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Save" })).toBeInViewport({ ratio: 1 });
   expect(await small()).toEqual([]);
 });
 

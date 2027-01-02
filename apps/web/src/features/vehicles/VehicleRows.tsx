@@ -1,23 +1,22 @@
 import { Button, StatusBadge, VehicleIcon } from "@fleetpulse/ui";
 import { SHELL_TEXTS } from "../../shell/texts";
 import { useLanguage } from "../shared/language";
-import { SHARED_TEXTS } from "../shared/texts";
+import { RowMenu, type RowAction } from "../shared/RowMenu";
 import { VEHICLE_TEXTS } from "./texts";
 import { lastPosition, movementText, type VehicleRow } from "./vehicleRow";
 
 export interface VehicleRowsProps {
   rows: VehicleRow[];
   /** Only for the account admin (FTW-193, FTW-203). */
-  onEdit?: (id: string) => void;
+  actions?: (row: VehicleRow) => RowAction[];
   onRestore?: (id: string) => void;
   restoringId: string | null;
 }
 
 // View: the Vehicles screen, one row for each vehicle (FTW-281). The speed shows only when the vehicle moves.
-export function VehicleRows({ rows, onEdit, onRestore, restoringId }: VehicleRowsProps) {
+export function VehicleRows({ rows, actions, onRestore, restoringId }: VehicleRowsProps) {
   const [language] = useLanguage();
   const t = VEHICLE_TEXTS[language];
-  const { edit } = SHARED_TEXTS[language];
   return (
     <ul className="fp-people" aria-label={SHELL_TEXTS[language].vehicles}>
       {rows.map((row) => (
@@ -39,11 +38,7 @@ export function VehicleRows({ rows, onEdit, onRestore, restoringId }: VehicleRow
             <small>{lastPosition(row, language)}</small>
           </span>
           {row.pending && <span className="fp-tag fp-tag--pending">{row.pending}</span>}
-          {onEdit && (
-            <Button type="button" variant="secondary" aria-label={`${edit} ${row.plate}`} onClick={() => onEdit(row.id)}>
-              {edit}
-            </Button>
-          )}
+          {actions && <RowMenu label={t.more(row.plate)} actions={actions(row)} />}
           {onRestore && (
             <Button
               type="button"

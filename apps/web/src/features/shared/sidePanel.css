@@ -1,0 +1,122 @@
+/* A form at the right of a computer, with the list still in view (FTW-368). */
+.fp-dialog--side {
+  width: min(440px, calc(100vw - 24px));
+  height: calc(100dvh - 24px);
+  margin: 12px 12px 12px auto;
+  transition: translate 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;
+}
+
+@starting-style {
+  .fp-dialog--side[open] {
+    translate: 48px 0;
+    opacity: 0;
+  }
+}
+
+.fp-dialog--side::backdrop {
+  background: rgba(15, 23, 42, 0.22);
+}
+
+.fp-dialog--side :is(form, .fp-panel) {
+  height: 100%;
+}
+
+.fp-dialog--side .fp-panel {
+  gap: 0;
+  max-height: none;
+  padding: 0;
+  border-radius: 28px;
+  background: var(--color-bg-subtle);
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+}
+
+.fp-side__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px 12px;
+}
+
+.fp-side__head > div {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fp-side__head > .fp-people__avatar {
+  flex-shrink: 0;
+  background: var(--color-surface-card);
+}
+
+.fp-side__head > button {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+/* The plus, turned. */
+.fp-side__head > button > .fp-icon {
+  display: block;
+  margin: auto;
+  rotate: 45deg;
+}
+
+.fp-dialog--side .fp-dialog__content {
+  flex: 1;
+  gap: 20px;
+  margin: 0;
+  padding: 4px 20px 20px;
+}
+
+.fp-dialog--side .fp-panel__actions {
+  gap: 10px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--color-border-default);
+  background: var(--color-surface-card);
+}
+
+.fp-dialog--side .fp-panel__actions .fp-button {
+  flex: 1;
+  min-height: 48px;
+}
+
+.fp-dialog--side .fp-panel__actions [type="submit"] {
+  flex: 2;
+}
+
+@media (max-width: 600px) {
+  .fp-dialog--side {
+    width: 100vw;
+    height: fit-content;
+    margin: auto 0 0;
+  }
+
+  .fp-dialog--side .fp-panel {
+    height: auto;
+    max-height: calc(100dvh - 44px);
+    border-radius: 28px 28px 0 0;
+  }
+
+  .fp-dialog--side .fp-panel__actions {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  @starting-style {
+    .fp-dialog--side[open] {
+      translate: 0 64px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-dialog--side {
+    transition: none;
+  }
+}

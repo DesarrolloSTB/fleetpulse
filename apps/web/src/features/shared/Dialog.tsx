@@ -1,11 +1,15 @@
 import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button, liquidGlass } from "@fleetpulse/ui";
+import plusIcon from "../../assets/plus.svg";
 import { useTexts } from "./language";
 import { MapWindow } from "./MapWindow";
 import { SHARED_TEXTS } from "./texts";
+import "./sidePanel.css";
 
 export interface DialogProps {
   title: string;
+  /** A panel at the right of a computer, and a sheet of a phone: for a form, with the list still in view (FTW-368). */
+  side?: { picture: ReactNode; subtitle?: string };
   /** Escape, a tap outside, and "Discard" in the question. */
   onClose: () => void;
   /** Buttons that stay in place while the content scrolls. */
@@ -22,7 +26,7 @@ export interface DialogProps {
 }
 
 /** The shared window (FTW-285). The browser closes it with Escape, keeps the focus inside and gives it back. */
-export function Dialog({ title, onClose, actions, children, onSubmit, changed = false, map, mapView = "" }: DialogProps) {
+export function Dialog({ title, side, onClose, actions, children, onSubmit, changed = false, map, mapView = "" }: DialogProps) {
   const t = useTexts(SHARED_TEXTS);
   const ref = useRef<HTMLDialogElement>(null);
   const written = useRef(false);
@@ -45,7 +49,22 @@ export function Dialog({ title, onClose, actions, children, onSubmit, changed = 
 
   const content = (
     <>
-      <h2 className="fp-panel__title">{title}</h2>
+      {side ? (
+        <header className="fp-side__head">
+          <span className="fp-people__avatar" aria-hidden="true">
+            {side.picture}
+          </span>
+          <div>
+            <h2 className="fp-panel__title">{title}</h2>
+            <small>{side.subtitle}</small>
+          </div>
+          <button type="button" aria-label={t.close} onClick={() => ref.current?.close()}>
+            <span className="fp-icon" style={{ maskImage: `url("${plusIcon}")` }} aria-hidden="true" />
+          </button>
+        </header>
+      ) : (
+        <h2 className="fp-panel__title">{title}</h2>
+      )}
       <div className="fp-dialog__content">{children}</div>
       <div className="fp-panel__actions">{actions}</div>
     </>
@@ -55,7 +74,7 @@ export function Dialog({ title, onClose, actions, children, onSubmit, changed = 
       {content}
     </MapWindow>
   ) : (
-    <div className="fp-panel fp-glass" ref={liquidGlass}>
+    <div className={side ? "fp-panel" : "fp-panel fp-glass"} ref={side ? undefined : liquidGlass}>
       {content}
     </div>
   );
@@ -64,7 +83,7 @@ export function Dialog({ title, onClose, actions, children, onSubmit, changed = 
     <>
       <dialog
         ref={ref}
-        className={map ? "fp-dialog fp-dialog--map" : "fp-dialog"}
+        className={`fp-dialog${map ? " fp-dialog--map" : side ? " fp-dialog--side" : ""}`}
         aria-label={title}
         onClose={closed}
         // Only the backdrop is the <dialog> itself: the panel covers the rest.

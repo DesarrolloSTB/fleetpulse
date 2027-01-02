@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button, Loader } from "@fleetpulse/ui";
 import { fetchTripShareLinks } from "../../services/tripService";
-import { pathLabel } from "../routes/routeDraft";
+import { RoutePath } from "../routes/RoutePath";
 import { Dialog } from "../shared/Dialog";
 import { useTexts } from "../shared/language";
 import { LinkQr } from "../shared/LinkQr";
@@ -37,7 +37,7 @@ export function TripLink({ accessToken, step: { list, trip } }: Omit<TripSharePa
           url={url}
           to={customerName ?? t.theTrip}
           caption={customerName ?? t.tripLink}
-          detail={pathLabel(trip)}
+          detail={<RoutePath route={trip} />}
           first={<EmailRow accessToken={accessToken} tripId={list.id} tripRouteId={trip.id} hasEmail={customerHasEmail} />}
         />
       ))}

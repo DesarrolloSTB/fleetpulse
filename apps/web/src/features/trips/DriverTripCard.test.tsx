@@ -47,9 +47,9 @@ describe("DriverTripCard", () => {
     startMock.mockResolvedValue({ ...active, id: planned.id });
     renderCard([planned]);
     expect(await screen.findByText("Ana Torres")).toBeTruthy();
-    expect(screen.getByText("Quito → Guayaquil")).toBeTruthy();
+    expect(document.body.textContent).toContain("Quito to Guayaquil");
     await press("Start trip");
-    expect(screen.getByRole("dialog").textContent).toContain("Start the trip Quito → Guayaquil of PBA-1234?");
+    expect(screen.getByRole("dialog").textContent).toContain("Start the trip Quito - Guayaquil of PBA-1234?");
     await press("Cancel");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(startMock).not.toHaveBeenCalled();
@@ -117,7 +117,7 @@ describe("DriverTripCard", () => {
   it("loads the trip again when the vehicle was already on the next one", async () => {
     arriveMock.mockRejectedValue(new ApiError(409, "INVALID_TRIP_STATUS"));
     renderCard([active], AT_THE_END);
-    expect(await screen.findByText("Next: Quito → Guayaquil")).toBeTruthy();
+    await waitFor(() => expect(document.body.textContent).toContain("Next: Quito to Guayaquil"));
     listMock.mockResolvedValue([{ ...active, routes: [{ ...route, status: "ARRIVED" }, { ...second, status: "ACTIVE" }] }]);
     slide("Slide on arrival", 1);
     expect((await screen.findByRole("alert")).textContent).toBe("The trip status changed. Refresh and try again.");

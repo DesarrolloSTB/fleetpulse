@@ -64,11 +64,11 @@ export function nextEnd({ origin, destination }: RouteDraft, chosen: End | null)
   return destination ? null : "destination";
 }
 
-/** "Tulcán → Quito". Two places of the same city have their complete names. */
+/** "Tulcán - Quito". Two places of the same city have their complete names. */
 export function routeName(origin: RoutePlace | null, destination: RoutePlace | null): string {
   if (!origin?.name || !destination?.name) return "";
   const cities = origin.city && destination.city && origin.city !== destination.city;
-  return (cities ? `${origin.city} → ${destination.city}` : `${origin.name} → ${destination.name}`).slice(0, 120);
+  return (cities ? `${origin.city} - ${destination.city}` : `${origin.name} - ${destination.name}`).slice(0, 120);
 }
 
 /** Null while something is missing. The two places come with their names. */
@@ -85,6 +85,12 @@ export function toRouteInput({ name, origin, destination, type }: RouteDraft): S
   };
 }
 
-/** From where to where, for a route and for a trip. */
+/** From where to where in a text. A screen draws it with RoutePath. */
 export const pathLabel = ({ origin, destination }: Pick<SavedRoute, "origin" | "destination">) =>
-  `${placeLabel(origin)} → ${placeLabel(destination)}`;
+  `${placeLabel(origin)} - ${placeLabel(destination)}`;
+
+/** A name saved before FTW-378 has the arrow of the keyboard. */
+export const savedName = (name: string) => name.replace(" → ", " - ");
+
+/** The name of a route, when it says more than its two places. */
+export const ownName = (route: SavedRoute) => (savedName(route.name) === pathLabel(route) ? "" : savedName(route.name));
