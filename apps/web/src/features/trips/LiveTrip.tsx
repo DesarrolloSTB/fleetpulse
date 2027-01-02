@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { pathLabel } from "../routes/routeDraft";
+import { WayMark } from "@fleetpulse/ui";
+import { RoutePath } from "../routes/RoutePath";
 import type { Line } from "../map/lines";
 import { placeLabel } from "../shared/format";
 import { useTexts } from "../shared/language";
@@ -36,7 +37,9 @@ type Place = [number, number] | null;
 export function LiveTripLine({ trip: { now, line }, position }: { trip: LiveTrip; position: Place }) {
   return (
     <span className="fp-live-trip-line">
-      <span>→ {placeLabel(now.trip.destination)}</span>
+      <span>
+        <WayMark /> {placeLabel(now.trip.destination)}
+      </span>
       {line && <TripProgress line={line} position={position} short />}
     </span>
   );
@@ -47,10 +50,10 @@ export function LiveTripCard({ trip: { now, next, line }, position }: { trip: Li
   const t = useTexts(TRIP_TEXTS);
   return (
     <section className="fp-live-trip" aria-label={t.trip}>
-      <b>{pathLabel(now.trip)}</b>
+      <b><RoutePath route={now.trip} /></b>
       <span>{now.trip.customerName ?? t.withoutCustomer}</span>
       {line && <TripProgress line={line} position={position} />}
-      {next && <small>{t.next}: {pathLabel(next.trip)}</small>}
+      {next && <small>{t.next}: <RoutePath route={next.trip} /></small>}
     </section>
   );
 }
