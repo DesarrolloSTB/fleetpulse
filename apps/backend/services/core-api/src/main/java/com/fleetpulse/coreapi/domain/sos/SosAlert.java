@@ -9,7 +9,6 @@ public record SosAlert(
         UUID id,
         UUID accountId,
         UUID vehicleId,
-        @Nullable UUID ownerId,
         Instant startedAt,
         Instant sentAt,
         Instant receivedAt,

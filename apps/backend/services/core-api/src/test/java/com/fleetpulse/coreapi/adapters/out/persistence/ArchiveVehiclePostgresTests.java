@@ -69,7 +69,7 @@ class ArchiveVehiclePostgresTests {
 
         // Another vehicle can now reuse IMEI 350000000000002
         var created = registry.save(f.accountA, new NewVehicle(
-                "A-004", VehicleType.TRUCK, "Hino", null, null, "350000000000002", "GT06"));
+                "A-004", VehicleType.TRUCK, "Hino", null, List.of(), "350000000000002", "GT06"));
         assertThat(created.device().imei()).isEqualTo("350000000000002");
 
         // Archived vehicle cannot be assigned to a user
@@ -86,7 +86,7 @@ class ArchiveVehiclePostgresTests {
         var restored = registry.restore(f.accountA, f.vehicleA2).orElseThrow();
         assertThat(restored.state()).isEqualTo(VehicleState.ACTIVE);
         assertThat(restored.driverId()).isNull();
-        assertThat(restored.ownerId()).isNull();
+        assertThat(restored.ownerIds()).isEmpty();
         assertThat(restored.device().imei()).isNull();
         assertThat(registry.restore(f.accountA, f.vehicleA2)).isEmpty();
 

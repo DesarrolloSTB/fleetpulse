@@ -251,16 +251,16 @@ describe("LiveMapPage", () => {
     vi.mocked(fetchTrips).mockResolvedValue([{ ...active, vehicleId: "1" }]);
     vi.mocked(fetchTripLines).mockResolvedValue([{ tripRouteId: "leg1", geometry: { type: "LineString", coordinates: [[-79.88, -1.19], [-79.88, -2.19], [-79.88, -3.19]] } }]);
     renderPage();
-    expect(await screen.findByText("→ Guayaquil")).toBeTruthy();
+    expect(await screen.findByText("Guayaquil")).toBeTruthy();
     expect(await screen.findByText("50 %")).toBeTruthy();
     expect(screen.getByText("without a route")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "marker PBA-1234" }));
     expect(screen.getByText("with a route")).toBeTruthy();
     const trip = within(screen.getByRole("region", { name: "Trip" }));
-    expect(trip.getByText("Quito → Guayaquil")).toBeTruthy();
+    expect(trip.getByText("Guayaquil", { selector: "b span" })).toBeTruthy();
     expect(trip.getByText("111 km left")).toBeTruthy();
-    expect(trip.getByText("Next: Quito → Guayaquil")).toBeTruthy();
+    expect(trip.getByText(/^Next:/).textContent).toBe("Next: Quito to Guayaquil");
 
     // Another vehicle has no trip.
     fireEvent.click(screen.getByRole("button", { name: "marker PDD-12" }));

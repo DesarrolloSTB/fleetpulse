@@ -30,7 +30,9 @@ public class JdbcSosAdapter implements SosRepositoryPort {
     public Optional<VehicleSosContext> findVehicleContext(String subject, UUID vehicleId) {
         return jdbc.sql("""
                 SELECT p.id AS caller_user_id, p.account_id, p.role AS caller_role, a.plan AS account_plan,
-                       v.id AS vehicle_id, v.driver_id, v.owner_id, v.plate
+                       v.id AS vehicle_id, v.plate,
+                       v.driver_id = p.id AS drives,
+                       v.id IN (SELECT vehicle_id FROM vehicle_owner WHERE user_id = p.id) AS owns
                 FROM user_profile p
                 JOIN account a ON a.id = p.account_id
                 JOIN vehicle v ON v.account_id = p.account_id
@@ -44,8 +46,8 @@ public class JdbcSosAdapter implements SosRepositoryPort {
                         row.getString("caller_role"),
                         Plan.valueOf(row.getString("account_plan")),
                         row.getObject("vehicle_id", UUID.class),
-                        row.getObject("driver_id", UUID.class),
-                        row.getObject("owner_id", UUID.class),
+                        row.getBoolean("drives"),
+                        row.getBoolean("owns"),
                         row.getString("plate")))
                 .optional();
     }
@@ -99,9 +101,7 @@ public class JdbcSosAdapter implements SosRepositoryPort {
         }
         saveSosEvent(alertId);
 
-        UUID ownerId = jdbc.sql("SELECT owner_id FROM vehicle WHERE id = :id")
-                .param("id", vehicleId).query(UUID.class).optional().orElse(null);
-        return new SavedSos(new SosAlert(alertId, accountId, vehicleId, ownerId,
+        return new SavedSos(new SosAlert(alertId, accountId, vehicleId,
                 sentAt, sentAt, receivedAt, null, lat, lon, positionAt, null, null), true, false, false);
     }
 

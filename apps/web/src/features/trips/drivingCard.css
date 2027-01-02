@@ -1,0 +1,146 @@
+/* What the driver sees while driving (FTW-377): read at a glance, from the distance of an arm. */
+.fp-driving {
+  display: grid;
+  gap: 16px;
+}
+
+.fp-driving p,
+.fp-driving h2 {
+  margin: 0;
+}
+
+.fp-driving__speed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+}
+
+.fp-driving__speed p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-secondary);
+  font-size: 1rem;
+}
+
+.fp-driving__speed strong {
+  color: var(--color-text-primary);
+  font: 700 4rem/4rem var(--font-display);
+}
+
+.fp-driving__over :is(strong, .fp-icon) {
+  color: var(--color-map-sos);
+}
+
+.fp-driving__over .fp-icon {
+  width: 28px;
+  height: 28px;
+}
+
+/* Like the sign of the road. */
+.fp-driving__limit {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 60px;
+  height: 60px;
+  border: 6px solid var(--fp-sos-red);
+  border-radius: 50%;
+  background: #fff;
+  color: #17202b;
+  font: 700 1.25rem/1 var(--font-display);
+}
+
+.fp-driving__way {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.fp-driving__way h2 {
+  min-width: 0;
+  font: 700 1.25rem/1.625rem var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+.fp-driving__way p {
+  color: var(--color-text-secondary);
+}
+
+.fp-driving__way strong {
+  color: var(--color-text-primary);
+  font: 700 1.125rem/1.5rem var(--font-display);
+}
+
+/* Its own bar: the one of each browser is too thin to read while driving. */
+.fp-driving__way progress {
+  flex: 1 0 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  appearance: none;
+  background: var(--color-border-default);
+}
+
+.fp-driving__way progress::-webkit-progress-bar {
+  background: none;
+}
+
+.fp-driving__way progress::-webkit-progress-value {
+  border-radius: 4px;
+  background: var(--color-action);
+}
+
+.fp-driving__way progress::-moz-progress-bar {
+  border-radius: 4px;
+  background: var(--color-action);
+}
+
+.fp-driving__problem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-map-speeding);
+  font-weight: 600;
+}
+
+.fp-driving__problem--danger {
+  color: var(--color-map-sos);
+}
+
+.fp-driving__problem .fp-icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* A phone on its side, as on the dashboard of a truck: the card is beside the map, and the bottom bar covers nothing. */
+@media (max-height: 480px) and (min-width: 600px) {
+  .fp-myvehicle:has(.fp-driving) {
+    flex-direction: row;
+  }
+
+  .fp-myvehicle:has(.fp-driving) .fp-map {
+    flex: 1;
+  }
+
+  .fp-myvehicle:has(.fp-driving) > .fp-myvehicle__side {
+    flex: 0 0 300px;
+  }
+
+  .fp-myvehicle:has(.fp-driving) .fp-mycard {
+    border-radius: 20px 0 0 20px;
+  }
+
+  .fp-myvehicle:has(.fp-driving) .fp-sos {
+    right: calc(100% + 12px);
+    bottom: 32px;
+  }
+
+  .fp-phone__bar:has(+ .fp-myvehicle .fp-driving) {
+    right: 300px;
+  }
+}

@@ -5,12 +5,13 @@ import type { SavedRoute } from "../../model/trips";
 import { keepRoute } from "../../services/routeService";
 import { useTexts } from "../shared/language";
 import { PLAN_TEXTS } from "./planTexts";
+import { savedName } from "./routeDraft";
 import { SEARCH_TEXTS } from "./searchTexts";
 import { ROUTE_TEXTS } from "./texts";
 
 // View: the admin puts the route of one trip in Saved routes. Its path stays, and its name can change (FTW-360).
 export function KeepRoute({ accessToken, route }: { accessToken: string; route: SavedRoute }) {
-  const [name, setName] = useState(route.name);
+  const [name, setName] = useState(savedName(route.name));
   const { name: label } = useTexts(PLAN_TEXTS);
   const { saveRoute } = useTexts(ROUTE_TEXTS);
   const { notKept } = useTexts(SEARCH_TEXTS);

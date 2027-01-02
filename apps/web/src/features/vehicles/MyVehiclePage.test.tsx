@@ -25,6 +25,7 @@ vi.mock("../../auth/useSession", () => ({
 }));
 vi.mock("../../services/tripService", () => ({
   fetchTrips: vi.fn(() => new Promise(() => undefined)),
+  fetchTripLines: vi.fn(() => new Promise(() => undefined)),
   startTrip: vi.fn(),
   arriveTrip: vi.fn(),
 }));
@@ -83,6 +84,20 @@ describe("MyVehiclePage", () => {
     expect(screen.getByRole("dialog", { name: "SOS" })).toBeTruthy();
   });
 
+  it("shows only what the driver needs while it moves, and all again when it stops (FTW-377)", () => {
+    const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+    for (const movement of [{ moving: true, since: ago(30) }, { moving: false, since: ago(1) }]) {
+      renderPage({ rows: [{ ...row, movement }] });
+      expect(screen.getByRole("region", { name: "Driving" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "SOS" })).toBeTruthy();
+      expect(screen.queryByText("Hino 500")).toBeNull();
+      cleanup();
+    }
+    renderPage({ rows: [{ ...row, movement: { moving: false, since: ago(3) } }] });
+    expect(screen.queryByRole("region", { name: "Driving" })).toBeNull();
+    expect(screen.getByText("Hino 500")).toBeTruthy();
+  });
+
   it("says No vehicle assigned when the driver has no vehicle, and refreshes", () => {
     const onRetry = vi.fn();
     renderPage({ state: "empty", rows: [], onRetry });
@@ -92,9 +107,10 @@ describe("MyVehiclePage", () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
-  it("says Moving with a phone, and not the engine, which a phone does not know", () => {
-    renderPage({ rows: [{ ...row, deviceType: "PHONE", ignition: null, movement: { moving: true } }] });
-    expect(screen.getByText("Moving")).toBeTruthy();
+  it("says Stopped with a phone, and not the engine, which a phone does not know", () => {
+    const since = new Date(Date.now() - 10 * 60_000).toISOString();
+    renderPage({ rows: [{ ...row, deviceType: "PHONE", ignition: null, movement: { moving: false, since } }] });
+    expect(screen.getByText("Stopped")).toBeTruthy();
     expect(screen.queryByText("Engine")).toBeNull();
   });
 

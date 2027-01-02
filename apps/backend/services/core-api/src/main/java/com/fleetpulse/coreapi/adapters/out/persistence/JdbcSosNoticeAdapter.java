@@ -58,7 +58,9 @@ public class JdbcSosNoticeAdapter implements SosNoticePort {
         return jdbc.sql("""
                 WITH due AS (
                     SELECT s.id, s.alert_id, s.vehicle_id, s.raised_at, s.position,
-                           v.account_id, v.owner_id, v.plate
+                           v.account_id, v.plate,
+                """ + AlertRecipients.SQL + """
+                           AS recipients
                     FROM sos_event s
                     JOIN vehicle v ON v.id = s.vehicle_id
                     JOIN account a ON a.id = v.account_id
@@ -85,8 +87,7 @@ public class JdbcSosNoticeAdapter implements SosNoticePort {
                                'plate', v.plate,
                                'raisedAt', v.raised_at,
                                'position', v.position,
-                               'recipients',
-                """ + AlertRecipients.SQL + """
+                               'recipients', v.recipients
                            )
                     FROM due v
                     JOIN escalated e ON e.id = v.id

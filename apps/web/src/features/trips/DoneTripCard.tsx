@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { RouteWay } from "../../model/trips";
 import { duration } from "../map/lastWeek";
-import { pathLabel } from "../routes/routeDraft";
+import { RoutePath } from "../routes/RoutePath";
 import { timeLabel } from "../shared/format";
 import { useLanguage } from "../shared/language";
 import { OpenCard } from "../shared/OpenCard";
@@ -39,7 +39,7 @@ export function DoneTripCard({ step, color, open, onToggle, way, children }: Don
       title={list.vehiclePlate}
       summary={
         <>
-          <b>{pathLabel(trip)}</b>
+          <b><RoutePath route={trip} /></b>
           <span>{customerLabel(step, t)}</span>
           <small>
             {t.states[trip.status]} · {timeLabel(trip.arrivedAt ?? trip.startedAt ?? list.createdAt, language)}

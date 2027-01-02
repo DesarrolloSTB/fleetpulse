@@ -50,23 +50,6 @@
   grid-column: 2;
 }
 
-.fp-customer__more {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-}
-
-.fp-customer__more:hover {
-  background: var(--color-bg-subtle);
-}
-
 @media (max-width: 1023px) {
   .fp-customer {
     grid-template-columns: 44px minmax(0, 1fr) auto auto;

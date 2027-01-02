@@ -112,7 +112,7 @@ public class JdbcShareLinkAdapter implements ShareLinkPort {
                           AND u.can_share_links = TRUE
                           AND (
                               (u.role = 'DRIVER' AND v.driver_id = u.id)
-                              OR (u.role = 'VEHICLE_OWNER' AND v.owner_id = u.id)
+                              OR (u.role = 'VEHICLE_OWNER' AND v.id IN (SELECT vehicle_id FROM vehicle_owner WHERE user_id = u.id))
                           )
                       )
                   )
@@ -149,7 +149,7 @@ public class JdbcShareLinkAdapter implements ShareLinkPort {
                         AND (
                             u.can_share_links = FALSE
                             OR (u.role = 'DRIVER' AND (v.driver_id IS NULL OR v.driver_id <> u.id))
-                            OR (u.role = 'VEHICLE_OWNER' AND (v.owner_id IS NULL OR v.owner_id <> u.id))
+                            OR (u.role = 'VEHICLE_OWNER' AND v.id NOT IN (SELECT vehicle_id FROM vehicle_owner WHERE user_id = u.id))
                         )
                   )
                 """)

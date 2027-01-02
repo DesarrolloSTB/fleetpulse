@@ -59,6 +59,12 @@ export function StatsDialog({ vehicleId, plate, accessToken, onClose }: StatsDia
               <dt>{t.timeMoving}</dt>
               <dd>{duration(day.movingMinutes)}</dd>
             </div>
+            {day.idleMinutes != null && (
+              <div>
+                <dt>{t.idle}</dt>
+                <dd>{duration(day.idleMinutes)}</dd>
+              </div>
+            )}
             <div>
               <dt>{t.topSpeed}</dt>
               <dd>{Math.round(day.maxSpeedKmh)} km/h</dd>

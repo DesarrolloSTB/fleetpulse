@@ -199,6 +199,19 @@ describe("AlertsPage", () => {
     expect(screen.getAllByText("—")).toHaveLength(types.length);
   });
 
+  it("shows the name of the place that a vehicle entered, without an end", async () => {
+    vi.mocked(fetchAlerts).mockResolvedValue([{ ...sos, type: "ZONE_ENTERED", value: "North Warehouse" }]);
+    renderPage();
+    const name = await screen.findByText("Entered a place", { selector: "strong" });
+    const row = name.closest("button")!;
+    expect(row.textContent).toContain("North Warehouse");
+    expect(row.textContent).not.toContain("Closed");
+    fireEvent.click(row);
+    const detail = screen.getByRole("complementary", { name: "Entered a place" });
+    expect(detail.textContent).toContain("North Warehouse");
+    expect(detail.textContent).not.toMatch(/Ended|Closed/);
+  });
+
   it("leaves the heading to the phone shell in the driver app", async () => {
     vi.mocked(fetchAlerts).mockResolvedValue([]);
     renderPage({ phone: true });

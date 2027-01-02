@@ -55,7 +55,7 @@ public class JdbcAlertAdapter implements AlertPort {
 
     /** The admin sees every vehicle of the account. The owner and the driver see theirs. */
     private static final String SEES_VEHICLE = """
-            (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'VEHICLE_OWNER' AND v.owner_id = p.id)
+            (p.role = 'ACCOUNT_ADMIN' OR (p.role = 'VEHICLE_OWNER' AND v.id IN (SELECT vehicle_id FROM vehicle_owner WHERE user_id = p.id))
              OR (p.role = 'DRIVER' AND v.driver_id = p.id))
             """;
 
@@ -115,6 +115,20 @@ public class JdbcAlertAdapter implements AlertPort {
             };
             changed.ifPresent(alert -> events.publishEvent(new AlertChanged(vehicle.accountId(), alert)));
         });
+    }
+
+    @Override
+    @Transactional
+    public void note(UUID accountId, UUID vehicleId, AlertType type, String value, Instant at, LiveState live) {
+        var alert = jdbc.sql("""
+                INSERT INTO alert (vehicle_id, type, value, started_at, closed_at, lat, lon, position_at)
+                VALUES (:vehicleId, :type, :value, :at, :at, :lat, :lon, :positionAt)
+                RETURNING *
+                """).param("vehicleId", vehicleId).param("type", type.name()).param("value", value)
+                .param("at", at.atOffset(ZoneOffset.UTC)).param("lat", live.lat()).param("lon", live.lon())
+                .param("positionAt", live.recordedAt().atOffset(ZoneOffset.UTC))
+                .query((rs, row) -> toAlert(rs)).single();
+        events.publishEvent(new AlertChanged(accountId, alert));
     }
 
     @Override

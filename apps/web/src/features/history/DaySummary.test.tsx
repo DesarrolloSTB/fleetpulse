@@ -30,6 +30,12 @@ it("shows the numbers of the day and its stops", async () => {
   expect(stop).toMatch(/8:52.AM Stopped 38 min/);
 });
 
+it("shows the time idling when the GPS reports the engine", async () => {
+  vi.mocked(fetchStats).mockResolvedValue([{ ...stats[0]!, idleMinutes: 62 }]);
+  open();
+  expect(await facts()).toContain("Idling 1 h 2 min");
+});
+
 it("opens the stops with a touch on a phone", async () => {
   phone.on = true;
   vi.mocked(fetchStats).mockResolvedValue(stats);

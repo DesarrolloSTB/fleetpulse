@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { duration, initials, StatusBadge, timeAgo, timeLabel, Wordmark } from "@fleetpulse/ui";
-import { arrivalText, wayText, type TripEnds } from "./places";
+import { duration, initials, StatusBadge, timeAgo, timeLabel, WayMark, Wordmark } from "@fleetpulse/ui";
+import { arrivalText, type TripEnds } from "./places";
 import { signalOf } from "./signal";
 import { pageLanguage, pageTexts } from "./texts";
 import type { TrackCardProps } from "./TrackCard";
 import type { Track } from "./useTrack";
+import { Way } from "./Way";
 import { Where } from "./Where";
 
 /** The call button. The phone opens the dialer with the number, and the person confirms the call. */
@@ -16,8 +17,8 @@ export const Call = ({ phone }: { phone: string }) => (
 
 interface RowProps {
   mark: ReactNode;
-  title: string;
-  detail?: string;
+  title: ReactNode;
+  detail?: ReactNode;
   children?: ReactNode;
 }
 
@@ -54,8 +55,8 @@ export function PrivateCard({ track, details, live, place, ends, next, problem }
   const t = pageTexts();
   const { badge, reports } = signalOf(live);
   const movement = reports ? live?.movement : undefined;
-  const now = details.tripStartedAt && (wayText(ends) || t.trip);
-  const later = details.hasNextTrip ? wayText(next) || t.nextTrip : "";
+  const now = details.tripStartedAt && <Way ends={ends} other={t.trip} />;
+  const later = details.hasNextTrip && <Way ends={next} other={t.nextTrip} />;
   const arrival = arrivalText(details.tripStartedAt ? ends : next);
   return (
     <div className="track-data">
@@ -79,7 +80,7 @@ export function PrivateCard({ track, details, live, place, ends, next, problem }
             {details.driverPhone && !details.sosAt && <Call phone={details.driverPhone} />}
           </Row>
         )}
-        {(now || later) && <Row mark="→" title={now || later} detail={now ? later && t.later(later) : t.nextTrip} />}
+        {(now || later) && <Row mark={<WayMark />} title={now || later} detail={now ? later && <>{t.later} {later}</> : t.nextTrip} />}
         {live?.recordedAt && (
           <Row
             mark={<i className="track-signal" data-signal={live.gpsSignal} />}

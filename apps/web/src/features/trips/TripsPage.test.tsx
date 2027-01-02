@@ -60,7 +60,7 @@ describe("TripsPage", () => {
   it("shows what each vehicle does now, and its next trips when it is selected", async () => {
     renderPage();
     const card = (await screen.findByText("PBB-5678")).closest("li")!;
-    expect(card.textContent).toContain("Quito → Guayaquil");
+    expect(card.textContent).toContain("Quito to Guayaquil");
     expect(card.textContent).toContain("Ana Torres");
     expect(screen.queryByText("PBC-9012")).toBeNull();
     expect(screen.getByTestId("map").textContent).toBe("leg1");

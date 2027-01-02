@@ -24,21 +24,40 @@ public final class GeoDistance {
         return roads.stream().mapToDouble(road -> metresToLine(lat, lon, road)).min().orElse(Double.MAX_VALUE);
     }
 
-    /** Metres from a point to the nearest place of a line. Between two points of a road the Earth is flat enough. */
+    /** Metres from a point to the nearest place of a line. */
     public static double metresToLine(double lat, double lon, LineString line) {
+        return placeOnLine(lat, lon, line).metresAway();
+    }
+
+    /** The nearest place of a line: how far it is, and how much of the line goes after it. */
+    public record PlaceOnLine(double metresAway, double metresLeft, double metresTotal) {
+    }
+
+    /** Between two points of a road the Earth is flat enough. */
+    public static PlaceOnLine placeOnLine(double lat, double lon, LineString line) {
         double nearest = Double.MAX_VALUE;
+        double before = 0;
+        double total = 0;
         double lonScale = Math.cos(Math.toRadians(lat));
         List<List<Double>> points = line.coordinates();
         for (int i = 1; i < points.size(); i++) {
             double fromLon = points.get(i - 1).get(0);
             double fromLat = points.get(i - 1).get(1);
-            double dx = (points.get(i).get(0) - fromLon) * lonScale;
-            double dy = points.get(i).get(1) - fromLat;
-            double length = dx * dx + dy * dy;
-            double along = length == 0 ? 0 : ((lon - fromLon) * lonScale * dx + (lat - fromLat) * dy) / length;
+            double toLon = points.get(i).get(0);
+            double toLat = points.get(i).get(1);
+            double dx = (toLon - fromLon) * lonScale;
+            double dy = toLat - fromLat;
+            double square = dx * dx + dy * dy;
+            double along = square == 0 ? 0 : ((lon - fromLon) * lonScale * dx + (lat - fromLat) * dy) / square;
             double part = Math.clamp(along, 0, 1);
-            nearest = Math.min(nearest, metres(lat, lon, fromLat + part * dy, fromLon + part * dx / lonScale));
+            double away = metres(lat, lon, fromLat + part * dy, fromLon + part * dx / lonScale);
+            double length = metres(fromLat, fromLon, toLat, toLon);
+            if (away < nearest) {
+                nearest = away;
+                before = total + part * length;
+            }
+            total += length;
         }
-        return nearest;
+        return new PlaceOnLine(nearest, total - before, total);
     }
 }

@@ -1,16 +1,22 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@fleetpulse/ui";
+import { Button, GlassPicker } from "@fleetpulse/ui";
+import userIcon from "../../assets/user.svg";
 import type { User, UserInput } from "../../model/user";
+import type { Vehicle } from "../../model/vehicle";
 import { ApiError } from "../../services/apiClient";
-import { createUser, resetUserPassword, updateUser } from "../../services/userService";
+import { createUser, updateUser } from "../../services/userService";
 import { SHELL_TEXTS } from "../../shell/texts";
 import { Dialog } from "../shared/Dialog";
+import { FormGroup, FormRow } from "../shared/FormRows";
+import { initials } from "../shared/format";
 import { useLanguage } from "../shared/language";
 import { SHARED_TEXTS } from "../shared/texts";
+import { PasswordDialog } from "./NewPassword";
 import { PermissionFields } from "./PermissionFields";
 import { permissionsOf } from "./permissions";
 import { USER_TEXTS } from "./texts";
+import { VehicleChoice } from "./VehicleChoice";
 
 type Role = UserInput["role"];
 
@@ -18,82 +24,54 @@ export interface UserFormProps {
   accessToken: string;
   /** The user to edit; without it the form adds a new user. */
   user?: User;
-  vehicles: { id: string; plate: string }[];
+  users: User[];
+  vehicles: Vehicle[];
   onClose: () => void;
-  /** Without it the user cannot be deleted. */
-  onDelete?: () => void;
 }
 
-// View: window of Figma screens 15 (edit) and 15b (add). After a create or a password reset it shows the
-// temporary password once (screen 15c). The engine stop is a future proposal, so canStopEngine is never sent.
-export function UserForm({ accessToken, user, vehicles, onClose, onDelete }: UserFormProps) {
+// View: panel to add or edit a user (Figma screens 15 and 15b, FTW-368). A new user gets a temporary password.
+// The engine stop is a future proposal, so canStopEngine is never sent.
+export function UserForm({ accessToken, user, users, vehicles, onClose }: UserFormProps) {
   const [language] = useLanguage();
   const t = USER_TEXTS[language];
   const shared = SHARED_TEXTS[language];
   const { roles } = SHELL_TEXTS[language];
   const queryClient = useQueryClient();
   const [role, setRole] = useState<Role>(user?.role ?? "DRIVER");
-  const [password, setPassword] = useState<string | null>(null);
   const save = useMutation({
-    mutationFn: (input: UserInput) =>
-      user?.id ? updateUser(accessToken, user.id, input) : createUser(accessToken, input),
+    mutationFn: (input: UserInput) => (user?.id ? updateUser(accessToken, user.id, input) : createUser(accessToken, input)),
     onSuccess: async (saved) => {
-      await queryClient.invalidateQueries({ queryKey: ["users"] });
       // Saving can move a vehicle to this user, so the vehicle list must refresh too (FTW-177 audit).
-      await queryClient.invalidateQueries({ queryKey: ["vehicles"] });
-      if (saved.temporaryPassword) setPassword(saved.temporaryPassword);
-      else onClose();
+      await Promise.all(["users", "vehicles"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+      if (!saved.temporaryPassword) onClose();
     },
   });
-  const reset = useMutation({
-    mutationFn: () => resetUserPassword(accessToken, user?.id ?? ""),
-    onSuccess: (result) => setPassword(result.temporaryPassword),
-  });
 
-  if (password !== null) {
-    return (
-      <Dialog
-        // Another window, not the form with new content: it must not ask about the text of the form.
-        key="password"
-        title={t.password}
-        onClose={onClose}
-        actions={
-          <>
-            <Button type="button" variant="secondary" onClick={() => void navigator.clipboard.writeText(password)}>
-              {shared.copy}
-            </Button>
-            <Button type="button" onClick={onClose}>
-              {t.done}
-            </Button>
-          </>
-        }
-      >
-        <p>{t.passwordText}</p>
-        <code className="fp-password">{password}</code>
-        <p className="fp-panel__error">{t.passwordOnce}</p>
-      </Dialog>
-    );
-  }
+  // Another window, not the form with new content: it must not ask about the text of the form.
+  if (save.data?.temporaryPassword) return <PasswordDialog key="password" password={save.data.temporaryPassword} onClose={onClose} />;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const phone = String(form.get("phone") ?? "").trim();
+    const value = (name: string) => String(form.get(name) ?? "").trim();
     save.mutate({
-      name: String(form.get("name")).trim(),
-      email: String(form.get("email")).trim(),
+      name: value("name"),
+      email: value("email"),
       role,
-      phone: phone || null,
+      phone: value("phone") || null,
       ...permissionsOf(form, role),
-      vehicleIds: role === "ACCOUNT_ADMIN" ? [] : form.getAll("vehicleIds").map(String).filter(Boolean),
+      // A vehicle that is not in the list yet stays with the user.
+      vehicleIds: [...form.getAll("vehicleIds").map(String).filter(Boolean), ...(user?.vehicleIds ?? []).filter((id) => !vehicles.some((vehicle) => vehicle.id === id))],
     });
   }
 
-  const title = user ? t.editUser : t.add;
-  const error = save.error ?? reset.error;
   return (
     <Dialog
-      title={title}
+      title={user ? t.editUser : t.add}
+      side={{
+        picture: user ? initials(user.name) : <span className="fp-icon" style={{ maskImage: `url("${userIcon}")` }} />,
+        subtitle: user && roles[role],
+      }}
       onClose={onClose}
       onSubmit={submit}
       actions={
@@ -107,65 +85,33 @@ export function UserForm({ accessToken, user, vehicles, onClose, onDelete }: Use
         </>
       }
     >
-      <fieldset>
-        <legend>{t.person}</legend>
-        <label>
-          {t.name}
+      {!user && (
+        <GlassPicker
+          label={t.role}
+          options={[
+            { value: "DRIVER", label: roles.DRIVER },
+            { value: "VEHICLE_OWNER", label: roles.VEHICLE_OWNER },
+          ]}
+          value={role}
+          onChange={setRole}
+        />
+      )}
+      <FormGroup title={t.person}>
+        <FormRow label={t.name}>
           <input name="name" required maxLength={150} defaultValue={user?.name} />
-        </label>
-        <label>
-          {t.email}
+        </FormRow>
+        <FormRow label={t.email}>
           <input name="email" type="email" required maxLength={255} defaultValue={user?.email} />
-        </label>
-        <label>
-          {t.phone}
-          <input name="phone" type="tel" maxLength={30} required={role === "DRIVER"} defaultValue={user?.phone ?? ""} />
-        </label>
-      </fieldset>
-      <fieldset>
-        <legend>{t.access}</legend>
-        <label>
-          {t.role}
-          <select value={role} disabled={user !== undefined} onChange={(event) => setRole(event.target.value as Role)}>
-            {user?.role === "ACCOUNT_ADMIN" && <option value="ACCOUNT_ADMIN">{roles.ACCOUNT_ADMIN}</option>}
-            <option value="DRIVER">{roles.DRIVER}</option>
-            <option value="VEHICLE_OWNER">{roles.VEHICLE_OWNER}</option>
-          </select>
-          {user && <small>{t.roleFixed}</small>}
-        </label>
-        {role !== "ACCOUNT_ADMIN" && (
-          /* A driver has one vehicle, a vehicle owner can have several (US-03 #5). */
-          <label key={role}>
-            {role === "DRIVER" ? t.assigned : t.vehicles}
-            <select
-              name="vehicleIds"
-              multiple={role === "VEHICLE_OWNER"}
-              defaultValue={role === "DRIVER" ? (user?.vehicleIds?.[0] ?? "") : (user?.vehicleIds ?? [])}
-            >
-              {role === "DRIVER" && <option value="">{t.noVehicle}</option>}
-              {vehicles.map(({ id, plate }) => (
-                <option key={id} value={id}>
-                  {plate}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </fieldset>
+        </FormRow>
+        <FormRow label={t.phone}>
+          <input name="phone" type="tel" maxLength={30} required={role === "DRIVER"} placeholder={role === "DRIVER" ? "" : shared.optional} defaultValue={user?.phone ?? ""} />
+        </FormRow>
+      </FormGroup>
+      {role !== "ACCOUNT_ADMIN" && <VehicleChoice key={role} role={role} user={user} users={users} vehicles={vehicles} />}
       <PermissionFields role={role} user={user} />
-      {user && (
-        <Button type="button" variant="secondary" disabled={reset.isPending} onClick={() => reset.mutate()}>
-          {t.resetPassword}
-        </Button>
-      )}
-      {onDelete && (
-        <Button type="button" variant="secondary" onClick={onDelete}>
-          {t.deleteUser}
-        </Button>
-      )}
-      {error && (
+      {save.error && (
         <p className="fp-panel__error" role="alert">
-          {(error instanceof ApiError && t.errors[error.code ?? ""]) || t.notSaved}
+          {(save.error instanceof ApiError && t.errors[save.error.code ?? ""]) || t.notSaved}
         </p>
       )}
     </Dialog>

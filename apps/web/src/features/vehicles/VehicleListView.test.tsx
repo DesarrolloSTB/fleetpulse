@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { VehicleListView } from "./VehicleListView";
 import type { VehicleRow } from "./vehicleRow";
 
@@ -92,8 +92,17 @@ describe("VehicleListView", () => {
   // FTW-193: the app gives onEdit only to the account admin, so a driver or an owner sees no Edit button.
   it("shows Edit only when the user can edit", () => {
     const onEdit = vi.fn();
-    render(<VehicleListView variant="rows" state="ready" rows={[row]} onRetry={vi.fn()} onSignIn={vi.fn()} onEdit={onEdit} />);
-    fireEvent.click(screen.getByRole("button", { name: "Edit PBA-1234" }));
+    render(<VehicleListView
+      variant="rows"
+      state="ready"
+      rows={[row]}
+      onRetry={vi.fn()}
+      onSignIn={vi.fn()}
+      actions={(item) => [{ label: "Edit", run: () => onEdit(item.id) }]}
+    />);
+    const rowItem = screen.getByRole("listitem");
+    fireEvent.click(within(rowItem).getByRole("button", { name: "More actions for PBA-1234" }));
+    fireEvent.click(within(rowItem).getByRole("button", { name: "Edit", hidden: true }));
     expect(onEdit).toHaveBeenCalledWith("1");
     cleanup();
 

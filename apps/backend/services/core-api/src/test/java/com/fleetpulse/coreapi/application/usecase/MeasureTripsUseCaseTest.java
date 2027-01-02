@@ -101,7 +101,7 @@ class MeasureTripsUseCaseTest {
             for (int minute = 0; minute <= 60; minute++) {
                 boolean still = stopped.test(minute);
                 accept.accept(new HistoryPoint(BigDecimal.valueOf(lat), BigDecimal.ZERO,
-                        start.plusMinutes(minute).toInstant(), BigDecimal.valueOf(still ? 0 : 66), null));
+                        start.plusMinutes(minute).toInstant(), BigDecimal.valueOf(still ? 0 : 66), null, null));
                 if (!still) lat += 0.01;
             }
             return null;

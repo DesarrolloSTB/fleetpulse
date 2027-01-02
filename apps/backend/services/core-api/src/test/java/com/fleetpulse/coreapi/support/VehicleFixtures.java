@@ -70,10 +70,13 @@ public final class VehicleFixtures {
 
     private void vehicle(UUID id, UUID account, String plate, String type, String model, UUID driver, UUID owner) {
         jdbc.sql("""
-                INSERT INTO vehicle (id, account_id, driver_id, owner_id, plate, type, model, engine_state, doors_state)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'OFF', 'LOCKED')
+                INSERT INTO vehicle (id, account_id, driver_id, plate, type, model, engine_state, doors_state)
+                VALUES (?, ?, ?, ?, ?, ?, 'OFF', 'LOCKED')
                 """)
-                .param(id).param(account).param(driver).param(owner).param(plate).param(type).param(model).update();
+                .param(id).param(account).param(driver).param(plate).param(type).param(model).update();
+        if (owner != null) {
+            jdbc.sql("INSERT INTO vehicle_owner (vehicle_id, user_id) VALUES (?, ?)").params(id, owner).update();
+        }
     }
 
     private void device(UUID vehicle, String imei, String type, String status) {

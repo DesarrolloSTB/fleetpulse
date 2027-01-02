@@ -52,7 +52,6 @@ CREATE TABLE IF NOT EXISTS vehicle (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     account_id UUID NOT NULL REFERENCES account (id) ON DELETE CASCADE,
     driver_id UUID REFERENCES user_profile (id) ON DELETE SET NULL,
-    owner_id UUID REFERENCES user_profile (id) ON DELETE SET NULL,
     plate VARCHAR(20) NOT NULL,
     type VARCHAR(20) NOT NULL CHECK (type IN ('CAR', 'PICKUP', 'TRUCK', 'BUS', 'MOTORCYCLE')),
     model VARCHAR(100) NOT NULL,
@@ -69,6 +68,13 @@ CREATE TABLE IF NOT EXISTS vehicle (
         (state = 'ARCHIVED' AND archived_at IS NOT NULL)
     ),
     UNIQUE (account_id, plate)
+);
+
+-- FTW-369: a vehicle can have several owners, and all of them see the same.
+CREATE TABLE IF NOT EXISTS vehicle_owner (
+    vehicle_id UUID NOT NULL REFERENCES vehicle (id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES user_profile (id) ON DELETE CASCADE,
+    PRIMARY KEY (vehicle_id, user_id)
 );
 
 -- 4. GPS Devices (one GPS and one backup phone for each vehicle; IMEI is unique here when present)
@@ -98,15 +104,29 @@ BEGIN
     UPDATE phone_tracker_link l SET token_digest = NULL
     FROM gps_device d
     WHERE d.id = l.device_id AND d.vehicle_id = OLD.id
-      AND ((OLD.driver_id IS DISTINCT FROM NEW.driver_id AND l.linked_by = OLD.driver_id)
-        OR (OLD.owner_id IS DISTINCT FROM NEW.owner_id AND l.linked_by = OLD.owner_id));
+      AND OLD.driver_id IS DISTINCT FROM NEW.driver_id AND l.linked_by = OLD.driver_id;
     RETURN NEW;
 END;
 $$;
 
 CREATE OR REPLACE TRIGGER revoke_reassigned_phone
-AFTER UPDATE OF driver_id, owner_id ON vehicle
+AFTER UPDATE OF driver_id ON vehicle
 FOR EACH ROW EXECUTE FUNCTION revoke_reassigned_phone();
+
+-- FTW-369: the same for an owner who loses the vehicle.
+CREATE OR REPLACE FUNCTION revoke_phone_of_owner() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE phone_tracker_link l SET token_digest = NULL
+    FROM gps_device d
+    WHERE d.id = l.device_id AND d.vehicle_id = OLD.vehicle_id AND l.linked_by = OLD.user_id;
+    RETURN OLD;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER revoke_phone_of_owner
+AFTER DELETE ON vehicle_owner
+FOR EACH ROW EXECUTE FUNCTION revoke_phone_of_owner();
 
 -- 5. Customers (shipment recipients)
 CREATE TABLE IF NOT EXISTS customer (
@@ -127,6 +147,8 @@ CREATE TABLE IF NOT EXISTS saved_route (
     destination JSONB NOT NULL,
     geometry JSONB NOT NULL,
     calculation_type VARCHAR(20) NOT NULL CHECK (calculation_type IN ('TRUCK', 'CAR', 'STRAIGHT_LINE')),
+    -- Empty for a straight line, and for a route saved before FTW-377
+    duration_min DOUBLE PRECISION,
     -- False for a route that is only for one trip: it is not in Saved routes (FTW-331)
     listed BOOLEAN NOT NULL DEFAULT TRUE
 );
@@ -168,7 +190,10 @@ CREATE TABLE IF NOT EXISTS trip_route (
     added_by VARCHAR(150),
     distance_km DOUBLE PRECISION,
     moving_minutes DOUBLE PRECISION,
-    measured BOOLEAN NOT NULL DEFAULT FALSE
+    measured BOOLEAN NOT NULL DEFAULT FALSE,
+    -- How long the route takes in the plan, and when the trip of now arrives (FTW-377)
+    planned_minutes DOUBLE PRECISION,
+    expected_arrival TIMESTAMPTZ
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_trip_route_one_active
@@ -212,7 +237,7 @@ CREATE TABLE IF NOT EXISTS share_link (
 CREATE TABLE IF NOT EXISTS alert (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vehicle_id UUID NOT NULL REFERENCES vehicle (id) ON DELETE CASCADE,
-    type VARCHAR(30) NOT NULL CHECK (type IN ('SOS', 'OFF_ROUTE', 'OVER_SPEED', 'LOW_BATTERY', 'POWER_CUT', 'NO_SIGNAL', 'ENGINE_ON', 'MOVED')),
+    type VARCHAR(30) NOT NULL CHECK (type IN ('SOS', 'OFF_ROUTE', 'OVER_SPEED', 'LOW_BATTERY', 'POWER_CUT', 'NO_SIGNAL', 'ENGINE_ON', 'MOVED', 'ZONE_ENTERED', 'ZONE_LEFT')),
     value VARCHAR(100),
     started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     closed_at TIMESTAMPTZ,
@@ -222,6 +247,31 @@ CREATE TABLE IF NOT EXISTS alert (
     answered_by VARCHAR(150), -- a copy of the name (FTW-278)
     answer VARCHAR(200)
 );
+
+-- Places of the account with a name, and the vehicles that were in them (FTW-376)
+CREATE TABLE IF NOT EXISTS zone (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id UUID NOT NULL REFERENCES account (id) ON DELETE CASCADE,
+    name VARCHAR(80) NOT NULL,
+    lat DOUBLE PRECISION NOT NULL,
+    lon DOUBLE PRECISION NOT NULL,
+    radius INT NOT NULL CHECK (radius BETWEEN 50 AND 5000), -- meters
+    notice VARCHAR(5) CHECK (notice IN ('ENTER', 'LEAVE', 'BOTH')), -- NULL: nobody is told
+    notice_from TIME, -- NULL: at any hour
+    notice_until TIME,
+    placed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), -- when its circle was made or moved
+    UNIQUE (account_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS zone_visit (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    zone_id UUID NOT NULL REFERENCES zone (id) ON DELETE CASCADE,
+    vehicle_id UUID NOT NULL REFERENCES vehicle (id) ON DELETE CASCADE,
+    entered_at TIMESTAMPTZ NOT NULL,
+    confirmed BOOLEAN NOT NULL, -- with the second position inside
+    left_at TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_zone_visit_open ON zone_visit (vehicle_id, zone_id) WHERE left_at IS NULL;
 
 -- Domain events are retained until delivered; account_id intentionally has no foreign key.
 CREATE TABLE IF NOT EXISTS outbox_event (
@@ -348,7 +398,7 @@ CREATE TABLE IF NOT EXISTS address (
 CREATE INDEX IF NOT EXISTS idx_user_profile_account ON user_profile (account_id);
 CREATE INDEX IF NOT EXISTS idx_vehicle_account ON vehicle (account_id);
 CREATE INDEX IF NOT EXISTS idx_vehicle_driver ON vehicle (driver_id);
-CREATE INDEX IF NOT EXISTS idx_vehicle_owner ON vehicle (owner_id);
+CREATE INDEX IF NOT EXISTS idx_vehicle_owner_user ON vehicle_owner (user_id);
 CREATE INDEX IF NOT EXISTS idx_saved_route_account ON saved_route (account_id);
 CREATE INDEX IF NOT EXISTS idx_trip_vehicle_status ON trip (vehicle_id, status);
 CREATE INDEX IF NOT EXISTS idx_trip_route_trip ON trip_route (trip_id, position);

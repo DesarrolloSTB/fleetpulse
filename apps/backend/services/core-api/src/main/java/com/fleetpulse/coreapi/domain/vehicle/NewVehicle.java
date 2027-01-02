@@ -1,5 +1,6 @@
 package com.fleetpulse.coreapi.domain.vehicle;
 
+import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -9,17 +10,18 @@ public record NewVehicle(
         VehicleType type,
         String model,
         @Nullable UUID driverId,
-        @Nullable UUID ownerId,
+        List<UUID> ownerIds,
         @Nullable String imei,
         String deviceType,
         @Nullable Integer speedLimit) {
 
     public NewVehicle(String plate, VehicleType type, String model, @Nullable UUID driverId,
-                      @Nullable UUID ownerId, @Nullable String imei, String deviceType) {
-        this(plate, type, model, driverId, ownerId, imei, deviceType, null);
+                      List<UUID> ownerIds, @Nullable String imei, String deviceType) {
+        this(plate, type, model, driverId, ownerIds, imei, deviceType, null);
     }
 
     public NewVehicle {
+        ownerIds = List.copyOf(ownerIds);
         imei = (imei == null || imei.isBlank()) ? null : imei.trim();
     }
 

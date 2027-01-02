@@ -48,6 +48,8 @@ tags:
     description: Saved routes and route calculation
   - name: Customers
     description: Shipment recipients
+  - name: Zones
+    description: Places of the account with a name, and who enters or leaves them
   - name: Assistant
     description: AI assistant and semantic search (Business plan)
   - name: Internal
@@ -192,6 +194,11 @@ paths:
     $ref: paths/trips.yaml#/customers
   /v1/customers/{customerId}:
     $ref: paths/trips.yaml#/customer
+
+  /v1/zones:
+    $ref: paths/zones.yaml#/zones
+  /v1/zones/{zoneId}:
+    $ref: paths/zones.yaml#/zone
 
   # Assistant service (gateway route /assistant/**)
   /assistant/ask:

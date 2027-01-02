@@ -77,9 +77,10 @@ const partOf = ({ origin, destination }: TripEnds) => (origin.city === destinati
 /** "Quito". */
 export const arrivalText = (ends: TripEnds) => ends.destination[partOf(ends)] || ends.destination.city || ends.destination.street;
 
-/** "Tulcán → Quito". */
-export function wayText(ends: TripEnds): string {
+/** The two names of a trip, or nothing until both are known. */
+export function wayOf(ends: TripEnds): { from: string; to: string } | undefined {
   const { origin, destination } = ends;
   const part = partOf(ends);
-  return origin[part] && destination[part] ? `${origin[part]} → ${destination[part]}` : "";
+  const [from, to] = [origin[part], destination[part]];
+  return from && to ? { from, to } : undefined;
 }

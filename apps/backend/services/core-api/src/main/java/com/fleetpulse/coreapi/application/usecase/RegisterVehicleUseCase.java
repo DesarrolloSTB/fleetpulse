@@ -16,7 +16,6 @@ import com.fleetpulse.coreapi.domain.audit.AuditEvent.Action;
 import com.fleetpulse.coreapi.domain.vehicle.NewVehicle;
 import com.fleetpulse.coreapi.domain.vehicle.VehicleSummary;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -76,8 +75,7 @@ public class RegisterVehicleUseCase {
     }
 
     static boolean driverAndOwnerBelongTo(VehicleRegistryPort registry, UUID accountId, NewVehicle vehicle) {
-        return Stream.of(vehicle.driverId(), vehicle.ownerId())
-                .filter(Objects::nonNull)
+        return Stream.concat(Stream.ofNullable(vehicle.driverId()), vehicle.ownerIds().stream())
                 .allMatch(userId -> registry.isUserOfAccount(userId, accountId));
     }
 }

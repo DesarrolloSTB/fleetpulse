@@ -28,7 +28,7 @@ async function fetchDay(token: string, vehicleId: string, day: string, hasTrips:
     .filter((trip) => trip.vehicleId === vehicleId)
     .flatMap((trip) => trip.routes)
     .filter((route) => route.startedAt && localDay.format(new Date(route.startedAt)) === day);
-  return { line: dayLine(points), trips: started.length, km: stats[0]?.distanceKm ?? 0, moving: stats[0]?.movingMinutes ?? 0 };
+  return { line: dayLine(points), trips: started.length, km: stats[0]?.distanceKm ?? 0, moving: stats[0]?.movingMinutes ?? 0, idle: stats[0]?.idleMinutes };
 }
 
 const clock = (minutes: number) => `${Math.floor(minutes / 60)}:${String(Math.round(minutes) % 60).padStart(2, "0")}`;
@@ -46,7 +46,7 @@ export function TodayTab({ row, hasTrips, accessToken }: TodayTabProps) {
   if (day.isPending) return <p role="status">{t.loadingToday}</p>;
   if (day.isError) return <ErrorState message={t.todayNotLoaded} onRetry={() => void day.refetch()} />;
 
-  const { line, trips, km, moving } = day.data;
+  const { line, trips, km, moving, idle } = day.data;
   if (!line) return <p>{t.notMoved}</p>;
   return (
     <>
@@ -54,6 +54,7 @@ export function TodayTab({ row, hasTrips, accessToken }: TodayTabProps) {
         {hasTrips && <div><dt>{t.trips(trips)}</dt><dd>{trips}</dd></div>}
         <div><dt>km</dt><dd>{decimal(km, language)}</dd></div>
         <div><dt>{t.moving}</dt><dd>{clock(moving)}</dd></div>
+        {idle != null && <div><dt>{t.idle}</dt><dd>{clock(idle)}</dd></div>}
       </dl>
       <ol className="fp-today__line">
         <li><b>{hourLabel(line.start, language)}</b> {t.start}</li>

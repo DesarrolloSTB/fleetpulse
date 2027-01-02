@@ -1,29 +1,29 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "../../services/apiClient";
 import type { Vehicle } from "../../model/vehicle";
-import { archiveVehicle, createVehicle, updateVehicle } from "../../services/vehicleService";
+import { createVehicle, updateVehicle } from "../../services/vehicleService";
+import { fetchUsers } from "../../services/userService";
 import { AddVehicleForm } from "./AddVehicleForm";
 import { LanguageProvider } from "../shared/language";
 
 vi.mock("../../services/vehicleService", () => ({
-  archiveVehicle: vi.fn(),
   createVehicle: vi.fn(),
   updateVehicle: vi.fn(),
 }));
-const archiveMock = vi.mocked(archiveVehicle);
+vi.mock("../../services/userService", () => ({ fetchUsers: vi.fn() }));
 const createMock = vi.mocked(createVehicle);
 const updateMock = vi.mocked(updateVehicle);
 
-function renderForm(vehicle?: Vehicle) {
+function renderForm(vehicle?: Vehicle, withPeople = false) {
   const onClose = vi.fn();
   const client = new QueryClient();
   const invalidate = vi.spyOn(client, "invalidateQueries");
   render(
     <QueryClientProvider client={client}>
       <LanguageProvider>
-        <AddVehicleForm accessToken="t" vehicle={vehicle} onClose={onClose} />
+        <AddVehicleForm accessToken="t" vehicle={vehicle} withPeople={withPeople} onClose={onClose} />
       </LanguageProvider>
     </QueryClientProvider>,
   );
@@ -33,9 +33,9 @@ function renderForm(vehicle?: Vehicle) {
 function fillAndSend(imei = "864512043218876") {
   const result = renderForm();
   fireEvent.change(screen.getByLabelText("Plate"), { target: { value: " PBA-5678 " } });
-  fireEvent.change(screen.getByLabelText("Type"), { target: { value: "TRUCK" } });
+  fireEvent.click(screen.getByRole("radio", { name: "Truck" }));
   fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Hino 500" } });
-  fireEvent.change(screen.getByLabelText("IMEI of the GPS device (optional)"), { target: { value: imei } });
+  fireEvent.change(screen.getByLabelText("IMEI"), { target: { value: imei } });
   fireEvent.click(screen.getByRole("button", { name: "Add vehicle" }));
   return result;
 }
@@ -76,15 +76,14 @@ describe("AddVehicleForm", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  // FTW-193: the phone can be the GPS in every plan, so the form is the same for all plans.
-  it("offers the WanWay GS10G and the phone as GPS, with no GPS origin", () => {
+  it("offers installed GPS and phone", () => {
     renderForm();
-    const select = screen.getByLabelText("GPS device");
-    expect(Array.from(select.querySelectorAll("option"), (option) => option.textContent)).toEqual(["WanWay GS10G", "Phone"]);
-    expect(screen.queryByLabelText("GPS origin")).toBeNull();
+    expect(screen.getAllByRole("group", { name: "Location from" })).not.toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Installed GPS" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Phone" })).toBeTruthy();
   });
 
-  it("saves a WanWay GS10G without IMEI", async () => {
+  it("saves installed GPS without IMEI", async () => {
     createMock.mockResolvedValue({ plate: "PBA-5678", type: "TRUCK", model: "Hino 500", device: { type: "GT06" } });
     const { onClose } = fillAndSend("");
 
@@ -94,19 +93,19 @@ describe("AddVehicleForm", () => {
 
   it("shows no id field for a phone, only how to link it", () => {
     renderForm();
-    fireEvent.change(screen.getByLabelText("GPS device"), { target: { value: "PHONE" } });
-    expect(screen.queryByLabelText("IMEI of the GPS device (optional)")).toBeNull();
-    expect(screen.getByText("Log in to the Android app on that phone and turn on Phone GPS.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Phone" }));
+    expect(screen.queryByLabelText("IMEI")).toBeNull();
+    expect(screen.getByText("The driver turns it on in the Android app.")).toBeTruthy();
   });
 
-  it("edits with PUT, sends the IMEI and keeps the driver and the owner", async () => {
+  it("edits with PUT, sends the IMEI and keeps the driver and the owners", async () => {
     const vehicle: Vehicle = {
       id: "v1",
       plate: "PBA-5678",
       type: "TRUCK",
       model: "Hino 500",
       driverId: "d1",
-      ownerId: "o1",
+      ownerIds: ["o1", "o2"],
       speedLimit: 85,
       device: { imei: null, type: "GT06", installationStatus: "PENDING" },
     };
@@ -114,7 +113,7 @@ describe("AddVehicleForm", () => {
     const { onClose } = renderForm(vehicle);
     expect(screen.getByLabelText<HTMLInputElement>("Plate").value).toBe("PBA-5678");
     expect(screen.getByLabelText<HTMLInputElement>("Speed limit (km/h)").value).toBe("85");
-    fireEvent.change(screen.getByLabelText("IMEI of the GPS device (optional)"), { target: { value: "864512043218876" } });
+    fireEvent.change(screen.getByLabelText("IMEI"), { target: { value: "864512043218876" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
@@ -123,7 +122,7 @@ describe("AddVehicleForm", () => {
       type: "TRUCK",
       model: "Hino 500",
       driverId: "d1",
-      ownerId: "o1",
+      ownerIds: ["o1", "o2"],
       speedLimit: 85,
       device: { imei: "864512043218876", type: "GT06" },
     });
@@ -159,44 +158,54 @@ describe("AddVehicleForm", () => {
     expect(updateMock.mock.calls[0]?.[2]).not.toHaveProperty("speedLimit");
   });
 
-  it("asks to attend the SOS before the archive (FTW-268)", async () => {
-    archiveMock.mockRejectedValueOnce(new ApiError(409, "VEHICLE_HAS_SOS"));
-    renderForm({ id: "v-1", plate: "PBA-5678", type: "TRUCK", model: "Hino 500", device: { imei: null, type: "GT06" } });
-    fireEvent.click(screen.getByRole("button", { name: "Archive vehicle" }));
-    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("Attend the SOS of this vehicle first.");
-  });
-
-  it("confirms and archives an existing vehicle and shows trip conflict errors", async () => {
-    const existing: Vehicle = {
-      id: "v-1",
+  it("changes the driver and the owners, but not to a driver with another vehicle", async () => {
+    vi.mocked(fetchUsers).mockResolvedValue([
+      { id: "d1", name: "Luis", role: "DRIVER", vehicleIds: ["v2"] },
+      { id: "d2", name: "Ana", role: "DRIVER", vehicleIds: [] },
+      { id: "o1", name: "Marco", role: "VEHICLE_OWNER", vehicleIds: [] },
+      { id: "o2", name: "Rosa", role: "VEHICLE_OWNER", vehicleIds: ["v1"] },
+      { id: "o3", name: "Sara", role: "VEHICLE_OWNER", vehicleIds: ["v1"] },
+    ] as never);
+    const vehicle: Vehicle = {
+      id: "v1",
       plate: "PBA-5678",
       type: "TRUCK",
       model: "Hino 500",
-      device: { imei: "864512043218876", type: "GT06" },
+      driverId: null,
+      ownerIds: ["o2", "o3"],
+      device: { imei: null, type: "GT06" },
     };
-    archiveMock.mockRejectedValueOnce(new ApiError(409, "VEHICLE_HAS_TRIPS"));
-    const { onClose, invalidate } = renderForm(existing);
+    updateMock.mockResolvedValue(vehicle);
+    renderForm(vehicle, true);
 
-    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Hino 700" } });
-    fireEvent.click(screen.getByRole("button", { name: "Archive vehicle" }));
-    expect(screen.getByRole("dialog", { name: "Archive vehicle" }).textContent).toContain("Subscription");
-    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+    const driver = await screen.findByLabelText<HTMLSelectElement>("Driver");
+    const options = Array.from(driver.options, ({ text, disabled }) => [text, disabled]);
+    expect(options).toEqual([["Nobody", false], ["Luis (drives another)", true], ["Ana", false]]);
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "This vehicle has active or planned trips. End them before archiving.",
-    );
-    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.change(driver, { target: { value: "d2" } });
+    const owners = screen.getAllByRole<HTMLInputElement>("checkbox");
+    expect(owners.map(({ value, checked }) => [value, checked])).toEqual([["o2", true], ["o3", true], ["o1", false]]);
+    fireEvent.click(screen.getByLabelText("Marco"));
+    fireEvent.click(screen.getByLabelText("Sara"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updateMock).toHaveBeenCalledOnce());
+    expect(updateMock.mock.calls[0]?.[2]).toEqual(expect.objectContaining({ driverId: "d2", ownerIds: ["o2", "o1"] }));
+  });
 
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Archive vehicle" })).getByRole("button", { name: "Cancel" }));
-    expect(screen.getByLabelText<HTMLInputElement>("Model").value).toBe("Hino 700");
-
-    fireEvent.click(screen.getByRole("button", { name: "Archive vehicle" }));
-    archiveMock.mockResolvedValueOnce(undefined);
-    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
-    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
-    expect(archiveMock).toHaveBeenCalledWith("t", "v-1");
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["vehicles"] });
+  it("finds an owner by name when there are many, and keeps the ones it hides", async () => {
+    const owner = (id: number) => ({ id: `o${id}`, name: `Owner ${id}`, role: "VEHICLE_OWNER", vehicleIds: [] });
+    vi.mocked(fetchUsers).mockResolvedValue([1, 2, 3, 4, 5, 6, 7, 8, 9].map(owner) as never);
+    createMock.mockResolvedValue({} as never);
+    renderForm(undefined, true);
+    fireEvent.click(await screen.findByLabelText("Owner 3"));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search owner" }), { target: { value: "owner 9" } });
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    fireEvent.click(screen.getByLabelText("Owner 9"));
+    fireEvent.change(screen.getByLabelText("Plate"), { target: { value: "PBA-5678" } });
+    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Hino 500" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add vehicle" }));
+    await waitFor(() => expect(createMock).toHaveBeenCalledOnce());
+    expect(createMock.mock.calls[0]?.[1]).toEqual(expect.objectContaining({ ownerIds: ["o3", "o9"] }));
   });
 
   it("speaks Spanish (FTW-315)", async () => {
@@ -205,7 +214,7 @@ describe("AddVehicleForm", () => {
     renderForm();
     fireEvent.change(screen.getByLabelText("Placa"), { target: { value: "PBA-5678" } });
     fireEvent.change(screen.getByLabelText("Modelo"), { target: { value: "Hino 500" } });
-    expect(screen.getByRole("option", { name: "Camión" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Camión" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Agregar vehículo" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Llegaste a tu límite de 25 vehículos. Paga por más en Suscripción.");
   });
