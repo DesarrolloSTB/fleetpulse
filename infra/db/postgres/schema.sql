@@ -332,13 +332,15 @@ CREATE TABLE IF NOT EXISTS knowledge_chunk (
     embedding VECTOR(1536) NOT NULL
 );
 
--- 15. The street and the near place of each position already asked to Photon (FTW-306)
+-- 15. The address of each position already asked to Photon (FTW-306, FTW-366)
 CREATE TABLE IF NOT EXISTS address (
     lat NUMERIC(6, 4) NOT NULL,
     lon NUMERIC(7, 4) NOT NULL,
     street TEXT,
     near_place TEXT,
     city TEXT,
+    area TEXT,
+    province TEXT,
     PRIMARY KEY (lat, lon)
 );
 
